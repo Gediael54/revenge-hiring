@@ -93,6 +93,12 @@ jobs:
         run: |
           psql "$DB_URL" -q -v ON_ERROR_STOP=1 -f e2e/semear.sql
           npm run e2e
+      - name: Layout com volume (120 vagas com textos longos)
+        working-directory: web
+        run: |
+          # the flow test counts exact jobs, so the volume goes in after it, for the layout sweep only
+          psql "$DB_URL" -q -v ON_ERROR_STOP=1 -f e2e/semear-volume.sql
+          npx playwright test e2e/layout.spec.ts
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
@@ -125,13 +131,24 @@ jobs:
           supabase link --project-ref "$SUPABASE_PROJECT_REF"
           supabase db push --yes
       - uses: actions/setup-node@v4
-        if: env.VERCEL_TOKEN != ''
         with:
           node-version: "22"
       - name: Publicar o site na Vercel
-        if: env.VERCEL_TOKEN != ''
         run: |
+          # without the token the site would silently stay on an old version while CI shows green: fail instead
+          if [ -z "$VERCEL_TOKEN" ]; then
+            echo "::error::Falta o segredo VERCEL_TOKEN: o site NÃO foi publicado. Crie em vercel.com/account/tokens e rode: gh secret set VERCEL_TOKEN"
+            exit 1
+          fi
           npm install -g vercel@latest
           vercel pull --yes --environment=production --token="$VERCEL_TOKEN"
           vercel build --prod --token="$VERCEL_TOKEN"
-          vercel deploy --prebuilt --prod --token="$VERCEL_TOKEN"
+          vercel deploy --prebuilt --prod --token="$VERCEL_TOKEN" | tee deploy-url.txt
+      - name: Conferir que a produção está com este commit
+        run: |
+          # the page carries the commit it was built from (NEXT_PUBLIC_COMMIT in next.config.ts)
+          for i in $(seq 1 20); do
+            if curl -fsS https://revenge-hiring.vercel.app/login | grep -q "data-commit=\"${GITHUB_SHA::7}\""; then echo "produção em ${GITHUB_SHA::7}"; exit 0; fi
+            sleep 6
+          done
+          echo "::error::A produção não está servindo o commit ${GITHUB_SHA::7}"; exit 1

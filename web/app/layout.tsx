@@ -14,7 +14,7 @@ export default async function Layout({ children }: { children: React.ReactNode }
   const { data } = await supabase.auth.getClaims();
   const user = data?.claims ? { email: String(data.claims.email ?? "") } : null;
   return (
-    <html lang="pt-BR" className={`${titulo.variable} ${texto.variable}`}>
+    <html lang="pt-BR" className={`${titulo.variable} ${texto.variable}`} data-commit={process.env.NEXT_PUBLIC_COMMIT}>
       <body>
         {user ? (
           <div className="min-h-screen md:grid md:grid-cols-[208px_minmax(0,1fr)]">
