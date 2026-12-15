@@ -5,12 +5,28 @@ from datetime import datetime, timedelta, timezone
 
 from .modelos import Vaga
 
+# Como cada fonte escreve a modalidade -> Remoto / Híbrido / Presencial
+_MODALIDADE = [
+    (re.compile(r"remot|remote|home ?office|teletrabalho", re.I), "Remoto"),
+    (re.compile(r"h[ií]brid|hybrid", re.I), "Híbrido"),
+    (re.compile(r"presencial|on-?site|in-?office", re.I), "Presencial"),
+]
+
+
+def modalidade_normalizada(texto: str) -> str:
+    for padrao, nome in _MODALIDADE:
+        if padrao.search(texto or ""):
+            return nome
+    return ""
+
+
 # Fontes que já trazem só vagas do Brasil; nas demais a localização precisa casar.
-FONTES_BRASIL = ("LinkedIn", "Gupy", "Solides", "InHire")
+FONTES_BRASIL = ("LinkedIn", "Gupy", "Solides", "InHire", "Portal ")  # "Portal X" já consulta só o Brasil
 
 
 class Filtro:
-    def __init__(self, cfg: dict):
+    def __init__(self, cfg: dict, modalidades: list[str] | None = None):
+        self.modalidades = set(modalidades or [])
         self.incluir = re.compile(cfg["incluir"], re.I)
         self.excluir = re.compile(cfg["excluir"], re.I)
         self.local_ok = re.compile(cfg["localizacao_ok"], re.I)
@@ -30,5 +46,12 @@ class Filtro:
         data = v.publicada_em if v.publicada_em.tzinfo else v.publicada_em.replace(tzinfo=timezone.utc)
         return datetime.now(timezone.utc) - data <= timedelta(days=self.dias_max)
 
+    def modalidade_ok(self, v: Vaga) -> bool:
+        """Só descarta quando a fonte informa a modalidade; sem informação, o Claude decide."""
+        if not self.modalidades:
+            return True
+        m = modalidade_normalizada(v.modalidade)
+        return not m or m in self.modalidades
+
     def passa(self, v: Vaga) -> bool:
-        return self.titulo_ok(v) and self.local_aceito(v) and self.recente(v)
+        return self.titulo_ok(v) and self.local_aceito(v) and self.recente(v) and self.modalidade_ok(v)

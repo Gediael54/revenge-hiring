@@ -57,3 +57,43 @@ def coletar(cfg: dict) -> list[Vaga]:
             vistas.setdefault(v.url, v)
     log.info("Gupy: %d vagas", len(vistas))
     return list(vistas.values())
+
+
+BOARD = "https://{slug}.gupy.io/"
+
+
+def ler_board(html: str, slug: str) -> list[Vaga]:
+    """Página de carreiras de uma empresa na Gupy (<slug>.gupy.io): lista completa, sem descrição nem data."""
+    m = re.search(r'<script id="__NEXT_DATA__"[^>]*>(.*?)</script>', html, re.S)
+    if not m:
+        return []
+    pp = json.loads(m.group(1)).get("props", {}).get("pageProps", {})
+    empresa = (pp.get("careerPage") or {}).get("name") or slug
+    vagas = []
+    for j in pp.get("jobs") or []:
+        if j.get("type") == "vacancy_type_talent_pool":
+            continue
+        lugar = j.get("workplace") or {}
+        end = lugar.get("address") or {}
+        vagas.append(
+            Vaga(
+                fonte=f"Gupy ({empresa})",
+                tipo_fonte=PLATAFORMA,
+                titulo=j.get("title", ""),
+                empresa=empresa,
+                url=f"https://{slug}.gupy.io/jobs/{j['id']}",
+                localizacao=", ".join(p for p in (end.get("city"), end.get("stateShortName")) if p) or "Brasil",
+                modalidade=MODALIDADE.get(lugar.get("workplaceType", ""), lugar.get("workplaceType", "")),
+            )
+        )
+    return vagas
+
+
+def coletar_empresas(slugs: list[str]) -> list[Vaga]:
+    vagas = []
+    for slug in slugs:
+        r = pedir("GET", BOARD.format(slug=slug))
+        if r is not None:
+            vagas += ler_board(r.text, slug)
+    log.info("Gupy (empresas): %d vagas", len(vagas))
+    return vagas

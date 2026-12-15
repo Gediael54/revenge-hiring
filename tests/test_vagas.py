@@ -129,3 +129,23 @@ def test_inhire_lista(monkeypatch):
     assert chamadas == [{"X-Tenant": "empresax"}]
     assert v.url == "https://empresax.inhire.app/vagas/abc"
     assert v.modalidade == "Remoto" and v.empresa == "Empresa X"
+
+
+def test_filtro_perfil_backend_e_remoto():
+    f = Filtro(CFG["filtro"], CFG["preferencias"]["modalidades"])
+    assert f.passa(_vaga("Desenvolvedor Python Pleno", fonte="Gupy"))
+    assert f.passa(_vaga("Senior Applied AI Engineer - Sales Agents"))
+    assert not f.passa(_vaga("Analista de BI Sênior", fonte="Gupy"))
+    assert not f.passa(_vaga("Desenvolvedor Front-end React", fonte="Gupy"))
+    remoto = _vaga("Engenheiro de Dados", fonte="Gupy")
+    remoto.modalidade = "Remoto"
+    hibrido = _vaga("Engenheiro de Dados", fonte="Gupy")
+    hibrido.modalidade = "Híbrido"
+    sem_info = _vaga("Engenheiro de Dados", fonte="Gupy")
+    assert f.passa(remoto) and not f.passa(hibrido) and f.passa(sem_info)
+
+
+def test_gupy_board_ignora_banco_de_talentos():
+    (v,) = gupy.ler_board((FIX / "gupy_board.html").read_text(), "bancoexemplo")
+    assert v.url == "https://bancoexemplo.gupy.io/jobs/1"
+    assert v.empresa == "Banco Exemplo" and v.modalidade == "Remoto" and v.localizacao == "Recife, PE"

@@ -133,8 +133,10 @@ def workday(sites: list[dict], termos: list[str]) -> list[Vaga]:
     vagas: dict[str, Vaga] = {}
     for s in sites:
         base = f"https://{s['host']}/wday/cxs/{s['tenant']}/{s['site']}"
-        for termo in termos:
-            corpo = {"appliedFacets": {}, "limit": 20, "offset": 0, "searchText": f"{termo} Brazil"}
+        # alguns sites (ex.: PwC) não acham nada com "<termo> Brazil": eles têm buscas próprias no config
+        buscas = s.get("buscas") or [f"{t} Brazil" for t in termos]
+        for busca in buscas:
+            corpo = {"appliedFacets": {}, "limit": 20, "offset": 0, "searchText": busca}
             r = pedir("POST", f"{base}/jobs", json=corpo)
             if r is None:
                 continue

@@ -32,12 +32,6 @@ SCHEMA = {
     "required": ["vagas"],
 }
 
-CARGOS = (
-    "Analista de Dados, Analytics Engineer, Engenheiro de Dados, Cientista de Dados, Analista de BI / Power BI, "
-    "Arquiteto de Dados, e também AI Engineer / Engenheiro de IA, Desenvolvedor de Agentes de IA, GenAI/LLM Engineer, "
-    "orquestração de agentes, MCP (Model Context Protocol), Skills e automação com LLMs"
-)
-
 
 def _para_vagas(itens: list[dict]) -> list[Vaga]:
     vagas = []
@@ -79,12 +73,15 @@ Não filtre por área: o filtro é feito depois. Origem = "Página de Carreiras 
     return vagas
 
 
-def busca_aberta(cfg: dict) -> list[Vaga]:
+def busca_aberta(cfg: dict, pref: dict | None = None) -> list[Vaga]:
+    pref = pref or {}
+    modalidades = ", ".join(pref.get("modalidades") or ["remoto, híbrido ou presencial"])
     if not cfg.get("habilitada", True):
         return []
     hoje = date.today().strftime("%d/%m/%Y")
-    prompt = f"""Hoje é {hoje}. Pesquise na web vagas ABERTAS no Brasil (remoto, híbrido ou presencial) publicadas
-nos últimos 3 dias, priorizando as das últimas 24 horas, para estes cargos: {CARGOS}.
+    prompt = f"""Hoje é {hoje}. Pesquise na web vagas ABERTAS para quem mora no Brasil, modalidade: {modalidades},
+publicadas nos últimos 3 dias, priorizando as das últimas 24 horas, para estes cargos: {pref.get("cargos", "")}
+Não inclua: {pref.get("nao_quero", "")}
 
 Cubra duas frentes:
 1. Portais de carreira das empresas (inclusive Workday, SuccessFactors, SmartRecruiters, Ashby, Breezy, Greenhouse, Lever):

@@ -21,7 +21,7 @@ import yaml
 from . import curriculo_pdf
 from .enriquecer import RAIZ, VagaEnriquecida, enriquecer
 from .filtros import Filtro
-from .fontes import ats, gupy, inhire, linkedin, solides, web
+from .fontes import ats, corporativos, gupy, inhire, linkedin, solides, web
 from .llm import ErroLLM
 from .modelos import Vaga
 
@@ -31,7 +31,7 @@ log = logging.getLogger("vagas")
 def coletar(cfg: dict, fontes: set[str] | None) -> list[Vaga]:
     tarefas = {
         "linkedin": lambda: linkedin.coletar(cfg.get("linkedin", {})),
-        "gupy": lambda: gupy.coletar(cfg.get("gupy", {})),
+        "gupy": lambda: gupy.coletar(cfg.get("gupy", {})) + gupy.coletar_empresas(cfg.get("gupy", {}).get("empresas", [])),
         "greenhouse": lambda: ats.greenhouse(cfg.get("greenhouse", [])),
         "lever": lambda: ats.lever(cfg.get("lever", [])),
         "ashby": lambda: ats.ashby(cfg.get("ashby", [])),
@@ -41,8 +41,12 @@ def coletar(cfg: dict, fontes: set[str] | None) -> list[Vaga]:
         "workable": lambda: ats.workable(cfg.get("workable", [])),
         "recruitee": lambda: ats.recruitee(cfg.get("recruitee", [])),
         "workday": lambda: ats.workday(cfg.get("workday", []), cfg.get("workday_termos", ["data"])),
+        "eightfold": lambda: corporativos.eightfold(cfg.get("eightfold", []), cfg.get("termos_portais", ["python"])),
+        "amazon": lambda: corporativos.amazon(cfg.get("termos_portais", ["python"])) if cfg.get("amazon") else [],
+        "capgemini": lambda: corporativos.capgemini() if cfg.get("capgemini") else [],
+        "ibm": lambda: corporativos.ibm() if cfg.get("ibm") else [],
         "carreiras": lambda: web.paginas_carreira(cfg.get("paginas_carreira", [])),
-        "web": lambda: web.busca_aberta(cfg.get("busca_web", {})),
+        "web": lambda: web.busca_aberta(cfg.get("busca_web", {}), cfg.get("preferencias", {})),
     }
     escolhidas = {k: f for k, f in tarefas.items() if not fontes or k in fontes}
     vagas: list[Vaga] = []
@@ -56,19 +60,30 @@ def coletar(cfg: dict, fontes: set[str] | None) -> list[Vaga]:
     return vagas
 
 
+def _completar(v: Vaga, cfg: dict) -> None:
+    try:
+        if v.fonte.startswith("LinkedIn") and not v.descricao:
+            linkedin.completar(v, cfg.get("linkedin", {}))
+        elif v.fonte.startswith("SmartRecruiters"):
+            ats.smartrecruiters_completar(v)
+        elif v.fonte.startswith("Workday"):
+            ats.workday_completar(v)
+        elif v.fonte.startswith("InHire"):
+            inhire.completar(v)
+        elif "eightfold" in v.extra:
+            corporativos.eightfold_completar(v)
+    except Exception:
+        log.exception("não consegui a descrição de %s", v.url)
+
+
 def completar_descricoes(vagas: list[Vaga], cfg: dict) -> None:
-    for v in vagas:
-        try:
-            if v.fonte.startswith("LinkedIn") and not v.descricao:
-                linkedin.completar(v, cfg.get("linkedin", {}))
-            elif v.fonte.startswith("SmartRecruiters"):
-                ats.smartrecruiters_completar(v)
-            elif v.fonte.startswith("Workday"):
-                ats.workday_completar(v)
-            elif v.fonte.startswith("InHire"):
-                inhire.completar(v)
-        except Exception:
-            log.exception("não consegui a descrição de %s", v.url)
+    """Busca o detalhe das vagas. LinkedIn vai em fila (pausas contra bloqueio); o resto em paralelo."""
+    fila = [v for v in vagas if v.fonte.startswith("LinkedIn")]
+    outras = [v for v in vagas if not v.fonte.startswith("LinkedIn")]
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        list(pool.map(lambda v: _completar(v, cfg), outras))
+    for v in fila:
+        _completar(v, cfg)
 
 
 def linha_planilha(e: VagaEnriquecida, link_pdf: str, hoje: str) -> dict:
@@ -82,7 +97,7 @@ def linha_planilha(e: VagaEnriquecida, link_pdf: str, hoje: str) -> dict:
         "Nível de Senioridade": d["senioridade"],
         "Atividades (O que será realizado)": d["atividades"],
         "Requisitos / Desejado": d["requisitos"],
-        "Benefícios": d["beneficios"],
+        "Benefícios": f"Plano de saúde: {d['plano_saude']} | Salário: {d['salario']} | Contrato: {d['contrato']} | {d['beneficios']}",
         "Origem da Vaga": e.vaga.fonte,
         "Link da Vaga": ("Acessar Vaga", e.vaga.url),
         "Currículo PDF (Link)": ("Ver Currículo PDF", link_pdf) if link_pdf.startswith("http") else link_pdf,
@@ -103,12 +118,13 @@ def resumo_markdown(aceitas: list[tuple[VagaEnriquecida, str]], descartadas: int
     md.append("**Por fonte:** " + ", ".join(f"{k} ({n})" for k, n in por_fonte.most_common()))
     md.append("")
     md.append("**Por frente:** " + ", ".join(f"{k}: {n}" for k, n in por_frente.most_common()))
-    md += ["", "| Empresa | Vaga | Tipo | Senioridade | Frente | Origem | Links |", "|---|---|---|---|---|---|---|"]
+    md += ["", "| Empresa | Vaga | Senioridade | Frente | Salário | Plano de saúde | Contrato | Origem | Links |",
+           "|---|---|---|---|---|---|---|---|---|"]
     for e, pdf in aceitas:
         d = e.dados
         md.append(
-            f"| {d['empresa']} | {d['titulo']} | {d['tipo']} ({d['localizacao']}) | {d['senioridade']} | {d['frente']} "
-            f"| {e.vaga.fonte} | [Vaga]({e.vaga.url}) · [PDF]({pdf}) |"
+            f"| {d['empresa']} | {d['titulo']} | {d['senioridade']} | {d['frente']} | {d['salario']} | {d['plano_saude']} "
+            f"| {d['contrato']} | {e.vaga.fonte} | [Vaga]({e.vaga.url}) · [PDF]({pdf}) |"
         )
     md += ["", f"_{descartadas} vagas lidas pelo Claude e descartadas por não serem aderentes; {falhas} com erro._"]
     return "\n".join(md) + "\n"
@@ -120,7 +136,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--seco", action="store_true", help="não usa Google: grava tudo em ./saida")
     ap.add_argument("--perfil", help="arquivo com o perfil (obrigatório com --seco)")
     ap.add_argument("--so-coletar", action="store_true", help="só coleta e filtra, sem Claude")
-    ap.add_argument("--fontes", help="lista separada por vírgula: linkedin,gupy,solides,greenhouse,lever,ashby,smartrecruiters,workday,inhire,workable,recruitee,carreiras,web")
+    ap.add_argument("--fontes", help="lista separada por vírgula: linkedin,gupy,solides,greenhouse,lever,ashby,smartrecruiters,workday,inhire,workable,recruitee,eightfold,amazon,capgemini,ibm,carreiras,web")
     ap.add_argument("--max", type=int, help="máximo de vagas novas para processar")
     ap.add_argument("--saida", default="saida")
     args = ap.parse_args(argv)
@@ -150,9 +166,10 @@ def main(argv: list[str] | None = None) -> int:
     fontes = set(args.fontes.split(",")) if args.fontes else None
     if args.so_coletar and not fontes:
         fontes = {"linkedin", "gupy", "greenhouse", "lever", "ashby", "smartrecruiters", "workday",
-                  "inhire", "solides", "workable", "recruitee"}
+                  "inhire", "solides", "workable", "recruitee", "eightfold", "amazon", "capgemini", "ibm"}
     brutas = coletar(cfg, fontes)
-    filtro = Filtro(cfg["filtro"])
+    pref = cfg.get("preferencias", {})
+    filtro = Filtro(cfg["filtro"], pref.get("modalidades"))
 
     novas: list[Vaga] = []
     vistos_url, vistas_chave = set(links), set(chaves)
@@ -188,7 +205,7 @@ def main(argv: list[str] | None = None) -> int:
     descartadas = falhas = 0
     data_arquivo = date.today().strftime("%Y-%m-%d")
     with ThreadPoolExecutor(max_workers=int(os.environ.get("LLM_PARALELO", "3"))) as pool:
-        futuros = {pool.submit(enriquecer, v, perfil): v for v in novas}
+        futuros = {pool.submit(enriquecer, v, perfil, pref): v for v in novas}
         for fut in as_completed(futuros):
             v = futuros[fut]
             try:

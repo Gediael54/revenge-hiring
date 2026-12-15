@@ -81,12 +81,16 @@ def coletar(cfg: dict) -> list[Vaga]:
                 "f_TPR": f"r{cfg.get('periodo_segundos', 86400)}",
                 "start": pagina * 25,
             }
+            if cfg.get("so_remoto"):
+                params["f_WT"] = 2
             r = pedir("GET", f"{BUSCA}?{urlencode(params)}")
             _pausa(cfg)
             if r is None or not r.text.strip():
                 break
             cartoes = ler_cartoes(r.text)
             for v in cartoes:
+                if cfg.get("so_remoto"):
+                    v.modalidade = "Remoto"
                 vistas.setdefault(v.extra["linkedin_id"], v)
             if len(cartoes) < 25:
                 break

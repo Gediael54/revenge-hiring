@@ -1,7 +1,9 @@
 # vagas-dados-bot
 
-Busca diária (08:00, horário de Brasília) de vagas de **Dados/BI/Analytics** e de **Agentes de IA** (AI Engineer,
-MCP, Skills, orquestração, GenAI). Para cada vaga nova e aderente:
+Busca diária (08:00, horário de Brasília) de vagas **remotas** de **backend** (Python, Go, Java), **engenharia de
+dados** (ETL, Airflow, SQL) e **agentes de IA** (AI Engineer, MCP, LLM em produção). O que é aderente fica em
+`preferencias` no `config/fontes.yaml`: cargos, o que não quer, modalidade, salário mínimo e benefícios desejados.
+Para cada vaga nova e aderente:
 
 1. extrai os campos da aba **Vagas** (tipo, local, senioridade, atividades, requisitos, benefícios, origem, link);
 2. escreve o **"Sobre Mim"** pronto para colar no formulário, no idioma da vaga;
@@ -19,13 +21,15 @@ Actions, e os PDFs ficam também como artefato da execução por 7 dias.
 | LinkedIn Vagas | páginas públicas `jobs-guest`, **sem login** (últimas 24h, geo Brasil) | `fontes/linkedin.py` |
 | Gupy | busca pública do portal (`__NEXT_DATA__`) | `fontes/gupy.py` |
 | Solides Vagas | busca pública `vagas.solides.com.br/vagas/<termo>` (payload do Next.js) | `fontes/solides.py` |
-| InHire | API pública por empresa (`X-Tenant`): Hotmart, Loggi, Olist, Magalu, Dock, Sympla, Indicium, Dataside, Zallpy, Semantix… | `fontes/inhire.py` |
-| Greenhouse | Stone, Inter, XP, BTG, C6, QuintoAndar, AB InBev, Databricks, VTEX, Agibank… | `fontes/ats.py` |
+| InHire | API pública por empresa (`X-Tenant`): Deloitte, KPMG, Cielo, Hotmart, Loggi, Olist, Magalu, Dock, Sympla, Indicium, Zallpy… | `fontes/inhire.py` |
+| Greenhouse | iFood, Stone, Inter, XP, BTG, C6, QuintoAndar, AB InBev, Databricks, VTEX, Agibank… | `fontes/ats.py` |
 | Lever | CI&T, Neon, banco BV, Swile, Zippi | `fontes/ats.py` |
 | Ashby | Nubank, Deel, Oscilar, Pyyne, Truelogic, DevSavant… | `fontes/ats.py` |
 | SmartRecruiters | Bosch, Continental, Experian, A3Data | `fontes/ats.py` |
-| Workday | Accenture, J&J, Global Payments… | `fontes/ats.py` |
+| Workday | Accenture, J&J, Global Payments, Santander, Natura, Salesforce, PwC | `fontes/ats.py` |
 | Workable (widget) | Azumo, Netguru | `fontes/ats.py` |
+| Gupy (página da empresa) | Itaú, PagBank, Stefanini, Sicredi, Ambev, Localiza, Raízen, Hapvida, Rede D'Or, Dasa, Unimed Nacional | `fontes/gupy.py` |
+| Portais próprios com JSON | Mercado Livre e Microsoft (Eightfold), Amazon, Capgemini, IBM | `fontes/corporativos.py` |
 | Páginas de carreira sem API (Onetopia, Implanta…) | o Claude abre a página e lista as vagas | `fontes/web.py` |
 | Remotar, Nerdin, Quero Home, Indeed, Glassdoor, Catho, GeekHunter, ProgramaThor, Revelo, posts do LinkedIn, portais das consultorias | busca web feita pelo Claude | `fontes/web.py` |
 
