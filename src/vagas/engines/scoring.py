@@ -11,6 +11,7 @@ from dataclasses import dataclass
 
 from ..modelos import Vaga
 from . import profile as prof
+from .frentes import frentes_da_vaga, frentes_do_perfil, serve
 from .catalog import TRACK_OF_AREA, Catalog, default_catalog, normalize_title
 from .extractor import NOT_INFORMED, ExtractedJob, extract_fields
 from .text import Doc, find_terms, key
@@ -138,6 +139,12 @@ def score_job(
         return False, score, "A vaga está encerrada."
     if unwanted:
         return False, score, f"Nota {score}/100: o título bate com o que o perfil não quer ({unwanted}); {detail}."
+    # the job's frente must be one the profile looks for (config/frentes.yaml, same rules as the site)
+    wanted = frentes_do_perfil(str(pref.get("cargos", "")), list(getattr(perfil, "termos_busca", None) or []))
+    if wanted:
+        job_frentes = frentes_da_vaga(job.titulo, job.descricao or "", catalog)
+        if not serve(job_frentes, wanted):
+            return False, score, f"Frente {', '.join(sorted(job_frentes))}, fora das que o perfil procura ({', '.join(sorted(wanted))})."
     if score < threshold:
         return False, score, f"Nota {score}/100 (mínimo {threshold}): {family_reason}; {detail}."
     return True, score, f"Nota {score}/100: {family_reason}; {detail}."
