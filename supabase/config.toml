@@ -219,7 +219,7 @@ web3 = 30
 
 [auth.email]
 # Allow/disallow new user signups via email to your project.
-enable_signup = false
+enable_signup = true  # atenção: aqui liga/desliga o login por e-mail inteiro; quem fecha cadastro é [auth]
 # If enabled, a user will be required to confirm any email change on both the old, and new email
 # addresses. If disabled, only the new email is required to confirm.
 double_confirm_changes = true
@@ -422,7 +422,4 @@ project_id = "gudoyxletymnedeixxad"
 [remotes.producao.auth]
 site_url = "https://revenge-hiring.vercel.app"
 additional_redirect_urls = ["https://revenge-hiring.vercel.app/**", "http://127.0.0.1:3000/**"]
-enable_signup = false
-
-[remotes.producao.auth.email]
 enable_signup = false
