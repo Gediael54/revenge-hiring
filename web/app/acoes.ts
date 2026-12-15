@@ -1,6 +1,8 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { textoDoArquivo } from "@/lib/arquivo";
+import { ehDocumento, lerDocumento } from "@/lib/documento";
 import { type Destino, organizar, type Relatorio } from "@/lib/organizar";
 import { deTexto, normalizar as normalizarPerfil, paraTexto } from "@/lib/perfil";
 import { headers } from "next/headers";
@@ -178,7 +180,9 @@ export async function organizarBase(_: RetornoBase, fd: FormData): Promise<Retor
   const { data: perfil } = await supabase.from("perfis").select("id, perfil, perfil_estruturado").eq("id", perfilId).maybeSingle();
   if (!perfil) return { erro: "Perfil não encontrado." };
   const base = perfil.perfil_estruturado ? normalizarPerfil(perfil.perfil_estruturado) : deTexto(perfil.perfil ?? "");
-  const { perfil: novo, relatorio } = organizar(texto, base, destino);
+  // a whole resume (sections like "Experiência", "Formação") goes through the document reader; notes and answers
+  // through the organizer
+  const { perfil: novo, relatorio } = !resposta && ehDocumento(texto) ? lerDocumento(texto, base) : organizar(texto, base, destino);
 
   const { error } = await supabase.from("perfis").update({ perfil_estruturado: novo, perfil: paraTexto(novo) }).eq("id", perfilId);
   if (error) return { erro: error.message };
@@ -192,4 +196,21 @@ export async function apagarEntrada(perfilId: string, id: number) {
   const supabase = await supabaseServidor();
   await supabase.from("entradas_perfil").delete().eq("id", id);
   revalidatePath(`/perfis/${perfilId}/base`);
+}
+
+/** Reads an uploaded resume (.docx, .pdf, .txt, .md) into plain text for the "Minha base" box, to review before organizing. */
+export async function lerArquivo(fd: FormData): Promise<{ texto?: string; erro?: string }> {
+  const supabase = await supabaseServidor();
+  const { data } = await supabase.auth.getUser();
+  if (!data.user) return { erro: "Entre de novo para enviar arquivos." };
+  const arquivo = fd.get("arquivo");
+  if (!(arquivo instanceof File) || !arquivo.size) return { erro: "Escolha um arquivo." };
+  if (arquivo.size > 4 * 1024 * 1024) return { erro: "Arquivo grande demais (até 4 MB)." };
+  try {
+    const texto = await textoDoArquivo(arquivo.name, new Uint8Array(await arquivo.arrayBuffer()));
+    if (!texto.trim()) return { erro: "Não achei texto neste arquivo (um PDF escaneado é só imagem)." };
+    return { texto: texto.slice(0, 20000) };
+  } catch {
+    return { erro: "Não consegui ler este arquivo. Use .docx, .pdf, .txt ou .md." };
+  }
 }

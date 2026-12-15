@@ -17,7 +17,7 @@ export default async function Layout({ children }: { children: React.ReactNode }
     <html lang="pt-BR" className={`${titulo.variable} ${texto.variable}`} data-commit={process.env.NEXT_PUBLIC_COMMIT}>
       <body>
         {user ? (
-          <div className="min-h-screen md:grid md:grid-cols-[208px_minmax(0,1fr)]">
+          <div className="min-h-screen md:grid md:grid-cols-[248px_minmax(0,1fr)]">
             <BarraLateral email={user.email} />
             <main className="min-w-0 px-4 py-4 md:px-6 md:py-5">{children}</main>
           </div>

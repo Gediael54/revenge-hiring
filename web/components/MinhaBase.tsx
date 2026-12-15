@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useActionState, useEffect, useRef, useState } from "react";
-import { apagarEntrada, organizarBase, type RetornoBase } from "@/app/acoes";
+import { apagarEntrada, lerArquivo, organizarBase, type RetornoBase } from "@/app/acoes";
 import ConfirmButton from "@/components/ConfirmButton";
 import HelpTip from "@/components/HelpTip";
 import Notice from "@/components/Notice";
@@ -45,12 +45,31 @@ export default function MinhaBase({
   const [destino, setDestino] = useState("");
   const caixa = useRef<HTMLTextAreaElement>(null);
   const form = useRef<HTMLFormElement>(null);
+  const [lendo, setLendo] = useState(false);
+  const [avisoArquivo, setAvisoArquivo] = useState<{ ok: boolean; texto: string } | null>(null);
+
+  // a resume file becomes text in the box, to review and edit before organizing
+  async function escolherArquivo(arquivo: File | undefined) {
+    if (!arquivo) return;
+    setLendo(true);
+    setAvisoArquivo(null);
+    const fd = new FormData();
+    fd.set("arquivo", arquivo);
+    const r = await lerArquivo(fd);
+    setLendo(false);
+    if (r.erro || !r.texto) return setAvisoArquivo({ ok: false, texto: r.erro ?? "Não consegui ler o arquivo." });
+    setRespondendo(null);
+    if (caixa.current) caixa.current.value = r.texto;
+    setAvisoArquivo({ ok: true, texto: `Texto de “${arquivo.name}” na caixa abaixo. Revise se quiser e clique em Organizar.` });
+    caixa.current?.focus();
+  }
 
   // after a successful send: clear the box and the question being answered
   useEffect(() => {
     if (estado.em && !estado.erro) {
       form.current?.reset();
       setRespondendo(null);
+      setAvisoArquivo(null);
     }
   }, [estado.em, estado.erro]);
 
@@ -138,6 +157,25 @@ export default function MinhaBase({
             <input name="nova_periodo" className="campo" placeholder="Período (ex.: 2023 – atual)" aria-label="Período da experiência nova" />
           </div>
         )}
+        {!respondendo && (
+          <div className="flex flex-wrap items-center gap-2 text-sm">
+            <label className="botao cursor-pointer">
+              {lendo ? "Lendo o arquivo…" : "Enviar currículo ou documento"}
+              <input
+                type="file"
+                className="sr-only"
+                accept=".docx,.pdf,.txt,.md"
+                disabled={lendo}
+                onChange={(e) => {
+                  void escolherArquivo(e.target.files?.[0]);
+                  e.target.value = "";
+                }}
+              />
+            </label>
+            <span className="suave text-xs">.docx, .pdf, .txt ou .md. Um currículo inteiro vai para as partes certas: contatos, resumo, experiências, formação, idiomas…</span>
+          </div>
+        )}
+        {avisoArquivo && <Notice tone={avisoArquivo.ok ? "success" : "error"}>{avisoArquivo.texto}</Notice>}
         <label className="block text-sm">
           <span className="suave">{respondendo ? "Sua resposta" : "Texto bruto"}</span>
           <textarea
@@ -212,10 +250,11 @@ export default function MinhaBase({
 }
 
 function RelatorioVista({ r }: { r: Relatorio }) {
-  const nada = !r.historias.length && !r.completadas.length && !r.experienciasNovas.length && !r.skillsNovas.length;
+  const nada = !r.historias.length && !r.completadas.length && !r.experienciasNovas.length && !r.skillsNovas.length && !r.preenchidos?.length;
   return (
     <section className="painel space-y-3 p-4" aria-label="O que foi organizado" aria-live="polite">
       <h2 className="m-0 text-lg font-semibold">{nada ? "Nada novo neste texto" : "Adicionado à sua base"}</h2>
+      {(r.preenchidos?.length ?? 0) > 0 && <p className="m-0 text-sm">Preenchido: {r.preenchidos!.join("; ")}</p>}
       {r.historias.length > 0 && (
         <div>
           <p className="m-0 text-sm font-semibold">{n(r.historias.length, "história nova", "histórias novas")}</p>

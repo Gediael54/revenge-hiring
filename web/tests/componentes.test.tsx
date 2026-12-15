@@ -69,7 +69,7 @@ describe("ListaVagas", () => {
     expect(screen.getByText("0 vagas")).toBeTruthy();
     expect(screen.getByText("Benefícios escolhidos (1)")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Tirar Odontológico" }));
-    expect(screen.getByText("2 vagas")).toBeTruthy();
+    expect(screen.getByText("1 vaga", { exact: true })).toBeTruthy(); // "Vendas" is "Outras áreas" by its title, not data engineering
     fireEvent.click(screen.getByRole("button", { name: "Limpar filtros" }));
   });
 });

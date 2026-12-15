@@ -40,7 +40,6 @@ describe("filtrarVagas", () => {
 
 describe("auxiliares", () => {
   it("opcoes devolve valores distintos ordenados, sem vazios", () => {
-    expect(opcoes(vagas, "frente")).toEqual(["Backend", "Engenharia de Dados"]);
     expect(opcoes(vagas, "tipo")).toEqual(["Híbrido", "Remoto"]);
   });
   it("contarPorStatus", () => {

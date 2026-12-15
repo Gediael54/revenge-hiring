@@ -19,7 +19,10 @@ const nextConfig: NextConfig = {
   // Browser-side cache of visited pages: going back to a screen seen less than 30 s ago (3 min for back/forward and
   // prefetched loading screens) is instant. It lives in each user's browser, so nobody sees another person's data,
   // and every server action calls revalidatePath, which clears it right after a change.
-  experimental: { staleTimes: { dynamic: 30, static: 180 } },
+  // resumes sent to "Minha base" (up to 4 MB, checked in lerArquivo)
+  experimental: { staleTimes: { dynamic: 30, static: 180 }, serverActions: { bodySizeLimit: "5mb" } },
+  // pdfjs reads PDFs on the server: loaded from node_modules as is, not bundled
+  serverExternalPackages: ["pdfjs-dist"],
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
   },

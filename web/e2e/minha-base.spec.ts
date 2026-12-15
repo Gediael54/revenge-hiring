@@ -65,3 +65,33 @@ test("raw text becomes stories, a question gets answered, the editor shows the c
   await expect(cartao.getByText("nova, revise")).toBeVisible();
   await expect(cartao.getByText(/de 2 dias para 20 minutos por semana/i)).toBeVisible();
 });
+
+test("a resume file fills the box and each part goes to its place", async ({ page }) => {
+  test.skip(!process.env.SUPABASE_SERVICE_ROLE_KEY || !process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY, "needs local Supabase keys");
+  const { strToU8, zipSync } = await import("fflate");
+  const linhas = [
+    "Joana Teste",
+    "Recife, PE | joana@teste.local",
+    "Experiência",
+    "Analista de Dados",
+    "Gama Saúde - Janeiro de 2023 - Presente - Recife, PE",
+    "Criei os painéis de leitos em Power BI.",
+    "Formação Acadêmica",
+    "Bacharelado em Estatística",
+    "Universidade Teste - 2018 - 2022",
+    "Idiomas",
+    "Inglês (Avançado)",
+  ];
+  const xml = `<w:document><w:body>${linhas.map((l) => `<w:p><w:r><w:t>${l}</w:t></w:r></w:p>`).join("")}</w:body></w:document>`;
+  const docx = Buffer.from(zipSync({ "word/document.xml": strToU8(xml) }));
+
+  await loggedIn(page);
+  await page.goto(`/perfis/${PERFIL}/base`);
+  await page.locator("input[type=file]").setInputFiles({ name: "cv.docx", mimeType: "application/octet-stream", buffer: docx });
+  await expect(page.getByText(/Texto de “cv.docx” na caixa/)).toBeVisible();
+  await expect(page.getByLabel("Texto bruto")).toHaveValue(/Gama Saúde - Janeiro de 2023/);
+  await page.getByRole("button", { name: "Organizar na minha base" }).click();
+  const relatorio = page.getByRole("region", { name: "O que foi organizado" });
+  await expect(relatorio.getByText(/Preenchido: .*1 formação.*1 idioma/)).toBeVisible();
+  await expect(relatorio.getByText(/Experiências novas: Gama Saúde — Analista de Dados/)).toBeVisible();
+});

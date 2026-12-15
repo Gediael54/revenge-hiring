@@ -60,6 +60,8 @@ export default function BarraLateral({ email }: { email: string }) {
         <nav className="trilha relative z-10 flex flex-col gap-2.5 py-2 pl-3 pr-4" aria-label="Menu principal">
           <Menu />
         </nav>
+        {/* the jobs page puts its filters here (portal from ListaVagas), so the page has one column of controls */}
+        <div id="filtros-lateral" className="relative z-10 empty:hidden" />
         {/* the forest only fills the gap between the menu and the account, never behind text */}
         <div className="relative min-h-[24px] flex-1" data-decoracao>
           <SidebarForest />

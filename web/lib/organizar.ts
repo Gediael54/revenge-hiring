@@ -19,6 +19,8 @@ import { ehHistoria, type ExperienciaPerfil, type GrupoSkills, type Historia, no
 export type CampoPergunta = "metrica" | "contexto" | "tecnologias" | "resultado" | "periodo" | "cargo";
 export type Pergunta = { historia?: string; experiencia: string; campo: CampoPergunta; texto: string };
 export type Relatorio = {
+  /** what a whole document filled besides the stories: "Contatos (e-mail, telefone)", "2 formações"… */
+  preenchidos?: string[];
   historias: { experiencia: string; historia: Historia }[];
   completadas: { experiencia: string; historia: Historia; campo: CampoPergunta }[];
   experienciasNovas: string[];
@@ -32,7 +34,7 @@ const MAX_PERGUNTAS = 6;
 
 // ------------------------------------------------------------------ text helpers
 const semAcento = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "");
-const chave = (s: string) => semAcento(s).toLowerCase().replace(/[^a-z0-9+#/.]+/g, " ").trim();
+export const chave = (s: string) => semAcento(s).toLowerCase().replace(/[^a-z0-9+#/.]+/g, " ").trim();
 const escapar = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const primeiraMaiuscula = (s: string) => (s ? s[0].toUpperCase() + s.slice(1) : s);
 const MARCADOR = /^\s*(?:[-•*·–—▪●◦]|\d{1,2}[.)])\s+/;
@@ -189,7 +191,7 @@ export function historiaDaFrase(frase: string, termos: Termo[], contextoAntes = 
 const temNumero = (h: Historia) => NUMERO.test(`${h.resultado} ${h.metrica} ${h.acao}`);
 const assinatura = (h: Historia) => chave(`${h.resultado} ${h.acao}`).replace(/\s+/g, " ");
 
-function repetida(nova: Historia, existentes: Historia[]): boolean {
+export function repetida(nova: Historia, existentes: Historia[]): boolean {
   const a = assinatura(nova);
   return existentes.some((h) => {
     const b = assinatura(h);
@@ -199,8 +201,11 @@ function repetida(nova: Historia, existentes: Historia[]): boolean {
 
 // ------------------------------------------------------------------ experiences
 const SEP_CABECALHO = /\s+(?:—|–|-|\||@|\bna\b|\bno\b|\bat\b|\bem\b)\s+/i;
-const MES = "(?:jan|fev|feb|mar|abr|apr|mai|may|jun|jul|ago|aug|set|sep|out|oct|nov|dez|dec)[a-zç]*\\.?";
-const PERIODO_TEXTO = new RegExp(`((?:${MES}\\s*/?\\s*)?\\d{4}\\s*(?:–|-|—|a|até|to)\\s*(?:(?:${MES}\\s*/?\\s*)?\\d{4}|atual|presente|hoje|o momento|current|present))`, "i");
+export const MES = "(?:jan|fev|feb|mar|abr|apr|mai|may|jun|jul|ago|aug|set|sep|out|oct|nov|dez|dec)[a-zç]*\\.?";
+export const PERIODO_TEXTO = new RegExp(
+  `((?:${MES}\\s*(?:de\\s+)?/?\\s*)?\\d{4}\\s*(?:–|-|—|a|até|to)\\s*(?:(?:${MES}\\s*(?:de\\s+)?/?\\s*)?\\d{4}|atual|presente|hoje|o momento|current|present))`,
+  "i",
+);
 
 type Cabecalho = { empresa: string; cargo: string; periodo: string };
 
@@ -229,7 +234,7 @@ export function cabecalho(linha: string, empresas: string[]): Cabecalho | null {
   return { empresa: empresa.trim(), cargo: cargo.trim(), periodo: periodo.trim() };
 }
 
-const nomeExp = (e: ExperienciaPerfil) => [e.empresa, e.cargo].filter(Boolean).join(" — ") || "Experiência sem nome";
+export const nomeExp = (e: ExperienciaPerfil) => [e.empresa, e.cargo].filter(Boolean).join(" — ") || "Experiência sem nome";
 
 function acharOuCriar(p: PerfilEstruturado, c: Cabecalho, rel: Relatorio): ExperienciaPerfil {
   const existente = p.experiencias.find(
@@ -255,7 +260,7 @@ function experienciaCitada(p: PerfilEstruturado, frase: string): ExperienciaPerf
 }
 
 // ------------------------------------------------------------------ skills
-function adicionarSkills(p: PerfilEstruturado, tecnologias: string[], termos: Termo[], rel: Relatorio) {
+export function adicionarSkills(p: PerfilEstruturado, tecnologias: string[], termos: Termo[], rel: Relatorio) {
   const tem = new Set(p.skills.flatMap((g) => g.itens.split(/[,;|()]/).map(chave)).filter(Boolean));
   const areas = dicionario.areas as Record<string, string>;
   for (const t of tecnologias) {
