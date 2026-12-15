@@ -1,0 +1,64 @@
+# Credentials: where each one lives and how to rotate it
+
+No credential is ever committed. `.env`, `.env.producao` and `web/.env*` (except `web/.env.exemplo`) are in
+`.gitignore`. Values are never pasted into issues, pull requests, logs or chat.
+
+## Inventory
+
+| Name | What it is | Where it is stored | Who uses it |
+|------|------------|--------------------|-------------|
+| `SUPABASE_URL` | Production project URL (not secret, but kept with the others) | GitHub secret · Vercel env (`NEXT_PUBLIC_SUPABASE_URL`) · local `.env.producao` | robot, site, CI deploy |
+| `SUPABASE_ANON_KEY` | Public key; every query with it goes through Row Level Security | Vercel env (`NEXT_PUBLIC_SUPABASE_ANON_KEY`) · local `.env.producao` | site (browser and server) |
+| `SUPABASE_SERVICE_ROLE_KEY` | **Bypasses RLS.** Full database access | GitHub secret · local `.env.producao` | robot only (GitHub Actions). Never in the site or the browser |
+| `SUPABASE_ACCESS_TOKEN` | Personal token of the Supabase CLI, used to apply migrations | GitHub secret | CI deploy job (`supabase db push`) |
+| `SUPABASE_PROJECT_REF` | Project id for the CLI | GitHub secret · local `.env.producao` | CI deploy job |
+| `VERCEL_TOKEN` | Token to deploy the site | GitHub secret (**missing**, issue #1) | CI deploy job |
+| `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID` | Which Vercel project to deploy | GitHub secrets · `web/.vercel/project.json` (local, ignored) | CI deploy job, manual deploys |
+| `CLAUDE_CODE_OAUTH_TOKEN` | Claude subscription token for the robot's AI steps | GitHub secret | robot only. Never in the site |
+| `GITHUB_TOKEN` | Lets the site start the robot for a job added by hand | Vercel env | site server (server actions) |
+| `CLAUDE_MODEL`, `LLM_PARALELO` | Model name and parallel calls (not secret) | GitHub variables | robot |
+
+Local development uses the local Supabase (`npx supabase start`); its keys come from
+`npx supabase status -o env` and are throwaway. Copy `web/.env.exemplo` to `web/.env.local` and fill it with
+those local values.
+
+## Commands
+
+```bash
+# GitHub Actions secrets (the value is read from the prompt, not from the command line)
+gh secret list
+gh secret set VERCEL_TOKEN
+
+# Vercel environment variables of the site
+cd web && npx vercel env ls
+npx vercel env add GITHUB_TOKEN production
+
+# Local file with production values, for read-only checks from your machine
+cp .env.producao.exemplo .env.producao   # then fill in; never commit it
+```
+
+## Rotation
+
+| Credential | When | How |
+|------------|------|-----|
+| `SUPABASE_SERVICE_ROLE_KEY`, anon key | If leaked, or yearly | Supabase dashboard → Project Settings → API → roll the JWT secret / API keys; then update the GitHub secret, the Vercel env and `.env.producao`; redeploy the site |
+| `SUPABASE_ACCESS_TOKEN` | If leaked; prefer a CI-only token (issue #6) | supabase.com/dashboard/account/tokens → revoke and create; `gh secret set SUPABASE_ACCESS_TOKEN` |
+| `VERCEL_TOKEN` | If leaked, or when it expires | vercel.com/account/tokens → revoke and create with an expiry; `gh secret set VERCEL_TOKEN` |
+| `CLAUDE_CODE_OAUTH_TOKEN` | When it expires or if leaked | `claude setup-token` on your machine; `gh secret set CLAUDE_CODE_OAUTH_TOKEN` |
+| `GITHUB_TOKEN` (site) | When it expires | GitHub → Settings → Developer settings → fine-grained token with "Actions: write" on this repository only; `npx vercel env add GITHUB_TOKEN production`; redeploy |
+
+After any rotation: run the CI on `main` (it uses the GitHub secrets) and open the site (it uses the Vercel env).
+
+## Rules
+
+- The service role key and the Claude token exist only in GitHub Actions. The site works with the anon key and
+  the logged-in user's session, so RLS always applies to what users do.
+- A new credential gets a row in the inventory above in the same pull request that starts using it.
+- Tokens are created with the smallest scope and an expiry date whenever the provider allows it.
+
+## GitHub Actions minutes
+
+The repository is private, so Actions minutes are counted (2,000 per month on the free plan). The default
+spending limit is $0: when the minutes run out, workflows stop until the next month and nothing is charged.
+Check usage at github.com/settings/billing. The daily robot run is most of the usage (about 30 to 110 minutes);
+the CI skips documentation-only pushes and cancels a run when a newer push arrives.
