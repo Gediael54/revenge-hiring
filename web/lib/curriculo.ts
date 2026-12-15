@@ -47,6 +47,32 @@ export function normalizar(c: Partial<Curriculo> | null | undefined): Curriculo 
   };
 }
 
+/** Characters the standard PDF font (Helvetica, WinAnsi) lacks, mapped to ones it has. */
+const PDF_SAFE: [RegExp, string][] = [
+  [/[→⇒➜➔]/g, "->"],
+  [/[←⇐]/g, "<-"],
+  [/[≥]/g, ">="],
+  [/[≤]/g, "<="],
+  [/[✓✔]/g, "-"],
+  [/[\u2009\u202f]/g, " "],
+];
+
+/** Placeholders that must never reach the resume (e.g. "[Cargo não informado]", "[PREENCHER]"). */
+const PLACEHOLDER = /\[[^\]]*(preencher|não informad|nao informad)[^\]]*\]/gi;
+
+export function pdfText(text: string): string {
+  let out = text.replace(PLACEHOLDER, "").replace(/\s{2,}/g, " ").trim();
+  for (const [re, to] of PDF_SAFE) out = out.replace(re, to);
+  return out;
+}
+
+/** Applies pdfText to every string in the resume. */
+export function pdfSafe(c: Curriculo): Curriculo {
+  const walk = (v: unknown): unknown =>
+    typeof v === "string" ? pdfText(v) : Array.isArray(v) ? v.map(walk) : v && typeof v === "object" ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, walk(x)])) : v;
+  return walk(c) as Curriculo;
+}
+
 /** Remove itens vazios antes de gerar o PDF ou salvar (o editor deixa linhas em branco). */
 export function limpar(c: Curriculo): Curriculo {
   const cheio = (s?: string) => Boolean(s && s.trim());

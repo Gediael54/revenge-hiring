@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Vaga } from "@/lib/tipos";
-import { contarPorStatus, curriculoEfetivo, dataBr, FILTROS_PADRAO, filtrarVagas, opcoes } from "@/lib/vagas";
+import { contarPorStatus, curriculoEfetivo, dataBr, FILTROS_PADRAO, filtrarVagas, opcoes, sortJobs } from "@/lib/vagas";
 
 function vaga(p: Partial<Vaga>): Vaga {
   return {
@@ -57,5 +57,19 @@ describe("auxiliares", () => {
     expect(dataBr("2026-12-15")).toBe("15/12/2026");
     expect(dataBr("2026-12-01T23:30:00-03:00")).toBe("01/12/2026");
     expect(dataBr("lixo")).toBe("lixo");
+  });
+});
+
+describe("sortJobs", () => {
+  const a = vaga({ id: 1, coletada_em: "2026-12-10", empresa: "Zeta", titulo: "B", salario: "" });
+  const b = vaga({ id: 2, coletada_em: "2026-12-15", empresa: "alfa", titulo: "a", salario: "R$ 9 mil", beneficios: "VR, odonto, PLR", plano_saude: "Não" });
+  const c = vaga({ id: 3, coletada_em: "2026-12-15", empresa: "Beta", titulo: "C", salario: "Não informado" });
+  it("orders by each option, ties by most recent", () => {
+    expect(sortJobs([a, b, c], "recentes").map((v) => v.id)).toEqual([3, 2, 1]);
+    expect(sortJobs([a, b, c], "antigas").map((v) => v.id)).toEqual([1, 2, 3]);
+    expect(sortJobs([a, b, c], "empresa").map((v) => v.id)).toEqual([2, 3, 1]);
+    expect(sortJobs([a, b, c], "titulo").map((v) => v.id)).toEqual([2, 1, 3]);
+    expect(sortJobs([a, b, c], "beneficios")[0].id).toBe(2);
+    expect(sortJobs([a, b, c], "salario").map((v) => v.id)).toEqual([2, 3, 1]);
   });
 });

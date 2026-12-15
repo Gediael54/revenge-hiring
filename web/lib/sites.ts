@@ -5,6 +5,9 @@ export type Site = {
   criado_por: string | null;
   sistema: string;
   da_base: boolean;
+  last_checked_at?: string | null;
+  last_found_count?: number | null;
+  last_error?: string | null;
 };
 
 export const PAGINA = "Página (Claude)";

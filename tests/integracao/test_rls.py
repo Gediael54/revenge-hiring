@@ -133,7 +133,7 @@ def test_pedido_so_no_proprio_perfil():
 
 def test_site_de_carreira_compartilhado_mas_so_o_autor_apaga():
     dono, outro = Cliente(DONO), Cliente(OUTRO)
-    r = dono.post("sites_carreira", {"empresa": "Empresa Teste", "url": "https://exemplo.com/carreiras"})
+    r = dono.post("sites_carreira", {"empresa": "Empresa Teste", "url": "https://exemplo.com/rls-carreiras"})
     assert r.status_code == 201
     site = r.json()[0]["id"]
     assert any(s["id"] == site for s in outro.get("sites_carreira").json())

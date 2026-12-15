@@ -1,5 +1,7 @@
 "use client";
 
+import Notice from "@/components/Notice";
+
 import { useActionState } from "react";
 import { entrar, type Retorno } from "@/app/acoes";
 
@@ -14,8 +16,8 @@ export default function FormLogin() {
       <button className="botao botao-primario min-h-12 w-full justify-center" disabled={pendente}>
         {pendente ? "Enviando…" : "Receber link de acesso"}
       </button>
-      {estado.erro && <p className="erro m-0 text-sm">{estado.erro}</p>}
-      {estado.ok && <p className="sucesso m-0 text-sm">✓ {estado.ok}</p>}
+      {estado.erro && <Notice tone="error">{estado.erro}</Notice>}
+      {estado.ok && <Notice tone="success">{estado.ok}</Notice>}
     </form>
   );
 }

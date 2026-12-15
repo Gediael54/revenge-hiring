@@ -1,24 +1,52 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState, useTransition } from "react";
 import { mudarStatus } from "@/app/acoes";
 import { AvatarVaga } from "@/components/Floresta";
+import HelpTip from "@/components/HelpTip";
 import Etiqueta from "@/components/Etiqueta";
 import { beneficiosDaVaga, rotulo, TIPOS, type TipoBeneficio } from "@/lib/beneficios";
 import { STATUS, type Status, type Vaga } from "@/lib/tipos";
-import { contarPorStatus, dataBr, FILTROS_PADRAO, filtrarVagas, opcoes, type Filtros } from "@/lib/vagas";
+import { contarPorStatus, dataBr, FILTROS_PADRAO, filtrarVagas, opcoes, ORDENS, sortJobs, type Filtros, type Ordem } from "@/lib/vagas";
 
 const POR_PAGINA = 50;
 
-export default function ListaVagas({ vagas: iniciais, topo }: { vagas: Vaga[]; topo?: React.ReactNode }) {
+export default function ListaVagas({
+  vagas: iniciais,
+  topo,
+  buscaInicial = "",
+}: {
+  vagas: Vaga[];
+  topo?: React.ReactNode;
+  buscaInicial?: string;
+}) {
+  const router = useRouter();
+  const pathname = usePathname();
+  const params = useSearchParams();
   const [mostrar, setMostrar] = useState(POR_PAGINA);
   const [vagas, setVagas] = useState(iniciais);
-  const [f, setF] = useState<Filtros>(FILTROS_PADRAO);
+  const [f, setF] = useState<Filtros>({ ...FILTROS_PADRAO, texto: buscaInicial });
+  // a new search comes back from the server with a new list
+  useEffect(() => setVagas(iniciais), [iniciais]);
+  // the search runs in the database (all jobs of the profile), 400 ms after the last key
+  useEffect(() => {
+    const t = setTimeout(() => {
+      if ((params.get("q") ?? "") === f.texto) return;
+      const next = new URLSearchParams(params.toString());
+      if (f.texto) next.set("q", f.texto);
+      else next.delete("q");
+      router.replace(`${pathname}?${next.toString()}`, { scroll: false });
+    }, 400);
+    return () => clearTimeout(t);
+  }, [f.texto, params, pathname, router]);
 
-  // benefícios marcados ficam guardados neste navegador
+  // benefícios marcados e a ordem ficam guardados neste navegador
   useEffect(() => {
     try {
+      const savedOrder = localStorage.getItem("ordem-vagas");
+      if (savedOrder && savedOrder in ORDENS) setOrdem(savedOrder as Ordem);
       const salvo = JSON.parse(localStorage.getItem("beneficios-quero") ?? "[]");
       if (Array.isArray(salvo) && salvo.length) setF((x) => ({ ...x, quero: salvo }));
     } catch {
@@ -37,7 +65,8 @@ export default function ListaVagas({ vagas: iniciais, topo }: { vagas: Vaga[]; t
     });
   }
   const [, iniciar] = useTransition();
-  const visiveis = useMemo(() => filtrarVagas(vagas, f), [vagas, f]);
+  const [ordem, setOrdem] = useState<Ordem>("recentes");
+  const visiveis = useMemo(() => sortJobs(filtrarVagas(vagas, f), ordem), [vagas, f, ordem]);
   const contagem = useMemo(() => contarPorStatus(vagas), [vagas]);
 
   function trocarStatus(id: number, status: Status) {
@@ -52,11 +81,20 @@ export default function ListaVagas({ vagas: iniciais, topo }: { vagas: Vaga[]; t
         <input
           className="campo"
           aria-label="Buscar"
-          placeholder='Buscar: python OR go -estágio empresa:itaú "engenheiro de dados"'
+          type="search"
+          placeholder="Buscar vagas…"
           title='Operadores: AND (implícito), OR/OU, -termo ou NOT, "frase exata", (parênteses), campo:valor (titulo, empresa, local, fonte, requisitos, frente, contrato, salario, senioridade)'
           value={f.texto}
           onChange={(e) => setF({ ...f, texto: e.target.value })}
         />
+        <div className="-mt-1 flex items-center gap-1.5 text-xs">
+          <span className="suave">Escreva do seu jeito ou com operadores</span>
+          <HelpTip label="Como buscar">
+            <span className="block">Ex.: <code>python remoto sem estágio no itaú</code></span>
+            <span className="mt-1 block">Ou com operadores: <code>python OR go</code>, <code>-estágio</code>, <code>&quot;engenheiro de dados&quot;</code>, <code>empresa:itaú</code>, <code>titulo:sênior</code>, <code>local:remoto</code>.</span>
+            <span className="suave mt-1 block">Procura em todas as vagas do perfil, no banco.</span>
+          </HelpTip>
+        </div>
         <select className="campo" value={f.status} onChange={(e) => setF({ ...f, status: e.target.value as Filtros["status"] })} aria-label="Status">
           <option value="Ativas">Status: ativas</option>
           <option value="Todas">Status: todas ({vagas.length})</option>
@@ -81,7 +119,7 @@ export default function ListaVagas({ vagas: iniciais, topo }: { vagas: Vaga[]; t
         <div className="flex flex-col gap-2">
           <span className="text-sm font-semibold">Benefícios</span>
           <details className="campo p-0">
-            <summary className="cursor-pointer list-none px-3 py-2">
+            <summary>
               {f.quero.length ? `Benefícios escolhidos (${f.quero.length})` : "Escolher benefícios…"}
             </summary>
             <fieldset className="m-0 flex flex-col gap-1 border-0 px-3 pb-3 pt-1">
@@ -116,21 +154,63 @@ export default function ListaVagas({ vagas: iniciais, topo }: { vagas: Vaga[]; t
         {topo}
         <div className="grid grid-cols-3 gap-2.5 lg:grid-cols-6" role="group" aria-label="Resumo por status">
           {(["Nova", "Candidatei", "Entrevista", "Proposta", "Arquivada", "Não aderente"] as Status[]).map((st) => (
-            <button
-              key={st}
-              type="button"
-              onClick={() => setF({ ...f, status: f.status === st ? "Ativas" : st })}
-              aria-pressed={f.status === st}
-              className={`painel-leve flex flex-col items-start px-3 py-2 text-left ${f.status === st ? "etiqueta-flor" : ""}`}
-            >
-              <span className="text-xl font-extrabold leading-none" style={{ fontFamily: "var(--fonte-titulo)" }}>
-                {contagem[st] ?? 0}
-              </span>
-              <span className="suave text-xs">{st}</span>
-            </button>
+            <div key={st} className="relative">
+              <button
+                type="button"
+                onClick={() => setF({ ...f, status: f.status === st ? "Ativas" : st })}
+                aria-pressed={f.status === st}
+                className={`painel-leve flex w-full flex-col items-start px-3 py-2 text-left ${f.status === st ? "etiqueta-flor" : ""}`}
+              >
+                <span className="text-xl font-extrabold leading-none" style={{ fontFamily: "var(--fonte-titulo)" }}>
+                  {contagem[st] ?? 0}
+                </span>
+                <span className="suave text-xs">{st}</span>
+              </button>
+              {/* the help sits beside the tile button, not inside it (no nested interactive elements) */}
+              {st === "Não aderente" && (
+                <span className="absolute right-2 top-2">
+                  <HelpTip label="Não aderente" align="right">
+                    Vagas que o robô encontrou mas avaliou como fora do que o perfil procura (outra área, modalidade não
+                    aceita, salário abaixo do mínimo). Não ganham currículo. Clique para ver; cada uma tem o motivo e o botão
+                    “Trazer de volta”.
+                  </HelpTip>
+                </span>
+              )}
+              {st === "Arquivada" && (
+                <span className="absolute right-2 top-2">
+                  <HelpTip label="Arquivada" align="right">
+                    Vagas “Nova” com mais de 21 dias sem você mexer. Saem da lista padrão, mas continuam aqui.
+                  </HelpTip>
+                </span>
+              )}
+            </div>
           ))}
         </div>
-      <p className="suave m-0 text-sm">{visiveis.length} vagas</p>
+      <div className="flex items-center justify-between gap-3">
+        <p className="suave m-0 text-sm">{visiveis.length} vagas</p>
+        <label className="flex items-center gap-2 text-sm">
+          <span className="suave">Ordenar por</span>
+          <select
+            className="campo w-auto"
+            value={ordem}
+            onChange={(e) => {
+              const o = e.target.value as Ordem;
+              setOrdem(o);
+              try {
+                localStorage.setItem("ordem-vagas", o);
+              } catch {
+                /* ignore */
+              }
+            }}
+          >
+            {Object.entries(ORDENS).map(([k, v]) => (
+              <option key={k} value={k}>
+                {v}
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
 
       <ul className="grid gap-3 xl:grid-cols-2">
         {visiveis.slice(0, mostrar).map((v, i) => {
@@ -168,6 +248,7 @@ export default function ListaVagas({ vagas: iniciais, topo }: { vagas: Vaga[]; t
                   </div>
                 )}
               </div>
+              <div className="flex shrink-0 flex-col items-end gap-1.5">
               <select
                 className="campo w-auto text-sm"
                 value={v.status}
@@ -178,6 +259,17 @@ export default function ListaVagas({ vagas: iniciais, topo }: { vagas: Vaga[]; t
                   <option key={s}>{s}</option>
                 ))}
               </select>
+              {!fora && (
+                <div className="flex gap-1.5">
+                  <a href={v.url} target="_blank" rel="noreferrer" className="botao px-2.5 py-1 text-xs">
+                    Site da vaga ↗
+                  </a>
+                  <Link href={`/vagas/${v.id}`} className="botao botao-primario px-2.5 py-1 text-xs">
+                    Currículo e candidatura →
+                  </Link>
+                </div>
+              )}
+              </div>
             </li>
           );
         })}

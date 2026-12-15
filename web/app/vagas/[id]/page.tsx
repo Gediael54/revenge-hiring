@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import AcoesVaga from "@/components/AcoesVaga";
 import EditorCurriculo from "@/components/EditorCurriculo";
-import Etiqueta from "@/components/Etiqueta";
+import JobFacts from "@/components/JobFacts";
 import { supabaseServidor } from "@/lib/supabase/server";
 import type { Vaga } from "@/lib/tipos";
 import { beneficiosDaVaga, rotulo } from "@/lib/beneficios";
@@ -37,13 +37,20 @@ export default async function PaginaVaga({ params }: { params: Promise<{ id: str
           {v.empresa} · {v.tipo} {v.localizacao && `· ${v.localizacao}`} · coletada em {dataBr(v.coletada_em)} ·{" "}
           {v.origem}
         </p>
-        <div className="flex flex-wrap gap-1.5">
-          {v.frente && <Etiqueta rotulo="Frente" valor={v.frente} cor="verde" />}
-          {v.senioridade && <Etiqueta rotulo="Nível" valor={v.senioridade} />}
-          {v.contrato && <Etiqueta rotulo="Contrato" valor={v.contrato} />}
-          <Etiqueta rotulo="Salário" valor={v.salario || "Não informado"} />
-          <Etiqueta rotulo="Benefícios" valor={ben.length ? `${ben.length} encontrados` : "não informados"} cor={ben.length ? "flor" : ""} />
-        </div>
+        <JobFacts
+          facts={[
+            { label: "Frente", value: v.frente || "—", tone: "green" },
+            { label: "Nível", value: v.senioridade || "—" },
+            { label: "Modalidade", value: v.tipo || "—" },
+            { label: "Contrato", value: v.contrato || "Não informado" },
+            { label: "Salário", value: v.salario || "Não informado" },
+            {
+              label: "Benefícios",
+              value: ben.length ? ben.map(rotulo).slice(0, 3).join(", ") + (ben.length > 3 ? ` +${ben.length - 3}` : "") : "Não informados",
+              tone: ben.length ? "flower" : "",
+            },
+          ]}
+        />
         {v.status === "Não aderente" && v.motivo && <p className="suave text-sm">Por que o robô descartou: {v.motivo}</p>}
       </header>
 

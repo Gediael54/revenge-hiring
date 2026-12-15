@@ -1,3 +1,4 @@
+import Notice from "@/components/Notice";
 import FormLogin from "@/components/FormLogin";
 import { entrarComGoogle } from "@/app/acoes";
 import { CenaLogin } from "@/components/Floresta";
@@ -31,7 +32,7 @@ export default async function Login({ searchParams }: { searchParams: Promise<{ 
           <p className="suave m-0 leading-relaxed">
             Mandamos um link de acesso para o seu e-mail. Sem senha, sem cadastro aberto: só quem foi convidado entra.
           </p>
-          {erro && ERROS[erro] && <p className="erro m-0 text-sm">{ERROS[erro]}</p>}
+          {erro && ERROS[erro] && <Notice tone="error">{ERROS[erro]}</Notice>}
           {google && (
             <form action={entrarComGoogle}>
               <button className="botao min-h-12 w-full justify-center bg-white text-base font-semibold">

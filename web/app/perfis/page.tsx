@@ -1,4 +1,5 @@
 import Link from "next/link";
+import HelpTip from "@/components/HelpTip";
 import { supabaseServidor } from "@/lib/supabase/server";
 
 export default async function Perfis() {
@@ -10,15 +11,11 @@ export default async function Perfis() {
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
-        <h1 className="titulo-pagina">Perfis</h1>
+        <h1 className="titulo-pagina flex items-center gap-2">Perfis <HelpTip label="Perfis">O robô busca vagas para todos os perfis ativos, todo dia às 8h. Clique num perfil para editar.</HelpTip></h1>
         <Link href="/perfis/novo" className="botao botao-primario">
           + Novo perfil
         </Link>
       </div>
-      <p className="suave max-w-3xl text-[15px]">
-        Cada perfil tem o próprio “Meu Perfil”, os cargos que procura e as preferências. O robô busca vagas para todos os
-        perfis ativos, todo dia às 8h. Clique num perfil para editar.
-      </p>
       <ul className="space-y-3.5">
         {(perfis ?? []).map((p) => (
           <li key={p.id} className="painel cartao-vaga relative flex flex-wrap items-center gap-4 p-4">

@@ -5,7 +5,6 @@ import { usePathname } from "next/navigation";
 
 export const MENU = [
   { href: "/", rotulo: "Vagas" },
-  { href: "/adicionar", rotulo: "Adicionar vaga" },
   { href: "/perfis", rotulo: "Perfis" },
   { href: "/sites", rotulo: "Sites de carreira" },
 ];
@@ -21,7 +20,7 @@ export default function Menu() {
   return (
     <>
       {MENU.map((m) => (
-        <Link key={m.href} href={m.href} className={ativo(caminho, m.href) ? "ativo" : ""} aria-current={ativo(caminho, m.href) ? "page" : undefined}>
+        <Link key={m.href} href={m.href} className={`placa ${ativo(caminho, m.href) ? "ativo" : ""}`} aria-current={ativo(caminho, m.href) ? "page" : undefined}>
           {m.rotulo}
         </Link>
       ))}

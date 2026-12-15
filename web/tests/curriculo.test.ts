@@ -81,3 +81,15 @@ describe("nomeArquivo e mover", () => {
     expect(TITULOS.en.experiencias).toBe("Professional Experience");
   });
 });
+
+describe("pdfSafe", () => {
+  it("maps glyphs the PDF font lacks and drops placeholders", async () => {
+    const { pdfSafe, pdfText } = await import("@/lib/curriculo");
+    expect(pdfText("MongoDB → PostgreSQL ≥ 99%")).toBe("MongoDB -> PostgreSQL >= 99%");
+    expect(pdfText("[Cargo não informado]")).toBe("");
+    expect(pdfText("Engenheiro [PREENCHER] Sênior")).toBe("Engenheiro Sênior");
+    const c = pdfSafe(normalizar({ nome: "A", experiencias: [{ cargo: "[Cargo não informado]", empresa: "X", periodo: "2024", topicos: ["a → b"] }] }));
+    expect(c.experiencias[0].cargo).toBe("");
+    expect(c.experiencias[0].topicos).toEqual(["a -> b"]);
+  });
+});

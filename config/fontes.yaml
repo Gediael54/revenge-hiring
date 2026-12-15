@@ -17,6 +17,19 @@ preferencias:
   salario_minimo: 3000           # R$/mês; só descarta se a vaga informar valor abaixo disso
   beneficios_desejados: plano de saúde (de preferência), VR/VA e similares
 
+# Where Claude is used, per step. true = Claude (current behavior); false = deterministic engines
+# (src/vagas/engines, docs/engines.md): no LLM cost, but they need the profile's structured "Meu Perfil";
+# profiles without it always go through Claude. Cost: triage is one cheap Haiku call per 15 jobs; enrichment is one
+# Sonnet call per job and is most of the bill. With enrichment: false and about_me/resume true, Claude is called only
+# for matching jobs and writes only those parts (shorter answer, fewer output tokens).
+ai:
+  triage: true       # false: deterministic score decides what goes to the full analysis
+  enrichment: true   # false: fields (salary, seniority, ...) and match decision come from the engines
+  about_me: true     # false: "Sobre Mim" from templates
+  resume: true       # false: resume assembled from the structured profile, ranked by the job's keywords
+engines:
+  match_threshold: 25  # 0-100; below this the deterministic score marks the job as not matching (lenient on purpose)
+
 # Filtro rápido pelo título, antes de gastar chamada de LLM. O Claude refina depois.
 filtro:
   incluir: '(python|backend|back-end|back end|front-?end|full ?stack|software|desenvolvedor|developer|programador|\bgo\b|golang|java\b|spring|\.net|node|dados|data\b|analytics|\bbi\b|business intelligence|power ?bi|cientista|scientist|\betl\b|airflow|platform|plataforma|devops|\bsre\b|cloud|arquitet|architect|sistemas|\bti\b|tecnologia|\bqa\b|mobile|\bia\b|\bai\b|intelig[eê]ncia artificial|genai|gen ai|llm|agentic|ag[eê]ntic|multiagente|multi-agent|mcp|forward deployed|machine learning|\bml\b|mlops|\bdbt\b)'

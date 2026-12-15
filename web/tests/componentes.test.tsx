@@ -5,7 +5,11 @@ import type { Vaga } from "@/lib/tipos";
 const mudarStatus = vi.fn(async () => ({ ok: "ok" }));
 const push = vi.fn();
 vi.mock("@/app/acoes", () => ({ mudarStatus: (...a: unknown[]) => mudarStatus(...(a as [])) }));
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push, replace: vi.fn() }),
+  usePathname: () => "/",
+  useSearchParams: () => new URLSearchParams(),
+}));
 vi.mock("next/link", () => ({
   default: ({ href, children, ...r }: { href: string; children: React.ReactNode }) => (
     <a href={href} {...r}>

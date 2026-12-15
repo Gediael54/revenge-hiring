@@ -1,5 +1,6 @@
 import Link from "next/link";
 import ListaVagas from "@/components/ListaVagas";
+import { databaseQuery } from "@/lib/dbSearch";
 import SeletorPerfil from "@/components/SeletorPerfil";
 import { supabaseServidor } from "@/lib/supabase/server";
 import type { Vaga } from "@/lib/tipos";
@@ -7,8 +8,9 @@ import type { Vaga } from "@/lib/tipos";
 const CAMPOS =
   "id, perfil_id, coletada_em, url, titulo, empresa, tipo, localizacao, senioridade, requisitos, salario, plano_saude, beneficios, contrato, frente, origem, tipo_fonte, status, aderente, motivo";
 
-export default async function Inicio({ searchParams }: { searchParams: Promise<{ perfil?: string }> }) {
-  const { perfil: escolhido } = await searchParams;
+export default async function Inicio({ searchParams }: { searchParams: Promise<{ perfil?: string; q?: string }> }) {
+  const { perfil: escolhido, q = "" } = await searchParams;
+  const busca = databaseQuery(q);
   const supabase = await supabaseServidor();
   const { data: perfis } = await supabase.from("perfis").select("id, nome").order("criado_em");
   if (!perfis?.length) {
@@ -23,10 +25,10 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
   const perfilId = perfis.some((p) => p.id === escolhido) ? escolhido! : perfis[0].id;
   // as duas consultas dependem só do perfil: vão juntas
   const [{ data: vagas }, { data: execucao }] = await Promise.all([
-    supabase
-      .from("vagas")
-      .select(CAMPOS)
-      .eq("perfil_id", perfilId)
+    (busca
+      ? supabase.from("vagas").select(CAMPOS).eq("perfil_id", perfilId).textSearch("search", busca, { type: "websearch", config: "portuguese" })
+      : supabase.from("vagas").select(CAMPOS).eq("perfil_id", perfilId)
+    )
       .order("coletada_em", { ascending: false })
       .order("id", { ascending: false })
       .limit(2000),
@@ -42,6 +44,7 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
   return (
     <ListaVagas
       vagas={(vagas ?? []) as unknown as Vaga[]}
+      buscaInicial={q}
       topo={
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
@@ -53,7 +56,12 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
               </p>
             )}
           </div>
-          <SeletorPerfil perfis={perfis} atual={perfilId} />
+          <div className="flex items-end gap-3">
+            <SeletorPerfil perfis={perfis} atual={perfilId} />
+            <Link href="/adicionar" className="botao botao-primario">
+              + Adicionar vaga
+            </Link>
+          </div>
         </div>
       }
     />

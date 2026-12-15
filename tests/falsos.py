@@ -4,7 +4,9 @@ Fica fora do conftest.py de propósito: assim a trava de rede não vale para tes
 """
 from __future__ import annotations
 
+import json
 import subprocess
+from pathlib import Path
 
 import pytest
 import requests
@@ -55,3 +57,27 @@ def falso_get_json(respostas: dict, chamadas: list | None = None):
 def vaga(titulo="Engenheiro de Dados", empresa="X", url="https://x.example/1", fonte="Greenhouse (x)", **kw) -> Vaga:
     kw.setdefault("localizacao", "Brazil")
     return Vaga(fonte, kw.pop("tipo_fonte", PORTAL_DIRETO), titulo, empresa, url, **kw)
+
+
+ESTRUTURADO = Path(__file__).parent / "fixtures" / "engines" / "perfil_estruturado.json"
+PREF_ENGINES = {
+    "cargos": "Engenheiro de Dados, AI Engineer, Desenvolvedor Python backend",
+    "nao_quero": "front-end, mobile, QA, Analista de Dados/BI focado em dashboards e Power BI",
+    "modalidades": ["Remoto"],
+    "salario_minimo": 8000,
+}
+
+
+def perfil_estruturado() -> dict:
+    """Structured "Meu Perfil" used by the engine tests (a fresh copy each time)."""
+    return json.loads(ESTRUTURADO.read_text(encoding="utf-8"))
+
+
+def perfil_engines(structured="padrao", texto="perfil em texto", **pref):
+    """Perfil with the structured profile and lenient filters, for the engine tests."""
+    from vagas.filtros import Filtro
+    from vagas.perfis import Perfil
+
+    return Perfil("p1", "Maria", texto, {**PREF_ENGINES, **pref},
+                  Filtro({"incluir": ".", "excluir": "^$", "localizacao_ok": "."}),
+                  structured=perfil_estruturado() if structured == "padrao" else structured)

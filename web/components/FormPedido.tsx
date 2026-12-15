@@ -1,5 +1,7 @@
 "use client";
 
+import Notice from "@/components/Notice";
+
 import { useActionState } from "react";
 import { adicionarPedido, type Retorno } from "@/app/acoes";
 
@@ -41,8 +43,8 @@ export default function FormPedido({ perfis }: { perfis: { id: string; nome: str
         <button className="botao botao-primario min-h-12" disabled={pendente}>
           {pendente ? "Enviando…" : "Enviar para o robô"}
         </button>
-        {estado.erro && <p className="erro text-sm">{estado.erro}</p>}
-        {estado.ok && <p className="sucesso text-sm">{estado.ok}</p>}
+        {estado.erro && <Notice tone="error">{estado.erro}</Notice>}
+        {estado.ok && <Notice tone="success">{estado.ok}</Notice>}
       </div>
     </form>
   );

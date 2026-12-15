@@ -43,9 +43,9 @@ test("fluxo completo: vagas, currículo editado, PDF, status, perfil, pedido e s
   // lista e filtro
   await expect(page.getByRole("link", { name: "Engenheiro de Dados Pleno" })).toBeVisible();
   await expect(page.getByText("Vaga Não Aderente")).toHaveCount(0); // escondida em "Ativas"
-  await page.getByLabel("Buscar").fill("airflow");
+  await page.getByLabel("Buscar", { exact: true }).fill("airflow");
   await expect(page.getByText("1 vagas")).toBeVisible();
-  await page.getByLabel("Buscar").fill("");
+  await page.getByLabel("Buscar", { exact: true }).fill("");
 
   // detalhe da vaga
   await page.getByRole("link", { name: "Engenheiro de Dados Pleno" }).click();
@@ -67,8 +67,8 @@ test("fluxo completo: vagas, currículo editado, PDF, status, perfil, pedido e s
   expect(readFileSync(await download.path()).subarray(0, 4).toString()).toBe("%PDF");
 
   // restaura o original
-  page.once("dialog", (d) => d.accept());
   await page.getByRole("button", { name: "Restaurar original" }).click();
+  await page.getByRole("dialog", { name: "Restaurar o currículo original?" }).getByRole("button", { name: "Restaurar", exact: true }).click();
   await expect(page.getByText("Currículo original restaurado.")).toBeVisible();
   await expect(page.getByLabel("Subtítulo (foco da vaga)")).toHaveValue("Engenheiro de Dados");
 
@@ -82,7 +82,7 @@ test("fluxo completo: vagas, currículo editado, PDF, status, perfil, pedido e s
   await page.getByRole("link", { name: "Perfis" }).click();
   await page.getByRole("link", { name: "E2E" }).click();
   await expect(page.getByRole("heading", { name: "E2E" })).toBeVisible();
-  await page.getByLabel("Cargos").fill("Engenheiro de Dados, Backend Python");
+  await page.locator("textarea[name=cargos]").fill("Engenheiro de Dados, Backend Python");
   // Meu Perfil em seções: o perfil antigo ("Nome | Pessoa Teste") abre já lido
   await expect(page.getByLabel("Nome", { exact: true })).toHaveValue("Pessoa Teste");
   await page.getByLabel("Resumo profissional").fill("Engenheiro de dados com Airflow.");
@@ -92,7 +92,7 @@ test("fluxo completo: vagas, currículo editado, PDF, status, perfil, pedido e s
   // a barra de salvar de baixo acompanha a rolagem
   await page.getByRole("region", { name: "Salvar perfil" }).getByRole("button", { name: "Salvar" }).click();
   await expect(page.getByText("Perfil salvo.")).toBeVisible();
-  await expect(page.getByLabel("Cargos")).toHaveValue("Engenheiro de Dados, Backend Python");
+  await expect(page.locator("textarea[name=cargos]")).toHaveValue("Engenheiro de Dados, Backend Python");
   await page.reload();
   await expect(page.getByLabel("Resumo profissional")).toHaveValue("Engenheiro de dados com Airflow.");
   await expect(page.getByLabel("Conquista 1", { exact: true })).toHaveValue("Reduzi o SLA de 12h para 11 min");
@@ -100,7 +100,8 @@ test("fluxo completo: vagas, currículo editado, PDF, status, perfil, pedido e s
   await expect(page.getByLabel("Texto que o robô lê")).toContainText("Experiência | Empresa: Empresa A");
 
   // pedido manual: validação e envio
-  await page.getByRole("link", { name: "Adicionar vaga" }).click();
+  await page.getByRole("link", { name: "Vagas" }).click();
+  await page.getByRole("link", { name: "+ Adicionar vaga" }).click();
   await expect(page.getByRole("heading", { name: "Adicionar vaga" })).toBeVisible();
   await page.getByRole("button", { name: "Enviar para o robô" }).click();
   await expect(page.getByText("Cole o link da vaga ou a descrição")).toBeVisible();
@@ -113,10 +114,15 @@ test("fluxo completo: vagas, currículo editado, PDF, status, perfil, pedido e s
   // site de carreira
   await page.getByRole("link", { name: "Sites de carreira" }).click();
   await expect(page.getByRole("heading", { name: "Sites de carreira" })).toBeVisible();
-  await page.getByLabel("Empresa", { exact: true }).fill("Empresa Teste");
-  await page.getByLabel("Página de vagas").fill("https://exemplo.com/carreiras");
-  await page.getByRole("button", { name: "Adicionar" }).click();
-  await expect(page.getByText("Site adicionado.")).toBeVisible();
-  await page.reload();
+  await page.locator("input[name=empresa]").fill("Empresa Teste");
+  // the seeded "Empresa Teste" page is listed; the same company again is refused
   await expect(page.getByText("exemplo.com/carreiras")).toBeVisible();
+  await page.locator("input[name=url]").fill("https://exemplo.com/outra-pagina");
+  await page.getByRole("button", { name: "Adicionar" }).click();
+  await expect(page.getByText(/Já monitorada: Empresa Teste/)).toBeVisible();
+  // internal addresses are refused before any request (SSRF guard); opening real pages is covered by unit tests
+  await page.locator("input[name=empresa]").fill("Inexistente");
+  await page.locator("input[name=url]").fill("http://127.0.0.1:9/vagas");
+  await page.getByRole("button", { name: "Adicionar" }).click();
+  await expect(page.getByText(/esse endereço não é permitido/)).toBeVisible();
 });

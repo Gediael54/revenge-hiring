@@ -21,7 +21,8 @@ from pathlib import Path
 import yaml
 
 from . import catalogo_sites, curriculo_pdf, nomenclaturas
-from .enriquecer import RAIZ, VagaEnriquecida, enriquecer
+from . import engines
+from .enriquecer import RAIZ, VagaEnriquecida, enriquecer, write_parts
 from .fontes import ats, corporativos, gupy, inhire, linkedin, solides, web
 from . import llm, triagem
 from .llm import ErroLLM
@@ -35,6 +36,60 @@ TODAS_AS_FONTES = (
     "workable", "recruitee", "eightfold", "amazon", "capgemini", "ibm", "carreiras", "web",
 )
 SEM_CLAUDE = set(TODAS_AS_FONTES) - {"carreiras", "web"}
+
+# Where Claude is used (config/fontes.yaml, block "ai"). Missing keys keep the AI path.
+AI_DEFAULTS = {"triage": True, "enrichment": True, "about_me": True, "resume": True}
+# "ai" part names -> keys of enriquecer.SCHEMA
+_PART_KEYS = {"about_me": "sobre_mim", "resume": "curriculo"}
+
+
+def ai_settings(cfg: dict) -> dict:
+    ai = dict(AI_DEFAULTS)
+    ai.update({k: bool(v) for k, v in (cfg.get("ai") or {}).items() if k in AI_DEFAULTS})
+    return ai
+
+
+def match_threshold(cfg: dict) -> int:
+    return int((cfg.get("engines") or {}).get("match_threshold", engines.DEFAULT_THRESHOLD))
+
+
+def enrich_job(p: Perfil, v: Vaga, ai: dict | None = None, threshold: int = engines.DEFAULT_THRESHOLD,
+               manual: bool = False) -> VagaEnriquecida:
+    """One job for one profile, with Claude or the deterministic engines per step (see docs/engines.md), plus the
+    deterministic 'competencias_vaga' (asked skills, have/missing) on every path."""
+    e = _enrich_job(p, v, ai or AI_DEFAULTS, threshold, manual)
+    if e.dados.get("competencias_vaga") is None:
+        e.dados["competencias_vaga"] = engines.job_skills_for(v, p)
+    return e
+
+
+def _enrich_job(p: Perfil, v: Vaga, ai: dict, threshold: int, manual: bool) -> VagaEnriquecida:
+    """Profiles without a structured "Meu Perfil" always take the full Claude path."""
+    deterministic = {key for part, key in _PART_KEYS.items() if not ai[part]}
+    if ai["enrichment"] and not deterministic:
+        return enriquecer(v, p.texto, p.preferencias)
+    if not engines.has_structured_profile(p):
+        log.info("[%s] no structured profile: %s goes fully through Claude", p.nome, v.url)
+        return enriquecer(v, p.texto, p.preferencias)
+    if ai["enrichment"]:
+        e = enriquecer(v, p.texto, p.preferencias, skip=deterministic)
+        if "curriculo" in deterministic:
+            e.dados["curriculo"] = engines.build_resume(p.structured, v, e.dados)
+        if "sobre_mim" in deterministic:
+            e.dados["sobre_mim"] = engines.write_about_me(p.structured, v, e.dados)
+        return e
+    e = engines.enrich_without_ai(v, p, threshold=threshold)
+    ai_parts = set(_PART_KEYS.values()) - deterministic
+    d = e.dados
+    # Claude only writes for jobs that will be shown (or that the person added by hand)
+    if ai_parts and (manual or (d["aderente"] and d["vaga_aberta"])):
+        try:
+            escritos = write_parts(v, p.texto, p.preferencias, ai_parts, d)
+            d.update({k: escritos[k] for k in ai_parts if escritos.get(k)})
+        except ErroLLM as erro:
+            log.warning("[%s] Claude failed writing %s for %s; keeping the engines' version: %s",
+                        p.nome, ", ".join(sorted(ai_parts)), v.url, erro)
+    return e
 
 
 def coletar(cfg: dict, fontes: set[str] | None, perfis: list[Perfil]) -> list[Vaga]:
@@ -157,6 +212,8 @@ def linha_banco(perfil_id: str, e: VagaEnriquecida, manual: bool = False) -> dic
         "motivo": d["motivo"],
         "sobre_mim": d["sobre_mim"] if completa else "",
         "curriculo": d["curriculo"] if completa else None,
+        # [{"nome": str, "tem": bool}]: skills the job asks and whether the profile has each (jsonb column)
+        "competencias_vaga": d.get("competencias_vaga"),
         "status": "Nova" if completa else "Não aderente",
     }
 
@@ -206,13 +263,22 @@ def dados_minimos(v: Vaga, motivo: str) -> dict:
     }
 
 
-def triar_selecao(selecao: dict[str, list[Vaga]], perfis: list[Perfil], resultados: dict[str, Resultado]) -> None:
-    """Triagem barata (Haiku, em lote) antes da análise completa; o que cai aqui vira "Não aderente"."""
+def triar_selecao(selecao: dict[str, list[Vaga]], perfis: list[Perfil], resultados: dict[str, Resultado],
+                  ai: dict | None = None, threshold: int = engines.DEFAULT_THRESHOLD) -> None:
+    """Triagem barata (Haiku, em lote) antes da análise completa; o que cai aqui vira "Não aderente".
+
+    With ai.triage false, the deterministic scorer decides (no Claude call)."""
     for p in perfis:
         vagas = selecao[p.id]
         if not vagas:
             continue
-        veredito = triagem.triar(vagas, p.preferencias)
+        if ai is None or ai["triage"]:
+            veredito = triagem.triar(vagas, p.preferencias)
+        else:
+            veredito = {}
+            for i, v in enumerate(vagas):
+                is_match, _score, reason = engines.score_job(v, p, threshold=threshold)
+                veredito[i] = (is_match, reason)
         ficam = []
         for i, v in enumerate(vagas):
             aderente, motivo = veredito[i]
@@ -224,9 +290,10 @@ def triar_selecao(selecao: dict[str, list[Vaga]], perfis: list[Perfil], resultad
         selecao[p.id] = ficam
 
 
-def processar(pares: list[tuple[Perfil, Vaga]], resultados: dict[str, Resultado]) -> None:
+def processar(pares: list[tuple[Perfil, Vaga]], resultados: dict[str, Resultado], ai: dict | None = None,
+              threshold: int = engines.DEFAULT_THRESHOLD) -> None:
     with ThreadPoolExecutor(max_workers=int(os.environ.get("LLM_PARALELO", "3"))) as pool:
-        futuros = {pool.submit(enriquecer, v, p.texto, p.preferencias): (p, v) for p, v in pares}
+        futuros = {pool.submit(enrich_job, p, v, ai, threshold): (p, v) for p, v in pares}
         for fut in as_completed(futuros):
             p, v = futuros[fut]
             r = resultados[p.id]
@@ -247,7 +314,8 @@ def processar(pares: list[tuple[Perfil, Vaga]], resultados: dict[str, Resultado]
         r.aceitas.sort(key=lambda e: ordem[id(e.vaga)])
 
 
-def processar_pedidos(banco, perfis_por_id: dict[str, Perfil]) -> int:
+def processar_pedidos(banco, perfis_por_id: dict[str, Perfil], ai: dict | None = None,
+                      threshold: int = engines.DEFAULT_THRESHOLD) -> int:
     """Vagas adicionadas à mão na página: uma chamada ao Claude por pedido, gravada como Nova."""
     from .modelos import PLATAFORMA
 
@@ -266,7 +334,7 @@ def processar_pedidos(banco, perfis_por_id: dict[str, Perfil]) -> int:
             descricao="\n".join(x for x in (p["descricao"], p["observacoes"] and f"Observações: {p['observacoes']}") if x),
         )
         try:
-            e = enriquecer(vaga, perfil.texto, perfil.preferencias)
+            e = enrich_job(perfil, vaga, ai, threshold, manual=True)
             vaga_id = banco.inserir_vaga(linha_banco(perfil.id, e, manual=True))
             banco.concluir_pedido(p["id"], vaga_id=vaga_id)
             feitos += 1
@@ -291,6 +359,7 @@ def main(argv: list[str] | None = None) -> int:
 
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
     cfg = yaml.safe_load(Path(args.config).read_text(encoding="utf-8"))
+    ai, threshold = ai_settings(cfg), match_threshold(cfg)
     hoje = date.today().strftime("%d/%m/%Y")
     iniciada = datetime.now(timezone.utc).isoformat()
     saida = Path(args.saida)
@@ -302,7 +371,9 @@ def main(argv: list[str] | None = None) -> int:
         if not texto and not args.so_coletar:
             log.error("perfil vazio: passe --perfil")
             return 2
-        perfis = [Perfil.local(texto, cfg)]
+        # a .json profile is the structured "Meu Perfil" (same shape as perfis.perfil_estruturado)
+        structured = json.loads(texto) if args.perfil and args.perfil.endswith(".json") else None
+        perfis = [Perfil.local(texto, cfg, structured)]
         ja = {"local": (set(), set())}
     else:
         from .banco import Banco
@@ -314,7 +385,7 @@ def main(argv: list[str] | None = None) -> int:
             log.error("nenhum perfil ativo com o Meu Perfil preenchido")
             return 2
         log.info("perfis ativos: %s", ", ".join(p.nome for p in perfis))
-        processar_pedidos(banco, {p.id: p for p in perfis})
+        processar_pedidos(banco, {p.id: p for p in perfis}, ai, threshold)
         if args.so_pedidos:
             return 0
         ja = {p.id: banco.chaves(p.id) for p in perfis}
@@ -347,9 +418,9 @@ def main(argv: list[str] | None = None) -> int:
 
     resultados = {p.id: Resultado(p) for p in perfis}
     # triagem antes de buscar descrições: o que for descartado nem gasta requisição ao LinkedIn/portais
-    triar_selecao(selecao, perfis, resultados)
+    triar_selecao(selecao, perfis, resultados, ai, threshold)
     completar_descricoes([v for vs in selecao.values() for v in vs], cfg)
-    processar([(p, v) for p in perfis for v in selecao[p.id]], resultados)
+    processar([(p, v) for p in perfis for v in selecao[p.id]], resultados, ai, threshold)
     log.info("uso do Claude: %d chamadas, %d tokens de entrada, %d de saída", llm.USO["chamadas"], llm.USO["entrada"], llm.USO["saida"])
 
     md_total = []

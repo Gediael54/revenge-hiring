@@ -2,7 +2,7 @@ import FormPedido from "@/components/FormPedido";
 import { apagarPedido } from "@/app/acoes";
 import { supabaseServidor } from "@/lib/supabase/server";
 import Link from "next/link";
-import { FaixaFlores, TucanoCarteiro } from "@/components/Floresta";
+import HelpTip from "@/components/HelpTip";
 
 export default async function Adicionar() {
   const supabase = await supabaseServidor();
@@ -15,14 +15,9 @@ export default async function Adicionar() {
   const nomes = Object.fromEntries((perfis ?? []).map((p) => [p.id, p.nome]));
   return (
     <div className="space-y-4">
-      <div className="flex items-center gap-5">
-        <TucanoCarteiro />
+      <div>
         <div>
-        <h1 className="titulo-pagina">Adicionar vaga</h1>
-        <p className="suave mt-1.5 max-w-2xl text-[15px]">
-          Achou uma vaga num post do LinkedIn, num grupo ou num site fora da lista? Cole o link ou o texto aqui. O robô gera
-          o currículo e o Sobre Mim dela em poucos minutos.
-        </p>
+        <h1 className="titulo-pagina flex items-center gap-2">Adicionar vaga <HelpTip label="Adicionar vaga">Cole o link ou o texto de uma vaga vista fora das fontes (post, grupo, indicação). O robô gera currículo e Sobre Mim em poucos minutos.</HelpTip></h1>
         </div>
       </div>
       {perfis?.length ? <FormPedido perfis={perfis} /> : <p>Crie um perfil antes.</p>}
@@ -53,7 +48,6 @@ export default async function Adicionar() {
           ))}
         </ul>
       </section>
-      <FaixaFlores />
     </div>
   );
 }

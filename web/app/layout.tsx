@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Fraunces, Inter } from "next/font/google";
 import "./globals.css";
-import { Canteiro, Folha } from "@/components/Floresta";
+import { Folha, SidebarForest } from "@/components/Floresta";
 import Menu from "@/components/Menu";
 import { supabaseServidor } from "@/lib/supabase/server";
 import { sair } from "./acoes";
@@ -22,24 +22,21 @@ export default async function Layout({ children }: { children: React.ReactNode }
           <div className="grid min-h-screen grid-cols-[208px_minmax(0,1fr)]">
             {/* barra lateral fixa: marca, menu e conta; a copa com flores fica no pé */}
             <aside className="barra-lateral sticky top-0 flex h-screen flex-col overflow-hidden">
-              <div className="flex items-center gap-2.5 px-4 pb-5 pt-5 text-[19px] font-extrabold" style={{ fontFamily: "var(--fonte-titulo)" }}>
+              <SidebarForest />
+              <div className="relative flex items-center gap-2.5 px-4 pb-4 pt-5 text-[19px] font-extrabold" style={{ fontFamily: "var(--fonte-titulo)" }}>
                 <Folha /> Revenge Hiring
               </div>
-              <nav className="flex flex-col gap-1 px-3 text-[15px]" aria-label="Menu principal">
+              {/* trail signpost: a wooden pole with the menu as signs */}
+              <nav className="trilha relative flex flex-col gap-2.5 py-2 pl-3 pr-4" aria-label="Menu principal">
                 <Menu />
               </nav>
-              <div className="mt-auto">
-                <div className="px-5 pb-3 text-xs">
-                  <div className="mb-2 truncate opacity-75" title={user.email}>
-                    {user.email}
-                  </div>
-                  <form action={sair}>
-                    <button className="botao w-full justify-center text-sm">Sair</button>
-                  </form>
+              <div className="relative mt-auto">
+                <div className="truncate px-4 pb-1.5 text-[11px] opacity-80" title={user.email}>
+                  {user.email}
                 </div>
-                <div className="flex h-[150px] items-end overflow-hidden" aria-hidden="true">
-                  <Canteiro />
-                </div>
+                <form action={sair}>
+                  <button className="sair w-full">Sair</button>
+                </form>
               </div>
             </aside>
             <main className="min-w-0 px-6 py-5">{children}</main>

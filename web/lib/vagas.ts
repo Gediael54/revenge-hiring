@@ -37,6 +37,32 @@ export function filtrarVagas(vagas: Vaga[], f: Filtros): Vaga[] {
   });
 }
 
+export const ORDENS = {
+  recentes: "Mais recentes",
+  antigas: "Mais antigas",
+  empresa: "Empresa (A–Z)",
+  titulo: "Cargo (A–Z)",
+  beneficios: "Mais benefícios",
+  salario: "Salário informado primeiro",
+} as const;
+export type Ordem = keyof typeof ORDENS;
+
+/** Sorts a copy of the list; ties keep the most recent first. */
+export function sortJobs(vagas: Vaga[], ordem: Ordem): Vaga[] {
+  const recent = (a: Vaga, b: Vaga) => b.coletada_em.localeCompare(a.coletada_em) || b.id - a.id;
+  const text = (x: string, y: string) => x.localeCompare(y, "pt-BR", { sensitivity: "base" });
+  const hasSalary = (v: Vaga) => (v.salario && v.salario !== "Não informado" ? 1 : 0);
+  const comparators: Record<Ordem, (a: Vaga, b: Vaga) => number> = {
+    recentes: recent,
+    antigas: (a, b) => -recent(a, b),
+    empresa: (a, b) => text(a.empresa, b.empresa) || recent(a, b),
+    titulo: (a, b) => text(a.titulo, b.titulo) || recent(a, b),
+    beneficios: (a, b) => beneficiosDaVaga(b).length - beneficiosDaVaga(a).length || recent(a, b),
+    salario: (a, b) => hasSalary(b) - hasSalary(a) || recent(a, b),
+  };
+  return [...vagas].sort(comparators[ordem]);
+}
+
 /** Valores distintos de um campo, para montar os seletores de filtro. */
 export function opcoes(vagas: Vaga[], campo: "tipo" | "frente"): string[] {
   return [...new Set(vagas.map((v) => v[campo]).filter(Boolean))].sort((a, b) =>

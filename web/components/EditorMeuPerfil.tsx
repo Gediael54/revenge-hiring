@@ -1,5 +1,6 @@
 "use client";
 
+import HelpTip from "@/components/HelpTip";
 import { useMemo, useState } from "react";
 import { BotoesItem, Campo, ListaTextos, Secao } from "@/components/PecasEditor";
 import { mover } from "@/lib/curriculo";
@@ -126,11 +127,14 @@ export default function EditorMeuPerfil({ inicial }: { inicial: PerfilEstruturad
         aoAdicionar={() => experiencias.adicionar(novaExperiencia())}
         rotuloAdicionar="+ Adicionar experiência"
       >
-        <p className="m-0 text-sm">
-          Escreva cada conquista no método XYZ:{" "}
-          <b style={{ color: "var(--rio)" }}>Conquistei [X], medido por [Y], fazendo [Z]</b>, com os números reais. Uma
-          conquista por caixa; o robô escolhe as que combinam com cada vaga.
-        </p>
+        <div className="flex items-center gap-1.5 text-sm">
+          <span className="suave">Conquistas no método XYZ</span>
+          <HelpTip label="Método XYZ">
+            <b style={{ color: "var(--rio)" }}>Conquistei [X], medido por [Y], fazendo [Z]</b>, com os números reais. Uma
+            conquista por caixa; o robô escolhe as que combinam com cada vaga.
+            <span className="suave mt-1 block text-xs">Ex.: {EXEMPLO_XYZ}</span>
+          </HelpTip>
+        </div>
         {experiencias.itens.map((e, i) => (
           <div key={i} className="space-y-2 border-t pt-3 first:border-t-0 first:pt-0" style={{ borderColor: "var(--borda)" }}>
             <div className="flex items-start justify-between gap-2">

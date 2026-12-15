@@ -151,7 +151,40 @@ Descrição:
 """
 
 
-def enriquecer(vaga: Vaga, perfil: str, pref: dict | None = None) -> VagaEnriquecida:
-    ferramentas = ["WebFetch"] if len(vaga.descricao.strip()) < 600 else None
-    dados = claude_json(montar_prompt(vaga, perfil, pref or {}), SCHEMA, ferramentas=ferramentas, sistema=SISTEMA)
+def _schema_without(skip) -> dict:
+    """SCHEMA without the parts written elsewhere (by the deterministic engines)."""
+    if not skip:
+        return SCHEMA
+    return {
+        **SCHEMA,
+        "properties": {k: v for k, v in SCHEMA["properties"].items() if k not in skip},
+        "required": [k for k in SCHEMA["required"] if k not in skip],
+    }
+
+
+def _tools(vaga: Vaga) -> list[str] | None:
+    return ["WebFetch"] if len(vaga.descricao.strip()) < 600 else None
+
+
+def enriquecer(vaga: Vaga, perfil: str, pref: dict | None = None, skip: frozenset[str] | set[str] = frozenset()) -> VagaEnriquecida:
+    """`skip`: SCHEMA keys (e.g. {"sobre_mim", "curriculo"}) that this call must not write; the caller fills them."""
+    prompt = montar_prompt(vaga, perfil, pref or {})
+    if skip:
+        prompt += f"\nNesta chamada, NÃO escreva: {', '.join(sorted(skip))} (outro sistema cuida disso).\n"
+    dados = claude_json(prompt, _schema_without(skip), ferramentas=_tools(vaga), sistema=SISTEMA)
     return VagaEnriquecida(vaga, dados)
+
+
+def write_parts(vaga: Vaga, perfil: str, pref: dict | None, parts: set[str], fields: dict) -> dict:
+    """Only the given parts ("sobre_mim", "curriculo") for a job whose fields the engines already extracted.
+
+    Same system prompt as enriquecer (cache-friendly); the extracted fields go along so Claude does not redo them.
+    """
+    parts = sorted(set(parts) & {"sobre_mim", "curriculo"})
+    schema = {"type": "object", "properties": {k: SCHEMA["properties"][k] for k in parts}, "required": parts}
+    resumo = "\n".join(f"{k}: {fields.get(k, '')}" for k in ("titulo", "empresa", "idioma", "frente", "senioridade", "requisitos", "atividades"))
+    prompt = (
+        montar_prompt(vaga, perfil, pref or {})
+        + f"\n# Campos já extraídos desta vaga\n{resumo}\n\nNesta chamada, escreva só: {', '.join(parts)}.\n"
+    )
+    return claude_json(prompt, schema, ferramentas=_tools(vaga), sistema=SISTEMA)

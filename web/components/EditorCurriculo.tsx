@@ -1,5 +1,9 @@
 "use client";
 
+import ConfirmButton from "@/components/ConfirmButton";
+
+import Notice from "@/components/Notice";
+
 import { useEffect, useRef, useState, useTransition } from "react";
 import { salvarCurriculo } from "@/app/acoes";
 import { baixar } from "@/components/AcoesVaga";
@@ -55,7 +59,6 @@ export default function EditorCurriculo({ vaga }: Props) {
   }
 
   function restaurar() {
-    if (!confirm("Descartar as suas edições e voltar ao currículo gerado pelo robô?")) return;
     iniciar(async () => {
       const r = await salvarCurriculo(vaga.id, null);
       setAviso(r.erro ?? r.ok ?? "");
@@ -86,13 +89,18 @@ export default function EditorCurriculo({ vaga }: Props) {
             Baixar PDF
           </button>
           {vaga.curriculo && (editado || sujo) && (
-            <button className="botao" onClick={restaurar} disabled={salvando}>
-              Restaurar original
-            </button>
+            <ConfirmButton
+              label="Restaurar original"
+              title="Restaurar o currículo original?"
+              message="As suas edições neste currículo serão descartadas e volta o que o robô gerou."
+              confirmLabel="Restaurar"
+              disabled={salvando}
+              onConfirm={restaurar}
+            />
           )}
         </div>
       </div>
-      {aviso && <p className="sucesso text-sm">{aviso}</p>}
+      {aviso && <Notice tone={aviso.startsWith("Currículo") ? "success" : "error"}>{aviso}</Notice>}
 
       <div className="grid gap-4 lg:grid-cols-2">
         <div className="space-y-3">

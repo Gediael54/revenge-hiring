@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { pedidoDoFormulario, perfilDoFormulario, statusValido, urlValida } from "@/lib/formulario";
+import { checkPage, findDuplicate } from "@/lib/careerSites";
 import { dispararRobo } from "@/lib/github";
 import { supabaseServidor } from "@/lib/supabase/server";
 import { normalizar, limpar } from "@/lib/curriculo";
@@ -124,10 +125,24 @@ export async function adicionarSite(_: Retorno, fd: FormData): Promise<Retorno> 
   if (!empresa) return { erro: "Informe a empresa." };
   if (!urlValida(url)) return { erro: "O link precisa começar com http:// ou https://." };
   const supabase = await supabaseServidor();
+
+  // already monitored (same page or same company), automatic sources included
+  const { data: existing } = await supabase.from("sites_carreira").select("empresa, url, sistema");
+  const duplicate = findDuplicate(existing ?? [], empresa, url);
+  if (duplicate) return { erro: `Já monitorada: ${duplicate.empresa} (${duplicate.sistema}). Não é preciso cadastrar de novo.` };
+
+  // the page must open; if it shows no sign of jobs, save anyway with a warning (pages built by JavaScript)
+  const check = await checkPage(url);
+  if (!check.ok) return { erro: `Não consegui abrir essa página: ${check.reason}. Confira o endereço.` };
+
   const { error } = await supabase.from("sites_carreira").insert({ empresa, url });
   if (error) return { erro: error.code === "23505" ? "Esse site já está na lista." : error.message };
   revalidatePath("/sites");
-  return { ok: "Site adicionado. O robô passa a ler essa página na próxima execução." };
+  return check.looksLikeJobs
+    ? { ok: "Site adicionado. O robô passa a ler essa página na próxima execução." }
+    : {
+        ok: "Site adicionado, mas a página não parece listar vagas. Confira se é a página de vagas (e não a página inicial). O robô vai tentar ler mesmo assim.",
+      };
 }
 
 export async function apagarSite(id: number) {

@@ -1,0 +1,63 @@
+"""Deterministic engines: the same job enrichment as the Claude path (enriquecer.SCHEMA), without an LLM.
+
+    enrich_without_ai(job, perfil) -> VagaEnriquecida   # fields, match score, resume and "Sobre Mim"
+
+Requires the profile's structured data (perfis.perfil_estruturado); without it, MissingStructuredProfile is
+raised so the caller can fall back to Claude. See docs/engines.md.
+"""
+from __future__ import annotations
+
+from datetime import date
+
+from ..enriquecer import VagaEnriquecida
+from ..modelos import Vaga
+from . import profile as prof
+from .about_me import write_about_me
+from .catalog import Catalog, default_catalog
+from .extractor import ExtractedJob, extract_fields, job_skills
+from .profile import match_skills
+from .resume import SkillMatch, build_resume, compose_achievement, skill_match
+from .scoring import DEFAULT_THRESHOLD, score_job
+
+__all__ = [
+    "DEFAULT_THRESHOLD", "MissingStructuredProfile", "SkillMatch", "build_resume", "compose_achievement",
+    "enrich_without_ai", "extract_fields", "has_structured_profile", "job_skills", "job_skills_for", "match_skills",
+    "score_job", "skill_match", "write_about_me",
+]
+
+
+class MissingStructuredProfile(ValueError):
+    """The profile has no usable perfil_estruturado: use the Claude path instead."""
+
+
+def has_structured_profile(perfil) -> bool:
+    return prof.is_usable(getattr(perfil, "structured", None))
+
+
+def job_skills_for(job: Vaga, perfil, catalog: Catalog | None = None) -> list[dict]:
+    """'competencias_vaga': [{"nome": skill in the job's wording, "tem": bool}], in the job's order. Uses the
+    structured profile when there is one, else the profile's free text. No LLM involved."""
+    source = perfil.structured if has_structured_profile(perfil) else (perfil.texto or "")
+    return skill_match(source, job, catalog).as_list()
+
+
+def enrich_without_ai(
+    job: Vaga,
+    perfil,
+    *,
+    threshold: int = DEFAULT_THRESHOLD,
+    catalog: Catalog | None = None,
+    today: date | None = None,
+) -> VagaEnriquecida:
+    if not has_structured_profile(perfil):
+        raise MissingStructuredProfile(f"perfil {getattr(perfil, 'nome', '?')} sem perfil_estruturado utilizável")
+    catalog = catalog or default_catalog()
+    fields: ExtractedJob = extract_fields(job, catalog)
+    is_match, _score, reason = score_job(job, perfil, fields, threshold, catalog)
+    data = fields.as_contract()
+    data.update(aderente=is_match, motivo=reason)
+    match = skill_match(perfil.structured, job, catalog)
+    data["curriculo"] = build_resume(perfil.structured, job, data, catalog, match)
+    data["sobre_mim"] = write_about_me(perfil.structured, job, data, today, catalog, match)
+    data["competencias_vaga"] = match.as_list()
+    return VagaEnriquecida(job, data)

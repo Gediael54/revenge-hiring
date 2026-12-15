@@ -22,6 +22,8 @@ describe("EditorMeuPerfil", () => {
   it("adiciona experiência e conquista, reordena e atualiza os campos escondidos", () => {
     const f = montar();
     expect(f.texto()).toBe("");
+    // the XYZ hint lives in the ⓘ popover
+    fireEvent.click(screen.getByRole("button", { name: "Ajuda: Método XYZ" }));
     expect(screen.getByText(/Conquistei \[X\], medido por \[Y\], fazendo \[Z\]/)).toBeTruthy();
 
     fireEvent.click(screen.getByRole("button", { name: "+ Adicionar experiência" }));

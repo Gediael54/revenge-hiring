@@ -226,3 +226,39 @@ export function AvatarVaga({ id, apagado = false }: { id: number; apagado?: bool
     </svg>
   );
 }
+
+
+/** Whole forest for the sidebar: night sky, moon, layered trees, river and swaying flowers at the bottom. */
+export function SidebarForest() {
+  return (
+    <svg viewBox="0 0 210 900" preserveAspectRatio="xMidYMax slice" className="absolute inset-0 h-full w-full" aria-hidden="true">
+      <rect width="210" height="900" fill="#14332a" />
+      <rect y="0" width="210" height="300" fill="#183a31" />
+      <circle cx="168" cy="70" r="26" fill="#e9c46a" stroke={TRACO} strokeWidth="3" opacity="0.9" />
+      <circle className="passeia" cx="40" cy="160" r="2.5" fill="#f4e285" />
+      <circle className="pisca-2" cx="150" cy="240" r="2" fill="#f4e285" />
+      <circle className="passeia" cx="90" cy="420" r="2.5" fill="#f4e285" style={{ animationDelay: "-4s, 0s" }} />
+      {/* distant hills and canopy */}
+      <path d="M0 520 C40 470 80 500 110 470 C140 440 180 480 210 455 L210 900 L0 900Z" fill="#1c4434" stroke={TRACO} strokeWidth="2.5" />
+      <g className="balanca-2">
+        <path d="M20 600 C12 540 40 500 58 470 C76 500 100 540 92 600Z" fill="#245a3f" stroke={TRACO} strokeWidth="3" />
+        <path d="M56 600 L57 500" stroke={TRACO} strokeWidth="2.5" />
+      </g>
+      <g className="balanca">
+        <path d="M118 610 C108 540 140 490 160 455 C182 490 206 540 196 610Z" fill="#2a6646" stroke={TRACO} strokeWidth="3" />
+        <path d="M157 610 L158 485" stroke={TRACO} strokeWidth="2.5" />
+      </g>
+      <path d="M0 640 C50 615 110 650 210 625 L210 900 L0 900Z" fill="#1f4d36" stroke={TRACO} strokeWidth="2.5" />
+      {/* river */}
+      <path d="M0 735 C60 715 120 745 210 725 L210 775 L0 775Z" fill="#2c7a74" stroke={TRACO} strokeWidth="2.5" />
+      <g className="agua">
+        <path d="M0 750 q10 -5 20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0" fill="none" stroke="#9fd6cf" strokeWidth="2" strokeLinecap="round" />
+      </g>
+      <path d="M0 775 L210 775 L210 900 L0 900Z" fill="#123d27" />
+      {/* flowers */}
+      <Heliconia x={40} base={900} topo={770} />
+      <Bromelia x={110} base={900} />
+      <FlorRosa x={175} base={900} topo={810} classe="balanca-2" />
+    </svg>
+  );
+}

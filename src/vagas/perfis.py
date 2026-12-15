@@ -24,6 +24,7 @@ class Perfil:
     filtro: Filtro
     termos_busca: list[str] = field(default_factory=list)
     max_vagas: int = 30
+    structured: dict | None = None  # perfis.perfil_estruturado (web/lib/perfil.ts); None for text-only profiles
 
     @classmethod
     def do_banco(cls, linha: dict, cfg_filtro: dict) -> "Perfil":
@@ -48,10 +49,11 @@ class Perfil:
             filtro=Filtro(f, pref["modalidades"]),
             termos_busca=list(linha.get("termos_busca") or []),
             max_vagas=int(linha.get("max_vagas_dia", 30)),
+            structured=linha.get("perfil_estruturado") or None,
         )
 
     @classmethod
-    def local(cls, texto: str, cfg: dict) -> "Perfil":
+    def local(cls, texto: str, cfg: dict, structured: dict | None = None) -> "Perfil":
         """Perfil de um arquivo, com as preferências do config (modo --seco)."""
         pref = cfg.get("preferencias", {})
         return cls(
@@ -61,6 +63,7 @@ class Perfil:
             preferencias=pref,
             filtro=Filtro(cfg["filtro"], pref.get("modalidades")),
             max_vagas=cfg.get("max_vagas_por_execucao", 60),
+            structured=structured,
         )
 
 

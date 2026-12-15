@@ -1,5 +1,7 @@
 "use client";
 
+import Notice from "@/components/Notice";
+
 import { useState, useTransition } from "react";
 import { mudarStatus, salvarNotas } from "@/app/acoes";
 import { gerarPdf } from "@/components/CurriculoPdf";
@@ -63,7 +65,7 @@ export default function AcoesVaga({ vaga }: { vaga: Vaga }) {
           </select>
         </label>
       </div>
-      {aviso && <p className="sucesso text-sm">{aviso}</p>}
+      {aviso && <Notice tone="success">{aviso}</Notice>}
 
       {vaga.sobre_mim && (
         <div>

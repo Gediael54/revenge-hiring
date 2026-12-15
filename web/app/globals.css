@@ -19,6 +19,8 @@
   --flor-claro: #fde2c4;
 }
 
+/* element defaults in the "base" layer, so component classes (.botao on a link) always win */
+@layer base {
 body {
   font-size: 15px;
   background: var(--fundo);
@@ -28,6 +30,8 @@ body {
 
 h1, h2, h3 { font-family: var(--fonte-titulo), Georgia, serif; color: var(--destaque-escuro); letter-spacing: -0.01em; }
 a { color: var(--destaque-escuro); }
+
+}
 
 /* componentes na camada "components": os utilitários do Tailwind (w-auto, gap…) podem sobrescrever */
 @layer components {
@@ -42,6 +46,18 @@ a { color: var(--destaque-escuro); }
 /* caixas de texto crescem com o conteúdo, sem barra de rolagem (Chrome/Edge/Safari; no Firefox vale o rows) */
 textarea.campo { field-sizing: content; min-height: 4.5rem; resize: vertical; line-height: 1.5; }
 .campo:focus { outline: 3px solid var(--sol); outline-offset: 1px; }
+/* seletores com seta própria (folha) em vez da seta do navegador */
+select.campo, details.campo > summary {
+  appearance: none; -webkit-appearance: none; cursor: pointer; padding-right: 2.2rem;
+  background-repeat: no-repeat; background-position: right 0.65rem center; background-size: 14px 14px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3 6l5 5 5-5' fill='none' stroke='%231f5e3b' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+select.campo:hover, details.campo:hover { border-color: var(--destaque); background-color: #fdfcf6; }
+select.campo option { background: #fbfaf3; color: var(--texto); }
+details.campo { padding: 0; background-image: none; }
+details.campo > summary { list-style: none; padding: 0.4rem 2.2rem 0.4rem 0.6rem; }
+details.campo > summary::-webkit-details-marker { display: none; }
+details.campo[open] > summary { border-bottom: 2px dashed var(--borda); }
 .botao {
   display: inline-flex; align-items: center; gap: 0.4rem; border-radius: 9px; padding: 0.4rem 0.85rem;
   border: 2.5px solid var(--borda); background: var(--painel); color: var(--texto); font-size: 0.88rem; font-weight: 500;
@@ -62,12 +78,59 @@ textarea.campo { field-sizing: content; min-height: 4.5rem; resize: vertical; li
 
 }
 
-/* barra lateral */
-.barra-lateral { background: var(--copa); color: #f2f0e4; border-right: 3px solid var(--borda); }
-.barra-lateral nav a { display: block; color: #c9d6c4; text-decoration: none; padding: 0.55rem 0.8rem; border-radius: 10px; border-left: 4px solid transparent; }
-.barra-lateral nav a:hover { color: #ffffff; background: rgba(255, 255, 255, 0.06); }
-.barra-lateral nav a.ativo { color: #ffffff; font-weight: 600; background: rgba(233, 196, 106, 0.14); border-left-color: var(--sol); }
-.barra-lateral .botao { background: transparent; color: #f2f0e4; border-color: rgba(242, 240, 228, 0.5); }
+/* demais componentes no estilo do site */
+::selection { background: var(--sol); color: var(--texto); }
+:focus-visible { outline: 3px solid var(--sol); outline-offset: 2px; border-radius: 6px; }
+input[type="checkbox"], input[type="radio"] {
+  appearance: none; -webkit-appearance: none; width: 1.1rem; height: 1.1rem; margin: 0; flex: none; cursor: pointer;
+  border: 2px solid var(--borda); background: #ffffff; display: inline-grid; place-content: center; vertical-align: middle;
+}
+input[type="checkbox"] { border-radius: 5px; }
+input[type="radio"] { border-radius: 999px; }
+input[type="checkbox"]:checked { background: var(--destaque); }
+input[type="checkbox"]:checked::after { content: ""; width: 0.55rem; height: 0.3rem; border: 2.5px solid #fff; border-top: 0; border-right: 0; transform: rotate(-45deg) translate(1px, -1px); }
+input[type="radio"]:checked::after { content: ""; width: 0.5rem; height: 0.5rem; border-radius: 999px; background: var(--destaque); }
+input[type="number"].campo { -moz-appearance: textfield; }
+details > summary { cursor: pointer; }
+details.painel-leve > summary, details.painel > summary { list-style: none; display: flex; align-items: center; gap: 0.5rem; }
+details.painel-leve > summary::-webkit-details-marker, details.painel > summary::-webkit-details-marker { display: none; }
+details.painel-leve > summary::before, details.painel > summary::before {
+  content: ""; width: 0.55rem; height: 0.55rem; border-right: 2.5px solid var(--destaque); border-bottom: 2.5px solid var(--destaque);
+  transform: rotate(-45deg); transition: transform 0.15s; flex: none;
+}
+details[open].painel-leve > summary::before, details[open].painel > summary::before { transform: rotate(45deg); }
+code { background: var(--musgo-claro); border-radius: 5px; padding: 0 0.3rem; font-size: 0.9em; }
+* { scrollbar-width: thin; scrollbar-color: #7a9a7f transparent; }
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-thumb { background: #7a9a7f; border-radius: 999px; border: 2px solid var(--fundo); }
+
+/* janela de confirmação */
+dialog.dialogo { max-width: 28rem; width: calc(100% - 2rem); color: var(--texto); }
+dialog.dialogo::backdrop { background: rgba(14, 25, 18, 0.55); backdrop-filter: blur(2px); }
+dialog.dialogo[open] { animation: surge 0.2s ease-out; }
+
+/* barra lateral: floresta inteira ao fundo, menu como placas de trilha num poste de madeira */
+.barra-lateral { background: #14332a; color: #f2f0e4; border-right: 3px solid var(--borda); }
+.trilha::before {
+  content: ""; position: absolute; left: 22px; top: 0; bottom: -18px; width: 9px; border-radius: 4px;
+  background: linear-gradient(90deg, #6b4423, #8a5a2b 50%, #6b4423); border: 2px solid var(--borda);
+}
+.placa {
+  position: relative; display: block; margin-left: 10px; padding: 0.45rem 0.9rem 0.45rem 0.8rem;
+  color: #fbefd9; font-weight: 600; font-size: 14px; text-decoration: none;
+  background: linear-gradient(180deg, #9a6a38, #7d5128); border: 2.5px solid var(--borda); border-radius: 6px;
+  clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 50%, calc(100% - 12px) 100%, 0 100%);
+  box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.2); transition: transform 0.15s, background 0.15s;
+}
+.placa:nth-child(even) { transform: rotate(1.2deg); }
+.placa:nth-child(odd) { transform: rotate(-1deg); }
+.placa:hover { transform: translateX(4px) rotate(0deg); color: #ffffff; }
+.placa.ativo { background: linear-gradient(180deg, #f0cf7a, #e0b453); color: var(--texto); }
+.sair {
+  display: block; border: 0; border-top: 3px solid var(--borda); padding: 0.75rem 1rem; cursor: pointer;
+  background: rgba(10, 20, 13, 0.82); color: #f2f0e4; font-weight: 600; letter-spacing: 0.02em; text-align: center;
+}
+.sair:hover { background: var(--perigo); color: #ffffff; }
 
 /* animações: folhas e flores balançando, vaga-lumes, água e o tucano */
 .balanca { transform-box: fill-box; transform-origin: 50% 100%; animation: balanca 7s ease-in-out infinite; }
