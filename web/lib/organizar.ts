@@ -127,6 +127,7 @@ const CONTEXTO_INICIO = /^(?:quando|como|num cenário em que|num cenario em que|
 const CONTEXTO_FIM = /,?\s+(?:porque|pois|já que|ja que|quando)\s+(.+)$/i;
 const PROBLEMA =
   /\b(?:problema|lento|lenta|demorava|levava|atrasav|falhava|falhas?|parad[oa]|travav|manual|manualmente|gargalo|custava|caro|instável|instavel|represad|erro|erros|duplicad|reenvios?|sem)\b/i;
+const PROBLEMA_A_MAO = /(?:^|\s)(?:à|a) m[ãa]o\b/i; // "feitas à mão": \b does not work before "à"
 const NUMERO = /\d|\b(?:metade|dobro|triplo|zero)\b/i;
 const METRICA_SOLTA = /\s*\(([^)]*\d[^)]*)\)\s*\.?$/; // a trailing "(−40%)" or "(de 12 h para 11 min)"
 
@@ -404,7 +405,7 @@ export function organizar(bruto: string, perfil: PerfilEstruturado, destino: Des
     for (const f of frases(linha)) {
       if (!pareceHistoria(f)) {
         // a problem sentence becomes the situation of the story that follows it
-        if (PROBLEMA.test(f) && f.length < 240) contextoAntes = f;
+        if ((PROBLEMA.test(f) || PROBLEMA_A_MAO.test(f)) && f.length < 240) contextoAntes = f;
         else rel.naoEntendidas.push(f);
         continue;
       }
@@ -413,8 +414,10 @@ export function organizar(bruto: string, perfil: PerfilEstruturado, destino: Des
       // a heading in the text wins; then a company the sentence names; then the one chosen next to the box
       const alvo =
         (atual !== escolhida ? atual : undefined) ?? experienciaCitada(p, f) ?? atual ?? p.experiencias[0] ?? acharOuCriar(p, { empresa: "", cargo: "", periodo: "" }, rel);
-      const existentes = alvo.conquistas.filter(ehHistoria);
-      const textos = alvo.conquistas.filter((c): c is string => !ehHistoria(c)).map((t) => historiaDaFrase(t, termos));
+      // repeated anywhere in the base, not only in the target: pasting the same text again must add nothing
+      const todas = p.experiencias.flatMap((e) => e.conquistas);
+      const existentes = todas.filter(ehHistoria);
+      const textos = todas.filter((c): c is string => !ehHistoria(c)).map((t) => historiaDaFrase(t, termos));
       if (repetida(h, [...existentes, ...textos])) {
         rel.repetidas++;
         continue;

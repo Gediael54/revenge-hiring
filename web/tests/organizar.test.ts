@@ -135,7 +135,8 @@ describe("organizar", () => {
 
   it("an answer about tools adds them to the story and to the skills", () => {
     const { perfil, relatorio } = organizar("Acme — Dev\nAutomatizei a conferência de notas fiscais em 2 horas.", vazio());
-    const q = relatorio.perguntas.find((x) => x.campo === "tecnologias") ?? { ...relatorio.perguntas[0], campo: "tecnologias" as const };
+    const daHistoria = relatorio.perguntas.find((x) => x.historia)!; // "Acme — Dev" is a job now, so its period is asked too
+    const q = { ...daHistoria, campo: "tecnologias" as const };
     const depois = organizar(`${marcaResposta(q)}Python e Oracle`, perfil);
     expect(historias(depois.perfil)[0].tecnologias).toEqual(["Python", "Oracle"]);
     expect(depois.relatorio.skillsNovas).toEqual(["Python", "Oracle"]);
@@ -146,5 +147,11 @@ describe("organizar", () => {
     const periodo = relatorio.perguntas.find((x) => x.campo === "periodo")!;
     const depois = organizar(`${marcaResposta(periodo)}2019 – 2021`, perfil);
     expect(depois.perfil.experiencias[0].periodo).toBe("2019 – 2021");
+  });
+
+  it("a line saying work was done by hand is the problem the next story solved", () => {
+    const { perfil } = organizar("Beta — Dev\nAs conciliações eram feitas à mão toda semana.\nAutomatizei a conciliação com Python.", vazio());
+    const h = perfil.experiencias.find((e) => e.empresa === "Beta")!.conquistas[0] as Historia;
+    expect(h.contexto).toMatch(/à mão/);
   });
 });

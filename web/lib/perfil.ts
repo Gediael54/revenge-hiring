@@ -244,7 +244,7 @@ function contatoDe(rotulo: string, valor: string): keyof Contatos | null {
 
 export const PERIODO = /(\d{4}|\batual\b|\bpresente\b|\bhoje\b|\bcurrent\b|\bpresent\b)/i;
 const CARGO =
-  /\b(analista|desenvolvedor|developer|engenheir|engineer|cientista|scientist|arquitet|architect|estagiari|intern|trainee|coordenador|gerente|manager|diretor|lider|lead|head|especialista|specialist|consultor|consultant|programador|tecnico|assistente|auxiliar|analyst|designer|pleno|senior|junior|socio|fundador|founder|cto|ceo)/;
+  /\b(analista|desenvolvedor|developer|engenheir|engineer|cientista|scientist|arquitet|architect|estagiari|intern|trainee|coordenador|gerente|manager|diretor|lider|lead|head|especialista|specialist|consultor|consultant|programador|tecnico|assistente|auxiliar|analyst|designer|pleno|senior|junior|socio|fundador|founder|cto|ceo|dev\b|devops|sre\b|dba\b|qa\b|tester|product owner|scrum master|tech lead)/;
 export const pareceCargo = (s: string) => CARGO.test(semAcento(s));
 const ROTULO = /^(empresa|cargo|per[ií]odo|local|curso|institui[cç][aã]o|situa[cç][aã]o|status|nome|descri[cç][aã]o|link|n[ií]vel)\s*:\s*/i;
 const MARCADOR = /^\s*[-•*–]\s+/;
