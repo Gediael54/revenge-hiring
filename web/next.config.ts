@@ -1,16 +1,7 @@
-import { execSync } from "node:child_process";
 import type { NextConfig } from "next";
 
-/** The commit this build came from: CI checks that production serves it after a deploy. */
-function commit(): string {
-  const sha = process.env.GITHUB_SHA || process.env.VERCEL_GIT_COMMIT_SHA;
-  if (sha) return sha.slice(0, 7);
-  try {
-    return execSync("git rev-parse --short=7 HEAD", { stdio: ["ignore", "pipe", "ignore"] }).toString().trim();
-  } catch {
-    return "local";
-  }
-}
+/** The commit this build came from (CI passes it; a Git-connected Vercel build has its own): CI checks production serves it. */
+const commit = (process.env.GITHUB_SHA || process.env.VERCEL_GIT_COMMIT_SHA || "local").slice(0, 7);
 
 /** Security headers for every page. The resume preview uses blob: iframes, so frames from the same origin stay allowed. */
 const securityHeaders = [
@@ -24,7 +15,7 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
-  env: { NEXT_PUBLIC_COMMIT: commit() },
+  env: { NEXT_PUBLIC_COMMIT: commit },
   // Browser-side cache of visited pages: going back to a screen seen less than 30 s ago (3 min for back/forward and
   // prefetched loading screens) is instant. It lives in each user's browser, so nobody sees another person's data,
   // and every server action calls revalidatePath, which clears it right after a change.
