@@ -181,3 +181,12 @@ dialog.dialogo[open] { animation: surge 0.2s ease-out; }
 }
 /* the illustration fades in at its top edge, so a cropped tree never ends in a hard line */
 [data-decoracao] { -webkit-mask-image: linear-gradient(to bottom, transparent, #000 56px); mask-image: linear-gradient(to bottom, transparent, #000 56px); }
+
+/* filters inside the dark sidebar: a light card, like the account card, so the fields stay readable */
+.filtros-lateral {
+  margin: 0.4rem 0.6rem 0.6rem; padding: 0.75rem; background: #f2f0e4; color: var(--texto);
+  border: 2px solid var(--borda); border-radius: 12px;
+}
+.filtros-lateral h2 { font-size: 1rem; }
+/* with the filters in the sidebar there is no free space for the forest: it would sit behind the fields */
+#filtros-lateral:not(:empty) + [data-decoracao] { display: none; }

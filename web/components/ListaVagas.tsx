@@ -3,13 +3,15 @@
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState, useTransition } from "react";
+import { createPortal } from "react-dom";
 import { mudarStatus } from "@/app/acoes";
 import { AvatarVaga } from "@/components/Floresta";
 import HelpTip from "@/components/HelpTip";
 import Etiqueta from "@/components/Etiqueta";
 import { beneficiosDaVaga, rotulo, TIPOS, type TipoBeneficio } from "@/lib/beneficios";
 import { STATUS, type Status, type Vaga } from "@/lib/tipos";
-import { contagem as contarOpcoes, contarPorStatus, dataBr, FILTROS_PADRAO, filtrarVagas, NIVEIS, niveis, opcoes, ORDENS, plataforma, sortJobs, stackDaVaga, type Filtros, type Ordem } from "@/lib/vagas";
+import { frenteDaVaga, FRENTES } from "@/lib/frentes";
+import { contagem as contarOpcoes, contarPorStatus, dataBr, empresaDe, FILTROS_PADRAO, filtrarVagas, NIVEIS, niveis, opcoes, ORDENS, plataforma, sortJobs, stackDaVaga, type Filtros, type Ordem } from "@/lib/vagas";
 
 const POR_PAGINA = 50;
 
@@ -49,6 +51,9 @@ export default function ListaVagas({
       if (savedOrder && savedOrder in ORDENS) setOrdem(savedOrder as Ordem);
       const salvo = JSON.parse(localStorage.getItem("beneficios-quero") ?? "[]");
       if (Array.isArray(salvo) && salvo.length) setF((x) => ({ ...x, quero: salvo }));
+      const emp = JSON.parse(localStorage.getItem("empresas-filtro") ?? "null");
+      if (emp && Array.isArray(emp.lista) && emp.lista.length)
+        setF((x) => ({ ...x, empresas: emp.lista, empresasModo: emp.modo === "sem" ? "sem" : "so" }));
     } catch {
       /* sem localStorage: segue sem preferência */
     }
@@ -64,17 +69,237 @@ export default function ListaVagas({
       return { ...x, quero };
     });
   }
+  // the picked companies stay in this browser, like the benefits
+  useEffect(() => {
+    try {
+      localStorage.setItem("empresas-filtro", JSON.stringify({ lista: f.empresas, modo: f.empresasModo }));
+    } catch {
+      /* ignora */
+    }
+  }, [f.empresas, f.empresasModo]);
+  // from 768 px up the filters live in the site's sidebar (one column of controls, not two)
+  const [lateral, setLateral] = useState<HTMLElement | null>(null);
+  useEffect(() => {
+    if (typeof window.matchMedia !== "function") return; // old browsers and the test DOM: filters stay in the page
+    const mq = window.matchMedia("(min-width: 768px)");
+    const atualizar = () => setLateral(mq.matches ? document.getElementById("filtros-lateral") : null);
+    atualizar();
+    mq.addEventListener("change", atualizar);
+    return () => mq.removeEventListener("change", atualizar);
+  }, []);
   const [, iniciar] = useTransition();
   const [ordem, setOrdem] = useState<Ordem>("recentes");
   const visiveis = useMemo(() => sortJobs(filtrarVagas(vagas, f), ordem), [vagas, f, ordem]);
   const contagem = useMemo(() => contarPorStatus(vagas), [vagas]);
   const [filtrosAbertos, setFiltrosAbertos] = useState(false);
-  const ativos = [f.texto, f.status !== "Ativas", f.tipo, f.frente, f.plataforma, f.nivel].filter(Boolean).length + f.quero.length + f.stack.length;
+  const ativos =
+    [f.texto, f.status !== "Ativas", f.tipo, f.frente, f.plataforma, f.nivel].filter(Boolean).length + f.quero.length + f.stack.length + f.empresas.length;
+  const frentes = useMemo(() => new Map(contarOpcoes(vagas, (v) => [frenteDaVaga(v)]).map((x) => [x.valor, x.n])), [vagas]);
+  const empresas = useMemo(() => contarOpcoes(vagas, (v) => [empresaDe(v)]), [vagas]);
+  const [buscaEmpresa, setBuscaEmpresa] = useState("");
+  const alternarEmpresa = (e: string) =>
+    setF({ ...f, empresas: f.empresas.includes(e) ? f.empresas.filter((x) => x !== e) : [...f.empresas, e] });
   const plataformas = useMemo(() => contarOpcoes(vagas, (v) => [plataforma(v)]), [vagas]);
   const porNivel = useMemo(() => new Map(contarOpcoes(vagas, niveis).map((x) => [x.valor, x.n])), [vagas]);
   const stacks = useMemo(() => contarOpcoes(vagas, stackDaVaga), [vagas]);
   const [buscaStack, setBuscaStack] = useState("");
   const alternarStack = (t: string) => setF({ ...f, stack: f.stack.includes(t) ? f.stack.filter((x) => x !== t) : [...f.stack, t] });
+
+  const painel = (
+      <section className={lateral ? "filtros-lateral flex flex-col gap-3" : "painel z-10 flex flex-col gap-3 p-4"} aria-label="Filtros">
+      {/* below 1024 px the filters start closed, so the jobs show on the first screen */}
+      <button
+        type="button"
+        className={`flex items-center justify-between text-left ${lateral ? "pointer-events-none" : ""}`}
+        aria-expanded={filtrosAbertos}
+        aria-controls="filtros-campos"
+        onClick={() => setFiltrosAbertos((x) => !x)}
+      >
+        <h2 className="m-0 text-lg font-semibold">
+          Filtros{ativos > 0 && <span className="etiqueta etiqueta-flor ml-2 align-middle">{ativos} ativo{ativos > 1 ? "s" : ""}</span>}
+        </h2>
+        <span className={`text-sm font-semibold ${lateral ? "hidden" : ""}`} style={{ color: "var(--destaque)" }} aria-hidden="true">
+          {filtrosAbertos ? "Fechar ▲" : "Abrir ▼"}
+        </span>
+      </button>
+      <div id="filtros-campos" className={`${filtrosAbertos || lateral ? "flex" : "hidden"} flex-col gap-3`}>
+      <input
+        className="campo"
+        aria-label="Buscar"
+        type="search"
+        placeholder="Buscar vagas…"
+        title='Operadores: AND (implícito), OR/OU, -termo ou NOT, "frase exata", (parênteses), campo:valor (titulo, empresa, local, fonte, requisitos, frente, contrato, salario, senioridade)'
+        value={f.texto}
+        onChange={(e) => setF({ ...f, texto: e.target.value })}
+      />
+      <div className="-mt-1 flex items-center gap-1.5 text-xs">
+        <span className="suave">Escreva do seu jeito ou com operadores</span>
+        <HelpTip label="Como buscar">
+          <span className="block">Ex.: <code>python remoto sem estágio no itaú</code></span>
+          <span className="mt-1 block">Ou com operadores: <code>python OR go</code>, <code>-estágio</code>, <code>&quot;engenheiro de dados&quot;</code>, <code>empresa:itaú</code>, <code>titulo:sênior</code>, <code>local:remoto</code>.</span>
+          <span className="suave mt-1 block">Procura em todas as vagas do perfil, no banco.</span>
+        </HelpTip>
+      </div>
+      <select className="campo" value={f.status} onChange={(e) => setF({ ...f, status: e.target.value as Filtros["status"] })} aria-label="Status">
+        <option value="Ativas">Status: ativas</option>
+        <option value="Todas">Status: todas ({vagas.length})</option>
+        {STATUS.map((s) => (
+          <option key={s} value={s}>
+            {s} ({contagem[s] ?? 0})
+          </option>
+        ))}
+      </select>
+      <select className="campo" value={f.tipo} onChange={(e) => setF({ ...f, tipo: e.target.value })} aria-label="Modalidade">
+        <option value="">Qualquer modalidade</option>
+        {opcoes(vagas, "tipo").map((t) => (
+          <option key={t}>{t}</option>
+        ))}
+      </select>
+      <select className="campo" value={f.frente} onChange={(e) => setF({ ...f, frente: e.target.value })} aria-label="Frente">
+        <option value="">Qualquer frente</option>
+        {FRENTES.filter((x) => frentes.get(x)).map((x) => (
+          <option key={x} value={x}>
+            {x} ({frentes.get(x)})
+          </option>
+        ))}
+      </select>
+      <div className="flex flex-col gap-2">
+        <span className="text-sm font-semibold">Empresas</span>
+        <details className="campo p-0">
+          <summary>
+            {f.empresas.length
+              ? `${f.empresasModo === "so" ? "Só" : "Sem"} ${f.empresas.length} empresa${f.empresas.length > 1 ? "s" : ""}`
+              : "Escolher empresas…"}
+          </summary>
+          <fieldset className="m-0 flex max-h-64 flex-col gap-1 overflow-y-auto overscroll-contain border-0 px-3 pb-3 pt-1">
+            <legend className="sr-only">Empresas</legend>
+            <div className="mb-1 flex gap-1" role="radiogroup" aria-label="O que fazer com as marcadas">
+              {(["so", "sem"] as const).map((m) => (
+                <label key={m} className="flex flex-1 items-center gap-1 text-xs">
+                  <input type="radio" name="empresas-modo" checked={f.empresasModo === m} onChange={() => setF({ ...f, empresasModo: m })} />
+                  {m === "so" ? "Só as marcadas" : "Esconder as marcadas"}
+                </label>
+              ))}
+            </div>
+            <input
+              className="campo mb-1 py-1 text-sm"
+              type="search"
+              placeholder="Procurar empresa…"
+              aria-label="Procurar empresa"
+              value={buscaEmpresa}
+              onChange={(e) => setBuscaEmpresa(e.target.value)}
+            />
+            {empresas
+              .filter((x) => f.empresas.includes(x.valor) || x.valor.toLowerCase().includes(buscaEmpresa.trim().toLowerCase()))
+              .slice(0, 80)
+              .map((x) => (
+                <label key={x.valor} className="flex items-center gap-2 text-sm">
+                  <input type="checkbox" checked={f.empresas.includes(x.valor)} onChange={() => alternarEmpresa(x.valor)} />
+                  <span className="min-w-0 flex-1 break-words">{x.valor}</span>
+                  <span className="suave text-xs">{x.n}</span>
+                </label>
+              ))}
+          </fieldset>
+        </details>
+        {f.empresas.length > 0 && (
+          <div className="flex flex-wrap gap-1">
+            {f.empresas.map((e) => (
+              <button key={e} type="button" className="etiqueta" onClick={() => alternarEmpresa(e)} aria-label={`Tirar ${e}`}>
+                {f.empresasModo === "sem" ? "sem " : ""}
+                {e} ✕
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+      <select className="campo" value={f.plataforma} onChange={(e) => setF({ ...f, plataforma: e.target.value })} aria-label="Plataforma de contratação">
+        <option value="">Qualquer plataforma</option>
+        {plataformas.map((x) => (
+          <option key={x.valor} value={x.valor}>
+            {x.valor} ({x.n})
+          </option>
+        ))}
+      </select>
+      <select className="campo" value={f.nivel} onChange={(e) => setF({ ...f, nivel: e.target.value })} aria-label="Senioridade">
+        <option value="">Qualquer senioridade</option>
+        {[...NIVEIS, "Não informado"].filter((n) => porNivel.get(n)).map((n) => (
+          <option key={n} value={n}>
+            {n} ({porNivel.get(n)})
+          </option>
+        ))}
+      </select>
+      <div className="flex flex-col gap-2">
+        <span className="text-sm font-semibold">Stack</span>
+        <details className="campo p-0">
+          <summary>{f.stack.length ? `Stack escolhida (${f.stack.length})` : "Escolher tecnologias…"}</summary>
+          <fieldset className="m-0 flex max-h-64 flex-col gap-1 overflow-y-auto overscroll-contain border-0 px-3 pb-3 pt-1">
+            <legend className="sr-only">Tecnologias que a vaga pede (precisa pedir todas as marcadas)</legend>
+            <input
+              className="campo mb-1 py-1 text-sm"
+              type="search"
+              placeholder="Procurar: python, kafka…"
+              aria-label="Procurar tecnologia"
+              value={buscaStack}
+              onChange={(e) => setBuscaStack(e.target.value)}
+            />
+            <p className="suave m-0 mb-1 text-xs">Lidas dos requisitos de cada vaga. A vaga precisa pedir todas as marcadas.</p>
+            {stacks
+              .filter((x) => f.stack.includes(x.valor) || x.valor.toLowerCase().includes(buscaStack.trim().toLowerCase()))
+              .slice(0, 60)
+              .map((x) => (
+                <label key={x.valor} className="flex items-center gap-2 text-sm">
+                  <input type="checkbox" checked={f.stack.includes(x.valor)} onChange={() => alternarStack(x.valor)} />
+                  <span className="min-w-0 flex-1 break-words">{x.valor}</span>
+                  <span className="suave text-xs">{x.n}</span>
+                </label>
+              ))}
+          </fieldset>
+        </details>
+        {f.stack.length > 0 && (
+          <div className="flex flex-wrap gap-1">
+            {f.stack.map((t) => (
+              <button key={t} type="button" className="etiqueta etiqueta-verde" onClick={() => alternarStack(t)} aria-label={`Tirar ${t}`}>
+                {t} ✕
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+      <div className="flex flex-col gap-2">
+        <span className="text-sm font-semibold">Benefícios</span>
+        <details className="campo p-0">
+          <summary>
+            {f.quero.length ? `Benefícios escolhidos (${f.quero.length})` : "Escolher benefícios…"}
+          </summary>
+          <fieldset className="m-0 flex max-h-64 flex-col gap-1 overflow-y-auto overscroll-contain border-0 px-3 pb-3 pt-1">
+            <legend className="sr-only">Benefícios que você quer (a vaga precisa ter todos)</legend>
+            <p className="suave m-0 mb-1 text-xs">A vaga precisa ter todos os marcados.</p>
+            {TIPOS.map((t) => (
+              <label key={t.id} className="flex items-center gap-2 text-sm">
+                <input type="checkbox" checked={f.quero.includes(t.id)} onChange={() => alternar(t.id)} />
+                {t.rotulo}
+              </label>
+            ))}
+          </fieldset>
+        </details>
+        {f.quero.length > 0 && (
+          <div className="flex flex-wrap gap-1">
+            {f.quero.map((b) => (
+              <button key={b} type="button" className="etiqueta etiqueta-flor" onClick={() => alternar(b)} aria-label={`Tirar ${TIPOS.find((t) => t.id === b)?.rotulo}`}>
+                {TIPOS.find((t) => t.id === b)?.rotulo} ✕
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+      {ativos > 0 && (
+        <button type="button" className="botao text-sm" onClick={() => setF({ ...FILTROS_PADRAO, quero: [], stack: [], empresas: [] })}>
+          Limpar filtros
+        </button>
+      )}
+      </div>
+    </section>
+  );
 
   function trocarStatus(id: number, status: Status) {
     setVagas((vs) => vs.map((v) => (v.id === id ? { ...v, status } : v)));
@@ -82,150 +307,8 @@ export default function ListaVagas({
   }
 
   return (
-    <div className="grid items-start gap-6 lg:grid-cols-[260px_minmax(0,1fr)]">
-      {/* on wide screens: sticky, never taller than the window, scrolls on its own when the benefits list is open */}
-      <aside className="painel z-10 flex flex-col gap-3 p-4 lg:sticky lg:top-6 lg:max-h-[calc(100dvh-3rem)] lg:overflow-y-auto" aria-label="Filtros">
-        {/* below 1024 px the filters start closed, so the jobs show on the first screen */}
-        <button
-          type="button"
-          className="flex items-center justify-between text-left lg:pointer-events-none"
-          aria-expanded={filtrosAbertos}
-          aria-controls="filtros-campos"
-          onClick={() => setFiltrosAbertos((x) => !x)}
-        >
-          <h2 className="m-0 text-lg font-semibold">
-            Filtros{ativos > 0 && <span className="etiqueta etiqueta-flor ml-2 align-middle">{ativos} ativo{ativos > 1 ? "s" : ""}</span>}
-          </h2>
-          <span className="text-sm font-semibold lg:hidden" style={{ color: "var(--destaque)" }} aria-hidden="true">
-            {filtrosAbertos ? "Fechar ▲" : "Abrir ▼"}
-          </span>
-        </button>
-        <div id="filtros-campos" className={`${filtrosAbertos ? "flex" : "hidden"} flex-col gap-3 lg:flex`}>
-        <input
-          className="campo"
-          aria-label="Buscar"
-          type="search"
-          placeholder="Buscar vagas…"
-          title='Operadores: AND (implícito), OR/OU, -termo ou NOT, "frase exata", (parênteses), campo:valor (titulo, empresa, local, fonte, requisitos, frente, contrato, salario, senioridade)'
-          value={f.texto}
-          onChange={(e) => setF({ ...f, texto: e.target.value })}
-        />
-        <div className="-mt-1 flex items-center gap-1.5 text-xs">
-          <span className="suave">Escreva do seu jeito ou com operadores</span>
-          <HelpTip label="Como buscar">
-            <span className="block">Ex.: <code>python remoto sem estágio no itaú</code></span>
-            <span className="mt-1 block">Ou com operadores: <code>python OR go</code>, <code>-estágio</code>, <code>&quot;engenheiro de dados&quot;</code>, <code>empresa:itaú</code>, <code>titulo:sênior</code>, <code>local:remoto</code>.</span>
-            <span className="suave mt-1 block">Procura em todas as vagas do perfil, no banco.</span>
-          </HelpTip>
-        </div>
-        <select className="campo" value={f.status} onChange={(e) => setF({ ...f, status: e.target.value as Filtros["status"] })} aria-label="Status">
-          <option value="Ativas">Status: ativas</option>
-          <option value="Todas">Status: todas ({vagas.length})</option>
-          {STATUS.map((s) => (
-            <option key={s} value={s}>
-              {s} ({contagem[s] ?? 0})
-            </option>
-          ))}
-        </select>
-        <select className="campo" value={f.tipo} onChange={(e) => setF({ ...f, tipo: e.target.value })} aria-label="Modalidade">
-          <option value="">Qualquer modalidade</option>
-          {opcoes(vagas, "tipo").map((t) => (
-            <option key={t}>{t}</option>
-          ))}
-        </select>
-        <select className="campo" value={f.frente} onChange={(e) => setF({ ...f, frente: e.target.value })} aria-label="Frente">
-          <option value="">Qualquer frente</option>
-          {opcoes(vagas, "frente").map((t) => (
-            <option key={t}>{t}</option>
-          ))}
-        </select>
-        <select className="campo" value={f.plataforma} onChange={(e) => setF({ ...f, plataforma: e.target.value })} aria-label="Plataforma de contratação">
-          <option value="">Qualquer plataforma</option>
-          {plataformas.map((x) => (
-            <option key={x.valor} value={x.valor}>
-              {x.valor} ({x.n})
-            </option>
-          ))}
-        </select>
-        <select className="campo" value={f.nivel} onChange={(e) => setF({ ...f, nivel: e.target.value })} aria-label="Senioridade">
-          <option value="">Qualquer senioridade</option>
-          {[...NIVEIS, "Não informado"].filter((n) => porNivel.get(n)).map((n) => (
-            <option key={n} value={n}>
-              {n} ({porNivel.get(n)})
-            </option>
-          ))}
-        </select>
-        <div className="flex flex-col gap-2">
-          <span className="text-sm font-semibold">Stack</span>
-          <details className="campo p-0">
-            <summary>{f.stack.length ? `Stack escolhida (${f.stack.length})` : "Escolher tecnologias…"}</summary>
-            <fieldset className="m-0 flex max-h-64 flex-col gap-1 overflow-y-auto overscroll-contain border-0 px-3 pb-3 pt-1">
-              <legend className="sr-only">Tecnologias que a vaga pede (precisa pedir todas as marcadas)</legend>
-              <input
-                className="campo mb-1 py-1 text-sm"
-                type="search"
-                placeholder="Procurar: python, kafka…"
-                aria-label="Procurar tecnologia"
-                value={buscaStack}
-                onChange={(e) => setBuscaStack(e.target.value)}
-              />
-              <p className="suave m-0 mb-1 text-xs">Lidas dos requisitos de cada vaga. A vaga precisa pedir todas as marcadas.</p>
-              {stacks
-                .filter((x) => f.stack.includes(x.valor) || x.valor.toLowerCase().includes(buscaStack.trim().toLowerCase()))
-                .slice(0, 60)
-                .map((x) => (
-                  <label key={x.valor} className="flex items-center gap-2 text-sm">
-                    <input type="checkbox" checked={f.stack.includes(x.valor)} onChange={() => alternarStack(x.valor)} />
-                    <span className="min-w-0 flex-1 break-words">{x.valor}</span>
-                    <span className="suave text-xs">{x.n}</span>
-                  </label>
-                ))}
-            </fieldset>
-          </details>
-          {f.stack.length > 0 && (
-            <div className="flex flex-wrap gap-1">
-              {f.stack.map((t) => (
-                <button key={t} type="button" className="etiqueta etiqueta-verde" onClick={() => alternarStack(t)} aria-label={`Tirar ${t}`}>
-                  {t} ✕
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
-        <div className="flex flex-col gap-2">
-          <span className="text-sm font-semibold">Benefícios</span>
-          <details className="campo p-0">
-            <summary>
-              {f.quero.length ? `Benefícios escolhidos (${f.quero.length})` : "Escolher benefícios…"}
-            </summary>
-            <fieldset className="m-0 flex max-h-64 flex-col gap-1 overflow-y-auto overscroll-contain border-0 px-3 pb-3 pt-1">
-              <legend className="sr-only">Benefícios que você quer (a vaga precisa ter todos)</legend>
-              <p className="suave m-0 mb-1 text-xs">A vaga precisa ter todos os marcados.</p>
-              {TIPOS.map((t) => (
-                <label key={t.id} className="flex items-center gap-2 text-sm">
-                  <input type="checkbox" checked={f.quero.includes(t.id)} onChange={() => alternar(t.id)} />
-                  {t.rotulo}
-                </label>
-              ))}
-            </fieldset>
-          </details>
-          {f.quero.length > 0 && (
-            <div className="flex flex-wrap gap-1">
-              {f.quero.map((b) => (
-                <button key={b} type="button" className="etiqueta etiqueta-flor" onClick={() => alternar(b)} aria-label={`Tirar ${TIPOS.find((t) => t.id === b)?.rotulo}`}>
-                  {TIPOS.find((t) => t.id === b)?.rotulo} ✕
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
-        {ativos > 0 && (
-          <button type="button" className="botao text-sm" onClick={() => setF({ ...FILTROS_PADRAO, quero: [], stack: [] })}>
-            Limpar filtros
-          </button>
-        )}
-        </div>
-      </aside>
+    <div className="grid items-start gap-6">
+      {lateral ? createPortal(painel, lateral) : painel}
 
       <section className="min-w-0 space-y-4">
         {topo}
@@ -330,7 +413,7 @@ export default function ListaVagas({
                 ) : (
                   <>
                     <div className="mt-2 flex flex-wrap gap-1.5">
-                      {v.frente && <Etiqueta rotulo="Frente" valor={v.frente} cor="verde" />}
+                      <Etiqueta rotulo="Frente" valor={frenteDaVaga(v)} cor="verde" />
                       {v.senioridade && <Etiqueta rotulo="Nível" valor={v.senioridade} />}
                       {v.salario && v.salario !== "Não informado" && <Etiqueta rotulo="Salário" valor={v.salario} />}
                       {v.contrato && v.contrato !== "Não informado" && <Etiqueta rotulo="Contrato" valor={v.contrato} />}

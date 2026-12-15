@@ -1,5 +1,6 @@
 import { beneficiosDaVaga, type TipoBeneficio } from "./beneficios";
 import { analisar, casa } from "./busca";
+import { frenteDaVaga } from "./frentes";
 import { tecnologiasEm, termosDoDicionario } from "./organizar";
 import type { Curriculo, Status, Vaga } from "./tipos";
 
@@ -16,6 +17,9 @@ export type Filtros = {
   nivel: string;
   /** technologies the job must ask for, all of them (from stackDaVaga) */
   stack: string[];
+  /** companies picked in the filter; empresasModo says whether to show only them or hide them */
+  empresas: string[];
+  empresasModo: "so" | "sem";
 };
 
 export const FILTROS_PADRAO: Filtros = {
@@ -27,6 +31,8 @@ export const FILTROS_PADRAO: Filtros = {
   plataforma: "",
   nivel: "",
   stack: [],
+  empresas: [],
+  empresasModo: "so",
 };
 
 /** Hiring platform of a job: "Gupy (Itaú Unibanco)" -> "Gupy"; a company's own site or portal grouped as one. */
@@ -53,6 +59,9 @@ export function niveis(v: Pick<Vaga, "senioridade">): string[] {
   const achados = REGRAS_NIVEL.filter(([, r]) => r.test(v.senioridade ?? "")).map(([n]) => n);
   return achados.length ? achados : ["Não informado"];
 }
+
+/** Company name as shown in the filter: trimmed, empty as "Não informada". */
+export const empresaDe = (v: Pick<Vaga, "empresa">) => (v.empresa ?? "").trim() || "Não informada";
 
 const STACK = new Map<number, string[]>();
 /** Technologies the job asks for (title and requirements), with the dictionary the resume engine uses. Cached. */
@@ -87,7 +96,11 @@ export function filtrarVagas(vagas: Vaga[], f: Filtros): Vaga[] {
     if (f.status === "Ativas" && INATIVAS.includes(v.status)) return false;
     if (f.status !== "Ativas" && f.status !== "Todas" && v.status !== f.status) return false;
     if (f.tipo && v.tipo !== f.tipo) return false;
-    if (f.frente && v.frente !== f.frente) return false;
+    if (f.frente && frenteDaVaga(v) !== f.frente) return false;
+    if (f.empresas.length) {
+      const marcada = f.empresas.includes(empresaDe(v));
+      if (f.empresasModo === "so" ? !marcada : marcada) return false;
+    }
     if (f.plataforma && plataforma(v) !== f.plataforma) return false;
     if (f.nivel && !niveis(v).includes(f.nivel)) return false;
     if (f.stack.length) {
@@ -129,7 +142,7 @@ export function sortJobs(vagas: Vaga[], ordem: Ordem): Vaga[] {
 }
 
 /** Valores distintos de um campo, para montar os seletores de filtro. */
-export function opcoes(vagas: Vaga[], campo: "tipo" | "frente"): string[] {
+export function opcoes(vagas: Vaga[], campo: "tipo"): string[] {
   return [...new Set(vagas.map((v) => v[campo]).filter(Boolean))].sort((a, b) =>
     a.localeCompare(b, "pt-BR"),
   );

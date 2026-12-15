@@ -1,3 +1,4 @@
+import { frenteDaVaga } from "@/lib/frentes";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import AcoesVaga from "@/components/AcoesVaga";
@@ -39,7 +40,7 @@ export default async function PaginaVaga({ params }: { params: Promise<{ id: str
         </p>
         <JobFacts
           facts={[
-            { label: "Frente", value: v.frente || "—", tone: "green" },
+            { label: "Frente", value: frenteDaVaga(v), tone: "green" },
             { label: "Nível", value: v.senioridade || "—" },
             { label: "Modalidade", value: v.tipo || "—" },
             { label: "Contrato", value: v.contrato || "Não informado" },
