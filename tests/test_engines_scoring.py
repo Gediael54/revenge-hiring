@@ -54,20 +54,33 @@ def test_threshold_is_configurable():
     assert sc.score_job(job, perfil_engines(), threshold=0)[0] is True
 
 
-def test_unknown_title_gets_neutral_family_points_and_short_job_is_lenient():
-    ok, score, reason = sc.score_job(_job("Vaga de tecnologia", ""), perfil_engines())
+def test_unknown_title_is_neutral_only_when_the_profile_names_no_role():
+    # without "cargos" there is no frente to compare: the family score alone decides, leniently
+    ok, score, reason = sc.score_job(_job("Vaga de tecnologia", ""), perfil_engines(cargos=""))
     assert ok and "título fora do catálogo" in reason
+    # with roles, a title in no tech frente is not a match (it used to pass with a neutral 50)
+    ok, _, reason = sc.score_job(_job("Técnico de Enfermagem", ""), perfil_engines(cargos="Engenheiro de Dados"))
+    assert not ok and reason.startswith("Frente Outras áreas")
 
 
-def test_neighbor_and_unrelated_title_families():
-    # a profile that only knows backend: DevOps is a neighbor (same track), an AI title is another family
-    backend_only = perfil_engines(cargos="Desenvolvedor Backend", structured={
+def test_neighbor_and_unrelated_title_families_without_roles():
+    # family points still tell neighbors apart when the profile names no role
+    backend_only = perfil_engines(cargos="", structured={
         "experiencias": [{"cargo": "Desenvolvedor Backend", "conquistas": ["APIs em Java"]}],
         "skills": [{"categoria": "", "itens": "Java"}]})
-    neighbor = sc.score_job(_job("Engenheiro DevOps", "Requisitos:\n- Java"), backend_only)
-    assert "área vizinha" in neighbor[2]
-    other = sc.score_job(_job("Prompt Engineer", "Requisitos:\n- Python"), backend_only)
-    assert "fora das áreas do perfil" in other[2]
+    assert "área vizinha" in sc.score_job(_job("Engenheiro DevOps", "Requisitos:\n- Java"), backend_only)[2]
+    assert "fora das áreas do perfil" in sc.score_job(_job("Prompt Engineer", "Requisitos:\n- Python"), backend_only)[2]
+
+
+def test_the_job_frente_must_be_one_the_profile_wants_or_its_neighbor():
+    backend = perfil_engines(cargos="Desenvolvedor Backend (Python, Go)")
+    assert sc.score_job(_job("Engenheiro DevOps", "Requisitos:\n- Java"), backend)[2].startswith("Frente DevOps")
+    # Full Stack neighbors Backend; "Engenheiro de Software (IA)" is Backend and IA at once
+    assert sc.score_job(_job("Desenvolvedor Full Stack Python/React", "Requisitos:\n- Python"), backend)[0]
+    dados_ia = perfil_engines(cargos="Engenheiro de Dados; AI Engineer")
+    assert sc.score_job(_job("Engenheiro de Software (IA - Produto)", "Requisitos:\n- Python"), dados_ia)[0]
+    assert sc.score_job(_job("Analytics Engineer", "Requisitos:\n- SQL e dbt"), dados_ia)[0]
+    assert not sc.score_job(_job("Desenvolvedor Full Stack Java", "Requisitos:\n- Java"), dados_ia)[0]
 
 
 # ---------------- eliminatory rules ----------------

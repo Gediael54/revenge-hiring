@@ -1,0 +1,93 @@
+{
+ "_gerado_por": "scripts/gerar_tecnologias.py (de config/frentes.yaml)",
+ "regras": [
+  {
+   "frente": "Full Stack",
+   "titulo": "full[\\s-]?stack"
+  },
+  {
+   "frente": "Mobile",
+   "titulo": "\\bmobile\\b|android|\\bios\\b|flutter|react native|swift\\b"
+  },
+  {
+   "frente": "Front-end",
+   "titulo": "front[\\s-]?end|\\breact\\b|angular|\\bvue\\b|\\bui developer|desenvolvedor(a)? web\\b"
+  },
+  {
+   "frente": "QA e Testes",
+   "titulo": "\\bqa\\b|quality assurance|\\bsdet\\b|\\btest(e|es|er|ing)?\\b|qualidade de software"
+  },
+  {
+   "frente": "Segurança",
+   "titulo": "seguranca|security|cyber|appsec|\\bsoc\\b|pentest|\\biam\\b"
+  },
+  {
+   "frente": "ERP e Plataformas (SAP, ServiceNow…)",
+   "titulo": "\\bsap\\b|servicenow|salesforce|totvs|protheus|\\berp\\b|dynamics|oracle (ebs|apex)|outsystems|low[\\s-]?code"
+  },
+  {
+   "frente": "Arquitetura",
+   "titulo": "arquitet|architect"
+  },
+  {
+   "frente": "Analytics Engineering",
+   "titulo": "analytics engineer"
+  },
+  {
+   "frente": "Ciência de Dados e ML",
+   "titulo": "cientista de dados|data scien|machine learning|\\bml\\b|mlops|estatistic|modelagem estatistica"
+  },
+  {
+   "frente": "Engenharia de Dados",
+   "titulo": "engenh\\w* de dados|data engineer|engenharia de dados|\\betl\\b|dataops|big data|data platform|plataforma de dados"
+  },
+  {
+   "frente": "IA e Agentes",
+   "titulo": "\\bia\\b|\\bai\\b|\\bllm|agente|genai|inteligencia artificial|\\bprompt"
+  },
+  {
+   "frente": "Análise de Dados e BI",
+   "titulo": "analista de dados|data analy|\\bbi\\b|business intelligence|power ?bi|\\banalytics\\b|dados|\\bdata\\b"
+  },
+  {
+   "frente": "DevOps, SRE e Cloud",
+   "titulo": "devops|\\bsre\\b|site reliability|\\bcloud\\b|infraestrutura|\\binfra\\b|platform engineer|engenh\\w* de plataforma|kubernetes|devsecops"
+  },
+  {
+   "frente": "Produto e Agilidade",
+   "titulo": "product (owner|manager)|\\bpo\\b|\\bpm\\b|scrum|agile|agilista|gerente de produto|produto digital"
+  },
+  {
+   "frente": "Backend",
+   "titulo": "back[\\s-]?end|\\bjava\\b|\\.net|\\bc#|python|node|golang|\\bgo\\b|\\bphp\\b|ruby|kotlin|rust|scala|elixir|desenvolvedor|developer|programador|engenh\\w* de software|software (engineer|development)|engenharia de software|forward deployed|\\bfde\\b|\\bdev\\b"
+  }
+ ],
+ "back_no_titulo": "\\bjava\\b|\\.net|\\bc#|python|node|golang|\\bphp\\b|ruby",
+ "outras": "Outras áreas",
+ "areas_do_catalogo": {
+  "backend": "Backend",
+  "plataforma_devops_sre": "DevOps, SRE e Cloud",
+  "arquitetura": "Arquitetura",
+  "engenharia_de_dados": "Engenharia de Dados",
+  "analytics_engineering": "Analytics Engineering",
+  "analise_de_dados_bi": "Análise de Dados e BI",
+  "ciencia_de_dados_ml": "Ciência de Dados e ML",
+  "ia_agentes_llm": "IA e Agentes"
+ },
+ "vizinhas": {
+  "Full Stack": [
+   "Backend"
+  ],
+  "Analytics Engineering": [
+   "Engenharia de Dados",
+   "Análise de Dados e BI"
+  ],
+  "Engenharia de Dados": [
+   "Analytics Engineering"
+  ],
+  "Arquitetura": [
+   "Backend",
+   "Engenharia de Dados"
+  ]
+ }
+}
