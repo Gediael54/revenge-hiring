@@ -44,7 +44,7 @@ test("fluxo completo: vagas, currículo editado, PDF, status, perfil, pedido e s
   await expect(page.getByRole("link", { name: "Engenheiro de Dados Pleno" })).toBeVisible();
   await expect(page.getByText("Vaga Não Aderente")).toHaveCount(0); // escondida em "Ativas"
   await page.getByLabel("Buscar", { exact: true }).fill("airflow");
-  await expect(page.getByText("1 vagas")).toBeVisible();
+  await expect(page.getByText("1 vaga", { exact: true })).toBeVisible();
   await page.getByLabel("Buscar", { exact: true }).fill("");
 
   // detalhe da vaga
