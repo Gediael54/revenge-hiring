@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from falsos import perfil_engines, perfil_estruturado, vaga
+from falsos import perfil_engines, track_rules, perfil_estruturado, vaga
 from vagas.engines import profile as prof
 from vagas.engines import scoring as sc
 from vagas.engines.catalog import default_catalog
@@ -54,33 +54,17 @@ def test_threshold_is_configurable():
     assert sc.score_job(job, perfil_engines(), threshold=0)[0] is True
 
 
-def test_unknown_title_is_neutral_only_when_the_profile_names_no_role():
-    # without "cargos" there is no frente to compare: the family score alone decides, leniently
-    ok, score, reason = sc.score_job(_job("Vaga de tecnologia", ""), perfil_engines(cargos=""))
+def test_unknown_title_gets_neutral_family_points_without_track_rules():
+    ok, _, reason = sc.score_job(_job("Vaga de tecnologia", ""), perfil_engines())
     assert ok and "título fora do catálogo" in reason
-    # with roles, a title in no tech frente is not a match (it used to pass with a neutral 50)
-    ok, _, reason = sc.score_job(_job("Técnico de Enfermagem", ""), perfil_engines(cargos="Engenheiro de Dados"))
-    assert not ok and reason.startswith("Frente Outras áreas")
 
 
-def test_neighbor_and_unrelated_title_families_without_roles():
-    # family points still tell neighbors apart when the profile names no role
-    backend_only = perfil_engines(cargos="", structured={
+def test_neighbor_and_unrelated_title_families():
+    backend_only = perfil_engines(cargos="Desenvolvedor Backend", structured={
         "experiencias": [{"cargo": "Desenvolvedor Backend", "conquistas": ["APIs em Java"]}],
         "skills": [{"categoria": "", "itens": "Java"}]})
     assert "área vizinha" in sc.score_job(_job("Engenheiro DevOps", "Requisitos:\n- Java"), backend_only)[2]
     assert "fora das áreas do perfil" in sc.score_job(_job("Prompt Engineer", "Requisitos:\n- Python"), backend_only)[2]
-
-
-def test_the_job_frente_must_be_one_the_profile_wants_or_its_neighbor():
-    backend = perfil_engines(cargos="Desenvolvedor Backend (Python, Go)")
-    assert sc.score_job(_job("Engenheiro DevOps", "Requisitos:\n- Java"), backend)[2].startswith("Frente DevOps")
-    # Full Stack neighbors Backend; "Engenheiro de Software (IA)" is Backend and IA at once
-    assert sc.score_job(_job("Desenvolvedor Full Stack Python/React", "Requisitos:\n- Python"), backend)[0]
-    dados_ia = perfil_engines(cargos="Engenheiro de Dados; AI Engineer")
-    assert sc.score_job(_job("Engenheiro de Software (IA - Produto)", "Requisitos:\n- Python"), dados_ia)[0]
-    assert sc.score_job(_job("Analytics Engineer", "Requisitos:\n- SQL e dbt"), dados_ia)[0]
-    assert not sc.score_job(_job("Desenvolvedor Full Stack Java", "Requisitos:\n- Java"), dados_ia)[0]
 
 
 # ---------------- eliminatory rules ----------------
@@ -198,10 +182,23 @@ def test_sentences_join_list_and_cut():
     assert cut("uma frase bem longa aqui", 12) == "uma frase…"
 
 
-def test_what_the_profile_does_not_want_blocks_by_the_main_frente():
-    sem_front = perfil_engines(cargos="Desenvolvedor Backend; Engenheiro de Dados", nao_quero="front-end, mobile, QA")
-    ok, _, reason = sc.score_job(_job("Engenheiro de Software Frontend (React)", "Requisitos:\n- React"), sem_front)
-    assert not ok and reason == "Frente Front-end, que o perfil não quer."
-    assert not sc.score_job(_job("Senior Android Developer", "Requisitos:\n- Kotlin"), sem_front)[0]
-    # a non-tech job with "IA" in the title is not an AI job
-    assert sc.score_job(_job("AI Marketing Specialist", ""), perfil_engines(cargos="AI Engineer"))[2].startswith("Frente Outras áreas")
+
+# ---------------- track rules (synthetic rules from tests/falsos.py) ----------------
+
+def test_with_track_rules_the_job_track_must_be_wanted_or_a_neighbor():
+    rules = track_rules()
+    back = perfil_engines(cargos="Backend Developer", nao_quero="")
+    ok, _, reason = sc.score_job(_job("Nurse", ""), back, tracks=rules)
+    assert not ok and reason == "Frente Other, fora das que o perfil procura (Back)."
+    assert sc.score_job(_job("Full-stack Engineer", "Requisitos:\n- Python"), back, tracks=rules)[0]   # neighbor
+    assert sc.score_job(_job("Data Engineer", "Requisitos:\n- Python"), perfil_engines(cargos="", nao_quero=""), tracks=rules)[0]
+
+
+def test_what_the_profile_does_not_want_blocks_by_the_main_track():
+    rules = track_rules()
+    no_front = perfil_engines(cargos="Backend Developer", nao_quero="front-end, AI")
+    ok, _, reason = sc.score_job(_job("React Developer", "Requisitos:\n- React"), no_front, tracks=rules)
+    assert not ok and reason == "Frente Front, que o perfil não quer."
+    # "(Analytics)" is a note in the title of a back-end job, not its main track
+    assert sc.score_job(_job("Backend Developer (Analytics)", "Requisitos:\n- Python"),
+                        perfil_engines(cargos="Backend Developer", nao_quero="BI"), tracks=rules)[0]

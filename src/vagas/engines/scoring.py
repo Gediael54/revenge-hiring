@@ -11,12 +11,20 @@ from dataclasses import dataclass
 
 from ..modelos import Vaga
 from . import profile as prof
-from .frentes import frente_da_vaga, frentes_da_vaga, frentes_do_perfil, outras, serve
+from .tracks import TrackRules, job_track, job_tracks, profile_tracks, serves
 from .catalog import TRACK_OF_AREA, Catalog, default_catalog, normalize_title
 from .extractor import NOT_INFORMED, ExtractedJob, extract_fields
 from .text import Doc, find_terms, key
 
 DEFAULT_THRESHOLD = 25
+
+
+@dataclass(frozen=True)
+class MatchSettings:
+    """What a run decides matches with: the score cutoff and the track rules (loaded from the database)."""
+
+    threshold: int = DEFAULT_THRESHOLD
+    tracks: "TrackRules | None" = None
 OVERLAP_POINTS = 60
 FAMILY_POINTS = {"same_area": 40, "same_track": 30, "unknown": 20, "other": 0}
 UNWANTED_PENALTY = 50
@@ -92,8 +100,10 @@ def score_job(
     fields: ExtractedJob | None = None,
     threshold: int = DEFAULT_THRESHOLD,
     catalog: Catalog | None = None,
+    tracks: TrackRules | None = None,
 ) -> tuple[bool, int, str]:
-    """(is_match, score 0-100, reason in Portuguese for the screen)."""
+    """(is_match, score 0-100, reason in Portuguese for the screen). Without track rules the track checks are
+    skipped (the score and the other rules still apply)."""
     catalog = catalog or default_catalog()
     fields = fields or extract_fields(job, catalog)
     pref = perfil.preferencias or {}
@@ -139,18 +149,27 @@ def score_job(
         return False, score, "A vaga está encerrada."
     if unwanted:
         return False, score, f"Nota {score}/100: o título bate com o que o perfil não quer ({unwanted}); {detail}."
-    # the job's frente must be one the profile looks for (config/frentes.yaml, same rules as the site)
-    wanted = frentes_do_perfil(str(pref.get("cargos", "")), list(getattr(perfil, "termos_busca", None) or []))
-    job_frentes = frentes_da_vaga(job.titulo, job.descricao or "", catalog)
-    # "o que não quero" names frentes too ("front-end, mobile, QA"): a job in one of them is out
-    unwanted_frentes = frentes_do_perfil(str(pref.get("nao_quero", ""))) - {outras()}
-    # only the job's main frente counts: "Analytics Engineer" mentions analytics, but it is not a BI job
-    main = frente_da_vaga(job.titulo, job.descricao or "", catalog)
-    if main in unwanted_frentes:
-        return False, score, f"Frente {main}, que o perfil não quer."
-    if wanted:
-        if not serve(job_frentes, wanted):
-            return False, score, f"Frente {', '.join(sorted(job_frentes))}, fora das que o perfil procura ({', '.join(sorted(wanted))})."
+    if tracks is not None:
+        reason = _track_rule(job, pref, perfil, catalog, tracks)
+        if reason:
+            return False, score, reason
     if score < threshold:
         return False, score, f"Nota {score}/100 (mínimo {threshold}): {family_reason}; {detail}."
     return True, score, f"Nota {score}/100: {family_reason}; {detail}."
+
+
+def _track_rule(job: Vaga, pref: dict, perfil, catalog: Catalog, rules: TrackRules) -> str:
+    """Why the job's track rules it out for this profile, or "" when it passes.
+
+    The main track must not be one the profile does not want ("o que não quero" names tracks too: "front-end,
+    mobile"); only the main one counts, so "Analytics Engineer" is not blocked for mentioning analytics. Then one
+    of the job's tracks must be among, or neighbor, the tracks of the roles the profile wants."""
+    unwanted = profile_tracks(str(pref.get("nao_quero", "")), None, rules) - {rules.fallback}
+    main = job_track(job.titulo, job.descricao or "", catalog, rules)
+    if main in unwanted:
+        return f"Frente {main}, que o perfil não quer."
+    wanted = profile_tracks(str(pref.get("cargos", "")), list(getattr(perfil, "termos_busca", None) or []), rules)
+    found = job_tracks(job.titulo, job.descricao or "", catalog, rules)
+    if wanted and not serves(found, wanted, rules):
+        return f"Frente {', '.join(sorted(found))}, fora das que o perfil procura ({', '.join(sorted(wanted))})."
+    return ""

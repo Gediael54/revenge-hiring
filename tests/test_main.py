@@ -256,6 +256,10 @@ class BancoFalso:
     def perfis_ativos(self):
         return self.perfis
 
+    def track_rules(self):
+        from falsos import track_rules
+        return track_rules()
+
     def chaves(self, perfil_id):
         return self._chaves.get(perfil_id, (set(), set()))
 
