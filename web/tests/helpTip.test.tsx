@@ -17,8 +17,9 @@ describe("HelpTip", () => {
     fireEvent.click(button);
     expect(button.getAttribute("aria-expanded")).toBe("true");
     const card = screen.getByRole("dialog", { name: "Método XYZ" });
-    expect(card.className).toContain("absolute");
-    expect(card.className).toContain("right-0");
+    // rendered in <body> with fixed position, so no sticky panel or overflow can cover or clip it
+    expect(card.className).toContain("fixed");
+    expect(card.parentElement).toBe(document.body);
     fireEvent.mouseDown(card); // a click inside keeps it open
     expect(screen.getByText("texto da dica")).toBeTruthy();
     fireEvent.mouseDown(screen.getByText("outside"));

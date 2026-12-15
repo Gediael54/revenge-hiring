@@ -68,6 +68,8 @@ export default function ListaVagas({
   const [ordem, setOrdem] = useState<Ordem>("recentes");
   const visiveis = useMemo(() => sortJobs(filtrarVagas(vagas, f), ordem), [vagas, f, ordem]);
   const contagem = useMemo(() => contarPorStatus(vagas), [vagas]);
+  const [filtrosAbertos, setFiltrosAbertos] = useState(false);
+  const ativos = [f.texto, f.status !== "Ativas", f.tipo, f.frente].filter(Boolean).length + f.quero.length;
 
   function trocarStatus(id: number, status: Status) {
     setVagas((vs) => vs.map((v) => (v.id === id ? { ...v, status } : v)));
@@ -76,8 +78,24 @@ export default function ListaVagas({
 
   return (
     <div className="grid items-start gap-6 lg:grid-cols-[260px_minmax(0,1fr)]">
-      <aside className="painel sticky top-6 flex flex-col gap-3 p-4" aria-label="Filtros">
-        <h2 className="m-0 text-lg font-semibold">Filtros</h2>
+      {/* on wide screens: sticky, never taller than the window, scrolls on its own when the benefits list is open */}
+      <aside className="painel z-10 flex flex-col gap-3 p-4 lg:sticky lg:top-6 lg:max-h-[calc(100dvh-3rem)] lg:overflow-y-auto" aria-label="Filtros">
+        {/* below 1024 px the filters start closed, so the jobs show on the first screen */}
+        <button
+          type="button"
+          className="flex items-center justify-between text-left lg:pointer-events-none"
+          aria-expanded={filtrosAbertos}
+          aria-controls="filtros-campos"
+          onClick={() => setFiltrosAbertos((x) => !x)}
+        >
+          <h2 className="m-0 text-lg font-semibold">
+            Filtros{ativos > 0 && <span className="etiqueta etiqueta-flor ml-2 align-middle">{ativos} ativo{ativos > 1 ? "s" : ""}</span>}
+          </h2>
+          <span className="text-sm font-semibold lg:hidden" style={{ color: "var(--destaque)" }} aria-hidden="true">
+            {filtrosAbertos ? "Fechar ▲" : "Abrir ▼"}
+          </span>
+        </button>
+        <div id="filtros-campos" className={`${filtrosAbertos ? "flex" : "hidden"} flex-col gap-3 lg:flex`}>
         <input
           className="campo"
           aria-label="Buscar"
@@ -122,7 +140,7 @@ export default function ListaVagas({
             <summary>
               {f.quero.length ? `Benefícios escolhidos (${f.quero.length})` : "Escolher benefícios…"}
             </summary>
-            <fieldset className="m-0 flex flex-col gap-1 border-0 px-3 pb-3 pt-1">
+            <fieldset className="m-0 flex max-h-64 flex-col gap-1 overflow-y-auto overscroll-contain border-0 px-3 pb-3 pt-1">
               <legend className="sr-only">Benefícios que você quer (a vaga precisa ter todos)</legend>
               <p className="suave m-0 mb-1 text-xs">A vaga precisa ter todos os marcados.</p>
               {TIPOS.map((t) => (
@@ -148,27 +166,28 @@ export default function ListaVagas({
             Limpar filtros
           </button>
         )}
+        </div>
       </aside>
 
       <section className="min-w-0 space-y-4">
         {topo}
-        <div className="grid grid-cols-3 gap-2.5 lg:grid-cols-6" role="group" aria-label="Resumo por status">
+        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 2xl:grid-cols-6" role="group" aria-label="Resumo por status">
           {(["Nova", "Candidatei", "Entrevista", "Proposta", "Arquivada", "Não aderente"] as Status[]).map((st) => (
-            <div key={st} className="relative">
+            // one tile = the filter button and, beside it in the same box, the ⓘ (in the flow, never on top of the text)
+            <div key={st} className={`painel-leve flex items-start ${f.status === st ? "etiqueta-flor" : ""}`}>
               <button
                 type="button"
                 onClick={() => setF({ ...f, status: f.status === st ? "Ativas" : st })}
                 aria-pressed={f.status === st}
-                className={`painel-leve flex w-full flex-col items-start px-3 py-2 text-left ${f.status === st ? "etiqueta-flor" : ""}`}
+                className="flex min-w-0 flex-1 flex-col items-start rounded-[10px] px-3 py-2 text-left"
               >
                 <span className="text-xl font-extrabold leading-none" style={{ fontFamily: "var(--fonte-titulo)" }}>
                   {contagem[st] ?? 0}
                 </span>
-                <span className="suave text-xs">{st}</span>
+                <span className="suave whitespace-nowrap text-xs">{st}</span>
               </button>
-              {/* the help sits beside the tile button, not inside it (no nested interactive elements) */}
               {st === "Não aderente" && (
-                <span className="absolute right-2 top-2">
+                <span className="shrink-0 pr-2 pt-2">
                   <HelpTip label="Não aderente" align="right">
                     Vagas que o robô encontrou mas avaliou como fora do que o perfil procura (outra área, modalidade não
                     aceita, salário abaixo do mínimo). Não ganham currículo. Clique para ver; cada uma tem o motivo e o botão
@@ -177,7 +196,7 @@ export default function ListaVagas({
                 </span>
               )}
               {st === "Arquivada" && (
-                <span className="absolute right-2 top-2">
+                <span className="shrink-0 pr-2 pt-2">
                   <HelpTip label="Arquivada" align="right">
                     Vagas “Nova” com mais de 21 dias sem você mexer. Saem da lista padrão, mas continuam aqui.
                   </HelpTip>
@@ -186,10 +205,10 @@ export default function ListaVagas({
             </div>
           ))}
         </div>
-      <div className="flex items-center justify-between gap-3">
-        <p className="suave m-0 text-sm">{visiveis.length} vagas</p>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="suave m-0 text-sm">{visiveis.length} {visiveis.length === 1 ? "vaga" : "vagas"}</p>
         <label className="flex items-center gap-2 text-sm">
-          <span className="suave">Ordenar por</span>
+          <span className="suave whitespace-nowrap">Ordenar por</span>
           <select
             className="campo w-auto"
             value={ordem}
@@ -220,16 +239,28 @@ export default function ListaVagas({
           return (
             <li
               key={v.id}
-              className={fora ? "surge flex flex-wrap items-start gap-3.5 rounded-2xl border-[3px] border-dashed p-3.5" : "surge painel cartao-vaga flex flex-wrap items-start gap-3.5 p-3.5"}
+              className={fora ? "surge flex items-start gap-3.5 rounded-2xl border-[3px] border-dashed p-3.5" : "surge painel cartao-vaga flex items-start gap-3.5 p-3.5"}
               style={fora ? { ...entrada, borderColor: "#7a8a7c", background: "#efeddf" } : entrada}
             >
               <AvatarVaga id={v.id} apagado={fora} />
               <div className="min-w-0 flex-1">
-                <Link href={`/vagas/${v.id}`} className="text-[17px] font-semibold leading-snug hover:underline" style={fora ? { color: "#5a6b5c" } : undefined}>
-                  {v.titulo}
-                </Link>
+                <div className="flex items-start justify-between gap-2">
+                  <Link href={`/vagas/${v.id}`} className="min-w-0 text-[17px] font-semibold leading-snug hover:underline" style={fora ? { color: "#5a6b5c" } : undefined}>
+                    {v.titulo}
+                  </Link>
+                  <select
+                    className="campo w-auto shrink-0 py-1 text-sm"
+                    value={v.status}
+                    onChange={(e) => trocarStatus(v.id, e.target.value as Status)}
+                    aria-label={`Status de ${v.titulo}`}
+                  >
+                    {STATUS.map((s) => (
+                      <option key={s}>{s}</option>
+                    ))}
+                  </select>
+                </div>
                 <div className="suave text-sm">
-                  {v.empresa} · {v.tipo || "?"} {v.localizacao && `· ${v.localizacao}`} · {dataBr(v.coletada_em)} · {v.origem}
+                  {[v.empresa, v.tipo || "?", v.localizacao, dataBr(v.coletada_em), v.origem].filter(Boolean).join(" · ")}
                 </div>
                 {fora ? (
                   <p className="suave mt-1.5 text-[13px]">
@@ -239,36 +270,24 @@ export default function ListaVagas({
                     </button>
                   </p>
                 ) : (
-                  <div className="mt-2 flex flex-wrap gap-1.5">
-                    {v.frente && <Etiqueta rotulo="Frente" valor={v.frente} cor="verde" />}
-                    {v.senioridade && <Etiqueta rotulo="Nível" valor={v.senioridade} />}
-                    {v.salario && v.salario !== "Não informado" && <Etiqueta rotulo="Salário" valor={v.salario} />}
-                    {v.contrato && v.contrato !== "Não informado" && <Etiqueta rotulo="Contrato" valor={v.contrato} />}
-                    <EtiquetaBeneficios v={v} />
-                  </div>
+                  <>
+                    <div className="mt-2 flex flex-wrap gap-1.5">
+                      {v.frente && <Etiqueta rotulo="Frente" valor={v.frente} cor="verde" />}
+                      {v.senioridade && <Etiqueta rotulo="Nível" valor={v.senioridade} />}
+                      {v.salario && v.salario !== "Não informado" && <Etiqueta rotulo="Salário" valor={v.salario} />}
+                      {v.contrato && v.contrato !== "Não informado" && <Etiqueta rotulo="Contrato" valor={v.contrato} />}
+                      <EtiquetaBeneficios v={v} />
+                    </div>
+                    <div className="mt-3 flex flex-wrap gap-1.5">
+                      <Link href={`/vagas/${v.id}`} className="botao botao-primario px-2.5 py-1 text-xs">
+                        Currículo e candidatura →
+                      </Link>
+                      <a href={v.url} target="_blank" rel="noreferrer" className="botao px-2.5 py-1 text-xs">
+                        Site da vaga ↗
+                      </a>
+                    </div>
+                  </>
                 )}
-              </div>
-              <div className="flex shrink-0 flex-col items-end gap-1.5">
-              <select
-                className="campo w-auto text-sm"
-                value={v.status}
-                onChange={(e) => trocarStatus(v.id, e.target.value as Status)}
-                aria-label={`Status de ${v.titulo}`}
-              >
-                {STATUS.map((s) => (
-                  <option key={s}>{s}</option>
-                ))}
-              </select>
-              {!fora && (
-                <div className="flex gap-1.5">
-                  <a href={v.url} target="_blank" rel="noreferrer" className="botao px-2.5 py-1 text-xs">
-                    Site da vaga ↗
-                  </a>
-                  <Link href={`/vagas/${v.id}`} className="botao botao-primario px-2.5 py-1 text-xs">
-                    Currículo e candidatura →
-                  </Link>
-                </div>
-              )}
               </div>
             </li>
           );

@@ -14,14 +14,14 @@ export default async function Login({ searchParams }: { searchParams: Promise<{ 
   // o botão só aparece depois de configurar o Google no Supabase (issue #3)
   const google = process.env.NEXT_PUBLIC_LOGIN_GOOGLE === "1";
   return (
-    <div className="flex min-h-screen">
+    <div className="flex min-h-screen flex-col md:flex-row">
       {/* título em cima, cena embaixo: a cena só ocupa o espaço que sobra e nunca fica atrás do texto */}
-      <div className="flex flex-1 flex-col overflow-hidden" style={{ background: "#1d3b3a", minHeight: 560 }}>
-        <div className="px-10 pt-10" style={{ color: "#f2f0e4" }}>
+      <div className="flex min-h-[260px] flex-col overflow-hidden md:min-h-[560px] md:flex-1" style={{ background: "#1d3b3a" }}>
+        <div className="px-6 pt-6 md:px-10 md:pt-10" style={{ color: "#f2f0e4" }}>
           <p className="m-0 text-[13px] font-semibold tracking-[0.18em]" style={{ color: "var(--sol)" }}>
             REVENGE HIRING
           </p>
-          <p className="mt-2.5 max-w-sm text-[34px] font-extrabold leading-tight" style={{ fontFamily: "var(--fonte-titulo)" }}>
+          <p className="mt-2.5 max-w-sm text-[26px] font-extrabold md:text-[34px] leading-tight" style={{ fontFamily: "var(--fonte-titulo)" }}>
             A floresta trabalha enquanto você dorme.
           </p>
         </div>

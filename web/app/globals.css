@@ -126,7 +126,19 @@ dialog.dialogo[open] { animation: surge 0.2s ease-out; }
 .placa:nth-child(odd) { transform: rotate(-1deg); }
 .placa:hover { transform: translateX(4px) rotate(0deg); color: #ffffff; }
 .placa.ativo { background: linear-gradient(180deg, #f0cf7a, #e0b453); color: var(--texto); }
-.rodape-lateral { background: #0f241c; border-top: 3px solid var(--borda); }
+.rodape-lateral { background: #0f241c; border-top: 3px solid var(--borda); padding-top: 0.6rem; }
+.conta {
+  display: flex; align-items: center; gap: 0.6rem; margin: 0 0.6rem 0.6rem; padding: 0.5rem 0.6rem;
+  background: #f2f0e4; color: var(--texto); border: 2px solid var(--borda); border-radius: 10px;
+}
+.conta-inicial {
+  flex: none; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 999px;
+  background: var(--sol); color: var(--texto); border: 2px solid var(--borda); font-weight: 800; font-size: 14px;
+}
+.botao-menu {
+  border: 2px solid #f2f0e4; border-radius: 8px; padding: 0.3rem 0.7rem; color: #f2f0e4; background: transparent;
+  font-weight: 600; font-size: 14px; cursor: pointer;
+}
 .sair {
   display: block; border: 0; border-top: 2px solid rgba(242, 240, 228, 0.12); padding: 0.75rem 1rem; cursor: pointer;
   background: transparent; color: #f2f0e4; font-weight: 600; letter-spacing: 0.02em; text-align: center;
