@@ -1,6 +1,8 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { type Destino, organizar, type Relatorio } from "@/lib/organizar";
+import { deTexto, normalizar as normalizarPerfil, paraTexto } from "@/lib/perfil";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { pedidoDoFormulario, perfilDoFormulario, statusValido, urlValida } from "@/lib/formulario";
@@ -149,4 +151,45 @@ export async function apagarSite(id: number) {
   const supabase = await supabaseServidor();
   await supabase.from("sites_carreira").delete().eq("id", id);
   revalidatePath("/sites");
+}
+
+// ------------------------------------------------------------------ Minha base (texto bruto → histórias)
+export type RetornoBase = { erro?: string; relatorio?: Relatorio; em?: number };
+
+/**
+ * Organizes raw text into the profile with rules only (lib/organizar.ts), saves the profile (structure and the
+ * text the robot reads) and keeps the original text with its report in entradas_perfil.
+ */
+export async function organizarBase(_: RetornoBase, fd: FormData): Promise<RetornoBase> {
+  const perfilId = String(fd.get("perfil_id") ?? "");
+  const resposta = String(fd.get("resposta") ?? "");
+  const texto = `${resposta}${String(fd.get("texto") ?? "")}`.trim();
+  if (!texto.replace(/^\[#\S+\s+\w+\]/, "").trim()) return { erro: "Escreva ou cole algum texto." };
+  if (texto.length > 20000) return { erro: "Texto grande demais: mande em partes de até 20 mil caracteres." };
+  const escolha = String(fd.get("destino") ?? "");
+  const destino: Destino =
+    escolha === "nova"
+      ? { nova: { empresa: String(fd.get("nova_empresa") ?? ""), cargo: String(fd.get("nova_cargo") ?? ""), periodo: String(fd.get("nova_periodo") ?? "") } }
+      : escolha.startsWith("exp:")
+        ? { experiencia: Number(escolha.slice(4)) }
+        : {};
+
+  const supabase = await supabaseServidor();
+  const { data: perfil } = await supabase.from("perfis").select("id, perfil, perfil_estruturado").eq("id", perfilId).maybeSingle();
+  if (!perfil) return { erro: "Perfil não encontrado." };
+  const base = perfil.perfil_estruturado ? normalizarPerfil(perfil.perfil_estruturado) : deTexto(perfil.perfil ?? "");
+  const { perfil: novo, relatorio } = organizar(texto, base, destino);
+
+  const { error } = await supabase.from("perfis").update({ perfil_estruturado: novo, perfil: paraTexto(novo) }).eq("id", perfilId);
+  if (error) return { erro: error.message };
+  await supabase.from("entradas_perfil").insert({ perfil_id: perfilId, texto, relatorio });
+  revalidatePath(`/perfis/${perfilId}`);
+  revalidatePath(`/perfis/${perfilId}/base`);
+  return { relatorio, em: Date.now() };
+}
+
+export async function apagarEntrada(perfilId: string, id: number) {
+  const supabase = await supabaseServidor();
+  await supabase.from("entradas_perfil").delete().eq("id", id);
+  revalidatePath(`/perfis/${perfilId}/base`);
 }

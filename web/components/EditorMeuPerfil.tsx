@@ -1,5 +1,6 @@
 "use client";
 
+import ListaConquistas from "@/components/ListaConquistas";
 import HelpTip from "@/components/HelpTip";
 import { useMemo, useState } from "react";
 import { BotoesItem, Campo, ListaTextos, Secao } from "@/components/PecasEditor";
@@ -156,8 +157,7 @@ export default function EditorMeuPerfil({ inicial }: { inicial: PerfilEstruturad
               </div>
               {experiencias.botoes(i, "experiência")}
             </div>
-            <ListaTextos
-              rotulo="Conquista"
+            <ListaConquistas
               placeholder={EXEMPLO_XYZ}
               itens={e.conquistas}
               aoMudar={(conquistas) => experiencias.alterar(i, { conquistas })}
