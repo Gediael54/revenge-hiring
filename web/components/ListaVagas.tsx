@@ -9,7 +9,7 @@ import HelpTip from "@/components/HelpTip";
 import Etiqueta from "@/components/Etiqueta";
 import { beneficiosDaVaga, rotulo, TIPOS, type TipoBeneficio } from "@/lib/beneficios";
 import { STATUS, type Status, type Vaga } from "@/lib/tipos";
-import { contarPorStatus, dataBr, FILTROS_PADRAO, filtrarVagas, opcoes, ORDENS, sortJobs, type Filtros, type Ordem } from "@/lib/vagas";
+import { contagem as contarOpcoes, contarPorStatus, dataBr, FILTROS_PADRAO, filtrarVagas, NIVEIS, niveis, opcoes, ORDENS, plataforma, sortJobs, stackDaVaga, type Filtros, type Ordem } from "@/lib/vagas";
 
 const POR_PAGINA = 50;
 
@@ -69,7 +69,12 @@ export default function ListaVagas({
   const visiveis = useMemo(() => sortJobs(filtrarVagas(vagas, f), ordem), [vagas, f, ordem]);
   const contagem = useMemo(() => contarPorStatus(vagas), [vagas]);
   const [filtrosAbertos, setFiltrosAbertos] = useState(false);
-  const ativos = [f.texto, f.status !== "Ativas", f.tipo, f.frente].filter(Boolean).length + f.quero.length;
+  const ativos = [f.texto, f.status !== "Ativas", f.tipo, f.frente, f.plataforma, f.nivel].filter(Boolean).length + f.quero.length + f.stack.length;
+  const plataformas = useMemo(() => contarOpcoes(vagas, (v) => [plataforma(v)]), [vagas]);
+  const porNivel = useMemo(() => new Map(contarOpcoes(vagas, niveis).map((x) => [x.valor, x.n])), [vagas]);
+  const stacks = useMemo(() => contarOpcoes(vagas, stackDaVaga), [vagas]);
+  const [buscaStack, setBuscaStack] = useState("");
+  const alternarStack = (t: string) => setF({ ...f, stack: f.stack.includes(t) ? f.stack.filter((x) => x !== t) : [...f.stack, t] });
 
   function trocarStatus(id: number, status: Status) {
     setVagas((vs) => vs.map((v) => (v.id === id ? { ...v, status } : v)));
@@ -134,6 +139,59 @@ export default function ListaVagas({
             <option key={t}>{t}</option>
           ))}
         </select>
+        <select className="campo" value={f.plataforma} onChange={(e) => setF({ ...f, plataforma: e.target.value })} aria-label="Plataforma de contratação">
+          <option value="">Qualquer plataforma</option>
+          {plataformas.map((x) => (
+            <option key={x.valor} value={x.valor}>
+              {x.valor} ({x.n})
+            </option>
+          ))}
+        </select>
+        <select className="campo" value={f.nivel} onChange={(e) => setF({ ...f, nivel: e.target.value })} aria-label="Senioridade">
+          <option value="">Qualquer senioridade</option>
+          {[...NIVEIS, "Não informado"].filter((n) => porNivel.get(n)).map((n) => (
+            <option key={n} value={n}>
+              {n} ({porNivel.get(n)})
+            </option>
+          ))}
+        </select>
+        <div className="flex flex-col gap-2">
+          <span className="text-sm font-semibold">Stack</span>
+          <details className="campo p-0">
+            <summary>{f.stack.length ? `Stack escolhida (${f.stack.length})` : "Escolher tecnologias…"}</summary>
+            <fieldset className="m-0 flex max-h-64 flex-col gap-1 overflow-y-auto overscroll-contain border-0 px-3 pb-3 pt-1">
+              <legend className="sr-only">Tecnologias que a vaga pede (precisa pedir todas as marcadas)</legend>
+              <input
+                className="campo mb-1 py-1 text-sm"
+                type="search"
+                placeholder="Procurar: python, kafka…"
+                aria-label="Procurar tecnologia"
+                value={buscaStack}
+                onChange={(e) => setBuscaStack(e.target.value)}
+              />
+              <p className="suave m-0 mb-1 text-xs">Lidas dos requisitos de cada vaga. A vaga precisa pedir todas as marcadas.</p>
+              {stacks
+                .filter((x) => f.stack.includes(x.valor) || x.valor.toLowerCase().includes(buscaStack.trim().toLowerCase()))
+                .slice(0, 60)
+                .map((x) => (
+                  <label key={x.valor} className="flex items-center gap-2 text-sm">
+                    <input type="checkbox" checked={f.stack.includes(x.valor)} onChange={() => alternarStack(x.valor)} />
+                    <span className="min-w-0 flex-1 break-words">{x.valor}</span>
+                    <span className="suave text-xs">{x.n}</span>
+                  </label>
+                ))}
+            </fieldset>
+          </details>
+          {f.stack.length > 0 && (
+            <div className="flex flex-wrap gap-1">
+              {f.stack.map((t) => (
+                <button key={t} type="button" className="etiqueta etiqueta-verde" onClick={() => alternarStack(t)} aria-label={`Tirar ${t}`}>
+                  {t} ✕
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
         <div className="flex flex-col gap-2">
           <span className="text-sm font-semibold">Benefícios</span>
           <details className="campo p-0">
@@ -161,8 +219,8 @@ export default function ListaVagas({
             </div>
           )}
         </div>
-        {(f.texto || f.status !== "Ativas" || f.tipo || f.frente || f.quero.length > 0) && (
-          <button type="button" className="botao text-sm" onClick={() => setF({ ...FILTROS_PADRAO, quero: [] })}>
+        {ativos > 0 && (
+          <button type="button" className="botao text-sm" onClick={() => setF({ ...FILTROS_PADRAO, quero: [], stack: [] })}>
             Limpar filtros
           </button>
         )}
@@ -231,7 +289,7 @@ export default function ListaVagas({
         </label>
       </div>
 
-      <ul className="grid gap-3 xl:grid-cols-2">
+      <ul className="grid grid-cols-1 gap-3 xl:grid-cols-2">
         {visiveis.slice(0, mostrar).map((v, i) => {
           const fora = v.status === "Não aderente";
           // cartões surgem em sequência (até 12 de atraso, para listas longas não demorarem)
@@ -239,13 +297,13 @@ export default function ListaVagas({
           return (
             <li
               key={v.id}
-              className={fora ? "surge flex items-start gap-3.5 rounded-2xl border-[3px] border-dashed p-3.5" : "surge painel cartao-vaga flex items-start gap-3.5 p-3.5"}
+              className={fora ? "surge flex min-w-0 items-start gap-3.5 rounded-2xl border-[3px] border-dashed p-3.5" : "surge painel cartao-vaga flex min-w-0 items-start gap-3.5 p-3.5"}
               style={fora ? { ...entrada, borderColor: "#7a8a7c", background: "#efeddf" } : entrada}
             >
               <AvatarVaga id={v.id} apagado={fora} />
               <div className="min-w-0 flex-1">
-                <div className="flex items-start justify-between gap-2">
-                  <Link href={`/vagas/${v.id}`} className="min-w-0 text-[17px] font-semibold leading-snug hover:underline" style={fora ? { color: "#5a6b5c" } : undefined}>
+                <div className="flex flex-wrap items-start justify-between gap-2">
+                  <Link href={`/vagas/${v.id}`} className="min-w-0 flex-[1_1_12rem] break-words text-[17px] font-semibold leading-snug hover:underline" style={fora ? { color: "#5a6b5c" } : undefined}>
                     {v.titulo}
                   </Link>
                   <select

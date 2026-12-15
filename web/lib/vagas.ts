@@ -1,5 +1,6 @@
 import { beneficiosDaVaga, type TipoBeneficio } from "./beneficios";
 import { analisar, casa } from "./busca";
+import { tecnologiasEm, termosDoDicionario } from "./organizar";
 import type { Curriculo, Status, Vaga } from "./tipos";
 
 export type Filtros = {
@@ -9,6 +10,12 @@ export type Filtros = {
   frente: string;
   /** benefícios que a vaga precisa ter, todos (ids de lib/beneficios) */
   quero: TipoBeneficio[];
+  /** hiring platform ("Gupy", "LinkedIn"…), from plataforma() */
+  plataforma: string;
+  /** seniority level, from niveis() */
+  nivel: string;
+  /** technologies the job must ask for, all of them (from stackDaVaga) */
+  stack: string[];
 };
 
 export const FILTROS_PADRAO: Filtros = {
@@ -17,7 +24,59 @@ export const FILTROS_PADRAO: Filtros = {
   tipo: "",
   frente: "",
   quero: [],
+  plataforma: "",
+  nivel: "",
+  stack: [],
 };
+
+/** Hiring platform of a job: "Gupy (Itaú Unibanco)" -> "Gupy"; a company's own site or portal grouped as one. */
+export function plataforma(v: Pick<Vaga, "origem">): string {
+  const o = (v.origem ?? "").replace(/\s*\(.*\)\s*$/, "").trim();
+  if (!o) return "Não informada";
+  if (/^portal\b/i.test(o)) return "Portal da empresa";
+  if (/^p[aá]gina de carreiras/i.test(o)) return "Página de carreiras";
+  if (/^linkedin/i.test(o)) return "LinkedIn";
+  return o;
+}
+
+export const NIVEIS = ["Estágio", "Júnior", "Pleno", "Sênior", "Especialista", "Liderança"] as const;
+const REGRAS_NIVEL: [(typeof NIVEIS)[number], RegExp][] = [
+  ["Estágio", /est[aá]gi|intern/i],
+  ["Júnior", /j[uú]nior|\bjr\b|entry|associate/i],
+  ["Pleno", /pleno|\bpl\b|mid|intermedi/i],
+  ["Sênior", /s[eê]nior|\bsr\b/i],
+  ["Especialista", /especialista|specialist|staff|principal|expert/i],
+  ["Liderança", /lead|l[ií]der|head|coordena|gerente|manager/i],
+];
+/** Seniority levels a job states: "Sênior (Tech Lead)" -> Sênior and Liderança; nothing stated -> "Não informado". */
+export function niveis(v: Pick<Vaga, "senioridade">): string[] {
+  const achados = REGRAS_NIVEL.filter(([, r]) => r.test(v.senioridade ?? "")).map(([n]) => n);
+  return achados.length ? achados : ["Não informado"];
+}
+
+const STACK = new Map<number, string[]>();
+/** Technologies the job asks for (title and requirements), with the dictionary the resume engine uses. Cached. */
+export function stackDaVaga(v: Pick<Vaga, "id" | "titulo" | "requisitos">): string[] {
+  const pronto = STACK.get(v.id);
+  if (pronto) return pronto;
+  const achadas = tecnologiasEm(`${v.titulo ?? ""}. ${v.requisitos ?? ""}`, termosDoDicionario());
+  STACK.set(v.id, achadas);
+  return achadas;
+}
+const chaveStack = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+
+/** The options of a filter over the current jobs, with how many jobs each has, most common first. */
+export function contagem(vagas: Vaga[], valores: (v: Vaga) => string[]): { valor: string; n: number }[] {
+  const c = new Map<string, { valor: string; n: number }>();
+  for (const v of vagas)
+    for (const x of new Set(valores(v))) {
+      const k = chaveStack(x);
+      const atual = c.get(k) ?? { valor: x, n: 0 };
+      atual.n++;
+      c.set(k, atual);
+    }
+  return [...c.values()].sort((a, b) => b.n - a.n || a.valor.localeCompare(b.valor, "pt-BR"));
+}
 
 /** "Ativas" = tudo que ainda pede ação: esconde descartadas, encerradas e não aderentes. */
 const INATIVAS: Status[] = ["Encerrada", "Descartada", "Não aderente", "Arquivada"];
@@ -29,6 +88,12 @@ export function filtrarVagas(vagas: Vaga[], f: Filtros): Vaga[] {
     if (f.status !== "Ativas" && f.status !== "Todas" && v.status !== f.status) return false;
     if (f.tipo && v.tipo !== f.tipo) return false;
     if (f.frente && v.frente !== f.frente) return false;
+    if (f.plataforma && plataforma(v) !== f.plataforma) return false;
+    if (f.nivel && !niveis(v).includes(f.nivel)) return false;
+    if (f.stack.length) {
+      const tem = new Set(stackDaVaga(v).map(chaveStack));
+      if (!f.stack.every((t) => tem.has(chaveStack(t)))) return false;
+    }
     if (f.quero.length) {
       const tem = beneficiosDaVaga(v);
       if (!f.quero.every((b) => tem.includes(b))) return false;
