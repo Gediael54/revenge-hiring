@@ -2,8 +2,8 @@
 
 # Filtro rápido pelo título, antes de gastar chamada de LLM.
 filtro:
-  incluir: '(dados|data\b|analytics|\bbi\b|business intelligence|power ?bi|cientista|scientist|machine learning|\bml\b|\bia\b|\bai\b|intelig[eê]ncia artificial|genai|gen ai|llm|agent|agente|mcp|forward deployed)'
-  excluir: '(est[aá]gi|intern\b|internship|aprendiz|trainee|designer|design\b|marketing specialist|copywriter|executiv[oa] de contas|assistente|suporte|^copy of|gerente|manager|diretor|director|head of|coordenador|vendedor|sales representative|account executive)'
+  incluir: '(dados|data\b|analytics|\bbi\b|business intelligence|power ?bi|cientista|scientist|machine learning|\bml\b|\bia\b|\bai\b|intelig[eê]ncia artificial|genai|gen ai|llm|agentic|ag[eê]ntic|multiagente|multi-agent|mcp|forward deployed)'
+  excluir: '(est[aá]gi|intern\b|internship|aprendiz|trainee|designer|design\b|marketing specialist|copywriter|executiv[oa] de contas|assistente|suporte|^copy of|gerente|manager|diretor|director|head of|coordenador|vendedor|sales representative|account executive|comercial|banco de talentos)'
   # Para fontes que não são só do Brasil (Greenhouse, Lever, Ashby, Workday), a vaga precisa citar um destes termos na localização.
   localizacao_ok: '(brasil|brazil|\bbr\b|latam|latin america|am[eé]rica latina|south america|s[aã]o paulo|rio de janeiro|recife|pernambuco|belo horizonte|curitiba|florian[oó]polis|porto alegre|campinas|bras[ií]lia|remoto|remote - brazil)'
   # Vagas publicadas há mais de N dias são ignoradas (quando a fonte informa a data).
@@ -46,7 +46,6 @@ gupy:
     - power bi
 
 greenhouse:   # boards-api.greenhouse.io/v1/boards/<token>
-  - nubank
   - databricks
   - stone
   - abinbev
@@ -58,12 +57,25 @@ greenhouse:   # boards-api.greenhouse.io/v1/boards/<token>
   - c6bank
   - quintoandar
   - ebanx
+  - inter          # Banco Inter
+  - xpinc
+  - btgpactual
+  - rdstation
+  - blip
+  - bancopan
+  - agibank
+  - turing
 
 lever:        # api.lever.co/v0/postings/<empresa>
   - ciandt
   - neon
+  - bv           # banco BV
+  - zippi
+  - swile
 
 ashby:        # api.ashbyhq.com/posting-api/job-board/<org>
+  - nubank       # o Nubank saiu do Greenhouse
+  - deel
   - oscilar
   - darkroom
   - pyyne
@@ -76,6 +88,62 @@ ashby:        # api.ashbyhq.com/posting-api/job-board/<org>
 smartrecruiters:  # api.smartrecruiters.com/v1/companies/<id>/postings?country=br
   - BoschGroup
   - Continental
+  - Experian     # Serasa Experian
+  - a3data
+  - gupy
+
+# InHire: api.inhire.app com cabeçalho X-Tenant: <empresa> (a mesma de <empresa>.inhire.app)
+inhire:
+  - hotmart
+  - loggi
+  - olist
+  - contaazul
+  - neoway
+  - dock
+  - magazineluiza
+  - sympla
+  - unico
+  - remessaonline
+  - dafiti
+  - riachuelo
+  - grupoboticario
+  - vitru
+  - alice
+  - frete
+  - solfacil
+  - celcoin
+  - matera
+  - pier
+  - vr
+  - alelo
+  - mottu
+  - daki
+  - dtidigital
+  - zallpy
+  - dataside
+  - indicium
+  - semantix
+  - nava
+
+# Workable: só o endpoint de widget (a busca em massa bloqueia o IP por 24h)
+workable:
+  - azumo
+  - netguru
+
+# Recruitee: <empresa>.recruitee.com/api/offers/ (nenhuma brasileira confirmada ainda)
+recruitee: []
+
+# Solides Vagas: busca pública vagas.solides.com.br/vagas/<termo>
+solides:
+  paginas_por_termo: 2
+  termos:
+    - analista de dados
+    - engenheiro de dados
+    - cientista de dados
+    - analista de bi
+    - power bi
+    - engenheiro de ia
+    - inteligencia artificial
 
 workday:
   - {empresa: Accenture, host: accenture.wd103.myworkdayjobs.com, tenant: accenture, site: AccentureCareers}
@@ -89,7 +157,7 @@ paginas_carreira:
   - {empresa: Implanta, url: "https://implanta.net.br/trabalhe-conosco/"}
 
 # Busca aberta na web feita pelo Claude (cobre o que não tem API: Remotar, Nerdin,
-# Quero Home, InHire, Indeed, Glassdoor, Catho, GeekHunter, ProgramaThor, Revelo,
+# Quero Home, InHire de empresas fora da lista, Indeed, Glassdoor, Catho, GeekHunter, ProgramaThor, Revelo,
 # posts do LinkedIn indexados e portais das consultorias da lista).
 busca_web:
   habilitada: true

@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       fontes:
-        description: "Fontes (vazio = todas): linkedin,gupy,greenhouse,lever,ashby,smartrecruiters,workday,carreiras,web"
+        description: "Fontes (vazio = todas): linkedin,gupy,solides,greenhouse,lever,ashby,smartrecruiters,workday,inhire,workable,recruitee,carreiras,web"
         required: false
       max:
         description: "Máximo de vagas novas nesta execução (vazio = valor do config)"

@@ -96,7 +96,7 @@ def montar_prompt(vaga: Vaga, perfil: str) -> str:
         if precisa_buscar
         else ""
     )
-    extras = "\n".join(f"{k}: {v}" for k, v in vaga.extra.items() if k in ("criterios", "prazo", "remuneracao") and v)
+    extras = "\n".join(f"{k}: {v}" for k, v in vaga.extra.items() if k in ("criterios", "prazo", "remuneracao", "beneficios", "senioridade", "contrato", "skills") and v)
     return f"""Você ajuda um profissional de dados a se candidatar a vagas. Hoje é {date.today():%d/%m/%Y}.
 
 # Perfil real do candidato (aba "Meu Perfil")

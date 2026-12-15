@@ -21,7 +21,7 @@ import yaml
 from . import curriculo_pdf
 from .enriquecer import RAIZ, VagaEnriquecida, enriquecer
 from .filtros import Filtro
-from .fontes import ats, gupy, linkedin, web
+from .fontes import ats, gupy, inhire, linkedin, solides, web
 from .llm import ErroLLM
 from .modelos import Vaga
 
@@ -36,6 +36,10 @@ def coletar(cfg: dict, fontes: set[str] | None) -> list[Vaga]:
         "lever": lambda: ats.lever(cfg.get("lever", [])),
         "ashby": lambda: ats.ashby(cfg.get("ashby", [])),
         "smartrecruiters": lambda: ats.smartrecruiters(cfg.get("smartrecruiters", [])),
+        "inhire": lambda: inhire.coletar(cfg.get("inhire", [])),
+        "solides": lambda: solides.coletar(cfg.get("solides", {})),
+        "workable": lambda: ats.workable(cfg.get("workable", [])),
+        "recruitee": lambda: ats.recruitee(cfg.get("recruitee", [])),
         "workday": lambda: ats.workday(cfg.get("workday", []), cfg.get("workday_termos", ["data"])),
         "carreiras": lambda: web.paginas_carreira(cfg.get("paginas_carreira", [])),
         "web": lambda: web.busca_aberta(cfg.get("busca_web", {})),
@@ -61,6 +65,8 @@ def completar_descricoes(vagas: list[Vaga], cfg: dict) -> None:
                 ats.smartrecruiters_completar(v)
             elif v.fonte.startswith("Workday"):
                 ats.workday_completar(v)
+            elif v.fonte.startswith("InHire"):
+                inhire.completar(v)
         except Exception:
             log.exception("não consegui a descrição de %s", v.url)
 
@@ -114,7 +120,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--seco", action="store_true", help="não usa Google: grava tudo em ./saida")
     ap.add_argument("--perfil", help="arquivo com o perfil (obrigatório com --seco)")
     ap.add_argument("--so-coletar", action="store_true", help="só coleta e filtra, sem Claude")
-    ap.add_argument("--fontes", help="lista separada por vírgula: linkedin,gupy,greenhouse,lever,ashby,smartrecruiters,workday,carreiras,web")
+    ap.add_argument("--fontes", help="lista separada por vírgula: linkedin,gupy,solides,greenhouse,lever,ashby,smartrecruiters,workday,inhire,workable,recruitee,carreiras,web")
     ap.add_argument("--max", type=int, help="máximo de vagas novas para processar")
     ap.add_argument("--saida", default="saida")
     args = ap.parse_args(argv)
@@ -143,7 +149,8 @@ def main(argv: list[str] | None = None) -> int:
 
     fontes = set(args.fontes.split(",")) if args.fontes else None
     if args.so_coletar and not fontes:
-        fontes = {"linkedin", "gupy", "greenhouse", "lever", "ashby", "smartrecruiters", "workday"}
+        fontes = {"linkedin", "gupy", "greenhouse", "lever", "ashby", "smartrecruiters", "workday",
+                  "inhire", "solides", "workable", "recruitee"}
     brutas = coletar(cfg, fontes)
     filtro = Filtro(cfg["filtro"])
 
@@ -157,9 +164,14 @@ def main(argv: list[str] | None = None) -> int:
         vistos_url.add(v.chave_url)
         vistas_chave.add(v.chave_titulo)
         novas.append(v)
+    # Fontes que só dão a data no detalhe: busca antes de ordenar, para não caírem no fim da fila.
+    sem_data = [v for v in novas if v.publicada_em is None and v.fonte.startswith(("InHire", "Workday"))]
+    completar_descricoes(sem_data, cfg)
+    novas = [v for v in novas if filtro.recente(v)]
     # vagas com data mais recente primeiro
     novas.sort(key=lambda v: v.publicada_em.timestamp() if v.publicada_em else 0, reverse=True)
     limite = args.max or cfg.get("max_vagas_por_execucao", 60)
+    log.info("%d vagas novas passaram no filtro", len(novas))
     if len(novas) > limite:
         log.warning("%d vagas novas; processando as %d mais recentes", len(novas), limite)
         novas = novas[:limite]
@@ -170,7 +182,7 @@ def main(argv: list[str] | None = None) -> int:
             print(f"{v.fonte:32.32} | {v.empresa:25.25} | {v.titulo:60.60} | {v.url}")
         return 0
 
-    completar_descricoes(novas, cfg)
+    completar_descricoes([v for v in novas if v not in sem_data], cfg)
 
     aceitas: list[tuple[VagaEnriquecida, str]] = []
     descartadas = falhas = 0

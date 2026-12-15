@@ -18,12 +18,25 @@ Actions, e os PDFs ficam também como artefato da execução por 7 dias.
 |---|---|---|
 | LinkedIn Vagas | páginas públicas `jobs-guest`, **sem login** (últimas 24h, geo Brasil) | `fontes/linkedin.py` |
 | Gupy | busca pública do portal (`__NEXT_DATA__`) | `fontes/gupy.py` |
-| Greenhouse, Lever, Ashby, SmartRecruiters, Workday | APIs públicas dos ATS das empresas | `fontes/ats.py` |
+| Solides Vagas | busca pública `vagas.solides.com.br/vagas/<termo>` (payload do Next.js) | `fontes/solides.py` |
+| InHire | API pública por empresa (`X-Tenant`): Hotmart, Loggi, Olist, Magalu, Dock, Sympla, Indicium, Dataside, Zallpy, Semantix… | `fontes/inhire.py` |
+| Greenhouse | Stone, Inter, XP, BTG, C6, QuintoAndar, AB InBev, Databricks, VTEX, Agibank… | `fontes/ats.py` |
+| Lever | CI&T, Neon, banco BV, Swile, Zippi | `fontes/ats.py` |
+| Ashby | Nubank, Deel, Oscilar, Pyyne, Truelogic, DevSavant… | `fontes/ats.py` |
+| SmartRecruiters | Bosch, Continental, Experian, A3Data | `fontes/ats.py` |
+| Workday | Accenture, J&J, Global Payments… | `fontes/ats.py` |
+| Workable (widget) | Azumo, Netguru | `fontes/ats.py` |
 | Páginas de carreira sem API (Onetopia, Implanta…) | o Claude abre a página e lista as vagas | `fontes/web.py` |
-| Remotar, Nerdin, Quero Home, InHire, Indeed, Glassdoor, Catho, GeekHunter, ProgramaThor, Revelo, posts do LinkedIn, portais das consultorias | busca web feita pelo Claude | `fontes/web.py` |
+| Remotar, Nerdin, Quero Home, Indeed, Glassdoor, Catho, GeekHunter, ProgramaThor, Revelo, posts do LinkedIn, portais das consultorias | busca web feita pelo Claude | `fontes/web.py` |
 
 Para incluir empresas, termos ou páginas, edite `config/fontes.yaml` (tokens de Greenhouse/Lever/Ashby,
-sites Workday, termos de busca, filtros de título e localização).
+tenants InHire, sites Workday, termos de busca, filtros de título e localização). Para descobrir o token de uma
+empresa, abra a página de vagas dela: `job-boards.greenhouse.io/<token>`, `jobs.lever.co/<token>`,
+`jobs.ashbyhq.com/<token>`, `<token>.inhire.app`, `<host>/<site>` no Workday.
+
+Ao testar empresas novas, teste uma de cada vez: a Workable bloqueia o IP por 24h quando recebe muitas
+consultas seguidas na busca dela. E confira a localização das vagas: o mesmo token pode ser de outra empresa
+(ex.: `via` no Greenhouse é a Via de Nova York, não a Casas Bahia).
 
 **Sobre o LinkedIn:** a coleta usa só o que o LinkedIn mostra a visitantes não logados, com pausas entre
 requisições. Sua conta nunca é usada, então não há risco de bloqueio dela. Mesmo assim os Termos de Uso do

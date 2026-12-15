@@ -65,6 +65,8 @@ def test_filtro():
     f = Filtro(CFG["filtro"])
     assert f.passa(_vaga("Senior Data Engineer"))
     assert f.passa(_vaga("AI Engineer - Agents & MCP"))
+    assert f.passa(_vaga("Engenheiro de Agentes de IA"))
+    assert not f.passa(_vaga("Agente Stone - Consultor(a) Comercial Externo"))
     assert f.passa(_vaga("Engenheiro de Inteligência Artificial Pleno - Setor Marketing", fonte="Gupy"))
     assert not f.passa(_vaga("Product Designer, AI"))
     assert not f.passa(_vaga("Estágio em Dados", fonte="Gupy"))
@@ -95,3 +97,35 @@ def test_pdf(tmp_path):
     assert nome == "Curriculo_CI_T_Data_Engineer_Brazil_2026-12-15.pdf"
     destino = curriculo_pdf.gerar(cv, "pt", tmp_path / nome)
     assert destino.read_bytes().startswith(b"%PDF")
+
+
+def test_solides_payload_next():
+    from vagas.fontes import solides
+
+    (v,) = solides.ler_pagina((FIX / "solides_busca.html").read_text())
+    assert v.titulo == "Engenheiro(a) de Dados Pleno"
+    assert v.empresa == "Empresa Exemplo"
+    assert v.url == "https://vagas.solides.com.br/vaga/123"
+    assert v.localizacao == "Recife, PE"
+    assert v.modalidade == "Híbrido"
+    assert v.extra["beneficios"] == "Plano de saúde"
+
+
+def test_inhire_lista(monkeypatch):
+    from vagas.fontes import inhire
+
+    resposta = {"tenantName": "Empresa X", "jobsPage": [
+        {"jobId": "abc", "displayName": "Analista de Dados", "status": "published", "workplaceType": "Remote", "location": "Brasil"},
+        {"jobId": "old", "displayName": "Vaga fechada", "status": "closed"},
+    ]}
+    chamadas = []
+
+    def falso_get_json(url, headers=None):
+        chamadas.append(headers)
+        return resposta
+
+    monkeypatch.setattr(inhire, "get_json", falso_get_json)
+    (v,) = inhire.coletar(["empresax"])
+    assert chamadas == [{"X-Tenant": "empresax"}]
+    assert v.url == "https://empresax.inhire.app/vagas/abc"
+    assert v.modalidade == "Remoto" and v.empresa == "Empresa X"

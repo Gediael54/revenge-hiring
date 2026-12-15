@@ -6,7 +6,7 @@ from datetime import datetime, timedelta, timezone
 from .modelos import Vaga
 
 # Fontes que já trazem só vagas do Brasil; nas demais a localização precisa casar.
-FONTES_BRASIL = ("LinkedIn", "Gupy")
+FONTES_BRASIL = ("LinkedIn", "Gupy", "Solides", "InHire")
 
 
 class Filtro:

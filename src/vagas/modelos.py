@@ -63,6 +63,16 @@ def normalizar_url(url: str) -> str:
     return urlunsplit(("", host, caminho, "", "")).lstrip("/")
 
 
+def data_iso(texto: str | None) -> datetime | None:
+    """ISO 8601 (com ou sem 'Z') -> datetime; None se vazio ou inválido."""
+    if not texto:
+        return None
+    try:
+        return datetime.fromisoformat(texto.replace("Z", "+00:00"))
+    except ValueError:
+        return None
+
+
 def limpar_html(html: str) -> str:
     """HTML de descrição -> texto legível, sem depender de bibliotecas."""
     import html as html_mod

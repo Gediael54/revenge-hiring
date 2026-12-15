@@ -8,18 +8,10 @@ import logging
 from datetime import datetime, timezone
 
 from ..http import get_json, pedir
-from ..modelos import PORTAL_DIRETO, Vaga, limpar_html
+from ..modelos import PORTAL_DIRETO, Vaga, data_iso, limpar_html
 
 log = logging.getLogger(__name__)
 
-
-def _data_iso(texto: str | None) -> datetime | None:
-    if not texto:
-        return None
-    try:
-        return datetime.fromisoformat(texto.replace("Z", "+00:00"))
-    except ValueError:
-        return None
 
 
 def greenhouse(boards: list[str]) -> list[Vaga]:
@@ -39,7 +31,7 @@ def greenhouse(boards: list[str]) -> list[Vaga]:
                     empresa=empresa,
                     url=j.get("absolute_url", ""),
                     localizacao=(j.get("location") or {}).get("name", ""),
-                    publicada_em=_data_iso(j.get("first_published") or j.get("updated_at")),
+                    publicada_em=data_iso(j.get("first_published") or j.get("updated_at")),
                     descricao=limpar_html(j.get("content", "")),
                 )
             )
@@ -93,7 +85,7 @@ def ashby(orgs: list[str]) -> list[Vaga]:
                     url=j.get("jobUrl", ""),
                     localizacao=", ".join(l for l in locais if l),
                     modalidade=j.get("workplaceType", "") or ("Remote" if j.get("isRemote") else ""),
-                    publicada_em=_data_iso(j.get("publishedAt")),
+                    publicada_em=data_iso(j.get("publishedAt")),
                     descricao=j.get("descriptionPlain", ""),
                     extra={"remuneracao": (j.get("compensation") or {}).get("compensationTierSummary")},
                 )
@@ -119,7 +111,7 @@ def smartrecruiters(empresas: list[str]) -> list[Vaga]:
                     url=f"https://jobs.smartrecruiters.com/{emp}/{j.get('id')}",
                     localizacao=", ".join(p for p in (loc.get("city"), loc.get("region"), "Brasil") if p),
                     modalidade="Remote" if loc.get("remote") else ("Hybrid" if loc.get("hybrid") else ""),
-                    publicada_em=_data_iso(j.get("releasedDate")),
+                    publicada_em=data_iso(j.get("releasedDate")),
                     extra={"detalhe": f"https://api.smartrecruiters.com/v1/companies/{emp}/postings/{j.get('id')}"},
                 )
             )
@@ -170,4 +162,59 @@ def workday_completar(vaga: Vaga) -> None:
     info = (dados or {}).get("jobPostingInfo") or {}
     vaga.descricao = limpar_html(info.get("jobDescription", ""))
     vaga.localizacao = info.get("location", vaga.localizacao)
-    vaga.publicada_em = _data_iso(info.get("startDate")) or vaga.publicada_em
+    vaga.publicada_em = data_iso(info.get("startDate")) or vaga.publicada_em
+
+
+def workable(contas: list[str]) -> list[Vaga]:
+    """Endpoint do widget público (o que as empresas embutem no site).
+
+    Não use a busca /api/v3/accounts/<x>/jobs em massa: a Workable bloqueia o IP por 24h.
+    """
+    vagas = []
+    for conta in contas:
+        dados = get_json(f"https://apply.workable.com/api/v1/widget/accounts/{conta}?details=true")
+        if not dados:
+            continue
+        empresa = dados.get("name") or conta
+        for j in dados.get("jobs", []):
+            locais = j.get("locations") or [{"country": j.get("country"), "city": j.get("city")}]
+            local = "; ".join(", ".join(p for p in (l.get("city"), l.get("country")) if p) for l in locais)
+            vagas.append(
+                Vaga(
+                    fonte=f"Workable ({empresa})",
+                    tipo_fonte=PORTAL_DIRETO,
+                    titulo=j.get("title", ""),
+                    empresa=empresa,
+                    url=j.get("url") or j.get("shortlink", ""),
+                    localizacao=local,
+                    modalidade="Remote" if str(j.get("telecommuting")).lower() == "true" else "",
+                    publicada_em=data_iso(j.get("published_on")),
+                    descricao=limpar_html(j.get("description", "")),
+                )
+            )
+    log.info("Workable: %d vagas", len(vagas))
+    return vagas
+
+
+def recruitee(empresas: list[str]) -> list[Vaga]:
+    vagas = []
+    for emp in empresas:
+        dados = get_json(f"https://{emp}.recruitee.com/api/offers/")
+        if not dados:
+            continue
+        for j in dados.get("offers", []):
+            vagas.append(
+                Vaga(
+                    fonte=f"Recruitee ({j.get('company_name') or emp})",
+                    tipo_fonte=PORTAL_DIRETO,
+                    titulo=j.get("title", ""),
+                    empresa=j.get("company_name") or emp,
+                    url=j.get("careers_url", ""),
+                    localizacao=", ".join(p for p in (j.get("city"), j.get("country")) if p),
+                    modalidade="Remote" if j.get("remote") else ("Hybrid" if j.get("hybrid") else ""),
+                    publicada_em=data_iso(j.get("published_at")),
+                    descricao=limpar_html((j.get("description") or "") + "\n" + (j.get("requirements") or "")),
+                )
+            )
+    log.info("Recruitee: %d vagas", len(vagas))
+    return vagas
