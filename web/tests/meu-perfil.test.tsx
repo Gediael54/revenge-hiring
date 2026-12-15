@@ -32,7 +32,7 @@ describe("EditorMeuPerfil", () => {
     const conquista1 = screen.getByLabelText("Conquista 1");
     expect(conquista1.getAttribute("placeholder")).toMatch(/^Ex\.:/);
     digitar(conquista1, "Reduzi 50% do custo");
-    fireEvent.click(screen.getByRole("button", { name: "+ Conquista" }));
+    fireEvent.click(screen.getByRole("button", { name: "+ Conquista em uma linha" }));
     digitar(screen.getByLabelText("Conquista 2"), "Levei a cobertura a 99%");
     expect(f.json().experiencias[0]).toEqual({
       empresa: "Acme", cargo: "Dev", periodo: "", local: "", conquistas: ["Reduzi 50% do custo", "Levei a cobertura a 99%"],

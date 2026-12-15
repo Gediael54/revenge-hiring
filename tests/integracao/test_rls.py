@@ -139,3 +139,14 @@ def test_site_de_carreira_compartilhado_mas_so_o_autor_apaga():
     assert any(s["id"] == site for s in outro.get("sites_carreira").json())
     assert outro.delete("sites_carreira", {"id": f"eq.{site}"}).json() == []
     assert dono.delete("sites_carreira", {"id": f"eq.{site}"}).json()[0]["id"] == site
+
+
+def test_minha_base_so_no_proprio_perfil():
+    dono, outro = Cliente(DONO), Cliente(OUTRO)
+    r = dono.post("entradas_perfil", {"perfil_id": PERFIL_DONO, "texto": "Reduzi 400 ms por requisição."})
+    assert r.status_code == 201
+    assert dono.post("entradas_perfil", {"perfil_id": PERFIL_OUTRO, "texto": "invasão"}).status_code in (401, 403)
+    assert outro.get("entradas_perfil", select="texto", perfil_id=f"eq.{PERFIL_DONO}").json() == []
+    assert Cliente(None).get("entradas_perfil", select="texto").status_code in (401, 403) or Cliente(None).get("entradas_perfil", select="texto").json() == []
+    # the text is kept as written: there is no update
+    assert dono.patch("entradas_perfil", {"perfil_id": f"eq.{PERFIL_DONO}"}, {"texto": "outro"}).status_code in (401, 403)

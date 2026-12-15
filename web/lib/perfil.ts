@@ -17,7 +17,23 @@ export type Contatos = {
   portfolio: string;
 };
 export type GrupoSkills = { categoria: string; itens: string };
-export type ExperienciaPerfil = { empresa: string; cargo: string; periodo: string; local: string; conquistas: string[] };
+/**
+ * An achievement written as a story (what "Minha base" builds from raw text): the situation, what was done, the
+ * result and its number, and the tools. The resume engine (src/vagas/engines/resume.py) turns it into one XYZ
+ * line in the job's wording. `novo` marks what the organizer added and nobody reviewed yet.
+ */
+export type Historia = {
+  id: string;
+  contexto: string;
+  acao: string;
+  resultado: string;
+  metrica: string;
+  tecnologias: string[];
+  novo?: boolean;
+};
+/** A plain line (written by hand or imported) or a story. */
+export type Conquista = string | Historia;
+export type ExperienciaPerfil = { empresa: string; cargo: string; periodo: string; local: string; conquistas: Conquista[] };
 export type FormacaoPerfil = { curso: string; instituicao: string; periodo: string; status: string };
 export type IdiomaPerfil = { idioma: string; nivel: string };
 export type ProjetoPerfil = { nome: string; descricao: string; link: string };
@@ -60,6 +76,54 @@ const txt = (v: unknown): string => (typeof v === "string" ? v : typeof v === "n
 const obj = (v: unknown): Record<string, unknown> => (v && typeof v === "object" && !Array.isArray(v) ? (v as Record<string, unknown>) : {});
 const arr = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
 
+export const ehHistoria = (c: Conquista): c is Historia => typeof c === "object";
+
+let contador = 0;
+export const novoId = () => `h${Date.now().toString(36)}${(contador++).toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+
+export function historia(entrada: unknown): Historia {
+  const o = obj(entrada);
+  return {
+    id: txt(o.id) || novoId(),
+    contexto: txt(o.contexto),
+    acao: txt(o.acao),
+    resultado: txt(o.resultado),
+    metrica: txt(o.metrica),
+    tecnologias: arr(o.tecnologias).map(txt).filter(Boolean),
+    ...(o.novo === true ? { novo: true } : {}),
+  };
+}
+
+const semPonto = (t: string) => t.trim().replace(/[.;]+$/, "");
+const comTecnologias = (acao: string, tecnologias: string[], resto = "") => {
+  const dito = `${resto} ${acao}`.toLowerCase();
+  const faltam = tecnologias.filter((t) => !dito.includes(t.toLowerCase()));
+  return faltam.length ? `${acao}${acao ? " " : ""}(${faltam.join(", ")})` : acao;
+};
+
+/**
+ * The story as one resume line, Google XYZ (result and number, then how): what the resume engine writes, before it
+ * swaps in the job's wording. Without a result, the action leads.
+ */
+export function linhaXYZ(h: Historia): string {
+  const resultado = semPonto(h.resultado);
+  const metrica = semPonto(h.metrica);
+  const acao = comTecnologias(semPonto(h.acao), h.tecnologias, `${resultado} ${metrica}`);
+  if (resultado) {
+    const cabeca = [resultado, metrica].filter(Boolean).join(" ");
+    return `${[cabeca, acao].filter(Boolean).join(", ")}.`;
+  }
+  if (!acao) return "";
+  return metrica ? `${acao} (${metrica}).` : `${acao}.`;
+}
+
+/** Text of an achievement for the robot's prompt: the XYZ line plus the situation, when there is one. */
+export function textoConquista(c: Conquista): string {
+  if (!ehHistoria(c)) return c;
+  const ctx = semPonto(c.contexto);
+  return [linhaXYZ(c), ctx ? `Contexto: ${ctx}.` : ""].filter(Boolean).join(" ");
+}
+
 /** Garante o formato completo, com strings em todos os campos (aceita qualquer JSON). */
 export function normalizar(entrada: unknown): PerfilEstruturado {
   const e = obj(entrada);
@@ -75,7 +139,7 @@ export function normalizar(entrada: unknown): PerfilEstruturado {
       const o = obj(x);
       return {
         empresa: txt(o.empresa), cargo: txt(o.cargo), periodo: txt(o.periodo), local: txt(o.local),
-        conquistas: arr(o.conquistas).map(txt),
+        conquistas: arr(o.conquistas).map((c) => (c && typeof c === "object" ? historia(c) : txt(c))),
       };
     }),
     formacao: arr(e.formacao).map((x) => {
@@ -119,7 +183,7 @@ export function paraTexto(p: PerfilEstruturado): string {
   for (const par of p.resumo.split(/\n+/)) l.push(linha("Resumo", par));
   for (const s of p.skills) l.push(linha("Skills", s.categoria, s.itens));
   for (const e of p.experiencias) {
-    const conquistas = e.conquistas.map(limpo).filter(Boolean);
+    const conquistas = e.conquistas.map(textoConquista).map(limpo).filter(Boolean);
     const cab = linha("Experiência", rotulado("Empresa", e.empresa), rotulado("Cargo", e.cargo), rotulado("Período", e.periodo), rotulado("Local", e.local));
     if (!cab && !conquistas.length) continue;
     l.push(cab ?? "Experiência");
@@ -178,10 +242,10 @@ function contatoDe(rotulo: string, valor: string): keyof Contatos | null {
   return null;
 }
 
-const PERIODO = /(\d{4}|\batual\b|\bpresente\b|\bhoje\b|\bcurrent\b|\bpresent\b)/i;
+export const PERIODO = /(\d{4}|\batual\b|\bpresente\b|\bhoje\b|\bcurrent\b|\bpresent\b)/i;
 const CARGO =
   /\b(analista|desenvolvedor|developer|engenheir|engineer|cientista|scientist|arquitet|architect|estagiari|intern|trainee|coordenador|gerente|manager|diretor|lider|lead|head|especialista|specialist|consultor|consultant|programador|tecnico|assistente|auxiliar|analyst|designer|pleno|senior|junior|socio|fundador|founder|cto|ceo)/;
-const pareceCargo = (s: string) => CARGO.test(semAcento(s));
+export const pareceCargo = (s: string) => CARGO.test(semAcento(s));
 const ROTULO = /^(empresa|cargo|per[ií]odo|local|curso|institui[cç][aã]o|situa[cç][aã]o|status|nome|descri[cç][aã]o|link|n[ií]vel)\s*:\s*/i;
 const MARCADOR = /^\s*[-•*–]\s+/;
 
@@ -390,7 +454,7 @@ export function deTexto(texto: string): PerfilEstruturado {
   }
 
   // "a; b; c" numa linha só (planilha) vira um tópico por frase; quem já escreveu um tópico por linha fica como está
-  for (const e of p.experiencias) if (!emLinhas.has(e)) e.conquistas = e.conquistas.flatMap(porPontoEVirgula);
+  for (const e of p.experiencias) if (!emLinhas.has(e)) e.conquistas = e.conquistas.flatMap((c): Conquista[] => (ehHistoria(c) ? [c] : porPontoEVirgula(c)));
   p.preferencias_texto = outras.join("\n");
   return p;
 }

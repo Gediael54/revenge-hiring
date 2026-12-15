@@ -67,6 +67,9 @@ areas:
       - Golang
       - Java
       - Spring Boot
+      - Spring
+      - Keycloak
+      - Flyway
       - FastAPI
       - Django
       - Flask
