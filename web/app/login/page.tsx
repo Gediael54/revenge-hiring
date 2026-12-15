@@ -15,15 +15,18 @@ export default async function Login({ searchParams }: { searchParams: Promise<{ 
   const google = process.env.NEXT_PUBLIC_LOGIN_GOOGLE === "1";
   return (
     <div className="flex min-h-screen">
-      <div className="relative flex-1 overflow-hidden" style={{ background: "#163b2b", minHeight: 560 }}>
-        <CenaLogin />
-        <div className="absolute inset-x-10 top-10" style={{ color: "#f2f0e4" }}>
+      {/* título em cima, cena embaixo: a cena só ocupa o espaço que sobra e nunca fica atrás do texto */}
+      <div className="flex flex-1 flex-col overflow-hidden" style={{ background: "#1d3b3a", minHeight: 560 }}>
+        <div className="px-10 pt-10" style={{ color: "#f2f0e4" }}>
           <p className="m-0 text-[13px] font-semibold tracking-[0.18em]" style={{ color: "var(--sol)" }}>
             REVENGE HIRING
           </p>
           <p className="mt-2.5 max-w-sm text-[34px] font-extrabold leading-tight" style={{ fontFamily: "var(--fonte-titulo)" }}>
             A floresta trabalha enquanto você dorme.
           </p>
+        </div>
+        <div className="relative min-h-0 flex-1" data-decoracao>
+          <CenaLogin />
         </div>
       </div>
       <div className="flex flex-1 items-center justify-center px-6 py-12">

@@ -228,13 +228,12 @@ export function AvatarVaga({ id, apagado = false }: { id: number; apagado?: bool
 }
 
 
-/** Whole forest for the sidebar: night sky, moon, layered trees, river and swaying flowers at the bottom. */
+/** Forest for the gap between the sidebar menu and the account footer: moon, trees, river, flowers. Anchored at the bottom; the top is cropped when there is little room. */
 export function SidebarForest() {
   return (
     <svg viewBox="0 0 210 900" preserveAspectRatio="xMidYMax slice" className="absolute inset-0 h-full w-full" aria-hidden="true">
       <rect width="210" height="900" fill="#14332a" />
-      <rect y="0" width="210" height="300" fill="#183a31" />
-      <circle cx="168" cy="70" r="26" fill="#e9c46a" stroke={TRACO} strokeWidth="3" opacity="0.9" />
+      <circle cx="160" cy="380" r="22" fill="#e9c46a" stroke={TRACO} strokeWidth="3" opacity="0.9" />
       <circle className="passeia" cx="40" cy="160" r="2.5" fill="#f4e285" />
       <circle className="pisca-2" cx="150" cy="240" r="2" fill="#f4e285" />
       <circle className="passeia" cx="90" cy="420" r="2.5" fill="#f4e285" style={{ animationDelay: "-4s, 0s" }} />

@@ -126,9 +126,10 @@ dialog.dialogo[open] { animation: surge 0.2s ease-out; }
 .placa:nth-child(odd) { transform: rotate(-1deg); }
 .placa:hover { transform: translateX(4px) rotate(0deg); color: #ffffff; }
 .placa.ativo { background: linear-gradient(180deg, #f0cf7a, #e0b453); color: var(--texto); }
+.rodape-lateral { background: #0f241c; border-top: 3px solid var(--borda); }
 .sair {
-  display: block; border: 0; border-top: 3px solid var(--borda); padding: 0.75rem 1rem; cursor: pointer;
-  background: rgba(10, 20, 13, 0.82); color: #f2f0e4; font-weight: 600; letter-spacing: 0.02em; text-align: center;
+  display: block; border: 0; border-top: 2px solid rgba(242, 240, 228, 0.12); padding: 0.75rem 1rem; cursor: pointer;
+  background: transparent; color: #f2f0e4; font-weight: 600; letter-spacing: 0.02em; text-align: center;
 }
 .sair:hover { background: var(--perigo); color: #ffffff; }
 
@@ -166,3 +167,5 @@ dialog.dialogo[open] { animation: surge 0.2s ease-out; }
   .cai { opacity: 0; }
   .botao:hover, .cartao-vaga:hover { transform: none; }
 }
+/* the illustration fades in at its top edge, so a cropped tree never ends in a hard line */
+[data-decoracao] { -webkit-mask-image: linear-gradient(to bottom, transparent, #000 56px); mask-image: linear-gradient(to bottom, transparent, #000 56px); }
