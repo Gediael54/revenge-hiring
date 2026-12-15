@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Fraunces, Inter } from "next/font/google";
 import "./globals.css";
-import { CopaCabecalho, Folha } from "@/components/Floresta";
+import { Canteiro, Folha } from "@/components/Floresta";
 import Menu from "@/components/Menu";
 import { supabaseServidor } from "@/lib/supabase/server";
 import { sair } from "./acoes";
@@ -18,22 +18,35 @@ export default async function Layout({ children }: { children: React.ReactNode }
   return (
     <html lang="pt-BR" className={`${titulo.variable} ${texto.variable}`}>
       <body>
-        {user && (
-          <header className="cabecalho">
-            <CopaCabecalho />
-            <nav className="relative mx-auto flex max-w-6xl flex-wrap items-center gap-x-7 gap-y-2 px-8 pb-9 pt-5 text-[15px]">
-              <span className="flex items-center gap-2.5 text-[22px] font-extrabold" style={{ fontFamily: "var(--fonte-titulo)" }}>
+        {user ? (
+          <div className="grid min-h-screen grid-cols-[208px_minmax(0,1fr)]">
+            {/* barra lateral fixa: marca, menu e conta; a copa com flores fica no pé */}
+            <aside className="barra-lateral sticky top-0 flex h-screen flex-col overflow-hidden">
+              <div className="flex items-center gap-2.5 px-4 pb-5 pt-5 text-[19px] font-extrabold" style={{ fontFamily: "var(--fonte-titulo)" }}>
                 <Folha /> Revenge Hiring
-              </span>
-              <Menu />
-              <form action={sair} className="ml-auto flex items-center gap-3 text-sm">
-                <span className="opacity-75">{user.email}</span>
-                <button className="botao">Sair</button>
-              </form>
-            </nav>
-          </header>
+              </div>
+              <nav className="flex flex-col gap-1 px-3 text-[15px]" aria-label="Menu principal">
+                <Menu />
+              </nav>
+              <div className="mt-auto">
+                <div className="px-5 pb-3 text-xs">
+                  <div className="mb-2 truncate opacity-75" title={user.email}>
+                    {user.email}
+                  </div>
+                  <form action={sair}>
+                    <button className="botao w-full justify-center text-sm">Sair</button>
+                  </form>
+                </div>
+                <div className="flex h-[150px] items-end overflow-hidden" aria-hidden="true">
+                  <Canteiro />
+                </div>
+              </div>
+            </aside>
+            <main className="min-w-0 px-6 py-5">{children}</main>
+          </div>
+        ) : (
+          <main>{children}</main>
         )}
-        <main className={user ? "mx-auto max-w-6xl px-8 py-8" : ""}>{children}</main>
       </body>
     </html>
   );

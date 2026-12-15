@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import logging
 import os
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 import requests
 
@@ -115,3 +115,28 @@ class Banco:
             )
             r.raise_for_status()
         log.info("%d sites da base sincronizados", len(linhas))
+
+    def arquivar_antigas(self, dias_nova: int, dias_nao_aderente: int) -> None:
+        """Nova há mais de `dias_nova` dias vira Arquivada; Não aderente há mais de `dias_nao_aderente` é apagada.
+
+        Candidatei, Entrevista, Proposta e Encerrada nunca são tocadas.
+        """
+        hoje = datetime.now(timezone.utc).date()
+        limite_nova = (hoje - timedelta(days=dias_nova)).isoformat()
+        limite_fora = (hoje - timedelta(days=dias_nao_aderente)).isoformat()
+        r = self.http.patch(
+            f"{self.url}/vagas",
+            params={"status": "eq.Nova", "coletada_em": f"lt.{limite_nova}"},
+            json={"status": "Arquivada"},
+            headers={"Prefer": "return=minimal"},
+            timeout=60,
+        )
+        r.raise_for_status()
+        r = self.http.delete(
+            f"{self.url}/vagas",
+            params={"status": "eq.Não aderente", "coletada_em": f"lt.{limite_fora}"},
+            headers={"Prefer": "return=minimal"},
+            timeout=60,
+        )
+        r.raise_for_status()
+        log.info("arquivadas as Novas de antes de %s; apagadas as Não aderentes de antes de %s", limite_nova, limite_fora)

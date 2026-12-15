@@ -8,7 +8,7 @@ export default async function Perfis() {
     .select("id, nome, ativo, cargos, modalidades, atualizado_em")
     .order("criado_em");
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
       <div className="flex items-center justify-between">
         <h1 className="titulo-pagina">Perfis</h1>
         <Link href="/perfis/novo" className="botao botao-primario">
@@ -37,7 +37,7 @@ export default async function Perfis() {
             </div>
             <div className="relative z-10 flex gap-2">
               <Link href={`/?perfil=${p.id}`} className="botao text-sm">
-                Ver vagas
+                Ver vagas deste perfil
               </Link>
               <Link href={`/perfis/${p.id}`} className="botao botao-primario text-sm">
                 Editar perfil →

@@ -75,7 +75,7 @@ export default function EditorCurriculo({ vaga }: Props) {
   return (
     <section className="space-y-3">
       <div className="flex flex-wrap items-center gap-2">
-        <h2 className="m-0 text-[26px] font-semibold">Currículo para esta vaga</h2>
+        <h2 className="m-0 text-[21px] font-semibold">Currículo para esta vaga</h2>
         {editado && <span className="etiqueta etiqueta-verde">editado por você</span>}
         {sujo && <span className="etiqueta etiqueta-flor erro">alterações não salvas</span>}
         <div className="ml-auto flex flex-wrap gap-2">

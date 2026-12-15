@@ -27,7 +27,7 @@ export default async function Login({ searchParams }: { searchParams: Promise<{ 
       </div>
       <div className="flex flex-1 items-center justify-center px-6 py-12">
         <div className="flex w-full max-w-sm flex-col gap-4">
-          <h1 className="titulo-pagina text-[44px]">Entrar</h1>
+          <h1 className="titulo-pagina text-[34px]">Entrar</h1>
           <p className="suave m-0 leading-relaxed">
             Mandamos um link de acesso para o seu e-mail. Sem senha, sem cadastro aberto: só quem foi convidado entra.
           </p>

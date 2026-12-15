@@ -40,7 +40,7 @@ describe("ListaVagas", () => {
     );
     expect(screen.getByText("2 vagas")).toBeTruthy();
     expect(screen.getByText("R$ 9 mil")).toBeTruthy();
-    expect(screen.getByText("Benefícios N1")).toBeTruthy(); // plano_saude "Sim" sem texto de benefícios = nível 1
+    expect(screen.getAllByText(/Plano de saúde/).length).toBeGreaterThan(0); // plano_saude "Sim" vira benefício
 
     fireEvent.change(screen.getByLabelText("Buscar"), { target: { value: "nubank" } });
     expect(screen.getByText("1 vagas")).toBeTruthy();
@@ -60,13 +60,13 @@ describe("ListaVagas", () => {
     fireEvent.change(status, { target: { value: "Todas" } });
     fireEvent.change(screen.getByLabelText("Modalidade"), { target: { value: "Remoto" } });
     fireEvent.change(screen.getByLabelText("Frente"), { target: { value: "Engenharia de Dados" } });
-    fireEvent.change(screen.getByLabelText("Benefícios"), { target: { value: "1" } });
-    expect(screen.getByText("2 vagas")).toBeTruthy();
-    // chip de benefício: a vaga precisa ter todos os marcados
-    fireEvent.click(screen.getByRole("button", { name: "Odontológico" }));
+    // benefício marcado: a vaga precisa ter todos os marcados; a etiqueta com ✕ desmarca
+    fireEvent.click(screen.getByRole("checkbox", { name: "Odontológico" }));
     expect(screen.getByText("0 vagas")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "✓ Odontológico" }));
+    expect(screen.getByText("Benefícios escolhidos (1)")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Tirar Odontológico" }));
     expect(screen.getByText("2 vagas")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Limpar filtros" }));
   });
 });
 

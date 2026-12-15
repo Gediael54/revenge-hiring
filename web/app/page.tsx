@@ -40,20 +40,22 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
   ]);
 
   return (
-    <div className="space-y-5">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="titulo-pagina">Vagas</h1>
-          {execucao && (
-            <p className="suave mt-1.5 text-[15px]">
-              Última busca: {new Date(execucao.iniciada_em).toLocaleString("pt-BR")} · {execucao.novas} novas,{" "}
-              {execucao.descartadas} não aderentes, {execucao.falhas} com erro
-            </p>
-          )}
+    <ListaVagas
+      vagas={(vagas ?? []) as unknown as Vaga[]}
+      topo={
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <h1 className="titulo-pagina">Vagas</h1>
+            {execucao && (
+              <p className="suave mt-1.5 text-[15px]">
+                Última busca: {new Date(execucao.iniciada_em).toLocaleString("pt-BR")} · {execucao.novas} novas,{" "}
+                {execucao.descartadas} não aderentes, {execucao.falhas} com erro
+              </p>
+            )}
+          </div>
+          <SeletorPerfil perfis={perfis} atual={perfilId} />
         </div>
-        <SeletorPerfil perfis={perfis} atual={perfilId} />
-      </div>
-      <ListaVagas vagas={(vagas ?? []) as unknown as Vaga[]} />
-    </div>
+      }
+    />
   );
 }

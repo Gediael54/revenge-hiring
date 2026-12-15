@@ -2,9 +2,10 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import AcoesVaga from "@/components/AcoesVaga";
 import EditorCurriculo from "@/components/EditorCurriculo";
+import Etiqueta from "@/components/Etiqueta";
 import { supabaseServidor } from "@/lib/supabase/server";
 import type { Vaga } from "@/lib/tipos";
-import { nivelBeneficios, rotulo, ROTULO_NIVEL } from "@/lib/beneficios";
+import { beneficiosDaVaga, rotulo } from "@/lib/beneficios";
 import { dataBr } from "@/lib/vagas";
 
 function Bloco({ titulo, texto }: { titulo: string; texto: string }) {
@@ -23,42 +24,38 @@ export default async function PaginaVaga({ params }: { params: Promise<{ id: str
   const { data } = await supabase.from("vagas").select("*").eq("id", Number(id)).maybeSingle();
   if (!data) notFound();
   const v = data as Vaga;
-  const ben = nivelBeneficios(v);
+  const ben = beneficiosDaVaga(v);
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
       <Link href={`/?perfil=${v.perfil_id}`} className="suave text-sm hover:underline">
         ← Vagas
       </Link>
       <header className="space-y-1">
-        <h1 className="titulo-pagina text-[38px]">{v.titulo}</h1>
+        <h1 className="titulo-pagina">{v.titulo}</h1>
         <p className="suave">
           {v.empresa} · {v.tipo} {v.localizacao && `· ${v.localizacao}`} · coletada em {dataBr(v.coletada_em)} ·{" "}
           {v.origem}
         </p>
         <div className="flex flex-wrap gap-1.5">
-          {[v.frente, v.senioridade, v.contrato, v.salario && `Salário: ${v.salario}`, ROTULO_NIVEL[ben.nivel]]
-            .filter(Boolean)
-            .map((t) => (
-              <span key={t} className={t === ROTULO_NIVEL[ben.nivel] && ben.nivel ? "etiqueta etiqueta-flor" : t === v.frente ? "etiqueta etiqueta-verde" : "etiqueta"}>
-                {t}
-              </span>
-            ))}
+          {v.frente && <Etiqueta rotulo="Frente" valor={v.frente} cor="verde" />}
+          {v.senioridade && <Etiqueta rotulo="Nível" valor={v.senioridade} />}
+          {v.contrato && <Etiqueta rotulo="Contrato" valor={v.contrato} />}
+          <Etiqueta rotulo="Salário" valor={v.salario || "Não informado"} />
+          <Etiqueta rotulo="Benefícios" valor={ben.length ? `${ben.length} encontrados` : "não informados"} cor={ben.length ? "flor" : ""} />
         </div>
         {v.status === "Não aderente" && v.motivo && <p className="suave text-sm">Por que o robô descartou: {v.motivo}</p>}
       </header>
 
-      <AcoesVaga vaga={v} />
-
-      <div className="grid gap-5 lg:grid-cols-2">
-        <div className="painel space-y-4 p-5">
+      <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
+        <div className="painel space-y-3 p-4">
           <Bloco titulo="O que você vai fazer" texto={v.atividades} />
           <Bloco titulo="Requisitos e diferenciais" texto={v.requisitos} />
           <section>
             <h2 className="mb-1 text-lg font-semibold">Benefícios</h2>
-            {ben.tem.size > 0 && (
+            {ben.length > 0 && (
               <div className="mb-2 flex flex-wrap gap-1.5">
-                {[...ben.tem].map((b) => (
+                {ben.map((b) => (
                   <span key={b} className="etiqueta etiqueta-flor">
                     {rotulo(b)}
                   </span>
@@ -69,6 +66,7 @@ export default async function PaginaVaga({ params }: { params: Promise<{ id: str
           </section>
         </div>
         <div className="space-y-4">
+          <AcoesVaga vaga={v} />
           {v.curriculo_link && (
             <p className="text-sm">
               Currículo antigo (planilha):{" "}

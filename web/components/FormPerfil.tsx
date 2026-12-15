@@ -21,7 +21,7 @@ export default function FormPerfil({ perfil: p, salvo }: Props) {
     <div className="grid items-start gap-7 lg:grid-cols-[minmax(0,1fr)_300px]">
     <form action={acao} className="space-y-5">
       <div className="flex flex-wrap items-center gap-3">
-        <h1 className="titulo-pagina text-[38px]">{p.id ? p.nome : "Novo perfil"}</h1>
+        <h1 className="titulo-pagina">{p.id ? p.nome : "Novo perfil"}</h1>
         <div className="ml-auto flex gap-2">
           {p.id && (
             <button
@@ -43,7 +43,7 @@ export default function FormPerfil({ perfil: p, salvo }: Props) {
       {salvo && !estado.erro && <p className="sucesso text-sm">Perfil salvo.</p>}
       {p.id && <input type="hidden" name="id" value={p.id} />}
 
-      <div className="painel grid gap-4 p-5 sm:grid-cols-2">
+      <div className="painel grid gap-3 p-4 sm:grid-cols-2">
         <label className="text-sm">
           Nome do perfil
           <input name="nome" defaultValue={p.nome} required maxLength={80} className="campo mt-1" />
@@ -53,9 +53,10 @@ export default function FormPerfil({ perfil: p, salvo }: Props) {
         </label>
       </div>
 
-      <div className="painel space-y-4 p-5">
+      <div className="painel space-y-3 p-4">
         <h2 className="m-0 text-xl font-semibold">O que procura</h2>
-        <label className="block text-sm">
+        <div className="grid gap-4 lg:grid-cols-2">
+<label className="block text-sm">
           Cargos
           <textarea name="cargos" defaultValue={p.cargos} className="campo mt-1" />
           <Ajuda>Ex.: Desenvolvedor backend Python, Engenheiro de Dados, AI Engineer. Pleno ou sênior.</Ajuda>
@@ -65,6 +66,7 @@ export default function FormPerfil({ perfil: p, salvo }: Props) {
           <textarea name="nao_quero" defaultValue={p.nao_quero} className="campo mt-1" />
           <Ajuda>O Claude evita estas vagas, mas sem rigidez: na dúvida, a vaga entra.</Ajuda>
         </label>
+        </div>
         <fieldset className="text-sm">
           <legend>Modalidade</legend>
           <div className="mt-1 flex flex-wrap gap-4">

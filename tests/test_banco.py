@@ -34,6 +34,9 @@ class SessaoFalsa:
     def patch(self, url, **kw):
         return self._responder("PATCH", url, **kw)
 
+    def delete(self, url, **kw):
+        return self._responder("DELETE", url, **kw)
+
 
 def _banco(*respostas):
     s = SessaoFalsa(*respostas)
@@ -189,3 +192,20 @@ def test_sincronizar_sites_grava_a_base_sem_autor_em_lotes():
     assert c["params"] == {"on_conflict": "url"}
     assert c["headers"]["Prefer"] == "resolution=merge-duplicates,return=minimal"
     assert c["json"][0] == {"empresa": "E0", "url": "https://x/0", "sistema": "Greenhouse", "da_base": True, "criado_por": None}
+
+
+def test_arquivar_antigas_so_mexe_em_nova_e_nao_aderente(monkeypatch):
+    class Data(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return datetime(2026, 12, 31, 12, 0, tzinfo=tz)
+
+    monkeypatch.setattr(banco_mod, "datetime", Data)
+    b, s = _banco()
+    b.arquivar_antigas(21, 90)
+    arquivar, apagar = s.chamadas
+    assert arquivar["metodo"] == "PATCH" and arquivar["url"] == f"{REST}/vagas"
+    assert arquivar["params"] == {"status": "eq.Nova", "coletada_em": "lt.2026-12-10"}
+    assert arquivar["json"] == {"status": "Arquivada"}
+    assert apagar["metodo"] == "DELETE"
+    assert apagar["params"] == {"status": "eq.Não aderente", "coletada_em": "lt.2026-10-02"}

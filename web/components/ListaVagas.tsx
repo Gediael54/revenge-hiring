@@ -4,11 +4,15 @@ import Link from "next/link";
 import { useEffect, useMemo, useState, useTransition } from "react";
 import { mudarStatus } from "@/app/acoes";
 import { AvatarVaga } from "@/components/Floresta";
-import { nivelBeneficios, ROTULO_NIVEL, TIPOS, type TipoBeneficio } from "@/lib/beneficios";
+import Etiqueta from "@/components/Etiqueta";
+import { beneficiosDaVaga, rotulo, TIPOS, type TipoBeneficio } from "@/lib/beneficios";
 import { STATUS, type Status, type Vaga } from "@/lib/tipos";
 import { contarPorStatus, dataBr, FILTROS_PADRAO, filtrarVagas, opcoes, type Filtros } from "@/lib/vagas";
 
-export default function ListaVagas({ vagas: iniciais }: { vagas: Vaga[] }) {
+const POR_PAGINA = 50;
+
+export default function ListaVagas({ vagas: iniciais, topo }: { vagas: Vaga[]; topo?: React.ReactNode }) {
+  const [mostrar, setMostrar] = useState(POR_PAGINA);
   const [vagas, setVagas] = useState(iniciais);
   const [f, setF] = useState<Filtros>(FILTROS_PADRAO);
 
@@ -42,17 +46,18 @@ export default function ListaVagas({ vagas: iniciais }: { vagas: Vaga[] }) {
   }
 
   return (
-    <div className="space-y-3">
-      <div className="painel flex flex-wrap gap-2.5 p-3.5">
+    <div className="grid items-start gap-6 lg:grid-cols-[260px_minmax(0,1fr)]">
+      <aside className="painel sticky top-6 flex flex-col gap-3 p-4" aria-label="Filtros">
+        <h2 className="m-0 text-lg font-semibold">Filtros</h2>
         <input
-          className="campo flex-[1_1_100%]"
+          className="campo"
           aria-label="Buscar"
           placeholder='Buscar: python OR go -estágio empresa:itaú "engenheiro de dados"'
           title='Operadores: AND (implícito), OR/OU, -termo ou NOT, "frase exata", (parênteses), campo:valor (titulo, empresa, local, fonte, requisitos, frente, contrato, salario, senioridade)'
           value={f.texto}
           onChange={(e) => setF({ ...f, texto: e.target.value })}
         />
-        <select className="campo w-auto flex-[1_1_11rem]" value={f.status} onChange={(e) => setF({ ...f, status: e.target.value as Filtros["status"] })} aria-label="Status">
+        <select className="campo" value={f.status} onChange={(e) => setF({ ...f, status: e.target.value as Filtros["status"] })} aria-label="Status">
           <option value="Ativas">Status: ativas</option>
           <option value="Todas">Status: todas ({vagas.length})</option>
           {STATUS.map((s) => (
@@ -61,68 +66,86 @@ export default function ListaVagas({ vagas: iniciais }: { vagas: Vaga[] }) {
             </option>
           ))}
         </select>
-        <select className="campo w-auto flex-[1_1_11rem]" value={f.tipo} onChange={(e) => setF({ ...f, tipo: e.target.value })} aria-label="Modalidade">
+        <select className="campo" value={f.tipo} onChange={(e) => setF({ ...f, tipo: e.target.value })} aria-label="Modalidade">
           <option value="">Qualquer modalidade</option>
           {opcoes(vagas, "tipo").map((t) => (
             <option key={t}>{t}</option>
           ))}
         </select>
-        <select className="campo w-auto flex-[1_1_11rem]" value={f.frente} onChange={(e) => setF({ ...f, frente: e.target.value })} aria-label="Frente">
+        <select className="campo" value={f.frente} onChange={(e) => setF({ ...f, frente: e.target.value })} aria-label="Frente">
           <option value="">Qualquer frente</option>
           {opcoes(vagas, "frente").map((t) => (
             <option key={t}>{t}</option>
           ))}
         </select>
-        <select
-          className="campo w-auto flex-[1_1_13rem]"
-          value={f.beneficios}
-          onChange={(e) => setF({ ...f, beneficios: e.target.value as Filtros["beneficios"] })}
-          aria-label="Benefícios"
-          title="Nível 3: plano de saúde + alimentação + 2 extras · Nível 2: plano de saúde + alimentação ou + 1 extra · Nível 1: algum benefício"
-        >
-          <option value="">Qualquer benefício</option>
-          <option value="3">Benefícios nível 3</option>
-          <option value="2">Nível 2 ou mais</option>
-          <option value="1">Nível 1 ou mais</option>
-          <option value="0">Não informados</option>
-        </select>
-        <fieldset className="flex flex-[1_1_100%] flex-wrap items-center gap-1.5 border-0 p-0">
-          <legend className="suave mb-1 text-sm">Benefícios que você quer (a vaga precisa ter todos):</legend>
-          {TIPOS.map((t) => {
-            const marcado = f.quero.includes(t.id);
-            return (
-              <button
-                key={t.id}
-                type="button"
-                aria-pressed={marcado}
-                onClick={() => alternar(t.id)}
-                className={marcado ? "etiqueta etiqueta-flor font-semibold" : "etiqueta"}
-                style={{ cursor: "pointer" }}
-              >
-                {marcado ? "✓ " : ""}
-                {t.rotulo}
-              </button>
-            );
-          })}
-        </fieldset>
-      </div>
+        <div className="flex flex-col gap-2">
+          <span className="text-sm font-semibold">Benefícios</span>
+          <details className="campo p-0">
+            <summary className="cursor-pointer list-none px-3 py-2">
+              {f.quero.length ? `Benefícios escolhidos (${f.quero.length})` : "Escolher benefícios…"}
+            </summary>
+            <fieldset className="m-0 flex flex-col gap-1 border-0 px-3 pb-3 pt-1">
+              <legend className="sr-only">Benefícios que você quer (a vaga precisa ter todos)</legend>
+              <p className="suave m-0 mb-1 text-xs">A vaga precisa ter todos os marcados.</p>
+              {TIPOS.map((t) => (
+                <label key={t.id} className="flex items-center gap-2 text-sm">
+                  <input type="checkbox" checked={f.quero.includes(t.id)} onChange={() => alternar(t.id)} />
+                  {t.rotulo}
+                </label>
+              ))}
+            </fieldset>
+          </details>
+          {f.quero.length > 0 && (
+            <div className="flex flex-wrap gap-1">
+              {f.quero.map((b) => (
+                <button key={b} type="button" className="etiqueta etiqueta-flor" onClick={() => alternar(b)} aria-label={`Tirar ${TIPOS.find((t) => t.id === b)?.rotulo}`}>
+                  {TIPOS.find((t) => t.id === b)?.rotulo} ✕
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+        {(f.texto || f.status !== "Ativas" || f.tipo || f.frente || f.quero.length > 0) && (
+          <button type="button" className="botao text-sm" onClick={() => setF({ ...FILTROS_PADRAO, quero: [] })}>
+            Limpar filtros
+          </button>
+        )}
+      </aside>
 
-      <p className="suave text-sm">{visiveis.length} vagas</p>
+      <section className="min-w-0 space-y-4">
+        {topo}
+        <div className="grid grid-cols-3 gap-2.5 lg:grid-cols-6" role="group" aria-label="Resumo por status">
+          {(["Nova", "Candidatei", "Entrevista", "Proposta", "Arquivada", "Não aderente"] as Status[]).map((st) => (
+            <button
+              key={st}
+              type="button"
+              onClick={() => setF({ ...f, status: f.status === st ? "Ativas" : st })}
+              aria-pressed={f.status === st}
+              className={`painel-leve flex flex-col items-start px-3 py-2 text-left ${f.status === st ? "etiqueta-flor" : ""}`}
+            >
+              <span className="text-xl font-extrabold leading-none" style={{ fontFamily: "var(--fonte-titulo)" }}>
+                {contagem[st] ?? 0}
+              </span>
+              <span className="suave text-xs">{st}</span>
+            </button>
+          ))}
+        </div>
+      <p className="suave m-0 text-sm">{visiveis.length} vagas</p>
 
-      <ul className="space-y-3.5">
-        {visiveis.map((v, i) => {
+      <ul className="grid gap-3 xl:grid-cols-2">
+        {visiveis.slice(0, mostrar).map((v, i) => {
           const fora = v.status === "Não aderente";
           // cartões surgem em sequência (até 12 de atraso, para listas longas não demorarem)
           const entrada = { animationDelay: `${Math.min(i, 12) * 45}ms` };
           return (
             <li
               key={v.id}
-              className={fora ? "surge flex flex-wrap items-center gap-4 rounded-2xl border-[3px] border-dashed p-4" : "surge painel cartao-vaga flex flex-wrap items-center gap-4 p-4"}
+              className={fora ? "surge flex flex-wrap items-start gap-3.5 rounded-2xl border-[3px] border-dashed p-3.5" : "surge painel cartao-vaga flex flex-wrap items-start gap-3.5 p-3.5"}
               style={fora ? { ...entrada, borderColor: "#7a8a7c", background: "#efeddf" } : entrada}
             >
               <AvatarVaga id={v.id} apagado={fora} />
               <div className="min-w-0 flex-1">
-                <Link href={`/vagas/${v.id}`} className="text-lg font-semibold hover:underline" style={fora ? { color: "#5a6b5c" } : undefined}>
+                <Link href={`/vagas/${v.id}`} className="text-[17px] font-semibold leading-snug hover:underline" style={fora ? { color: "#5a6b5c" } : undefined}>
                   {v.titulo}
                 </Link>
                 <div className="suave text-sm">
@@ -137,11 +160,11 @@ export default function ListaVagas({ vagas: iniciais }: { vagas: Vaga[] }) {
                   </p>
                 ) : (
                   <div className="mt-2 flex flex-wrap gap-1.5">
-                    {v.frente && <span className="etiqueta etiqueta-verde">{v.frente}</span>}
-                    {v.senioridade && <span className="etiqueta">{v.senioridade}</span>}
-                    {v.salario && v.salario !== "Não informado" && <span className="etiqueta">{v.salario}</span>}
+                    {v.frente && <Etiqueta rotulo="Frente" valor={v.frente} cor="verde" />}
+                    {v.senioridade && <Etiqueta rotulo="Nível" valor={v.senioridade} />}
+                    {v.salario && v.salario !== "Não informado" && <Etiqueta rotulo="Salário" valor={v.salario} />}
+                    {v.contrato && v.contrato !== "Não informado" && <Etiqueta rotulo="Contrato" valor={v.contrato} />}
                     <EtiquetaBeneficios v={v} />
-                    {v.contrato && v.contrato !== "Não informado" && <span className="etiqueta">{v.contrato}</span>}
                   </div>
                 )}
               </div>
@@ -159,24 +182,26 @@ export default function ListaVagas({ vagas: iniciais }: { vagas: Vaga[] }) {
           );
         })}
       </ul>
+      {visiveis.length > mostrar && (
+        <button type="button" className="botao mx-auto flex" onClick={() => setMostrar((n) => n + POR_PAGINA)}>
+          Mostrar mais {Math.min(POR_PAGINA, visiveis.length - mostrar)} de {visiveis.length - mostrar} restantes
+        </button>
+      )}
+      </section>
     </div>
   );
 }
 
-/** Florzinhas = nível de benefícios (1 a 3). */
+/** Benefícios encontrados na vaga: os 3 primeiros e "+N". */
 function EtiquetaBeneficios({ v }: { v: Vaga }) {
-  const { nivel, tem } = nivelBeneficios(v);
-  const saude = tem.has("saude");
-  if (!nivel) return null;
+  const tem = beneficiosDaVaga(v);
+  if (!tem.length) return null;
+  const nomes = tem.map(rotulo);
   return (
-    <span className="etiqueta etiqueta-flor inline-flex items-center gap-1" title={ROTULO_NIVEL[nivel] + (saude ? " · com plano de saúde" : "")}>
-      {Array.from({ length: nivel }, (_, i) => (
-        <svg key={i} width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
-          <circle cx="6" cy="6" r="5" fill="#f28482" stroke="#1b2a1e" strokeWidth="1.5" />
-          <circle cx="6" cy="6" r="1.8" fill="#fbfaf3" />
-        </svg>
-      ))}
-      <span>Benefícios N{nivel}</span>
+    <span className="etiqueta etiqueta-flor" title={nomes.join(", ")}>
+      <span className="suave text-[11px] font-semibold uppercase tracking-wide">Benefícios:</span>{" "}
+      {nomes.slice(0, 3).join(", ")}
+      {nomes.length > 3 ? ` +${nomes.length - 3}` : ""}
     </span>
   );
 }

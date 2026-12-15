@@ -370,6 +370,12 @@ def main(argv: list[str] | None = None) -> int:
                 nome = curriculo_pdf.nome_arquivo(e.dados["empresa"] or e.vaga.empresa, e.dados["titulo"] or e.vaga.titulo, data_arquivo)
                 curriculo_pdf.gerar(e.dados["curriculo"], e.dados["idioma"], pasta / "curriculos" / nome)
 
+    if banco:
+        try:
+            limpeza = cfg.get("limpeza", {})
+            banco.arquivar_antigas(limpeza.get("arquivar_nova_apos_dias", 21), limpeza.get("apagar_nao_aderente_apos_dias", 90))
+        except Exception:  # limpeza é conveniência: não derruba a execução
+            log.exception("não consegui arquivar as vagas antigas")
     md_total.append(
         f"\n_Claude nesta execução: {llm.USO['chamadas']} chamadas, {llm.USO['entrada']:,} tokens de entrada e "
         f"{llm.USO['saida']:,} de saída._\n".replace(",", ".")

@@ -14,7 +14,7 @@ export default async function Adicionar() {
     .limit(50);
   const nomes = Object.fromEntries((perfis ?? []).map((p) => [p.id, p.nome]));
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
       <div className="flex items-center gap-5">
         <TucanoCarteiro />
         <div>
@@ -41,7 +41,7 @@ export default async function Adicionar() {
               <span className={p.status === "Processado" ? "etiqueta etiqueta-verde" : p.status === "Pendente" ? "etiqueta etiqueta-flor" : "etiqueta erro"}>{p.status}</span>
               {p.vaga_id && (
                 <Link href={`/vagas/${p.vaga_id}`} className="botao text-sm">
-                  Ver vaga
+                  Abrir a vaga gerada
                 </Link>
               )}
               {p.status === "Pendente" && (

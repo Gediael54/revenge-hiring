@@ -8,6 +8,7 @@ export const STATUS = [
   "Encerrada",
   "Descartada",
   "Não aderente",
+  "Arquivada",
 ] as const;
 export type Status = (typeof STATUS)[number];
 

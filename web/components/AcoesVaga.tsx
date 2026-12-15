@@ -42,17 +42,17 @@ export default function AcoesVaga({ vaga }: { vaga: Vaga }) {
       baixar(blob, nomeArquivo(vaga.empresa, vaga.titulo, new Date().toISOString()));
     }
     trocar("Candidatei");
-    setAviso("Vaga aberta em outra aba, Sobre Mim copiado e PDF baixado. Cole, anexe e envie.");
+    setAviso("Abrimos o site da vaga em outra aba, copiamos o Sobre Mim e baixamos o currículo. Lá, cole o texto, anexe o PDF e envie.");
   }
 
   return (
-    <div className="painel space-y-4 p-5">
+    <div className="painel space-y-3 p-4">
       <div className="flex flex-wrap items-center gap-2">
-        <button className="botao botao-primario min-h-12 px-5 text-base" onClick={candidatar}>
-          Candidatar
+        <button className="botao botao-primario min-h-10 px-4" onClick={candidatar}>
+          Candidatar-me ↗
         </button>
         <a className="botao" href={vaga.url} target="_blank" rel="noreferrer">
-          Abrir vaga
+          Ir para o site da vaga ↗
         </a>
         <label className="ml-auto text-sm">
           <span className="suave mr-2">Status</span>
@@ -70,7 +70,7 @@ export default function AcoesVaga({ vaga }: { vaga: Vaga }) {
           <div className="mb-1 flex items-center justify-between">
             <h2 className="text-lg font-semibold">Sobre Mim</h2>
             <button className="botao botao-amarelo text-sm" onClick={copiar}>
-              Copiar
+              Copiar texto
             </button>
           </div>
           <p className="whitespace-pre-line text-sm leading-relaxed">{vaga.sobre_mim}</p>

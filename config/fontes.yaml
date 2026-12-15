@@ -35,6 +35,12 @@ filtro:
 # LinkedIn de 14 para 33 termos e o Workday/portais de 5 para 35 (Workday = termo x empresa).
 areas_padrao: [analytics_engineering, analise_de_dados_bi]
 
+# Para a lista não lotar: "Nova" sem ação vira "Arquivada" depois de N dias; "Não aderente" é apagada depois de M dias.
+# Candidatei, Entrevista, Proposta e Encerrada nunca são tocadas.
+limpeza:
+  arquivar_nova_apos_dias: 21
+  apagar_nao_aderente_apos_dias: 90
+
 # Máximo de vagas novas processadas por execução (cada uma custa uma chamada ao Claude).
 max_vagas_por_execucao: 80
 

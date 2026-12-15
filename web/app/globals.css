@@ -20,6 +20,7 @@
 }
 
 body {
+  font-size: 15px;
   background: var(--fundo);
   color: var(--texto);
   font-family: var(--fonte-texto), ui-sans-serif, system-ui, sans-serif;
@@ -28,20 +29,22 @@ body {
 h1, h2, h3 { font-family: var(--fonte-titulo), Georgia, serif; color: var(--destaque-escuro); letter-spacing: -0.01em; }
 a { color: var(--destaque-escuro); }
 
+/* componentes na camada "components": os utilitários do Tailwind (w-auto, gap…) podem sobrescrever */
+@layer components {
 /* cartões e controles com contorno grosso e sombra chapada */
-.painel { background: var(--painel); border: 3px solid var(--borda); border-radius: 16px; box-shadow: 5px 5px 0 var(--borda); }
-.painel-leve { background: var(--painel); border: 3px solid var(--borda); border-radius: 14px; }
+.painel { background: var(--painel); border: 2.5px solid var(--borda); border-radius: 14px; box-shadow: 4px 4px 0 var(--borda); }
+.painel-leve { background: var(--painel); border: 2.5px solid var(--borda); border-radius: 12px; }
 .suave { color: var(--suave); }
 .campo {
   width: 100%; background: #ffffff; color: var(--texto);
-  border: 2px solid var(--borda); border-radius: 10px; padding: 0.55rem 0.7rem;
+  border: 2px solid var(--borda); border-radius: 9px; padding: 0.4rem 0.6rem;
 }
 /* caixas de texto crescem com o conteúdo, sem barra de rolagem (Chrome/Edge/Safari; no Firefox vale o rows) */
 textarea.campo { field-sizing: content; min-height: 4.5rem; resize: vertical; line-height: 1.5; }
 .campo:focus { outline: 3px solid var(--sol); outline-offset: 1px; }
 .botao {
-  display: inline-flex; align-items: center; gap: 0.4rem; border-radius: 10px; padding: 0.55rem 1rem;
-  border: 3px solid var(--borda); background: var(--painel); color: var(--texto); font-size: 0.9rem; font-weight: 500;
+  display: inline-flex; align-items: center; gap: 0.4rem; border-radius: 9px; padding: 0.4rem 0.85rem;
+  border: 2.5px solid var(--borda); background: var(--painel); color: var(--texto); font-size: 0.88rem; font-weight: 500;
   text-decoration: none; cursor: pointer; transition: transform 0.08s, box-shadow 0.08s;
 }
 .botao:hover { transform: translate(-1px, -1px); box-shadow: 3px 3px 0 var(--borda); }
@@ -50,19 +53,21 @@ textarea.campo { field-sizing: content; min-height: 4.5rem; resize: vertical; li
 .botao-primario:hover { box-shadow: 5px 5px 0 var(--borda); }
 .botao-amarelo { background: var(--sol); }
 .botao-perigo { color: var(--perigo); }
-.etiqueta { display: inline-block; font-size: 0.75rem; padding: 0.15rem 0.65rem; border-radius: 999px; border: 2px solid var(--borda); background: #ffffff; }
+.etiqueta { display: inline-block; font-size: 0.72rem; padding: 0.1rem 0.55rem; border-radius: 999px; border: 2px solid var(--borda); background: #ffffff; }
 .etiqueta-verde { background: var(--musgo-claro); }
 .etiqueta-flor { background: var(--flor-claro); }
 .erro { color: var(--perigo); }
 .sucesso { color: var(--ok); }
-.titulo-pagina { font-size: 2.4rem; font-weight: 800; line-height: 1.05; margin: 0; }
+.titulo-pagina { font-size: 1.85rem; font-weight: 800; line-height: 1.1; margin: 0; }
 
-/* cabeçalho */
-.cabecalho { background: var(--copa); color: #f2f0e4; position: relative; overflow: hidden; }
-.cabecalho a { color: #c9d6c4; text-decoration: none; }
-.cabecalho a:hover { color: #ffffff; }
-.cabecalho a.ativo { color: #f2f0e4; font-weight: 600; border-bottom: 3px solid var(--sol); padding-bottom: 2px; }
-.cabecalho .botao { background: transparent; color: #f2f0e4; border-color: rgba(242, 240, 228, 0.5); }
+}
+
+/* barra lateral */
+.barra-lateral { background: var(--copa); color: #f2f0e4; border-right: 3px solid var(--borda); }
+.barra-lateral nav a { display: block; color: #c9d6c4; text-decoration: none; padding: 0.55rem 0.8rem; border-radius: 10px; border-left: 4px solid transparent; }
+.barra-lateral nav a:hover { color: #ffffff; background: rgba(255, 255, 255, 0.06); }
+.barra-lateral nav a.ativo { color: #ffffff; font-weight: 600; background: rgba(233, 196, 106, 0.14); border-left-color: var(--sol); }
+.barra-lateral .botao { background: transparent; color: #f2f0e4; border-color: rgba(242, 240, 228, 0.5); }
 
 /* animações: folhas e flores balançando, vaga-lumes, água e o tucano */
 .balanca { transform-box: fill-box; transform-origin: 50% 100%; animation: balanca 7s ease-in-out infinite; }

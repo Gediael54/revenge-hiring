@@ -209,9 +209,10 @@ const AVATARES = [
 
 /** Ícone ilustrado da vaga; o desenho varia pelo id para a lista não ficar repetitiva. */
 export function AvatarVaga({ id, apagado = false }: { id: number; apagado?: boolean }) {
+  // 38 px: o desenho continua legível e o cartão fica mais baixo
   if (apagado) {
     return (
-      <svg width="46" height="46" viewBox="0 0 46 46" aria-hidden="true" className="shrink-0">
+      <svg width="38" height="38" viewBox="0 0 46 46" aria-hidden="true" className="shrink-0">
         <circle cx="23" cy="23" r="21" fill="#e5e2d3" stroke="#7a8a7c" strokeWidth="3" />
         <path d="M15 31 L31 15 M31 31 L15 15" stroke="#7a8a7c" strokeWidth="3" strokeLinecap="round" />
       </svg>
@@ -219,7 +220,7 @@ export function AvatarVaga({ id, apagado = false }: { id: number; apagado?: bool
   }
   const a = AVATARES[Math.abs(id) % AVATARES.length];
   return (
-    <svg width="46" height="46" viewBox="0 0 46 46" aria-hidden="true" className="shrink-0">
+    <svg width="38" height="38" viewBox="0 0 46 46" aria-hidden="true" className="shrink-0">
       <circle cx="23" cy="23" r="21" fill={a.fundo} stroke="#1b2a1e" strokeWidth="3" />
       {a.desenho}
     </svg>
