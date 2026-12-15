@@ -1,0 +1,67 @@
+import { expect, test, type Page } from "@playwright/test";
+
+// Minha base: raw text becomes stories right away (no AI), questions ask for what is missing, an answer completes
+// that story, and the profile editor shows the stories as cards.
+const SUPABASE = "http://127.0.0.1:54321";
+const PERFIL = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa";
+
+async function loggedIn(page: Page) {
+  const service = process.env.SUPABASE_SERVICE_ROLE_KEY!;
+  const anon = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!;
+  const link = await (
+    await fetch(`${SUPABASE}/auth/v1/admin/generate_link`, {
+      method: "POST",
+      headers: { apikey: service, Authorization: `Bearer ${service}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ type: "magiclink", email: "e2e@teste.local" }),
+    })
+  ).json();
+  const session = await (
+    await fetch(`${SUPABASE}/auth/v1/verify`, {
+      method: "POST",
+      headers: { apikey: anon, "Content-Type": "application/json" },
+      body: JSON.stringify({ type: "magiclink", token_hash: link.hashed_token }),
+    })
+  ).json();
+  await page.context().addCookies([
+    { name: "sb-127-auth-token", value: "base64-" + Buffer.from(JSON.stringify(session)).toString("base64url"), domain: "127.0.0.1", path: "/" },
+  ]);
+}
+
+test("raw text becomes stories, a question gets answered, the editor shows the cards", async ({ page }) => {
+  test.skip(!process.env.SUPABASE_SERVICE_ROLE_KEY || !process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY, "needs local Supabase keys");
+  await loggedIn(page);
+  await page.goto(`/perfis/${PERFIL}`);
+  await page.getByRole("link", { name: /Colar texto bruto na Minha base/ }).click();
+  await expect(page.getByRole("heading", { name: "Minha base" })).toBeVisible();
+
+  await page.getByLabel("Texto bruto").fill(
+    "Beta Pagamentos — Engenheiro de Dados\n2021 – 2023\nAs conciliações eram feitas à mão toda semana.\nAutomatizei a conciliação de pagamentos com Python e Airflow.\nGosto de café.",
+  );
+  await page.getByRole("button", { name: "Organizar na minha base" }).click();
+  const relatorio = page.getByRole("region", { name: "O que foi organizado" });
+  await expect(relatorio.getByText("1 história nova")).toBeVisible();
+  await expect(relatorio.getByText(/Automatizei a conciliação de pagamentos com Python e Airflow/)).toBeVisible();
+  await expect(relatorio.getByText(/Experiências novas: Beta Pagamentos — Engenheiro de Dados/)).toBeVisible();
+  // the problem line before the story becomes its context; "Gosto de café." is kept in the text, not made a story
+  await expect(relatorio.getByText("1 trecho não virou história", { exact: false })).toBeVisible();
+
+  // the story has no number: the interview asks for it; the answer fills that field
+  const pergunta = page.getByRole("button", { name: /Teve número em "Automatizei a conciliação/ });
+  await pergunta.click();
+  await expect(page.getByText("Respondendo:")).toBeVisible();
+  await page.getByLabel("Sua resposta").fill("de 2 dias para 20 minutos por semana");
+  await page.getByRole("button", { name: "Responder" }).click();
+  await expect(relatorio.getByText("Histórias completadas")).toBeVisible();
+  await expect(page.getByRole("button", { name: /Teve número em "Automatizei a conciliação/ })).toHaveCount(0);
+
+  // the same text again adds nothing
+  await page.getByLabel("Texto bruto").fill("Automatizei a conciliação de pagamentos com Python e Airflow.");
+  await page.getByRole("button", { name: "Organizar na minha base" }).click();
+  await expect(relatorio.getByText("1 já estava na base e foi pulada.")).toBeVisible();
+
+  // the editor shows the story as a card with the XYZ line, marked for review
+  await page.getByRole("link", { name: /Revisar e editar no Meu Perfil/ }).click();
+  const cartao = page.getByRole("group", { name: /História/ }).first();
+  await expect(cartao.getByText("nova, revise")).toBeVisible();
+  await expect(cartao.getByText(/de 2 dias para 20 minutos por semana/i)).toBeVisible();
+});

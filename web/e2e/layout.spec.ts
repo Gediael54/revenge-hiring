@@ -221,6 +221,7 @@ for (const [width, height] of SIZES) {
       "/",
       "/perfis",
       "/perfis/aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa",
+      "/perfis/aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa/base",
       "/adicionar",
       "/sites",
     ]) {

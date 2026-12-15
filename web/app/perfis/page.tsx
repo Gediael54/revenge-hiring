@@ -32,9 +32,12 @@ export default async function Perfis() {
               <p className="suave mt-1 line-clamp-2 text-sm">{p.cargos || "Sem cargos definidos"}</p>
               <p className="suave mt-1 text-xs">{(p.modalidades as string[]).join(" · ")}</p>
             </div>
-            <div className="relative z-10 flex gap-2">
+            <div className="relative z-10 flex flex-wrap gap-2">
               <Link href={`/?perfil=${p.id}`} className="botao text-sm">
                 Ver vagas deste perfil
+              </Link>
+              <Link href={`/perfis/${p.id}/base`} className="botao text-sm">
+                Minha base
               </Link>
               <Link href={`/perfis/${p.id}`} className="botao botao-primario text-sm">
                 Editar perfil →

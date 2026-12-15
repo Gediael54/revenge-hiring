@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import ConfirmButton from "@/components/ConfirmButton";
 
 import Notice from "@/components/Notice";
@@ -87,8 +88,15 @@ export default function FormPerfil({ perfil: p, salvo }: Props) {
         </div>
       </div>
 
-      <div className="painel space-y-3 p-5">
-        <h2 className="m-0 text-xl font-semibold">Meu Perfil</h2>
+      <div id="meu-perfil" className="painel space-y-3 p-5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="m-0 text-xl font-semibold">Meu Perfil</h2>
+          {p.id && (
+            <Link href={`/perfis/${p.id}/base`} className="botao botao-primario text-sm">
+              Colar texto bruto na Minha base →
+            </Link>
+          )}
+        </div>
         <p className="suave text-sm">
           Contatos, resumo, skills, experiências com resultados, formação, idiomas e projetos. É daqui que saem o currículo
           e o Sobre Mim de cada vaga: o robô nunca inventa nada além do que estiver aqui.
