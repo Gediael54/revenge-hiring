@@ -27,6 +27,19 @@ export async function entrar(_: Retorno, fd: FormData): Promise<Retorno> {
   return { ok: "Enviamos um link de acesso para o seu e-mail." };
 }
 
+/** Login com Google. Só entra quem já foi convidado: com o cadastro fechado, o Supabase recusa e-mail novo. */
+export async function entrarComGoogle() {
+  const h = await headers();
+  const origem = h.get("origin") ?? `https://${h.get("host")}`;
+  const supabase = await supabaseServidor();
+  const { data, error } = await supabase.auth.signInWithOAuth({
+    provider: "google",
+    options: { redirectTo: `${origem}/auth/callback`, queryParams: { prompt: "select_account" } },
+  });
+  if (error || !data.url) redirect("/login?erro=google");
+  redirect(data.url);
+}
+
 export async function sair() {
   const supabase = await supabaseServidor();
   await supabase.auth.signOut();
