@@ -12,6 +12,10 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  // Browser-side cache of visited pages: going back to a screen seen less than 30 s ago (3 min for back/forward and
+  // prefetched loading screens) is instant. It lives in each user's browser, so nobody sees another person's data,
+  // and every server action calls revalidatePath, which clears it right after a change.
+  experimental: { staleTimes: { dynamic: 30, static: 180 } },
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
   },
