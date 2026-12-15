@@ -97,4 +97,21 @@ class Banco:
         r.raise_for_status()
 
     def sites_carreira(self) -> list[dict]:
-        return self._get_tudo("sites_carreira", {"ativo": "eq.true", "select": "empresa,url"})
+        """Só as páginas que o Claude lê; as fontes com API são coletadas direto."""
+        return self._get_tudo(
+            "sites_carreira", {"ativo": "eq.true", "sistema": "eq.Página (Claude)", "select": "empresa,url"}
+        )
+
+    def sincronizar_sites(self, sites: list[dict]) -> None:
+        """Grava a base do robô na lista de sites (da_base, sem autor). Linhas de pessoas não mudam."""
+        linhas = [{**s, "da_base": True, "criado_por": None} for s in sites]
+        for i in range(0, len(linhas), 200):
+            r = self.http.post(
+                f"{self.url}/sites_carreira",
+                params={"on_conflict": "url"},
+                json=linhas[i : i + 200],
+                headers={"Prefer": "resolution=merge-duplicates,return=minimal"},
+                timeout=60,
+            )
+            r.raise_for_status()
+        log.info("%d sites da base sincronizados", len(linhas))

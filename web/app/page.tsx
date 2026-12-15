@@ -5,7 +5,7 @@ import { supabaseServidor } from "@/lib/supabase/server";
 import type { Vaga } from "@/lib/tipos";
 
 const CAMPOS =
-  "id, perfil_id, coletada_em, url, titulo, empresa, tipo, localizacao, senioridade, requisitos, salario, plano_saude, contrato, frente, origem, tipo_fonte, status, aderente, motivo";
+  "id, perfil_id, coletada_em, url, titulo, empresa, tipo, localizacao, senioridade, requisitos, salario, plano_saude, beneficios, contrato, frente, origem, tipo_fonte, status, aderente, motivo";
 
 export default async function Inicio({ searchParams }: { searchParams: Promise<{ perfil?: string }> }) {
   const { perfil: escolhido } = await searchParams;
@@ -21,20 +21,23 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
     );
   }
   const perfilId = perfis.some((p) => p.id === escolhido) ? escolhido! : perfis[0].id;
-  const { data: vagas } = await supabase
-    .from("vagas")
-    .select(CAMPOS)
-    .eq("perfil_id", perfilId)
-    .order("coletada_em", { ascending: false })
-    .order("id", { ascending: false })
-    .limit(2000);
-  const { data: execucao } = await supabase
-    .from("execucoes")
-    .select("iniciada_em, novas, descartadas, falhas")
-    .eq("perfil_id", perfilId)
-    .order("iniciada_em", { ascending: false })
-    .limit(1)
-    .maybeSingle();
+  // as duas consultas dependem só do perfil: vão juntas
+  const [{ data: vagas }, { data: execucao }] = await Promise.all([
+    supabase
+      .from("vagas")
+      .select(CAMPOS)
+      .eq("perfil_id", perfilId)
+      .order("coletada_em", { ascending: false })
+      .order("id", { ascending: false })
+      .limit(2000),
+    supabase
+      .from("execucoes")
+      .select("iniciada_em, novas, descartadas, falhas")
+      .eq("perfil_id", perfilId)
+      .order("iniciada_em", { ascending: false })
+      .limit(1)
+      .maybeSingle(),
+  ]);
 
   return (
     <div className="space-y-5">

@@ -110,7 +110,8 @@ def test_sites_carreira():
     b, s = _banco(Resposta([{"empresa": "X", "url": "https://x/carreiras"}]))
     assert b.sites_carreira() == [{"empresa": "X", "url": "https://x/carreiras"}]
     assert s.chamadas[0]["url"] == f"{REST}/sites_carreira"
-    assert s.chamadas[0]["params"] == {"ativo": "eq.true", "select": "empresa,url"}
+    # só as páginas que o Claude lê; as fontes com API são coletadas direto
+    assert s.chamadas[0]["params"] == {"ativo": "eq.true", "sistema": "eq.Página (Claude)", "select": "empresa,url"}
 
 
 def test_inserir_vagas_em_lotes_de_200_ignorando_duplicadas():
@@ -176,3 +177,15 @@ def test_concluir_pedido_com_erro_corta_em_500_caracteres():
 
 def test_lote_e_o_limite_padrao_do_postgrest():
     assert banco_mod.LOTE == 1000
+
+
+def test_sincronizar_sites_grava_a_base_sem_autor_em_lotes():
+    sites = [{"empresa": f"E{i}", "url": f"https://x/{i}", "sistema": "Greenhouse"} for i in range(250)]
+    b, s = _banco()
+    b.sincronizar_sites(sites)
+    assert [len(c["json"]) for c in s.chamadas] == [200, 50]
+    c = s.chamadas[0]
+    assert c["url"] == f"{REST}/sites_carreira"
+    assert c["params"] == {"on_conflict": "url"}
+    assert c["headers"]["Prefer"] == "resolution=merge-duplicates,return=minimal"
+    assert c["json"][0] == {"empresa": "E0", "url": "https://x/0", "sistema": "Greenhouse", "da_base": True, "criado_por": None}

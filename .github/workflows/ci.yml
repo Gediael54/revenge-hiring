@@ -106,7 +106,6 @@ jobs:
     env:
       SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
       SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
-      SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
       VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
       VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
       VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
@@ -119,8 +118,9 @@ jobs:
       - name: Aplicar as migrações no banco de produção
         if: env.SUPABASE_ACCESS_TOKEN != ''
         run: |
-          supabase link --project-ref "$SUPABASE_PROJECT_REF" --password "$SUPABASE_DB_PASSWORD"
-          supabase db push --password "$SUPABASE_DB_PASSWORD"
+          # sem senha do banco: a CLI usa um papel de login temporário pelo SUPABASE_ACCESS_TOKEN
+          supabase link --project-ref "$SUPABASE_PROJECT_REF"
+          supabase db push --yes
       - uses: actions/setup-node@v4
         if: env.VERCEL_TOKEN != ''
         with:

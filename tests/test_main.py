@@ -76,7 +76,7 @@ def test_selecionar_respeita_limite_e_max_do_perfil(monkeypatch):
     brutas = [_v("Engenheiro de Dados", empresa=f"E{i}", dias=i % 5) for i in range(10)]
     assert len(m.selecionar(_perfil(max_vagas=4), brutas, (set(), set()), {}, None)) == 4
     assert len(m.selecionar(_perfil(max_vagas=4), brutas, (set(), set()), {}, 7)) == 7
-    assert m.selecionar(_perfil(max_vagas=4), brutas, (set(), set()), {}, 0) == []
+    assert len(m.selecionar(_perfil(max_vagas=4), brutas, (set(), set()), {}, 0)) == len(brutas)  # 0 = sem limite
 
 
 def test_selecionar_busca_data_de_inhire_e_workday_antes_de_ordenar(monkeypatch):
@@ -421,6 +421,8 @@ def ambiente(tmp_path, monkeypatch):
     monkeypatch.setattr(m, "coletar", falso_coletar)
     monkeypatch.setattr(m, "enriquecer", falso_enriquecer)
     monkeypatch.setattr(m.curriculo_pdf, "gerar", falso_gerar)
+    # triagem: deixa tudo passar (os testes de triagem ficam em test_triagem.py)
+    monkeypatch.setattr(m.triagem, "triar", lambda vagas, pref: {i: (True, "") for i in range(len(vagas))})
     estado.update(config=config, perfil=perfil, saida=tmp_path / "saida")
     return estado
 
@@ -537,3 +539,36 @@ def test_selecionar_ignora_empresas_excluidas():
         Vaga("Gupy", PORTAL_DIRETO, "Engenheiro de Dados", "Unimed Recife", "https://a/2"),
     ]
     assert [v.empresa for v in m.selecionar(perfil, vagas, (set(), set()), cfg, None)] == ["Unimed Recife"]
+
+
+def test_selecionar_zero_e_sem_limite():
+    from vagas.filtros import Filtro
+    from vagas.modelos import PORTAL_DIRETO, Vaga
+    from vagas.perfis import Perfil
+
+    cfg = {"filtro": {"incluir": "dados", "excluir": "estagio", "localizacao_ok": "brasil"}}
+    vagas = [Vaga("Gupy", PORTAL_DIRETO, f"Engenheiro de Dados {i}", f"E{i}", f"https://a/{i}") for i in range(5)]
+    sem_limite = Perfil("p", "P", "t", {}, Filtro(cfg["filtro"]), max_vagas=0)
+    assert len(m.selecionar(sem_limite, vagas, (set(), set()), cfg, None)) == 5
+    assert len(m.selecionar(sem_limite, vagas, (set(), set()), cfg, 2)) == 2
+    assert len(m.selecionar(sem_limite, vagas, (set(), set()), cfg, 0)) == 5
+
+
+def test_triar_selecao_descartadas_viram_nao_aderente_sem_curriculo(monkeypatch):
+    from vagas.filtros import Filtro
+    from vagas.perfis import Perfil
+
+    p = Perfil("p", "P", "t", {"cargos": "dados"}, Filtro(FILTRO))
+    boa, ruim = _v("Engenheiro de Dados", empresa="Boa"), _v("Vendas", empresa="Ruim", url="https://r/1")
+    monkeypatch.setattr(m.triagem, "triar", lambda vagas, pref: {0: (True, ""), 1: (False, "fora da área")})
+    selecao = {"p": [boa, ruim]}
+    resultados = {"p": m.Resultado(p)}
+    m.triar_selecao(selecao, [p], resultados)
+    assert selecao["p"] == [boa]
+    (d,) = resultados["p"].descartadas
+    assert d.vaga is ruim and d.dados["motivo"] == "fora da área" and d.dados["curriculo"] is None
+    linha = m.linha_banco("p", d)
+    assert linha["status"] == "Não aderente" and linha["curriculo"] is None and linha["sobre_mim"] == ""
+    # perfil sem vagas não chama a triagem
+    monkeypatch.setattr(m.triagem, "triar", lambda *a: pytest.fail("não devia triar"))
+    m.triar_selecao({"p": []}, [p], {"p": m.Resultado(p)})

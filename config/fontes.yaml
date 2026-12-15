@@ -117,6 +117,7 @@ lever:        # api.lever.co/v0/postings/<empresa>
 
 ashby:        # api.ashbyhq.com/posting-api/job-board/<org>
   - nubank       # o Nubank saiu do Greenhouse
+  - thoughtworks
   - deel
   - oscilar
   - darkroom
@@ -217,7 +218,12 @@ paginas_carreira:
   - {empresa: NTT DATA, url: "https://careers.emeal.nttdata.com/s/jobs?language=pt_BR&pcountry=Brasil"}
   - {empresa: EY, url: "https://careers.ey.com/ey/search/?locationsearch=Brazil"}
   - {empresa: Globant, url: "https://career.globant.com/"}
-  # Sem portal achado (ficam com a busca web): TOTVS, Bradesco, Fleury, Avenue Code, BairesDev, Sicoob, SAP.
+  - {empresa: BairesDev, url: "https://www.bairesdev.com/join-us/"}
+  - {empresa: Coforge (Encora), url: "https://careers.coforge.com/coforge/"}
+  - {empresa: SAP, url: "https://jobs.sap.com/en/"}
+  - {empresa: Grupo Fleury, url: "https://carreiras.grupofleury.com.br/"}
+  - {empresa: Sicoob, url: "https://www.sicoob.com.br/web/sicoob/trabalhe-conosco"}
+  # Sem página de vagas acessível (ficam com a busca web): TOTVS, Bradesco, Avenue Code.
   # Por concurso público, fora do robô: Banco do Brasil, Caixa, Petrobras.
 
 # Busca aberta na web feita pelo Claude (cobre o que não tem API: Remotar, Nerdin,

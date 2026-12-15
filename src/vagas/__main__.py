@@ -20,9 +20,10 @@ from pathlib import Path
 
 import yaml
 
-from . import curriculo_pdf, nomenclaturas
+from . import catalogo_sites, curriculo_pdf, nomenclaturas
 from .enriquecer import RAIZ, VagaEnriquecida, enriquecer
 from .fontes import ats, corporativos, gupy, inhire, linkedin, solides, web
+from . import llm, triagem
 from .llm import ErroLLM
 from .modelos import Vaga
 from .perfis import Perfil, juntar_termos
@@ -120,6 +121,9 @@ def selecionar(perfil: Perfil, brutas: list[Vaga], ja: tuple[set[str], set[str]]
     novas = [v for v in novas if perfil.filtro.recente(v)]
     novas.sort(key=lambda v: v.publicada_em.timestamp() if v.publicada_em else 0, reverse=True)
     teto = limite if limite is not None else perfil.max_vagas
+    if teto <= 0:  # 0 = sem limite
+        log.info("[%s] %d vagas novas passaram no filtro; processando todas", perfil.nome, len(novas))
+        return novas
     log.info("[%s] %d vagas novas passaram no filtro; processando até %d", perfil.nome, len(novas), teto)
     return novas[:teto]
 
@@ -190,6 +194,36 @@ def resumo_markdown(r: Resultado, hoje: str) -> str:
     return "\n".join(md) + "\n"
 
 
+def dados_minimos(v: Vaga, motivo: str) -> dict:
+    """Vaga descartada na triagem: só o necessário para gravar como "Não aderente" (sem currículo)."""
+    from .filtros import modalidade_normalizada
+
+    return {
+        "aderente": False, "vaga_aberta": True, "motivo": motivo, "idioma": "pt", "frente": "", "salario": "",
+        "plano_saude": "Não informado", "contrato": "", "titulo": v.titulo, "empresa": v.empresa,
+        "tipo": modalidade_normalizada(v.modalidade), "localizacao": v.localizacao, "senioridade": "",
+        "atividades": "", "requisitos": "", "beneficios": "", "sobre_mim": "", "curriculo": None,
+    }
+
+
+def triar_selecao(selecao: dict[str, list[Vaga]], perfis: list[Perfil], resultados: dict[str, Resultado]) -> None:
+    """Triagem barata (Haiku, em lote) antes da análise completa; o que cai aqui vira "Não aderente"."""
+    for p in perfis:
+        vagas = selecao[p.id]
+        if not vagas:
+            continue
+        veredito = triagem.triar(vagas, p.preferencias)
+        ficam = []
+        for i, v in enumerate(vagas):
+            aderente, motivo = veredito[i]
+            if aderente:
+                ficam.append(v)
+            else:
+                resultados[p.id].descartadas.append(VagaEnriquecida(v, dados_minimos(v, motivo or "descartada na triagem")))
+        log.info("[%s] triagem: %d de %d seguem para a análise completa", p.nome, len(ficam), len(vagas))
+        selecao[p.id] = ficam
+
+
 def processar(pares: list[tuple[Perfil, Vaga]], resultados: dict[str, Resultado]) -> None:
     with ThreadPoolExecutor(max_workers=int(os.environ.get("LLM_PARALELO", "3"))) as pool:
         futuros = {pool.submit(enriquecer, v, p.texto, p.preferencias): (p, v) for p, v in pares}
@@ -250,7 +284,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--perfil", help="arquivo com o perfil (obrigatório com --seco)")
     ap.add_argument("--so-coletar", action="store_true", help="só coleta e filtra, sem Claude")
     ap.add_argument("--fontes", help="lista separada por vírgula: " + ",".join(TODAS_AS_FONTES))
-    ap.add_argument("--max", type=int, help="máximo de vagas novas por perfil nesta execução")
+    ap.add_argument("--max", type=int, help="máximo de vagas novas por perfil nesta execução (0 = sem limite)")
     ap.add_argument("--so-pedidos", action="store_true", help="só processa as vagas adicionadas à mão na página")
     ap.add_argument("--saida", default="saida")
     args = ap.parse_args(argv)
@@ -284,7 +318,11 @@ def main(argv: list[str] | None = None) -> int:
         if args.so_pedidos:
             return 0
         ja = {p.id: banco.chaves(p.id) for p in perfis}
-        # sites cadastrados na página somam-se aos do config
+        # a base do robô aparece na tela "Sites de carreira"; os sites que as pessoas cadastram somam-se aos do config
+        try:
+            banco.sincronizar_sites(catalogo_sites.sites_da_base(cfg))
+        except Exception:  # a lista na tela é informativa: falhar aqui não pode parar a busca
+            log.exception("não consegui sincronizar a base de sites")
         urls = {s["url"] for s in cfg.get("paginas_carreira", [])}
         cfg["paginas_carreira"] = cfg.get("paginas_carreira", []) + [
             s for s in banco.sites_carreira() if s["url"] not in urls
@@ -307,9 +345,12 @@ def main(argv: list[str] | None = None) -> int:
                 print(f"{p.nome:10.10} | {v.fonte:30.30} | {v.empresa:25.25} | {v.titulo:60.60} | {v.url}")
         return 0
 
-    completar_descricoes([v for vs in selecao.values() for v in vs], cfg)
     resultados = {p.id: Resultado(p) for p in perfis}
+    # triagem antes de buscar descrições: o que for descartado nem gasta requisição ao LinkedIn/portais
+    triar_selecao(selecao, perfis, resultados)
+    completar_descricoes([v for vs in selecao.values() for v in vs], cfg)
     processar([(p, v) for p in perfis for v in selecao[p.id]], resultados)
+    log.info("uso do Claude: %d chamadas, %d tokens de entrada, %d de saída", llm.USO["chamadas"], llm.USO["entrada"], llm.USO["saida"])
 
     md_total = []
     for p in perfis:
@@ -329,6 +370,10 @@ def main(argv: list[str] | None = None) -> int:
                 nome = curriculo_pdf.nome_arquivo(e.dados["empresa"] or e.vaga.empresa, e.dados["titulo"] or e.vaga.titulo, data_arquivo)
                 curriculo_pdf.gerar(e.dados["curriculo"], e.dados["idioma"], pasta / "curriculos" / nome)
 
+    md_total.append(
+        f"\n_Claude nesta execução: {llm.USO['chamadas']} chamadas, {llm.USO['entrada']:,} tokens de entrada e "
+        f"{llm.USO['saida']:,} de saída._\n".replace(",", ".")
+    )
     md = "\n".join(md_total)
     (saida / "resumo.md").write_text(md, encoding="utf-8")
     if os.environ.get("GITHUB_STEP_SUMMARY"):

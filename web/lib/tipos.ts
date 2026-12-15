@@ -1,3 +1,5 @@
+import type { PerfilEstruturado } from "./perfil";
+
 export const STATUS = [
   "Nova",
   "Candidatei",
@@ -71,7 +73,10 @@ export type Perfil = {
   id: string;
   nome: string;
   ativo: boolean;
+  /** Texto que o robô lê (gerado a partir de perfil_estruturado pelo site). */
   perfil: string;
+  /** Seções do Meu Perfil; null em perfis antigos, que só têm o texto. */
+  perfil_estruturado: PerfilEstruturado | null;
   cargos: string;
   nao_quero: string;
   modalidades: Modalidade[];
@@ -87,6 +92,7 @@ export const PERFIL_VAZIO: Omit<Perfil, "id"> = {
   nome: "",
   ativo: true,
   perfil: "",
+  perfil_estruturado: null,
   cargos: "",
   nao_quero: "",
   modalidades: ["Remoto"],
@@ -95,5 +101,5 @@ export const PERFIL_VAZIO: Omit<Perfil, "id"> = {
   termos_busca: [],
   palavras_incluir: [],
   palavras_excluir: [],
-  max_vagas_dia: 30,
+  max_vagas_dia: 0,
 };

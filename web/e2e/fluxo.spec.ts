@@ -43,9 +43,9 @@ test("fluxo completo: vagas, currículo editado, PDF, status, perfil, pedido e s
   // lista e filtro
   await expect(page.getByRole("link", { name: "Engenheiro de Dados Pleno" })).toBeVisible();
   await expect(page.getByText("Vaga Não Aderente")).toHaveCount(0); // escondida em "Ativas"
-  await page.getByPlaceholder("Buscar por cargo").fill("airflow");
+  await page.getByLabel("Buscar").fill("airflow");
   await expect(page.getByText("1 vagas")).toBeVisible();
-  await page.getByPlaceholder("Buscar por cargo").fill("");
+  await page.getByLabel("Buscar").fill("");
 
   // detalhe da vaga
   await page.getByRole("link", { name: "Engenheiro de Dados Pleno" }).click();
@@ -83,9 +83,21 @@ test("fluxo completo: vagas, currículo editado, PDF, status, perfil, pedido e s
   await page.getByRole("link", { name: "E2E" }).click();
   await expect(page.getByRole("heading", { name: "E2E" })).toBeVisible();
   await page.getByLabel("Cargos").fill("Engenheiro de Dados, Backend Python");
-  await page.getByRole("button", { name: "Salvar" }).click();
+  // Meu Perfil em seções: o perfil antigo ("Nome | Pessoa Teste") abre já lido
+  await expect(page.getByLabel("Nome", { exact: true })).toHaveValue("Pessoa Teste");
+  await page.getByLabel("Resumo profissional").fill("Engenheiro de dados com Airflow.");
+  await page.getByRole("button", { name: "+ Adicionar experiência" }).click();
+  await page.getByLabel("Empresa", { exact: true }).fill("Empresa A");
+  await page.getByLabel("Conquista 1", { exact: true }).fill("Reduzi o SLA de 12h para 11 min");
+  // a barra de salvar de baixo acompanha a rolagem
+  await page.getByRole("region", { name: "Salvar perfil" }).getByRole("button", { name: "Salvar" }).click();
   await expect(page.getByText("Perfil salvo.")).toBeVisible();
   await expect(page.getByLabel("Cargos")).toHaveValue("Engenheiro de Dados, Backend Python");
+  await page.reload();
+  await expect(page.getByLabel("Resumo profissional")).toHaveValue("Engenheiro de dados com Airflow.");
+  await expect(page.getByLabel("Conquista 1", { exact: true })).toHaveValue("Reduzi o SLA de 12h para 11 min");
+  await page.getByText("Avançado: ver o texto que o robô lê").click();
+  await expect(page.getByLabel("Texto que o robô lê")).toContainText("Experiência | Empresa: Empresa A");
 
   // pedido manual: validação e envio
   await page.getByRole("link", { name: "Adicionar vaga" }).click();
@@ -106,5 +118,5 @@ test("fluxo completo: vagas, currículo editado, PDF, status, perfil, pedido e s
   await page.getByRole("button", { name: "Adicionar" }).click();
   await expect(page.getByText("Site adicionado.")).toBeVisible();
   await page.reload();
-  await expect(page.getByText("https://exemplo.com/carreiras")).toBeVisible();
+  await expect(page.getByText("exemplo.com/carreiras")).toBeVisible();
 });

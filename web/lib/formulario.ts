@@ -1,3 +1,4 @@
+import { normalizar, paraTexto, type PerfilEstruturado } from "./perfil";
 import { MODALIDADES, STATUS, type Modalidade, type Perfil, type Status } from "./tipos";
 
 /** "python, go\njava" -> ["python", "go", "java"] (vírgula ou quebra de linha, sem repetidos). */
@@ -20,6 +21,24 @@ export function inteiro(valor: FormDataEntryValue | null, min: number, max: numb
 
 export type DadosPerfil = Omit<Perfil, "id">;
 
+const MAX_PERFIL = 200_000; // caracteres do JSON do Meu Perfil
+
+/** JSON do Meu Perfil vindo do campo escondido. Ausente/vazio = null (perfil só com texto). */
+export function perfilEstruturado(valor: FormDataEntryValue | null): { valor: PerfilEstruturado | null } | { erro: string } {
+  const bruto = String(valor ?? "").trim();
+  if (!bruto) return { valor: null };
+  if (bruto.length > MAX_PERFIL) return { erro: "O Meu Perfil ficou grande demais. Resuma alguns textos e salve de novo." };
+  let lido: unknown;
+  try {
+    lido = JSON.parse(bruto);
+  } catch {
+    return { erro: "Não foi possível ler o Meu Perfil. Recarregue a página e tente de novo." };
+  }
+  if (!lido || typeof lido !== "object" || Array.isArray(lido))
+    return { erro: "Não foi possível ler o Meu Perfil. Recarregue a página e tente de novo." };
+  return { valor: normalizar(lido) };
+}
+
 /** Lê o formulário de perfil e devolve os campos já validados, ou a mensagem de erro. */
 export function perfilDoFormulario(fd: FormData): { dados: DadosPerfil } | { erro: string } {
   const nome = String(fd.get("nome") ?? "").trim();
@@ -29,11 +48,15 @@ export function perfilDoFormulario(fd: FormData): { dados: DadosPerfil } | { err
     .map(String)
     .filter((m): m is Modalidade => (MODALIDADES as readonly string[]).includes(m));
   if (!modalidades.length) return { erro: "Escolha pelo menos uma modalidade." };
+  const estruturado = perfilEstruturado(fd.get("perfil_estruturado"));
+  if ("erro" in estruturado) return { erro: estruturado.erro };
   return {
     dados: {
       nome,
       ativo: fd.get("ativo") === "on",
-      perfil: String(fd.get("perfil") ?? ""),
+      // com as seções, o texto do robô é gerado aqui mesmo: as duas colunas nunca divergem
+      perfil: estruturado.valor ? paraTexto(estruturado.valor) : String(fd.get("perfil") ?? ""),
+      perfil_estruturado: estruturado.valor,
       cargos: String(fd.get("cargos") ?? ""),
       nao_quero: String(fd.get("nao_quero") ?? ""),
       modalidades,
@@ -42,7 +65,7 @@ export function perfilDoFormulario(fd: FormData): { dados: DadosPerfil } | { err
       termos_busca: lista(fd.get("termos_busca")),
       palavras_incluir: lista(fd.get("palavras_incluir")),
       palavras_excluir: lista(fd.get("palavras_excluir")),
-      max_vagas_dia: inteiro(fd.get("max_vagas_dia"), 0, 200, 30),
+      max_vagas_dia: inteiro(fd.get("max_vagas_dia"), 0, 200, 0),
     },
   };
 }

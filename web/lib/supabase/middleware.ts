@@ -24,10 +24,10 @@ export async function atualizarSessao(req: NextRequest) {
       },
     },
   );
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user && !ehPublica(req.nextUrl.pathname)) {
+  // getClaims valida o token pela assinatura (chaves públicas em cache), sem ir ao servidor de login a cada clique;
+  // também renova a sessão quando o token expira.
+  const { data } = await supabase.auth.getClaims();
+  if (!data?.claims && !ehPublica(req.nextUrl.pathname)) {
     const url = req.nextUrl.clone();
     url.pathname = "/login";
     return NextResponse.redirect(url);

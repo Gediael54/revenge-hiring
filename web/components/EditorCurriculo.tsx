@@ -4,91 +4,11 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import { salvarCurriculo } from "@/app/acoes";
 import { baixar } from "@/components/AcoesVaga";
 import { gerarPdf } from "@/components/CurriculoPdf";
+import { BotoesItem, Campo, ListaTextos, Secao } from "@/components/PecasEditor";
 import { limpar, mover, nomeArquivo, normalizar } from "@/lib/curriculo";
 import type { Curriculo, Vaga } from "@/lib/tipos";
 
 type Props = { vaga: Pick<Vaga, "id" | "empresa" | "titulo" | "idioma" | "curriculo" | "curriculo_editado"> };
-
-function Campo({
-  rotulo,
-  valor,
-  aoMudar,
-  linhas,
-}: {
-  rotulo: string;
-  valor: string;
-  aoMudar: (v: string) => void;
-  linhas?: number;
-}) {
-  return (
-    <label className="block text-sm">
-      <span className="suave">{rotulo}</span>
-      {linhas ? (
-        <textarea className="campo mt-0.5" rows={linhas} value={valor} onChange={(e) => aoMudar(e.target.value)} />
-      ) : (
-        <input className="campo mt-0.5" value={valor} onChange={(e) => aoMudar(e.target.value)} />
-      )}
-    </label>
-  );
-}
-
-function BotoesItem({ i, total, aoMover, aoRemover }: { i: number; total: number; aoMover: (para: number) => void; aoRemover: () => void }) {
-  return (
-    <div className="flex gap-1">
-      <button type="button" className="botao px-2 py-0.5 text-xs" disabled={i === 0} onClick={() => aoMover(i - 1)} aria-label="Subir">
-        ↑
-      </button>
-      <button type="button" className="botao px-2 py-0.5 text-xs" disabled={i === total - 1} onClick={() => aoMover(i + 1)} aria-label="Descer">
-        ↓
-      </button>
-      <button type="button" className="botao botao-perigo px-2 py-0.5 text-xs" onClick={aoRemover} aria-label="Remover">
-        ✕
-      </button>
-    </div>
-  );
-}
-
-function Secao({ titulo, aoAdicionar, children }: { titulo: string; aoAdicionar?: () => void; children: React.ReactNode }) {
-  return (
-    <details open className="painel-leve p-4">
-      <summary className="cursor-pointer text-[15px] font-semibold">{titulo}</summary>
-      <div className="mt-3 space-y-3">{children}</div>
-      {aoAdicionar && (
-        <button type="button" className="botao mt-3 text-sm" onClick={aoAdicionar}>
-          + Adicionar
-        </button>
-      )}
-    </details>
-  );
-}
-
-/** Lista de textos simples (tópicos, idiomas, certificações). */
-function ListaTextos({ itens, aoMudar, rotulo }: { itens: string[]; aoMudar: (l: string[]) => void; rotulo: string }) {
-  return (
-    <div className="space-y-2">
-      {itens.map((t, i) => (
-        <div key={i} className="flex items-start gap-2">
-          <textarea
-            className="campo text-sm"
-            rows={2}
-            value={t}
-            aria-label={`${rotulo} ${i + 1}`}
-            onChange={(e) => aoMudar(itens.map((x, j) => (j === i ? e.target.value : x)))}
-          />
-          <BotoesItem
-            i={i}
-            total={itens.length}
-            aoMover={(para) => aoMudar(mover(itens, i, para))}
-            aoRemover={() => aoMudar(itens.filter((_, j) => j !== i))}
-          />
-        </div>
-      ))}
-      <button type="button" className="botao text-xs" onClick={() => aoMudar([...itens, ""])}>
-        + {rotulo}
-      </button>
-    </div>
-  );
-}
 
 export default function EditorCurriculo({ vaga }: Props) {
   const original = normalizar(vaga.curriculo);
@@ -263,7 +183,7 @@ export default function EditorCurriculo({ vaga }: Props) {
                       aoRemover={() => mudar({ experiencias: cv.experiencias.filter((_, j) => j !== i) })}
                     />
                   </div>
-                  <ListaTextos rotulo="Tópico" itens={e.topicos} aoMudar={(topicos) => alterar({ topicos })} />
+                  <ListaTextos linhas={2} rotulo="Tópico" itens={e.topicos} aoMudar={(topicos) => alterar({ topicos })} />
                 </div>
               );
             })}
@@ -326,8 +246,8 @@ export default function EditorCurriculo({ vaga }: Props) {
           </Secao>
 
           <Secao titulo="Certificações e idiomas">
-            <ListaTextos rotulo="Certificação" itens={cv.certificacoes ?? []} aoMudar={(certificacoes) => mudar({ certificacoes })} />
-            <ListaTextos rotulo="Idioma" itens={cv.idiomas ?? []} aoMudar={(idiomas) => mudar({ idiomas })} />
+            <ListaTextos linhas={2} rotulo="Certificação" itens={cv.certificacoes ?? []} aoMudar={(certificacoes) => mudar({ certificacoes })} />
+            <ListaTextos linhas={2} rotulo="Idioma" itens={cv.idiomas ?? []} aoMudar={(idiomas) => mudar({ idiomas })} />
           </Secao>
         </div>
 

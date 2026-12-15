@@ -4,6 +4,7 @@ import AcoesVaga from "@/components/AcoesVaga";
 import EditorCurriculo from "@/components/EditorCurriculo";
 import { supabaseServidor } from "@/lib/supabase/server";
 import type { Vaga } from "@/lib/tipos";
+import { nivelBeneficios, rotulo, ROTULO_NIVEL } from "@/lib/beneficios";
 import { dataBr } from "@/lib/vagas";
 
 function Bloco({ titulo, texto }: { titulo: string; texto: string }) {
@@ -22,6 +23,7 @@ export default async function PaginaVaga({ params }: { params: Promise<{ id: str
   const { data } = await supabase.from("vagas").select("*").eq("id", Number(id)).maybeSingle();
   if (!data) notFound();
   const v = data as Vaga;
+  const ben = nivelBeneficios(v);
 
   return (
     <div className="space-y-5">
@@ -35,10 +37,10 @@ export default async function PaginaVaga({ params }: { params: Promise<{ id: str
           {v.origem}
         </p>
         <div className="flex flex-wrap gap-1.5">
-          {[v.frente, v.senioridade, v.contrato, v.salario && `Salário: ${v.salario}`, `Plano de saúde: ${v.plano_saude}`]
+          {[v.frente, v.senioridade, v.contrato, v.salario && `Salário: ${v.salario}`, ROTULO_NIVEL[ben.nivel]]
             .filter(Boolean)
             .map((t) => (
-              <span key={t} className={t.startsWith("Plano de saúde: Sim") ? "etiqueta etiqueta-flor" : t === v.frente ? "etiqueta etiqueta-verde" : "etiqueta"}>
+              <span key={t} className={t === ROTULO_NIVEL[ben.nivel] && ben.nivel ? "etiqueta etiqueta-flor" : t === v.frente ? "etiqueta etiqueta-verde" : "etiqueta"}>
                 {t}
               </span>
             ))}
@@ -52,7 +54,19 @@ export default async function PaginaVaga({ params }: { params: Promise<{ id: str
         <div className="painel space-y-4 p-5">
           <Bloco titulo="O que você vai fazer" texto={v.atividades} />
           <Bloco titulo="Requisitos e diferenciais" texto={v.requisitos} />
-          <Bloco titulo="Benefícios" texto={v.beneficios} />
+          <section>
+            <h2 className="mb-1 text-lg font-semibold">Benefícios</h2>
+            {ben.tem.size > 0 && (
+              <div className="mb-2 flex flex-wrap gap-1.5">
+                {[...ben.tem].map((b) => (
+                  <span key={b} className="etiqueta etiqueta-flor">
+                    {rotulo(b)}
+                  </span>
+                ))}
+              </div>
+            )}
+            <p className="whitespace-pre-line text-sm leading-relaxed">{v.beneficios || "Não informado"}</p>
+          </section>
         </div>
         <div className="space-y-4">
           {v.curriculo_link && (

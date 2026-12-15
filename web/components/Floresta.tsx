@@ -15,23 +15,19 @@ export function Folha({ tamanho = 30 }: { tamanho?: number }) {
   );
 }
 
-/** Silhueta da copa das árvores no pé do cabeçalho, com vaga-lumes. */
+/** Copa das árvores no pé do cabeçalho: duas camadas deslizando devagar, em velocidades diferentes. */
+const COPA = "C60 40 120 70 180 45 C240 20 300 60 380 40 C460 20 520 65 600 50 C680 35 760 70 840 45 C920 20 1000 60 1080 42 C1160 25 1220 55 1280 40";
 export function CopaCabecalho() {
+  // cada camada tem a silhueta duas vezes lado a lado; o deslize de -50% emenda sem salto
   return (
-    <svg
-      viewBox="0 0 1280 90"
-      preserveAspectRatio="none"
-      className="pointer-events-none absolute inset-x-0 bottom-0 h-[70px] w-full"
-      aria-hidden="true"
-    >
-      <path
-        d="M0 90 C60 40 120 70 180 45 C240 20 300 60 380 40 C460 20 520 65 600 50 C680 35 760 70 840 45 C920 20 1000 60 1080 42 C1160 25 1220 55 1280 40 L1280 90Z"
-        fill="#1f4d36"
-      />
-      <circle className="passeia" cx="1040" cy="30" r="3" fill="#f4e285" />
-      <circle className="pisca-2" cx="220" cy="24" r="3" fill="#f4e285" />
-      <circle className="pisca" cx="640" cy="18" r="2.5" fill="#f4e285" />
-    </svg>
+    <div className="pointer-events-none absolute inset-x-0 bottom-0 h-[64px] overflow-hidden" aria-hidden="true">
+      <svg viewBox="0 0 2560 90" preserveAspectRatio="none" className="copa-desliza-lenta absolute bottom-0 h-full w-[200%]">
+        <path d={`M0 90 L0 55 ${COPA.replace(/(\d+) (\d+)/g, (_, x, y) => `${x} ${Number(y) + 12}`)} ${COPA.replace(/(\d+) (\d+)/g, (_, x, y) => `${Number(x) + 1280} ${Number(y) + 12}`)} L2560 90Z`} fill="#1a4430" />
+      </svg>
+      <svg viewBox="0 0 2560 90" preserveAspectRatio="none" className="copa-desliza absolute bottom-0 h-[78%] w-[200%]">
+        <path d={`M0 90 L0 40 ${COPA} ${COPA.replace(/(\d+) (\d+)/g, (_, x, y) => `${Number(x) + 1280} ${y}`)} L2560 90Z`} fill="#1f4d36" />
+      </svg>
+    </div>
   );
 }
 

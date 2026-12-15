@@ -13,9 +13,8 @@ const texto = Inter({ subsets: ["latin"], variable: "--fonte-texto" });
 
 export default async function Layout({ children }: { children: React.ReactNode }) {
   const supabase = await supabaseServidor();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const { data } = await supabase.auth.getClaims();
+  const user = data?.claims ? { email: String(data.claims.email ?? "") } : null;
   return (
     <html lang="pt-BR" className={`${titulo.variable} ${texto.variable}`}>
       <body>

@@ -34,7 +34,7 @@ describe("filtrarVagas", () => {
   it("modalidade, frente e plano de saúde", () => {
     expect(filtrarVagas(vagas, { ...FILTROS_PADRAO, tipo: "Híbrido" }).map((v) => v.id)).toEqual([2]);
     expect(filtrarVagas(vagas, { ...FILTROS_PADRAO, frente: "Backend" }).map((v) => v.id)).toEqual([2]);
-    expect(filtrarVagas(vagas, { ...FILTROS_PADRAO, planoSaude: "Sim" }).map((v) => v.id)).toEqual([1]);
+    expect(filtrarVagas(vagas, { ...FILTROS_PADRAO, quero: ["saude"] }).map((v) => v.id)).toEqual([1]);
   });
 });
 

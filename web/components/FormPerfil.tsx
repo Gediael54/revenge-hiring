@@ -1,8 +1,10 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import { apagarPerfil, salvarPerfil, type Retorno } from "@/app/acoes";
+import EditorMeuPerfil from "@/components/EditorMeuPerfil";
 import { Canteiro } from "@/components/Floresta";
+import { deTexto, normalizar } from "@/lib/perfil";
 import { MODALIDADES, type Perfil } from "@/lib/tipos";
 
 type Props = { perfil: Omit<Perfil, "id"> & { id?: string }; salvo?: boolean };
@@ -13,6 +15,8 @@ function Ajuda({ children }: { children: React.ReactNode }) {
 
 export default function FormPerfil({ perfil: p, salvo }: Props) {
   const [estado, acao, pendente] = useActionState<Retorno, FormData>(salvarPerfil, {});
+  // perfis antigos só têm o texto: o editor abre com o que deTexto conseguir ler dele
+  const [meuPerfil] = useState(() => (p.perfil_estruturado ? normalizar(p.perfil_estruturado) : deTexto(p.perfil ?? "")));
   return (
     <div className="grid items-start gap-7 lg:grid-cols-[minmax(0,1fr)_300px]">
     <form action={acao} className="space-y-5">
@@ -53,12 +57,12 @@ export default function FormPerfil({ perfil: p, salvo }: Props) {
         <h2 className="m-0 text-xl font-semibold">O que procura</h2>
         <label className="block text-sm">
           Cargos
-          <textarea name="cargos" defaultValue={p.cargos} rows={3} className="campo mt-1" />
+          <textarea name="cargos" defaultValue={p.cargos} className="campo mt-1" />
           <Ajuda>Ex.: Desenvolvedor backend Python, Engenheiro de Dados, AI Engineer. Pleno ou sênior.</Ajuda>
         </label>
         <label className="block text-sm">
           Não quero
-          <textarea name="nao_quero" defaultValue={p.nao_quero} rows={2} className="campo mt-1" />
+          <textarea name="nao_quero" defaultValue={p.nao_quero} className="campo mt-1" />
           <Ajuda>O Claude evita estas vagas, mas sem rigidez: na dúvida, a vaga entra.</Ajuda>
         </label>
         <fieldset className="text-sm">
@@ -85,13 +89,13 @@ export default function FormPerfil({ perfil: p, salvo }: Props) {
         </div>
       </div>
 
-      <div className="painel space-y-2 p-5">
+      <div className="painel space-y-3 p-5">
         <h2 className="m-0 text-xl font-semibold">Meu Perfil</h2>
         <p className="suave text-sm">
           Contatos, resumo, skills, experiências com resultados, formação, idiomas e projetos. É daqui que saem o currículo
           e o Sobre Mim de cada vaga: o robô nunca inventa nada além do que estiver aqui.
         </p>
-        <textarea name="perfil" defaultValue={p.perfil} rows={18} className="campo font-mono text-sm" />
+        <EditorMeuPerfil inicial={meuPerfil} />
       </div>
 
       <details className="painel-leve p-5">
@@ -99,26 +103,42 @@ export default function FormPerfil({ perfil: p, salvo }: Props) {
         <div className="mt-3 grid gap-4 sm:grid-cols-2">
           <label className="text-sm">
             Termos de busca extras
-            <textarea name="termos_busca" defaultValue={p.termos_busca.join("\n")} rows={4} className="campo mt-1" />
+            <textarea name="termos_busca" defaultValue={p.termos_busca.join("\n")} className="campo mt-1" />
             <Ajuda>Um por linha. Entram nas buscas do LinkedIn, Gupy, Solides, Workday e portais.</Ajuda>
           </label>
           <label className="text-sm">
-            Vagas por dia (máximo)
+            Vagas por dia (0 = sem limite)
             <input name="max_vagas_dia" type="number" min={0} max={200} defaultValue={p.max_vagas_dia} className="campo mt-1" />
-            <Ajuda>Cada vaga é uma chamada ao Claude. As mais recentes vêm primeiro.</Ajuda>
+            <Ajuda>Cada vaga é uma chamada ao Claude, na cota da assinatura. 0 traz todas; as mais recentes vêm primeiro.</Ajuda>
           </label>
           <label className="text-sm">
             Palavras que o título precisa ter
-            <textarea name="palavras_incluir" defaultValue={p.palavras_incluir.join("\n")} rows={4} className="campo mt-1" />
+            <textarea name="palavras_incluir" defaultValue={p.palavras_incluir.join("\n")} className="campo mt-1" />
             <Ajuda>Vazio = lista padrão (toda a área de tecnologia).</Ajuda>
           </label>
           <label className="text-sm">
             Palavras que descartam pelo título
-            <textarea name="palavras_excluir" defaultValue={p.palavras_excluir.join("\n")} rows={4} className="campo mt-1" />
+            <textarea name="palavras_excluir" defaultValue={p.palavras_excluir.join("\n")} className="campo mt-1" />
             <Ajuda>Vazio = lista padrão (estágio, vendas, banco de talentos…).</Ajuda>
           </label>
         </div>
       </details>
+
+      {/* barra de salvar que acompanha a rolagem: o formulário é longo */}
+      <div
+        className="painel sticky bottom-3 z-10 flex flex-wrap items-center gap-3 px-4 py-3"
+        role="region"
+        aria-label="Salvar perfil"
+      >
+        {estado.erro ? (
+          <p className="erro m-0 text-sm">{estado.erro}</p>
+        ) : (
+          <p className="suave m-0 text-sm">As mudanças só valem depois de salvar.</p>
+        )}
+        <button className="botao botao-primario ml-auto" disabled={pendente}>
+          {pendente ? "Salvando…" : "Salvar"}
+        </button>
+      </div>
     </form>
     <aside className="overflow-hidden rounded-[18px] border-[3px] lg:sticky lg:top-6" style={{ borderColor: "var(--borda)", background: "var(--copa)" }}>
       <Canteiro />

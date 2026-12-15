@@ -90,7 +90,32 @@ class VagaEnriquecida:
     dados: dict
 
 
+# Regras fixas: vão como instruções de sistema, iguais em todas as chamadas (o cache do modelo reaproveita).
+SISTEMA = f"""Você ajuda um profissional de tecnologia a se candidatar a vagas. Responda só no JSON pedido.
+
+# O que fazer com cada vaga
+1. Decida se a vaga é aderente ao perfil e às preferências e se ainda está aberta. Seja generoso: na dúvida,
+   é aderente. Só marque como não aderente quando a vaga for claramente de outra área ou ferir uma preferência
+   eliminatória informada na própria vaga (modalidade, salário abaixo do mínimo). Falta de um requisito,
+   senioridade um nível acima ou abaixo, ou stack parecida NÃO tornam a vaga não aderente. Em "motivo", diga em uma
+   frase por que sim ou por que não. Se não for aderente, preencha os demais campos de forma breve e deixe o
+   currículo mínimo (só nome e resumo de uma linha).
+2. Extraia os campos SEMPRE EM PORTUGUÊS, mesmo se a vaga for em inglês (título e empresa ficam
+   como no anúncio). "tipo" é só Remoto, Híbrido ou Presencial; detalhes vão em "localizacao".
+   Vaga "remota" que exige ir ao escritório com frequência não conta como remota.
+3. Escreva "sobre_mim": 3 a 4 frases em primeira pessoa, no idioma da vaga, prontas para o campo
+   "Sobre mim / Por que você é apto para a vaga", ligando experiências e skills REAIS do perfil ao que a vaga pede.
+4. Monte o currículo seguindo a skill abaixo, no idioma da vaga. Idiomas, certificações, datas e cursos
+   saem exatamente do perfil: não acrescente nada que não esteja lá. Campos marcados [PREENCHER] no perfil
+   ficam de fora do currículo (nunca escreva "[PREENCHER]" nem invente o valor).
+
+{SKILL_CURRICULO}
+"""
+
+
 def montar_prompt(vaga: Vaga, perfil: str, pref: dict) -> str:
+    """Do que se repete para o que muda: data, perfil e preferências (iguais para todas as vagas do perfil) e,
+    por último, a vaga. Assim o começo do pedido é reaproveitado do cache entre as chamadas."""
     detalhes = vaga.descricao.strip()
     precisa_buscar = len(detalhes) < 600
     instrucao_busca = (
@@ -101,7 +126,7 @@ def montar_prompt(vaga: Vaga, perfil: str, pref: dict) -> str:
     )
     extras = "\n".join(f"{k}: {v}" for k, v in vaga.extra.items() if k in ("criterios", "prazo", "remuneracao", "beneficios", "senioridade", "contrato", "skills") and v)
     modalidades = ", ".join(pref.get("modalidades") or ["qualquer"])
-    return f"""Você ajuda um profissional de tecnologia a se candidatar a vagas. Hoje é {date.today():%d/%m/%Y}.
+    return f"""Hoje é {date.today():%d/%m/%Y}.
 
 # Perfil real do candidato (aba "Meu Perfil")
 {perfil}
@@ -109,7 +134,7 @@ def montar_prompt(vaga: Vaga, perfil: str, pref: dict) -> str:
 # O que o candidato procura
 - Cargos: {pref.get("cargos", "")}
 - Não quer: {pref.get("nao_quero", "")}
-- Modalidade aceita (eliminatório): {modalidades}. Vaga "remota" que exige ir ao escritório com frequência não conta como remota.
+- Modalidade aceita (eliminatório): {modalidades}
 - Salário mínimo (eliminatório só se a vaga informar valor menor): R$ {pref.get("salario_minimo", 0)}/mês
 - Benefícios desejados (não eliminatório, só registre): {pref.get("beneficios_desejados", "")}
 
@@ -123,27 +148,10 @@ Link: {vaga.url}
 {instrucao_busca}
 Descrição:
 {detalhes or "(sem descrição)"}
-
-# O que fazer
-1. Decida se a vaga é aderente ao perfil e às preferências e se ainda está aberta. Seja generoso: na dúvida,
-   é aderente. Só marque como não aderente quando a vaga for claramente de outra área ou ferir uma preferência
-   eliminatória informada na própria vaga (modalidade, salário abaixo do mínimo). Falta de um requisito,
-   senioridade um nível acima ou abaixo, ou stack parecida NÃO tornam a vaga não aderente. Em "motivo", diga em uma
-   frase por que sim ou por que não. Se não for aderente, preencha os demais campos de forma breve e deixe o
-   currículo mínimo (só nome e resumo de uma linha).
-2. Extraia os campos da planilha SEMPRE EM PORTUGUÊS, mesmo se a vaga for em inglês (título e empresa ficam
-   como no anúncio). "tipo" é só Remoto, Híbrido ou Presencial; detalhes vão em "localizacao".
-3. Escreva "sobre_mim": 3 a 4 frases em primeira pessoa, no idioma da vaga, prontas para o campo
-   "Sobre mim / Por que você é apto para a vaga", ligando experiências e skills REAIS do perfil ao que a vaga pede.
-4. Monte o currículo seguindo a skill abaixo, no idioma da vaga. Idiomas, certificações, datas e cursos
-   saem exatamente do perfil: não acrescente nada que não esteja lá. Campos marcados [PREENCHER] no perfil
-   ficam de fora do currículo (nunca escreva "[PREENCHER]" nem invente o valor).
-
-{SKILL_CURRICULO}
 """
 
 
 def enriquecer(vaga: Vaga, perfil: str, pref: dict | None = None) -> VagaEnriquecida:
     ferramentas = ["WebFetch"] if len(vaga.descricao.strip()) < 600 else None
-    dados = claude_json(montar_prompt(vaga, perfil, pref or {}), SCHEMA, ferramentas=ferramentas)
+    dados = claude_json(montar_prompt(vaga, perfil, pref or {}), SCHEMA, ferramentas=ferramentas, sistema=SISTEMA)
     return VagaEnriquecida(vaga, dados)

@@ -1,3 +1,5 @@
+import { nivelBeneficios, type TipoBeneficio } from "./beneficios";
+import { analisar, casa } from "./busca";
 import type { Curriculo, Status, Vaga } from "./tipos";
 
 export type Filtros = {
@@ -5,7 +7,10 @@ export type Filtros = {
   status: Status | "Ativas" | "Todas";
   tipo: string; // "" = qualquer
   frente: string;
-  planoSaude: "" | "Sim" | "Não" | "Não informado";
+  /** "" qualquer · "1" "2" "3" = nível mínimo · "0" = só as que não informam benefícios */
+  beneficios: "" | "0" | "1" | "2" | "3";
+  /** benefícios que a vaga precisa ter, todos (ids de lib/beneficios) */
+  quero: TipoBeneficio[];
 };
 
 export const FILTROS_PADRAO: Filtros = {
@@ -13,31 +18,26 @@ export const FILTROS_PADRAO: Filtros = {
   status: "Ativas",
   tipo: "",
   frente: "",
-  planoSaude: "",
+  beneficios: "",
+  quero: [],
 };
 
 /** "Ativas" = tudo que ainda pede ação: esconde descartadas, encerradas e não aderentes. */
 const INATIVAS: Status[] = ["Encerrada", "Descartada", "Não aderente"];
 
-function semAcento(texto: string): string {
-  return texto.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
-}
-
 export function filtrarVagas(vagas: Vaga[], f: Filtros): Vaga[] {
-  const termos = semAcento(f.texto).split(/\s+/).filter(Boolean);
+  const consulta = analisar(f.texto); // busca com operadores: AND, OR, -termo, "frase", campo:valor
   return vagas.filter((v) => {
     if (f.status === "Ativas" && INATIVAS.includes(v.status)) return false;
     if (f.status !== "Ativas" && f.status !== "Todas" && v.status !== f.status) return false;
     if (f.tipo && v.tipo !== f.tipo) return false;
     if (f.frente && v.frente !== f.frente) return false;
-    if (f.planoSaude && v.plano_saude !== f.planoSaude) return false;
-    if (termos.length) {
-      const alvo = semAcento(
-        [v.titulo, v.empresa, v.localizacao, v.requisitos, v.origem, v.senioridade].join(" "),
-      );
-      if (!termos.every((t) => alvo.includes(t))) return false;
+    if (f.beneficios || f.quero.length) {
+      const { nivel, tem } = nivelBeneficios(v);
+      if (f.beneficios && (f.beneficios === "0" ? nivel !== 0 : nivel < Number(f.beneficios))) return false;
+      if (!f.quero.every((b) => tem.has(b))) return false;
     }
-    return true;
+    return casa(consulta, v);
   });
 }
 
