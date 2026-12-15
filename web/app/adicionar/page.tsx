@@ -6,12 +6,15 @@ import HelpTip from "@/components/HelpTip";
 
 export default async function Adicionar() {
   const supabase = await supabaseServidor();
-  const { data: perfis } = await supabase.from("perfis").select("id, nome").order("criado_em");
-  const { data: pedidos } = await supabase
-    .from("pedidos")
-    .select("id, url, titulo, empresa, status, erro, vaga_id, criado_em, perfil_id")
-    .order("criado_em", { ascending: false })
-    .limit(50);
+  // independent queries: both at once
+  const [{ data: perfis }, { data: pedidos }] = await Promise.all([
+    supabase.from("perfis").select("id, nome").order("criado_em"),
+    supabase
+      .from("pedidos")
+      .select("id, url, titulo, empresa, status, erro, vaga_id, criado_em, perfil_id")
+      .order("criado_em", { ascending: false })
+      .limit(50),
+  ]);
   const nomes = Object.fromEntries((perfis ?? []).map((p) => [p.id, p.nome]));
   return (
     <div className="space-y-4">
