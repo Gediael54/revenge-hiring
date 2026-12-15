@@ -66,12 +66,22 @@ class Perfil:
 
 def juntar_termos(cfg: dict, perfis: list[Perfil]) -> dict:
     """Acrescenta os termos de busca dos perfis às fontes que buscam por palavra-chave."""
-    extras = [t for p in perfis for t in p.termos_busca]
+    return somar_termos(cfg, [t for p in perfis for t in p.termos_busca])
+
+
+def somar_termos(cfg: dict, extras: list[str]) -> dict:
+    """Cópia do cfg com `extras` no fim das listas de termos das fontes por palavra-chave.
+
+    Não repete termo: "AI engineer" e "ai engineer" contam como o mesmo (fica o primeiro).
+    """
     if not extras:
         return cfg
 
     def somar(lista: list[str]) -> list[str]:
-        return list(dict.fromkeys([*lista, *extras]))
+        vistos: dict[str, str] = {}
+        for t in [*lista, *extras]:
+            vistos.setdefault(t.casefold(), t)
+        return list(vistos.values())
 
     cfg = dict(cfg)
     for fonte in ("linkedin", "gupy", "solides"):

@@ -20,7 +20,7 @@ from pathlib import Path
 
 import yaml
 
-from . import curriculo_pdf
+from . import curriculo_pdf, nomenclaturas
 from .enriquecer import RAIZ, VagaEnriquecida, enriquecer
 from .fontes import ats, corporativos, gupy, inhire, linkedin, solides, web
 from .llm import ErroLLM
@@ -294,7 +294,9 @@ def main(argv: list[str] | None = None) -> int:
     desconhecidas = (fontes or set()) - set(TODAS_AS_FONTES)
     if desconhecidas:
         ap.error(f"fonte desconhecida: {', '.join(sorted(desconhecidas))}. Válidas: {', '.join(TODAS_AS_FONTES)}")
-    brutas = coletar(juntar_termos(cfg, perfis), fontes, perfis)
+    # áreas de areas_padrao (config/nomenclaturas.yaml, ao lado do fontes.yaml) somam termos às buscas
+    catalogo = nomenclaturas.carregar(Path(args.config).with_name("nomenclaturas.yaml"))
+    brutas = coletar(juntar_termos(nomenclaturas.juntar_areas(cfg, catalogo), perfis), fontes, perfis)
     log.info("coletadas %d vagas", len(brutas))
 
     selecao = {p.id: selecionar(p, brutas, ja[p.id], cfg, args.max) for p in perfis}

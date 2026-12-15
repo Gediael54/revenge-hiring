@@ -55,6 +55,13 @@ npx vercel login
 
 Nenhum token passa pelo chat nem vai para o Git.
 
+### MCPs no Claude Code (opcional)
+
+`.mcp.json` liga este projeto aos MCPs oficiais do **Supabase** (só leitura, preso ao projeto
+`gudoyxletymnedeixxad`) e da **Vercel**. Na primeira vez que o Claude Code usar cada um, ele abre o navegador para
+você autorizar (OAuth), sem token no chat. Para deixar o Supabase escrever (criar tabela, rodar SQL), troque
+`read_only=true` por `read_only=false` em `.mcp.json`; mudança de banco continua indo por migração no Git.
+
 ### 1. Supabase
 
 Projeto de produção: **revenge-hiring** (ref `gudoyxletymnedeixxad`, us-east-1), criado pelo painel.
@@ -82,6 +89,12 @@ No painel, em *Authentication*:
   robô roda na assinatura do Claude de quem administra.
 - *URL Configuration*: **Site URL** = endereço do site na Vercel; em **Redirect URLs** inclua `https://<site>/**`.
 - *Users → Invite user*: convide cada pessoa pelo e-mail (ou use o script de importação abaixo, que cria o usuário).
+- *Emails → SMTP Settings*: o e-mail padrão do Supabase só entrega para membros da organização e tem limite baixo
+  por hora. Para o Luiz e outras pessoas receberem o link de acesso, configure um SMTP próprio (Resend, Brevo ou o
+  Gmail com senha de app).
+
+Essas três configurações de login também estão em `supabase/config.toml`, bloco `[remotes.producao]`, e podem ser
+aplicadas com `npx supabase@2 config push` (mostra a diferença e pede confirmação).
 
 Importar quem já usava a planilha do Gemini (perfil e vagas, mantendo os status):
 ```bash

@@ -19,12 +19,21 @@ preferencias:
 
 # Filtro rápido pelo título, antes de gastar chamada de LLM. O Claude refina depois.
 filtro:
-  incluir: '(python|backend|back-end|back end|front-?end|full ?stack|software|desenvolvedor|developer|programador|\bgo\b|golang|java\b|spring|\.net|node|dados|data\b|analytics|\bbi\b|business intelligence|power ?bi|cientista|scientist|\betl\b|airflow|platform|plataforma|devops|\bsre\b|cloud|arquitet|architect|sistemas|\bti\b|tecnologia|\bqa\b|mobile|\bia\b|\bai\b|intelig[eê]ncia artificial|genai|gen ai|llm|agentic|ag[eê]ntic|multiagente|multi-agent|mcp|forward deployed|machine learning|\bml\b)'
+  incluir: '(python|backend|back-end|back end|front-?end|full ?stack|software|desenvolvedor|developer|programador|\bgo\b|golang|java\b|spring|\.net|node|dados|data\b|analytics|\bbi\b|business intelligence|power ?bi|cientista|scientist|\betl\b|airflow|platform|plataforma|devops|\bsre\b|cloud|arquitet|architect|sistemas|\bti\b|tecnologia|\bqa\b|mobile|\bia\b|\bai\b|intelig[eê]ncia artificial|genai|gen ai|llm|agentic|ag[eê]ntic|multiagente|multi-agent|mcp|forward deployed|machine learning|\bml\b|mlops|\bdbt\b)'
   excluir: '(est[aá]gi|internship|aprendiz|trainee|vendedor|sales representative|sales executive|account executive|executiv[oa] de contas|consultor[ae]? comercial|banco de talentos|^copy of|recepcionista|motorista|almoxarife)'
 # Para fontes que não são só do Brasil (Greenhouse, Lever, Ashby, Workday), a vaga precisa citar um destes termos na localização.
   localizacao_ok: '(brasil|brazil|\bbr\b|latam|latin america|am[eé]rica latina|south america|s[aã]o paulo|rio de janeiro|recife|pernambuco|belo horizonte|curitiba|florian[oó]polis|porto alegre|campinas|bras[ií]lia|remoto|remote - brazil)'
   # Vagas publicadas há mais de N dias são ignoradas (quando a fonte informa a data).
   dias_max: 7
+
+# Áreas do catálogo config/nomenclaturas.yaml cujos termos_busca entram nas buscas por palavra-chave
+# (LinkedIn, Gupy, Solides, Workday e portais), somados aos termos abaixo e aos de cada perfil, sem repetir.
+# Cada termo novo custa requisições em todas essas fontes: ative só as áreas que algum perfil procura.
+# Áreas: backend, engenharia_de_dados, analytics_engineering, analise_de_dados_bi, ciencia_de_dados_ml,
+# ia_agentes_llm, plataforma_devops_sre, arquitetura. Remova a chave (ou deixe []) para não usar o catálogo.
+# Backend, dados e IA já estão cobertos pelos termos escritos à mão abaixo; ligar as cinco áreas leva o
+# LinkedIn de 14 para 33 termos e o Workday/portais de 5 para 35 (Workday = termo x empresa).
+areas_padrao: [analytics_engineering, analise_de_dados_bi]
 
 # Máximo de vagas novas processadas por execução (cada uma custa uma chamada ao Claude).
 max_vagas_por_execucao: 80
