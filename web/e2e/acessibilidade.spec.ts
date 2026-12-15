@@ -47,3 +47,39 @@ test("logged-in screens have no accessibility or contrast problems", async ({ pa
   const first = await page.goto("/").then(() => page.locator("main a[href^='/vagas/']").first().getAttribute("href"));
   await check(page, first!);
 });
+
+// Decorations ([data-decoracao]) must never sit behind text, buttons or fields, at any window size.
+async function noOverlap(page: Page, path: string) {
+  for (const [width, height] of [[1440, 900], [1280, 680], [1024, 560]]) {
+    await page.setViewportSize({ width, height });
+    await page.goto(path);
+    await page.waitForLoadState("networkidle");
+    const hits = await page.evaluate(() => {
+      const decor = [...document.querySelectorAll("[data-decoracao]")].map((d) => d.getBoundingClientRect());
+      const content = [...document.querySelectorAll("a, button, input, select, textarea, h1, h2, p, label, nav, form")].filter(
+        (el) => !el.closest("[data-decoracao]") && el.getBoundingClientRect().height > 0,
+      );
+      const out: string[] = [];
+      for (const el of content) {
+        const r = el.getBoundingClientRect();
+        for (const d of decor) {
+          const x = Math.min(r.right, d.right) - Math.max(r.left, d.left);
+          const y = Math.min(r.bottom, d.bottom) - Math.max(r.top, d.top);
+          if (x > 1 && y > 1) out.push(`${el.tagName.toLowerCase()} "${(el.textContent ?? "").trim().slice(0, 30)}"`);
+        }
+      }
+      return out;
+    });
+    expect(hits, `${path} at ${width}x${height}: decoration behind ${hits.join(", ")}`).toEqual([]);
+  }
+}
+
+test("login illustration never covers the text", async ({ page }) => {
+  await noOverlap(page, "/login");
+});
+
+test("sidebar forest never covers the menu or the account footer", async ({ page }) => {
+  test.skip(!process.env.SUPABASE_SERVICE_ROLE_KEY || !process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY, "needs local Supabase keys");
+  await loggedIn(page);
+  await noOverlap(page, "/");
+});
