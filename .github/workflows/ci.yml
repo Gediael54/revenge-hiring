@@ -65,6 +65,9 @@ jobs:
             echo "SUPABASE_JWT_SECRET=$(grep ^JWT_SECRET= supabase.env | cut -d= -f2-)"
             echo "DB_URL=$(grep ^DB_URL= supabase.env | cut -d= -f2-)"
             echo "MAILPIT_URL=$(grep ^MAILPIT_URL= supabase.env | cut -d= -f2-)"
+            # used by the accessibility checks to sign in a test user
+            echo "SUPABASE_SERVICE_ROLE_KEY=$(grep ^SERVICE_ROLE_KEY= supabase.env | cut -d= -f2-)"
+            echo "NEXT_PUBLIC_SUPABASE_ANON_KEY=$(grep ^ANON_KEY= supabase.env | cut -d= -f2-)"
           } >> "$GITHUB_ENV"
       - uses: actions/setup-python@v5
         with:
