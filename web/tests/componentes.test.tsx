@@ -47,7 +47,7 @@ describe("ListaVagas", () => {
     expect(screen.getAllByText(/Plano de saúde/).length).toBeGreaterThan(0); // plano_saude "Sim" vira benefício
 
     fireEvent.change(screen.getByLabelText("Buscar"), { target: { value: "nubank" } });
-    expect(screen.getByText("1 vagas")).toBeTruthy();
+    expect(screen.getByText("1 vaga")).toBeTruthy();
     expect(screen.queryByText("Engenheiro de Dados")).toBeNull();
 
     fireEvent.change(screen.getByLabelText("Status de Backend Go"), { target: { value: "Candidatei" } });

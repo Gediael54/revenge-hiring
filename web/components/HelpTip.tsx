@@ -1,11 +1,15 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 
 /**
  * Standard way to explain things on the site: a small ⓘ button that opens a floating card on top of the
  * content (it never pushes the layout). Closes on outside click or Escape.
+ * The card is rendered in <body> with fixed position, so no sticky panel, animated card or overflow can cover
+ * or clip it.
  */
+const WIDTH = 320;
 export default function HelpTip({
   label,
   children,
@@ -18,11 +22,31 @@ export default function HelpTip({
   const [open, setOpen] = useState(false);
   const id = useId();
   const box = useRef<HTMLSpanElement>(null);
+  const card = useRef<HTMLSpanElement>(null);
+  const [pos, setPos] = useState<{ top: number; left: number } | null>(null);
+
+  useLayoutEffect(() => {
+    if (!open) return setPos(null);
+    const place = () => {
+      const r = box.current!.getBoundingClientRect();
+      const width = Math.min(WIDTH, window.innerWidth - 16);
+      const wanted = align === "right" ? r.right - width : r.left;
+      setPos({ top: r.bottom + 8, left: Math.max(8, Math.min(wanted, window.innerWidth - width - 8)) });
+    };
+    place();
+    window.addEventListener("resize", place);
+    window.addEventListener("scroll", place, true);
+    return () => {
+      window.removeEventListener("resize", place);
+      window.removeEventListener("scroll", place, true);
+    };
+  }, [open, align]);
 
   useEffect(() => {
     if (!open) return;
     const onClick = (e: MouseEvent) => {
-      if (box.current && !box.current.contains(e.target as Node)) setOpen(false);
+      const t = e.target as Node;
+      if (!box.current?.contains(t) && !card.current?.contains(t)) setOpen(false);
     };
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
     document.addEventListener("mousedown", onClick);
@@ -46,20 +70,22 @@ export default function HelpTip({
       >
         i
       </button>
-      {open && (
-        <span
-          id={id}
-          role="dialog"
-          aria-label={label}
-          className={`painel absolute top-7 z-50 block w-80 p-3 text-left text-sm font-normal normal-case leading-relaxed tracking-normal ${
-            align === "right" ? "right-0" : "left-0"
-          }`}
-          style={{ color: "var(--texto)" }}
-        >
-          <span className="mb-1 block font-semibold">{label}</span>
-          {children}
-        </span>
-      )}
+      {open &&
+        pos &&
+        createPortal(
+          <span
+            ref={card}
+            id={id}
+            role="dialog"
+            aria-label={label}
+            className="painel fixed z-[1000] block p-3 text-left text-sm font-normal normal-case leading-relaxed tracking-normal"
+            style={{ color: "var(--texto)", top: pos.top, left: pos.left, width: Math.min(WIDTH, window.innerWidth - 16) }}
+          >
+            <span className="mb-1 block font-semibold">{label}</span>
+            {children}
+          </span>,
+          document.body,
+        )}
     </span>
   );
 }
