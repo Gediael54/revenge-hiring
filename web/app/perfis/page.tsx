@@ -10,7 +10,7 @@ export default async function Perfis() {
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-semibold">Perfis</h1>
+        <h1 className="titulo-pagina">Perfis</h1>
         <Link href="/perfis/novo" className="botao botao-primario">
           Novo perfil
         </Link>
@@ -19,14 +19,14 @@ export default async function Perfis() {
         Cada perfil tem o próprio “Meu Perfil”, os cargos que procura e as preferências. O robô busca vagas para todos os
         perfis ativos, todo dia às 8h.
       </p>
-      <ul className="space-y-2">
+      <ul className="space-y-3.5">
         {(perfis ?? []).map((p) => (
-          <li key={p.id} className="painel flex flex-wrap items-center gap-3 p-3">
+          <li key={p.id} className="painel flex flex-wrap items-center gap-4 p-4">
             <div className="min-w-0 flex-1">
-              <Link href={`/perfis/${p.id}`} className="font-medium hover:underline">
+              <Link href={`/perfis/${p.id}`} className="text-lg font-semibold hover:underline">
                 {p.nome}
               </Link>{" "}
-              {!p.ativo && <span className="etiqueta suave">pausado</span>}
+              {p.ativo ? <span className="etiqueta etiqueta-verde">ativo</span> : <span className="etiqueta suave">pausado</span>}
               <p className="suave truncate text-sm">{p.cargos || "Sem cargos definidos"}</p>
             </div>
             <span className="suave text-sm">{(p.modalidades as string[]).join(", ")}</span>

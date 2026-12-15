@@ -46,9 +46,9 @@ export default function AcoesVaga({ vaga }: { vaga: Vaga }) {
   }
 
   return (
-    <div className="painel space-y-3 p-4">
+    <div className="painel space-y-4 p-5">
       <div className="flex flex-wrap items-center gap-2">
-        <button className="botao botao-primario" onClick={candidatar}>
+        <button className="botao botao-primario min-h-12 px-5 text-base" onClick={candidatar}>
           Candidatar
         </button>
         <a className="botao" href={vaga.url} target="_blank" rel="noreferrer">
@@ -68,8 +68,8 @@ export default function AcoesVaga({ vaga }: { vaga: Vaga }) {
       {vaga.sobre_mim && (
         <div>
           <div className="mb-1 flex items-center justify-between">
-            <h2 className="font-semibold">Sobre Mim</h2>
-            <button className="botao text-sm" onClick={copiar}>
+            <h2 className="text-lg font-semibold">Sobre Mim</h2>
+            <button className="botao botao-amarelo text-sm" onClick={copiar}>
               Copiar
             </button>
           </div>

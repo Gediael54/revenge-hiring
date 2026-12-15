@@ -50,8 +50,8 @@ function BotoesItem({ i, total, aoMover, aoRemover }: { i: number; total: number
 
 function Secao({ titulo, aoAdicionar, children }: { titulo: string; aoAdicionar?: () => void; children: React.ReactNode }) {
   return (
-    <details open className="painel p-3">
-      <summary className="cursor-pointer font-semibold">{titulo}</summary>
+    <details open className="painel-leve p-4">
+      <summary className="cursor-pointer text-[15px] font-semibold">{titulo}</summary>
       <div className="mt-3 space-y-3">{children}</div>
       {aoAdicionar && (
         <button type="button" className="botao mt-3 text-sm" onClick={aoAdicionar}>
@@ -155,9 +155,9 @@ export default function EditorCurriculo({ vaga }: Props) {
   return (
     <section className="space-y-3">
       <div className="flex flex-wrap items-center gap-2">
-        <h2 className="text-xl font-semibold">Currículo para esta vaga</h2>
-        {editado && <span className="etiqueta">editado por você</span>}
-        {sujo && <span className="etiqueta erro">alterações não salvas</span>}
+        <h2 className="m-0 text-[26px] font-semibold">Currículo para esta vaga</h2>
+        {editado && <span className="etiqueta etiqueta-verde">editado por você</span>}
+        {sujo && <span className="etiqueta etiqueta-flor erro">alterações não salvas</span>}
         <div className="ml-auto flex flex-wrap gap-2">
           <button className="botao botao-primario" onClick={salvar} disabled={salvando || !sujo}>
             {salvando ? "Salvando…" : "Salvar edições"}
@@ -238,9 +238,12 @@ export default function EditorCurriculo({ vaga }: Props) {
           </Secao>
 
           <Secao
-            titulo="Experiências"
+            titulo="Experiências · tópicos no método XYZ"
             aoAdicionar={() => mudar({ experiencias: [...cv.experiencias, { cargo: "", empresa: "", periodo: "", local: "", topicos: [""] }] })}
           >
+            <p className="m-0 text-xs font-semibold" style={{ color: "var(--rio)" }}>
+              Conquistei [X], medido por [Y], fazendo [Z]
+            </p>
             {cv.experiencias.map((e, i) => {
               const alterar = (parcial: Partial<typeof e>) =>
                 mudar({ experiencias: cv.experiencias.map((x, j) => (j === i ? { ...x, ...parcial } : x)) });
@@ -330,9 +333,9 @@ export default function EditorCurriculo({ vaga }: Props) {
 
         <div className="lg:sticky lg:top-4 lg:self-start">
           {previa ? (
-            <iframe title="Pré-visualização do currículo" src={previa} className="painel h-[80vh] w-full" />
+            <iframe title="Pré-visualização do currículo" src={previa} className="h-[80vh] w-full rounded-md border-[3px] bg-white" style={{ borderColor: "var(--borda)", boxShadow: "8px 8px 0 var(--borda)" }} />
           ) : (
-            <div className="painel suave flex h-[80vh] items-center justify-center text-sm">Gerando pré-visualização…</div>
+            <div className="painel suave flex h-[80vh] items-center justify-center text-sm">Gerando a pré-visualização…</div>
           )}
         </div>
       </div>

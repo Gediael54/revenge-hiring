@@ -2,6 +2,7 @@
 
 import { useActionState } from "react";
 import { apagarPerfil, salvarPerfil, type Retorno } from "@/app/acoes";
+import { Canteiro } from "@/components/Floresta";
 import { MODALIDADES, type Perfil } from "@/lib/tipos";
 
 type Props = { perfil: Omit<Perfil, "id"> & { id?: string }; salvo?: boolean };
@@ -13,9 +14,10 @@ function Ajuda({ children }: { children: React.ReactNode }) {
 export default function FormPerfil({ perfil: p, salvo }: Props) {
   const [estado, acao, pendente] = useActionState<Retorno, FormData>(salvarPerfil, {});
   return (
-    <form action={acao} className="space-y-4">
+    <div className="grid items-start gap-7 lg:grid-cols-[minmax(0,1fr)_300px]">
+    <form action={acao} className="space-y-5">
       <div className="flex flex-wrap items-center gap-3">
-        <h1 className="text-2xl font-semibold">{p.id ? p.nome : "Novo perfil"}</h1>
+        <h1 className="titulo-pagina text-[38px]">{p.id ? p.nome : "Novo perfil"}</h1>
         <div className="ml-auto flex gap-2">
           {p.id && (
             <button
@@ -37,7 +39,7 @@ export default function FormPerfil({ perfil: p, salvo }: Props) {
       {salvo && !estado.erro && <p className="sucesso text-sm">Perfil salvo.</p>}
       {p.id && <input type="hidden" name="id" value={p.id} />}
 
-      <div className="painel grid gap-4 p-4 sm:grid-cols-2">
+      <div className="painel grid gap-4 p-5 sm:grid-cols-2">
         <label className="text-sm">
           Nome do perfil
           <input name="nome" defaultValue={p.nome} required maxLength={80} className="campo mt-1" />
@@ -47,8 +49,8 @@ export default function FormPerfil({ perfil: p, salvo }: Props) {
         </label>
       </div>
 
-      <div className="painel space-y-4 p-4">
-        <h2 className="font-semibold">O que procura</h2>
+      <div className="painel space-y-4 p-5">
+        <h2 className="m-0 text-xl font-semibold">O que procura</h2>
         <label className="block text-sm">
           Cargos
           <textarea name="cargos" defaultValue={p.cargos} rows={3} className="campo mt-1" />
@@ -83,8 +85,8 @@ export default function FormPerfil({ perfil: p, salvo }: Props) {
         </div>
       </div>
 
-      <div className="painel space-y-2 p-4">
-        <h2 className="font-semibold">Meu Perfil</h2>
+      <div className="painel space-y-2 p-5">
+        <h2 className="m-0 text-xl font-semibold">Meu Perfil</h2>
         <p className="suave text-sm">
           Contatos, resumo, skills, experiências com resultados, formação, idiomas e projetos. É daqui que saem o currículo
           e o Sobre Mim de cada vaga: o robô nunca inventa nada além do que estiver aqui.
@@ -92,8 +94,8 @@ export default function FormPerfil({ perfil: p, salvo }: Props) {
         <textarea name="perfil" defaultValue={p.perfil} rows={18} className="campo font-mono text-sm" />
       </div>
 
-      <details className="painel p-4">
-        <summary className="cursor-pointer font-semibold">Busca avançada</summary>
+      <details className="painel-leve p-5">
+        <summary className="cursor-pointer text-lg font-semibold" style={{ fontFamily: "var(--fonte-titulo)" }}>Busca avançada</summary>
         <div className="mt-3 grid gap-4 sm:grid-cols-2">
           <label className="text-sm">
             Termos de busca extras
@@ -118,5 +120,18 @@ export default function FormPerfil({ perfil: p, salvo }: Props) {
         </div>
       </details>
     </form>
+    <aside className="overflow-hidden rounded-[18px] border-[3px] lg:sticky lg:top-6" style={{ borderColor: "var(--borda)", background: "var(--copa)" }}>
+      <Canteiro />
+      <div className="px-5 pb-5 pt-4 text-sm leading-relaxed" style={{ color: "#f2f0e4" }}>
+        <p className="m-0 mb-1.5 text-lg font-semibold" style={{ fontFamily: "var(--fonte-titulo)", color: "var(--sol)" }}>
+          Método XYZ
+        </p>
+        <p className="m-0">
+          Conquistei <b>[X]</b>, medido por <b>[Y]</b>, fazendo <b>[Z]</b>. Escreva as conquistas do Meu Perfil assim, com os
+          números reais: o robô monta cada currículo a partir delas e coloca as palavras-chave da vaga no Z.
+        </p>
+      </div>
+    </aside>
+    </div>
   );
 }

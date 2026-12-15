@@ -6,16 +6,16 @@ import { entrar, type Retorno } from "@/app/acoes";
 export default function FormLogin() {
   const [estado, acao, pendente] = useActionState<Retorno, FormData>(entrar, {});
   return (
-    <form action={acao} className="painel space-y-3 p-5">
-      <label className="block text-sm">
+    <form action={acao} className="painel flex flex-col gap-3 p-5">
+      <label className="block text-sm font-semibold">
         E-mail
-        <input name="email" type="email" required autoComplete="email" className="campo mt-1" />
+        <input name="email" type="email" required autoComplete="email" placeholder="voce@exemplo.com" className="campo mt-1.5 font-normal" />
       </label>
-      <button className="botao botao-primario w-full justify-center" disabled={pendente}>
+      <button className="botao botao-primario min-h-12 w-full justify-center" disabled={pendente}>
         {pendente ? "Enviando…" : "Receber link de acesso"}
       </button>
-      {estado.erro && <p className="erro text-sm">{estado.erro}</p>}
-      {estado.ok && <p className="sucesso text-sm">{estado.ok}</p>}
+      {estado.erro && <p className="erro m-0 text-sm">{estado.erro}</p>}
+      {estado.ok && <p className="sucesso m-0 text-sm">✓ {estado.ok}</p>}
     </form>
   );
 }

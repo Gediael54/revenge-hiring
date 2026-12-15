@@ -1,36 +1,22 @@
 @import "tailwindcss";
 
+/* Floresta amazônica em traço de cartoon: mata fechada, musgo, terra, rio, urucum e flores. */
 :root {
-  /* Floresta amazônica: mata fechada, musgo, terra, rio e urucum */
   --fundo: #f2f0e4;        /* papel de fibra */
   --painel: #fbfaf3;
-  --texto: #1b2a1e;        /* verde quase preto da mata fechada */
-  --suave: #5a6b5c;
-  --borda: #d6dbc5;
+  --texto: #1b2a1e;        /* também é o traço dos contornos */
+  --suave: #4f6152;
+  --borda: #1b2a1e;
   --destaque: #1f5e3b;     /* folha de copa */
+  --destaque-escuro: #123d27;
   --destaque-texto: #f6f3e6;
-  --rio: #2c7a74;          /* água de igarapé */
-  --terra: #8a5a2b;
+  --copa: #163b2b;         /* faixa do cabeçalho */
+  --rio: #2c7a74;
+  --sol: #e9c46a;
   --perigo: #a3402a;       /* urucum */
   --ok: #2f6b3a;
-  --copa: #123d27;         /* faixa do cabeçalho */
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --fundo: #0e1912;
-    --painel: #15241a;
-    --texto: #e5eadb;
-    --suave: #9db09e;
-    --borda: #29402f;
-    --destaque: #7cc48f;
-    --destaque-texto: #0e1912;
-    --rio: #6cc3bb;
-    --terra: #d2a370;
-    --perigo: #ec917c;
-    --ok: #8cc797;
-    --copa: #0a140d;
-  }
+  --musgo-claro: #d9ecd3;
+  --flor-claro: #fde2c4;
 }
 
 body {
@@ -39,33 +25,71 @@ body {
   font-family: var(--fonte-texto), ui-sans-serif, system-ui, sans-serif;
 }
 
-h1, h2 { font-family: var(--fonte-titulo), Georgia, serif; letter-spacing: -0.01em; }
+h1, h2, h3 { font-family: var(--fonte-titulo), Georgia, serif; color: var(--destaque-escuro); letter-spacing: -0.01em; }
+a { color: var(--destaque-escuro); }
 
-.cabecalho {
-  background: var(--copa);
-  color: #e9efe0;
-  /* folhagem discreta ao fundo */
-  background-image:
-    radial-gradient(circle at 12% 140%, rgba(124, 196, 143, 0.25) 0 38%, transparent 39%),
-    radial-gradient(circle at 88% -40%, rgba(44, 122, 116, 0.30) 0 35%, transparent 36%);
-}
-.cabecalho a:hover { color: #b9e3c4; }
-.cabecalho .botao { background: transparent; color: #e9efe0; border-color: rgba(233, 239, 224, 0.35); }
-
-.painel { background: var(--painel); border: 1px solid var(--borda); border-radius: 12px; box-shadow: 0 1px 0 color-mix(in srgb, var(--destaque) 6%, transparent); }
+/* cartões e controles com contorno grosso e sombra chapada */
+.painel { background: var(--painel); border: 3px solid var(--borda); border-radius: 16px; box-shadow: 5px 5px 0 var(--borda); }
+.painel-leve { background: var(--painel); border: 3px solid var(--borda); border-radius: 14px; }
 .suave { color: var(--suave); }
 .campo {
-  width: 100%; background: var(--painel); color: var(--texto);
-  border: 1px solid var(--borda); border-radius: 8px; padding: 0.45rem 0.6rem;
+  width: 100%; background: #ffffff; color: var(--texto);
+  border: 2px solid var(--borda); border-radius: 10px; padding: 0.55rem 0.7rem;
 }
-.campo:focus { outline: 2px solid var(--destaque); outline-offset: 1px; }
+.campo:focus { outline: 3px solid var(--sol); outline-offset: 1px; }
 .botao {
-  display: inline-flex; align-items: center; gap: 0.4rem; border-radius: 8px; padding: 0.45rem 0.85rem;
-  border: 1px solid var(--borda); background: var(--painel); color: var(--texto); font-size: 0.9rem;
+  display: inline-flex; align-items: center; gap: 0.4rem; border-radius: 10px; padding: 0.55rem 1rem;
+  border: 3px solid var(--borda); background: var(--painel); color: var(--texto); font-size: 0.9rem; font-weight: 500;
+  text-decoration: none; cursor: pointer; transition: transform 0.08s, box-shadow 0.08s;
 }
-.botao:hover { border-color: var(--destaque); }
-.botao-primario { background: var(--destaque); color: var(--destaque-texto); border-color: var(--destaque); }
+.botao:hover { transform: translate(-1px, -1px); box-shadow: 3px 3px 0 var(--borda); }
+.botao:disabled { opacity: 0.55; cursor: default; transform: none; box-shadow: none; }
+.botao-primario { background: var(--destaque); color: var(--destaque-texto); font-weight: 600; box-shadow: 4px 4px 0 var(--borda); }
+.botao-primario:hover { box-shadow: 5px 5px 0 var(--borda); }
+.botao-amarelo { background: var(--sol); }
 .botao-perigo { color: var(--perigo); }
-.etiqueta { display: inline-block; font-size: 0.75rem; padding: 0.1rem 0.55rem; border-radius: 999px; border: 1px solid var(--borda); background: color-mix(in srgb, var(--destaque) 7%, transparent); }
+.etiqueta { display: inline-block; font-size: 0.75rem; padding: 0.15rem 0.65rem; border-radius: 999px; border: 2px solid var(--borda); background: #ffffff; }
+.etiqueta-verde { background: var(--musgo-claro); }
+.etiqueta-flor { background: var(--flor-claro); }
 .erro { color: var(--perigo); }
 .sucesso { color: var(--ok); }
+.titulo-pagina { font-size: 2.4rem; font-weight: 800; line-height: 1.05; margin: 0; }
+
+/* cabeçalho */
+.cabecalho { background: var(--copa); color: #f2f0e4; position: relative; overflow: hidden; }
+.cabecalho a { color: #c9d6c4; text-decoration: none; }
+.cabecalho a:hover { color: #ffffff; }
+.cabecalho a.ativo { color: #f2f0e4; font-weight: 600; border-bottom: 3px solid var(--sol); padding-bottom: 2px; }
+.cabecalho .botao { background: transparent; color: #f2f0e4; border-color: rgba(242, 240, 228, 0.5); }
+
+/* animações: folhas e flores balançando, vaga-lumes, água e o tucano */
+.balanca { transform-box: fill-box; transform-origin: 50% 100%; animation: balanca 7s ease-in-out infinite; }
+.balanca-2 { transform-box: fill-box; transform-origin: 50% 100%; animation: balanca 9s ease-in-out infinite reverse; }
+.pisca { animation: pisca 3.2s ease-in-out infinite; }
+.pisca-2 { animation: pisca 4.1s ease-in-out infinite 1.3s; }
+.agua { animation: agua 6s linear infinite; }
+.voa { animation: voa 4s ease-in-out infinite; }
+/* folhas caindo (login), vaga-lumes passeando, cartões surgindo em sequência e balanço ao passar o mouse */
+.cai { transform-box: fill-box; transform-origin: center; animation: cai 12s linear infinite; opacity: 0; }
+.passeia { animation: passeia 9s ease-in-out infinite, pisca 3.2s ease-in-out infinite; }
+.surge { animation: surge 0.55s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.cartao-vaga { transition: transform 0.15s, box-shadow 0.15s; }
+.cartao-vaga:hover { transform: translate(-2px, -2px) rotate(-0.4deg); box-shadow: 8px 8px 0 var(--borda); }
+@keyframes cai {
+  0% { transform: translate(0, -80px) rotate(0deg); opacity: 0; }
+  8% { opacity: 1; }
+  50% { transform: translate(-40px, 420px) rotate(220deg); }
+  92% { opacity: 1; }
+  100% { transform: translate(50px, 900px) rotate(480deg); opacity: 0; }
+}
+@keyframes passeia { 0%, 100% { transform: translate(0, 0); } 33% { transform: translate(14px, -10px); } 66% { transform: translate(-10px, 6px); } }
+@keyframes surge { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+@keyframes balanca { 0%, 100% { transform: rotate(-3deg); } 50% { transform: rotate(3deg); } }
+@keyframes pisca { 0%, 100% { opacity: 0.15; } 50% { opacity: 1; } }
+@keyframes agua { from { transform: translateX(0); } to { transform: translateX(-80px); } }
+@keyframes voa { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+@media (prefers-reduced-motion: reduce) {
+  .balanca, .balanca-2, .pisca, .pisca-2, .agua, .voa, .cai, .passeia, .surge { animation: none; }
+  .cai { opacity: 0; }
+  .botao:hover, .cartao-vaga:hover { transform: none; }
+}

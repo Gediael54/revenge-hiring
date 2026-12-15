@@ -10,7 +10,7 @@ function Bloco({ titulo, texto }: { titulo: string; texto: string }) {
   if (!texto) return null;
   return (
     <section>
-      <h2 className="mb-1 font-semibold">{titulo}</h2>
+      <h2 className="mb-1 text-lg font-semibold">{titulo}</h2>
       <p className="whitespace-pre-line text-sm leading-relaxed">{texto.replaceAll("; ", ";\n")}</p>
     </section>
   );
@@ -29,7 +29,7 @@ export default async function PaginaVaga({ params }: { params: Promise<{ id: str
         ← Vagas
       </Link>
       <header className="space-y-1">
-        <h1 className="text-2xl font-semibold">{v.titulo}</h1>
+        <h1 className="titulo-pagina text-[38px]">{v.titulo}</h1>
         <p className="suave">
           {v.empresa} · {v.tipo} {v.localizacao && `· ${v.localizacao}`} · coletada em {dataBr(v.coletada_em)} ·{" "}
           {v.origem}
@@ -38,7 +38,7 @@ export default async function PaginaVaga({ params }: { params: Promise<{ id: str
           {[v.frente, v.senioridade, v.contrato, v.salario && `Salário: ${v.salario}`, `Plano de saúde: ${v.plano_saude}`]
             .filter(Boolean)
             .map((t) => (
-              <span key={t} className="etiqueta">
+              <span key={t} className={t.startsWith("Plano de saúde: Sim") ? "etiqueta etiqueta-flor" : t === v.frente ? "etiqueta etiqueta-verde" : "etiqueta"}>
                 {t}
               </span>
             ))}
@@ -49,7 +49,7 @@ export default async function PaginaVaga({ params }: { params: Promise<{ id: str
       <AcoesVaga vaga={v} />
 
       <div className="grid gap-5 lg:grid-cols-2">
-        <div className="painel space-y-4 p-4">
+        <div className="painel space-y-4 p-5">
           <Bloco titulo="O que você vai fazer" texto={v.atividades} />
           <Bloco titulo="Requisitos e diferenciais" texto={v.requisitos} />
           <Bloco titulo="Benefícios" texto={v.beneficios} />

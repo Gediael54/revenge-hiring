@@ -14,7 +14,7 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
   if (!perfis?.length) {
     return (
       <div className="painel p-6">
-        <h1 className="mb-2 text-xl font-semibold">Comece criando um perfil</h1>
+        <h1 className="titulo-pagina mb-2 text-3xl">Comece criando um perfil</h1>
         <p className="suave mb-4">O robô busca vagas para cada perfil: o que você procura e o seu “Meu Perfil”.</p>
         <Link href="/perfis/novo" className="botao botao-primario">Criar perfil</Link>
       </div>
@@ -37,12 +37,12 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
     .maybeSingle();
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-5">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-semibold">Vagas</h1>
+          <h1 className="titulo-pagina">Vagas</h1>
           {execucao && (
-            <p className="suave text-sm">
+            <p className="suave mt-1.5 text-[15px]">
               Última busca: {new Date(execucao.iniciada_em).toLocaleString("pt-BR")} · {execucao.novas} novas,{" "}
               {execucao.descartadas} não aderentes, {execucao.falhas} com erro
             </p>

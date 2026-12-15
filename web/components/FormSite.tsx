@@ -6,7 +6,7 @@ import { adicionarSite, type Retorno } from "@/app/acoes";
 export default function FormSite() {
   const [estado, acao, pendente] = useActionState<Retorno, FormData>(adicionarSite, {});
   return (
-    <form action={acao} className="painel flex flex-wrap items-end gap-3 p-4">
+    <form action={acao} className="painel flex flex-wrap items-end gap-3 p-5">
       <label className="text-sm">
         Empresa
         <input name="empresa" required className="campo mt-1" />

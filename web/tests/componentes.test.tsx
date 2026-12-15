@@ -54,7 +54,9 @@ describe("ListaVagas", () => {
     render(<ListaVagas vagas={[base, { ...base, id: 3, titulo: "Vendas", status: "Não aderente", motivo: "fora da área" }]} />);
     const [status] = screen.getAllByRole("combobox"); // o primeiro seletor é o de status
     fireEvent.change(status, { target: { value: "Não aderente" } });
-    expect(screen.getByText("Motivo: fora da área")).toBeTruthy();
+    expect(screen.getByText(/O robô descartou: fora da área/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Trazer de volta" }));
+    expect(mudarStatus).toHaveBeenCalledWith(3, "Nova");
     fireEvent.change(status, { target: { value: "Todas" } });
     fireEvent.change(screen.getByLabelText("Modalidade"), { target: { value: "Remoto" } });
     fireEvent.change(screen.getByLabelText("Frente"), { target: { value: "Engenharia de Dados" } });
