@@ -1,0 +1,9 @@
+.venv/
+__pycache__/
+*.pyc
+saida/
+.pytest_cache/
+client_secret*.json
+.env
+perfil*.md
+!tests/fixtures/perfil_exemplo.md

@@ -1,0 +1,97 @@
+# Fontes e filtros da busca diária. Edite à vontade: o código lê este arquivo a cada execução.
+
+# Filtro rápido pelo título, antes de gastar chamada de LLM.
+filtro:
+  incluir: '(dados|data\b|analytics|\bbi\b|business intelligence|power ?bi|cientista|scientist|machine learning|\bml\b|\bia\b|\bai\b|intelig[eê]ncia artificial|genai|gen ai|llm|agent|agente|mcp|forward deployed)'
+  excluir: '(est[aá]gi|intern\b|internship|aprendiz|trainee|designer|design\b|marketing specialist|copywriter|executiv[oa] de contas|assistente|suporte|^copy of|gerente|manager|diretor|director|head of|coordenador|vendedor|sales representative|account executive)'
+  # Para fontes que não são só do Brasil (Greenhouse, Lever, Ashby, Workday), a vaga precisa citar um destes termos na localização.
+  localizacao_ok: '(brasil|brazil|\bbr\b|latam|latin america|am[eé]rica latina|south america|s[aã]o paulo|rio de janeiro|recife|pernambuco|belo horizonte|curitiba|florian[oó]polis|porto alegre|campinas|bras[ií]lia|remoto|remote - brazil)'
+  # Vagas publicadas há mais de N dias são ignoradas (quando a fonte informa a data).
+  dias_max: 7
+
+# Máximo de vagas novas processadas por execução (cada uma custa uma chamada ao Claude).
+max_vagas_por_execucao: 60
+
+linkedin:
+  geo_id: 106057199        # Brasil
+  periodo_segundos: 86400  # últimas 24h
+  paginas_por_termo: 2     # 25 vagas por página
+  pausa_segundos: [2, 5]   # pausa aleatória entre requisições (evita 429)
+  termos:
+    - analista de dados
+    - engenheiro de dados
+    - data engineer
+    - analytics engineer
+    - cientista de dados
+    - data scientist
+    - business intelligence
+    - power bi
+    - AI engineer
+    - engenheiro de IA
+    - agentes de IA
+    - LLM engineer
+    - MCP model context protocol
+
+gupy:
+  termos:
+    - analista de dados
+    - engenheiro de dados
+    - analytics engineer
+    - cientista de dados
+    - business intelligence
+    - engenheiro de ia
+    - ai engineer
+    - inteligencia artificial
+    - agentes de ia
+    - power bi
+
+greenhouse:   # boards-api.greenhouse.io/v1/boards/<token>
+  - nubank
+  - databricks
+  - stone
+  - abinbev
+  - vtex
+  - jusbrasil
+  - wildlifestudios
+  - knowbe4
+  - gympass
+  - c6bank
+  - quintoandar
+  - ebanx
+
+lever:        # api.lever.co/v0/postings/<empresa>
+  - ciandt
+  - neon
+
+ashby:        # api.ashbyhq.com/posting-api/job-board/<org>
+  - oscilar
+  - darkroom
+  - pyyne
+  - truelogic
+  - devsavant
+  - searchapi
+  - blacksmith
+  - latamcent
+
+smartrecruiters:  # api.smartrecruiters.com/v1/companies/<id>/postings?country=br
+  - BoschGroup
+  - Continental
+
+workday:
+  - {empresa: Accenture, host: accenture.wd103.myworkdayjobs.com, tenant: accenture, site: AccentureCareers}
+  - {empresa: Johnson & Johnson, host: jj.wd5.myworkdayjobs.com, tenant: jj, site: JJ}
+  - {empresa: Global Payments, host: tsys.wd1.myworkdayjobs.com, tenant: tsys, site: TSYS}
+workday_termos: [data, dados, analytics, AI engineer, inteligencia artificial]
+
+# Páginas de carreira sem API: o Claude abre a página e lista as vagas.
+paginas_carreira:
+  - {empresa: Onetopia, url: "https://onetopia.com.br/carreiras/#vagas"}
+  - {empresa: Implanta, url: "https://implanta.net.br/trabalhe-conosco/"}
+
+# Busca aberta na web feita pelo Claude (cobre o que não tem API: Remotar, Nerdin,
+# Quero Home, InHire, Indeed, Glassdoor, Catho, GeekHunter, ProgramaThor, Revelo,
+# posts do LinkedIn indexados e portais das consultorias da lista).
+busca_web:
+  habilitada: true
+  empresas_prioritarias: [Accenture, Implanta Solutions, CI&T, Thoughtworks, Capgemini, IBM, NTT DATA, Deloitte, EY, KPMG, PwC, Stefanini, TOTVS, Indicium, A3Data, Nubank, Mercado Livre, iFood, Itaú, BTG Pactual, XP Inc., Stone, PagBank, BairesDev, Avenue Code, Encora]
+  sites: [remotar.com.br, nerdin.com.br, querohome.com.br, inhire.app, indeed.com, glassdoor.com.br, catho.com.br, geekhunter.com.br, programathor.com.br, revelo.com.br, "linkedin.com/posts"]

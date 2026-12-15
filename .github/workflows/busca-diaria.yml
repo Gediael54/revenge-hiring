@@ -1,0 +1,65 @@
+name: Busca diária de vagas
+
+on:
+  schedule:
+    - cron: "0 11 * * *"   # 08:00 em Brasília (UTC-3)
+  workflow_dispatch:
+    inputs:
+      fontes:
+        description: "Fontes (vazio = todas): linkedin,gupy,greenhouse,lever,ashby,smartrecruiters,workday,carreiras,web"
+        required: false
+      max:
+        description: "Máximo de vagas novas nesta execução (vazio = valor do config)"
+        required: false
+
+concurrency:
+  group: busca-diaria
+  cancel-in-progress: false
+
+jobs:
+  buscar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Instalar dependências
+        run: |
+          pip install -r requirements.txt
+          npm install -g @anthropic-ai/claude-code
+
+      - name: Buscar vagas, gerar currículos e atualizar a planilha
+        env:
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
+          GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+          GOOGLE_REFRESH_TOKEN: ${{ secrets.GOOGLE_REFRESH_TOKEN }}
+          PLANILHA_ID: ${{ vars.PLANILHA_ID }}
+          PASTA_CURRICULOS_ID: ${{ vars.PASTA_CURRICULOS_ID }}
+          CLAUDE_MODEL: ${{ vars.CLAUDE_MODEL || 'sonnet' }}
+          PYTHONPATH: src
+          FONTES: ${{ inputs.fontes }}
+          MAX: ${{ inputs.max }}
+        run: |
+          ARGS=()
+          [ -n "$FONTES" ] && ARGS+=(--fontes "$FONTES")
+          [ -n "$MAX" ] && ARGS+=(--max "$MAX")
+          python -m vagas "${ARGS[@]}"
+
+      - name: Guardar PDFs e linhas da execução
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: vagas-${{ github.run_id }}
+          path: saida/
+          retention-days: 7
+          if-no-files-found: ignore
