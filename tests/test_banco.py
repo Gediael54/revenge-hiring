@@ -1,0 +1,178 @@
+from datetime import datetime
+
+import pytest
+import requests
+
+from falsos import Resposta, bloquear_rede  # noqa: F401
+from vagas import banco as banco_mod
+from vagas.banco import LOTE, Banco
+
+pytestmark = pytest.mark.usefixtures("bloquear_rede")
+
+URL = "https://proj.supabase.co"
+REST = URL + "/rest/v1"
+
+
+class SessaoFalsa:
+    """Anota cada chamada; responde com o que estiver em `respostas` (lista consumida na ordem)."""
+
+    def __init__(self, *respostas):
+        self.headers = {}
+        self.respostas = list(respostas)
+        self.chamadas = []
+
+    def _responder(self, metodo, url, **kw):
+        self.chamadas.append({"metodo": metodo, "url": url, **kw})
+        return self.respostas.pop(0) if self.respostas else Resposta([])
+
+    def get(self, url, **kw):
+        return self._responder("GET", url, **kw)
+
+    def post(self, url, **kw):
+        return self._responder("POST", url, **kw)
+
+    def patch(self, url, **kw):
+        return self._responder("PATCH", url, **kw)
+
+
+def _banco(*respostas):
+    s = SessaoFalsa(*respostas)
+    return Banco(URL + "/", "chave-secreta", sessao=s), s
+
+
+def test_autenticacao_e_url_base():
+    b, s = _banco()
+    assert b.url == REST  # barra final some
+    assert s.headers == {"apikey": "chave-secreta", "Authorization": "Bearer chave-secreta"}
+
+
+def test_le_url_e_chave_do_ambiente(monkeypatch):
+    monkeypatch.setenv("SUPABASE_URL", "https://env.supabase.co")
+    monkeypatch.setenv("SUPABASE_SERVICE_ROLE_KEY", "k-env")
+    s = SessaoFalsa()
+    b = Banco(sessao=s)
+    assert b.url == "https://env.supabase.co/rest/v1"
+    assert s.headers["apikey"] == "k-env"
+
+
+def test_sem_ambiente_falha_cedo(monkeypatch):
+    monkeypatch.delenv("SUPABASE_URL", raising=False)
+    with pytest.raises(KeyError):
+        Banco(sessao=SessaoFalsa())
+
+
+def test_sem_sessao_cria_requests_session(monkeypatch):
+    b = Banco(URL, "k")
+    assert isinstance(b.http, requests.Session)
+    assert b.http.headers["Authorization"] == "Bearer k"
+
+
+def test_perfis_ativos_uma_pagina():
+    b, s = _banco(Resposta([{"id": "a"}, {"id": "b"}]))
+    assert b.perfis_ativos() == [{"id": "a"}, {"id": "b"}]
+    (c,) = s.chamadas
+    assert c["metodo"] == "GET" and c["url"] == f"{REST}/perfis"
+    assert c["params"] == {"ativo": "eq.true", "select": "*", "order": "criado_em"}
+    assert c["headers"] == {"Range-Unit": "items", "Range": "0-999"}
+    assert c["timeout"] == 60
+
+
+def test_paginacao_passa_de_1000_linhas():
+    pag1 = [{"chave_url": f"u{i}", "chave_titulo": f"t{i}"} for i in range(LOTE)]
+    pag2 = [{"chave_url": f"u{i}", "chave_titulo": f"t{i}"} for i in range(LOTE, 2 * LOTE)]
+    pag3 = [{"chave_url": "ultima", "chave_titulo": ""}]
+    b, s = _banco(Resposta(pag1), Resposta(pag2), Resposta(pag3))
+
+    links, titulos = b.chaves("perfil-1")
+
+    assert [c["headers"]["Range"] for c in s.chamadas] == ["0-999", "1000-1999", "2000-2999"]
+    assert all(c["params"] == {"perfil_id": "eq.perfil-1", "select": "chave_url,chave_titulo"} for c in s.chamadas)
+    assert all(c["url"] == f"{REST}/vagas" for c in s.chamadas)
+    assert len(links) == 2 * LOTE + 1 and "ultima" in links
+    assert len(titulos) == 2 * LOTE and "" not in titulos  # chave_titulo vazia não entra
+
+
+def test_paginacao_exatamente_1000_pede_mais_uma_pagina_vazia():
+    b, s = _banco(Resposta([{"id": i} for i in range(LOTE)]), Resposta([]))
+    assert len(b.pedidos_pendentes()) == LOTE
+    assert len(s.chamadas) == 2
+    assert s.chamadas[0]["url"] == f"{REST}/pedidos"
+    assert s.chamadas[0]["params"] == {"status": "eq.Pendente", "select": "*", "order": "criado_em"}
+
+
+def test_get_com_erro_http_levanta():
+    b, _ = _banco(Resposta(status_code=401))
+    with pytest.raises(requests.HTTPError):
+        b.perfis_ativos()
+
+
+def test_sites_carreira():
+    b, s = _banco(Resposta([{"empresa": "X", "url": "https://x/carreiras"}]))
+    assert b.sites_carreira() == [{"empresa": "X", "url": "https://x/carreiras"}]
+    assert s.chamadas[0]["url"] == f"{REST}/sites_carreira"
+    assert s.chamadas[0]["params"] == {"ativo": "eq.true", "select": "empresa,url"}
+
+
+def test_inserir_vagas_em_lotes_de_200_ignorando_duplicadas():
+    linhas = [{"chave_url": f"u{i}"} for i in range(450)]
+    b, s = _banco()
+    b.inserir_vagas(linhas)
+    assert [len(c["json"]) for c in s.chamadas] == [200, 200, 50]
+    assert [c["json"][0]["chave_url"] for c in s.chamadas] == ["u0", "u200", "u400"]
+    for c in s.chamadas:
+        assert c["metodo"] == "POST" and c["url"] == f"{REST}/vagas"
+        assert c["params"] == {"on_conflict": "perfil_id,chave_url"}
+        assert c["headers"] == {"Prefer": "resolution=ignore-duplicates,return=minimal"}
+
+
+def test_inserir_vagas_vazio_nao_chama_a_api():
+    b, s = _banco()
+    b.inserir_vagas([])
+    assert s.chamadas == []
+
+
+def test_inserir_vagas_erro_http_levanta():
+    b, _ = _banco(Resposta(status_code=400))
+    with pytest.raises(requests.HTTPError):
+        b.inserir_vagas([{"chave_url": "x"}])
+
+
+def test_registrar_execucao():
+    b, s = _banco(Resposta(status_code=201))
+    b.registrar_execucao("p1", "2026-12-15T10:00:00+00:00", 3, 2, 1, "## resumo")
+    (c,) = s.chamadas
+    assert c["url"] == f"{REST}/execucoes" and c["headers"] == {"Prefer": "return=minimal"}
+    corpo = dict(c["json"])
+    terminada = datetime.fromisoformat(corpo.pop("terminada_em"))
+    assert terminada.tzinfo is not None
+    assert corpo == {"perfil_id": "p1", "iniciada_em": "2026-12-15T10:00:00+00:00", "novas": 3,
+                     "descartadas": 2, "falhas": 1, "resumo": "## resumo"}
+
+
+def test_inserir_vaga_faz_upsert_e_devolve_id():
+    b, s = _banco(Resposta([{"id": 42, "titulo": "x"}], status_code=201))
+    assert b.inserir_vaga({"chave_url": "x"}) == 42
+    (c,) = s.chamadas
+    assert c["url"] == f"{REST}/vagas" and c["json"] == {"chave_url": "x"}
+    assert c["params"] == {"on_conflict": "perfil_id,chave_url"}
+    assert c["headers"] == {"Prefer": "resolution=merge-duplicates,return=representation"}
+
+
+def test_concluir_pedido_ok():
+    b, s = _banco()
+    b.concluir_pedido(7, vaga_id=42)
+    (c,) = s.chamadas
+    assert c["metodo"] == "PATCH" and c["url"] == f"{REST}/pedidos" and c["params"] == {"id": "eq.7"}
+    assert c["json"]["status"] == "Processado" and c["json"]["erro"] == "" and c["json"]["vaga_id"] == 42
+    assert datetime.fromisoformat(c["json"]["processado_em"]).tzinfo is not None
+
+
+def test_concluir_pedido_com_erro_corta_em_500_caracteres():
+    b, s = _banco()
+    b.concluir_pedido(8, erro="x" * 900)
+    corpo = s.chamadas[0]["json"]
+    assert corpo["status"] == "Erro" and len(corpo["erro"]) == 500 and corpo["vaga_id"] is None
+
+
+def test_lote_e_o_limite_padrao_do_postgrest():
+    assert banco_mod.LOTE == 1000

@@ -125,7 +125,10 @@ Descrição:
 {detalhes or "(sem descrição)"}
 
 # O que fazer
-1. Decida se a vaga é aderente ao perfil e às preferências e se ainda está aberta. Em "motivo", diga em uma
+1. Decida se a vaga é aderente ao perfil e às preferências e se ainda está aberta. Seja generoso: na dúvida,
+   é aderente. Só marque como não aderente quando a vaga for claramente de outra área ou ferir uma preferência
+   eliminatória informada na própria vaga (modalidade, salário abaixo do mínimo). Falta de um requisito,
+   senioridade um nível acima ou abaixo, ou stack parecida NÃO tornam a vaga não aderente. Em "motivo", diga em uma
    frase por que sim ou por que não. Se não for aderente, preencha os demais campos de forma breve e deixe o
    currículo mínimo (só nome e resumo de uma linha).
 2. Extraia os campos da planilha SEMPRE EM PORTUGUÊS, mesmo se a vaga for em inglês (título e empresa ficam

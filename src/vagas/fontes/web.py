@@ -53,22 +53,25 @@ def _para_vagas(itens: list[dict]) -> list[Vaga]:
     return vagas
 
 
-def paginas_carreira(paginas: list[dict]) -> list[Vaga]:
-    if not paginas:
-        return []
-    lista = "\n".join(f"- {p['empresa']}: {p['url']}" for p in paginas)
-    prompt = f"""Abra cada página de carreiras abaixo com WebFetch e liste TODAS as vagas abertas que aparecem nela,
+def paginas_carreira(paginas: list[dict], por_chamada: int = 5) -> list[Vaga]:
+    """Lê as páginas em lotes (poucas por chamada, para o Claude abrir todas com calma)."""
+    vagas: list[Vaga] = []
+    for i in range(0, len(paginas), por_chamada):
+        lote = paginas[i : i + por_chamada]
+        lista = "\n".join(f"- {p['empresa']}: {p['url']}" for p in lote)
+        prompt = f"""Abra cada página de carreiras abaixo com WebFetch e liste TODAS as vagas abertas que aparecem nela,
 com o link direto de cada vaga (se a vaga não tiver link próprio, use a URL da página com a âncora da vaga).
-Não filtre por área: o filtro é feito depois. Origem = "Página de Carreiras - <Empresa>", portal_direto = true.
+Se a página tiver busca ou filtro, prefira as vagas no Brasil ou remotas. Não filtre por área: o filtro é
+feito depois. Origem = "Página de Carreiras - <Empresa>", portal_direto = true.
 
 {lista}
 """
-    try:
-        r = claude_json(prompt, SCHEMA, ferramentas=["WebFetch", "WebSearch"])
-    except ErroLLM as e:
-        log.warning("páginas de carreira: %s", e)
-        return []
-    vagas = _para_vagas(r.get("vagas", []))
+        try:
+            r = claude_json(prompt, SCHEMA, ferramentas=["WebFetch", "WebSearch"])
+        except ErroLLM as e:
+            log.warning("páginas de carreira %s: %s", [p["empresa"] for p in lote], e)
+            continue
+        vagas += _para_vagas(r.get("vagas", []))
     log.info("Páginas de carreira: %d vagas", len(vagas))
     return vagas
 

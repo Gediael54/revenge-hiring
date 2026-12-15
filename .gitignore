@@ -7,3 +7,12 @@ client_secret*.json
 .env
 perfil*.md
 !tests/fixtures/perfil_exemplo.md
+
+# supabase local
+supabase/.temp/
+supabase/.branches/
+.coverage
+coverage.xml
+
+# credenciais de produção (preenchidas à mão, nunca no Git)
+.env.producao

@@ -1,0 +1,134 @@
+name: CI/CD
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  robo:
+    name: Robô (Python) — testes e cobertura
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements-dev.txt
+      - name: Testes unitários com cobertura mínima de 90%
+        run: pytest -q --ignore=tests/integracao --cov=vagas --cov-report=term-missing --cov-fail-under=90
+
+  site:
+    name: Site (Next.js) — lint, tipos, testes e build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run tipos
+      - name: Testes com cobertura (limites em vitest.config.ts)
+        run: npm run test:cobertura
+      - run: npm run build
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:54321
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: build
+
+  integracao:
+    name: Banco + site de ponta a ponta (Supabase local)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 2.122.1
+      - name: Subir o Supabase local com as migrações
+        run: supabase start -x realtime,storage-api,imgproxy,edge-runtime,logflare,vector,supavisor,studio,postgres-meta
+      - name: Exportar as chaves locais
+        run: |
+          supabase status -o env | sed -E 's/^([A-Z_]+)="(.*)"$/\1=\2/' > supabase.env
+          {
+            echo "SUPABASE_URL=$(grep ^API_URL= supabase.env | cut -d= -f2-)"
+            echo "SUPABASE_ANON_KEY=$(grep ^ANON_KEY= supabase.env | cut -d= -f2-)"
+            echo "SUPABASE_JWT_SECRET=$(grep ^JWT_SECRET= supabase.env | cut -d= -f2-)"
+            echo "DB_URL=$(grep ^DB_URL= supabase.env | cut -d= -f2-)"
+            echo "MAILPIT_URL=$(grep ^MAILPIT_URL= supabase.env | cut -d= -f2-)"
+          } >> "$GITHUB_ENV"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements-dev.txt
+      - name: Permissões do banco (RLS)
+        run: pytest -q tests/integracao
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - name: Build do site apontando para o Supabase local
+        working-directory: web
+        run: |
+          npm ci
+          printf 'NEXT_PUBLIC_SUPABASE_URL=%s\nNEXT_PUBLIC_SUPABASE_ANON_KEY=%s\n' "$SUPABASE_URL" "$SUPABASE_ANON_KEY" > .env.local
+          npm run build
+          npx playwright install --with-deps chromium
+      - name: Testes de navegador (Playwright)
+        working-directory: web
+        run: |
+          psql "$DB_URL" -q -v ON_ERROR_STOP=1 -f e2e/semear.sql
+          npm run e2e
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright
+          path: web/test-results/
+          retention-days: 7
+
+  deploy:
+    name: Deploy (Supabase + Vercel)
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [robo, site, integracao]
+    runs-on: ubuntu-latest
+    environment: producao
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
+      SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: supabase/setup-cli@v1
+        if: env.SUPABASE_ACCESS_TOKEN != ''
+        with:
+          version: 2.122.1
+      - name: Aplicar as migrações no banco de produção
+        if: env.SUPABASE_ACCESS_TOKEN != ''
+        run: |
+          supabase link --project-ref "$SUPABASE_PROJECT_REF" --password "$SUPABASE_DB_PASSWORD"
+          supabase db push --password "$SUPABASE_DB_PASSWORD"
+      - uses: actions/setup-node@v4
+        if: env.VERCEL_TOKEN != ''
+        with:
+          node-version: "22"
+      - name: Publicar o site na Vercel
+        if: env.VERCEL_TOKEN != ''
+        run: |
+          npm install -g vercel@latest
+          vercel pull --yes --environment=production --token="$VERCEL_TOKEN"
+          vercel build --prod --token="$VERCEL_TOKEN"
+          vercel deploy --prebuilt --prod --token="$VERCEL_TOKEN"

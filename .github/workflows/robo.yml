@@ -1,25 +1,30 @@
-name: Busca diária de vagas
+name: Robô de vagas
 
 on:
   schedule:
     - cron: "0 11 * * *"   # 08:00 em Brasília (UTC-3)
   workflow_dispatch:
     inputs:
+      so_pedidos:
+        description: "Só processar as vagas adicionadas à mão no site"
+        type: boolean
+        default: false
       fontes:
-        description: "Fontes (vazio = todas): linkedin,gupy,solides,greenhouse,lever,ashby,smartrecruiters,workday,inhire,workable,recruitee,carreiras,web"
+        description: "Fontes (vazio = todas): linkedin,gupy,solides,greenhouse,lever,ashby,smartrecruiters,workday,inhire,workable,recruitee,eightfold,amazon,capgemini,ibm,carreiras,web"
         required: false
       max:
-        description: "Máximo de vagas novas nesta execução (vazio = valor do config)"
+        description: "Máximo de vagas novas por perfil (vazio = o do perfil)"
         required: false
 
+# a busca diária e os pedidos não rodam ao mesmo tempo (os dois gravam no banco)
 concurrency:
-  group: busca-diaria
+  group: robo
   cancel-in-progress: false
 
 jobs:
-  buscar:
+  robo:
     runs-on: ubuntu-latest
-    timeout-minutes: 150
+    timeout-minutes: 180
     steps:
       - uses: actions/checkout@v4
 
@@ -37,29 +42,29 @@ jobs:
           pip install -r requirements.txt
           npm install -g @anthropic-ai/claude-code
 
-      - name: Buscar vagas, gerar currículos e atualizar a planilha
+      - name: Rodar o robô
         env:
           CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
-          GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
-          GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
-          GOOGLE_REFRESH_TOKEN: ${{ secrets.GOOGLE_REFRESH_TOKEN }}
-          PLANILHA_ID: ${{ vars.PLANILHA_ID }}
-          PASTA_CURRICULOS_ID: ${{ vars.PASTA_CURRICULOS_ID }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
           CLAUDE_MODEL: ${{ vars.CLAUDE_MODEL || 'sonnet' }}
+          LLM_PARALELO: ${{ vars.LLM_PARALELO || '4' }}
           PYTHONPATH: src
+          SO_PEDIDOS: ${{ inputs.so_pedidos }}
           FONTES: ${{ inputs.fontes }}
           MAX: ${{ inputs.max }}
         run: |
           ARGS=()
+          [ "$SO_PEDIDOS" = "true" ] && ARGS+=(--so-pedidos)
           [ -n "$FONTES" ] && ARGS+=(--fontes "$FONTES")
           [ -n "$MAX" ] && ARGS+=(--max "$MAX")
           python -m vagas "${ARGS[@]}"
 
-      - name: Guardar PDFs e linhas da execução
+      - name: Guardar o resumo da execução
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: vagas-${{ github.run_id }}
+          name: robo-${{ github.run_id }}
           path: saida/
           retention-days: 7
           if-no-files-found: ignore

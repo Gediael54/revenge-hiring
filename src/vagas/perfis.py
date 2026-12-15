@@ -1,0 +1,82 @@
+"""Perfil de busca: quem procura, o que procura e como filtrar."""
+from __future__ import annotations
+
+import re
+from dataclasses import dataclass, field
+
+from .filtros import Filtro
+
+
+def palavras_para_regex(palavras: list[str]) -> str:
+    """['python', 'back-end'] -> regex que acha cada termo como palavra inteira, sem diferenciar caixa."""
+    limpas = [p.strip() for p in palavras if p and p.strip()]
+    if not limpas:
+        return ""
+    return "(" + "|".join(rf"(?<!\w){re.escape(p)}(?!\w)" for p in limpas) + ")"
+
+
+@dataclass
+class Perfil:
+    id: str
+    nome: str
+    texto: str
+    preferencias: dict
+    filtro: Filtro
+    termos_busca: list[str] = field(default_factory=list)
+    max_vagas: int = 30
+
+    @classmethod
+    def do_banco(cls, linha: dict, cfg_filtro: dict) -> "Perfil":
+        f = dict(cfg_filtro)
+        # palavras do perfil substituem as listas padrão do config; vazio = usa o padrão
+        if linha.get("palavras_incluir"):
+            f["incluir"] = palavras_para_regex(linha["palavras_incluir"])
+        if linha.get("palavras_excluir"):
+            f["excluir"] = palavras_para_regex(linha["palavras_excluir"])
+        pref = {
+            "cargos": linha.get("cargos", ""),
+            "nao_quero": linha.get("nao_quero", ""),
+            "modalidades": linha.get("modalidades") or [],
+            "salario_minimo": linha.get("salario_minimo", 0),
+            "beneficios_desejados": linha.get("beneficios_desejados", ""),
+        }
+        return cls(
+            id=linha["id"],
+            nome=linha["nome"],
+            texto=linha.get("perfil", ""),
+            preferencias=pref,
+            filtro=Filtro(f, pref["modalidades"]),
+            termos_busca=list(linha.get("termos_busca") or []),
+            max_vagas=int(linha.get("max_vagas_dia", 30)),
+        )
+
+    @classmethod
+    def local(cls, texto: str, cfg: dict) -> "Perfil":
+        """Perfil de um arquivo, com as preferências do config (modo --seco)."""
+        pref = cfg.get("preferencias", {})
+        return cls(
+            id="local",
+            nome="local",
+            texto=texto,
+            preferencias=pref,
+            filtro=Filtro(cfg["filtro"], pref.get("modalidades")),
+            max_vagas=cfg.get("max_vagas_por_execucao", 60),
+        )
+
+
+def juntar_termos(cfg: dict, perfis: list[Perfil]) -> dict:
+    """Acrescenta os termos de busca dos perfis às fontes que buscam por palavra-chave."""
+    extras = [t for p in perfis for t in p.termos_busca]
+    if not extras:
+        return cfg
+
+    def somar(lista: list[str]) -> list[str]:
+        return list(dict.fromkeys([*lista, *extras]))
+
+    cfg = dict(cfg)
+    for fonte in ("linkedin", "gupy", "solides"):
+        if fonte in cfg:
+            cfg[fonte] = {**cfg[fonte], "termos": somar(cfg[fonte].get("termos", []))}
+    cfg["workday_termos"] = somar(cfg.get("workday_termos", []))
+    cfg["termos_portais"] = somar(cfg.get("termos_portais", []))
+    return cfg

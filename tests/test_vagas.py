@@ -6,7 +6,6 @@ import yaml
 from vagas import curriculo_pdf
 from vagas.filtros import Filtro
 from vagas.fontes import gupy, linkedin
-from vagas.google_api import COLUNAS, _achar_coluna
 from vagas.modelos import PORTAL_DIRETO, Vaga, chave_empresa_titulo, limpar_html, normalizar_url
 
 FIX = Path(__file__).parent / "fixtures"
@@ -68,19 +67,12 @@ def test_filtro():
     assert f.passa(_vaga("Engenheiro de Agentes de IA"))
     assert not f.passa(_vaga("Agente Stone - Consultor(a) Comercial Externo"))
     assert f.passa(_vaga("Engenheiro de Inteligência Artificial Pleno - Setor Marketing", fonte="Gupy"))
-    assert not f.passa(_vaga("Product Designer, AI"))
+    assert f.passa(_vaga("Product Designer, AI"))  # da área (IA): o Claude decide
+    assert not f.passa(_vaga("Vendedor Interno"))
     assert not f.passa(_vaga("Estágio em Dados", fonte="Gupy"))
     assert not f.passa(_vaga("Data Engineer", local="Berlin, Germany"))
     assert f.passa(_vaga("Data Engineer", local="Berlin", fonte="LinkedIn Vagas"))
     assert not f.passa(_vaga("Data Engineer", dias=30))
-
-
-def test_achar_coluna_por_prefixo_sem_acento():
-    cab = ["Data da Coleta", "Titulo da Vaga", "Atividades (O que sera realizado)", "Curriculo PDF"]
-    assert _achar_coluna(cab, "Título da Vaga") == 1
-    assert _achar_coluna(cab, COLUNAS[6]) == 2
-    assert _achar_coluna(cab, "Currículo PDF (Link)") == 3
-    assert _achar_coluna(cab, "Benefícios") is None
 
 
 def test_pdf(tmp_path):
@@ -135,8 +127,10 @@ def test_filtro_perfil_backend_e_remoto():
     f = Filtro(CFG["filtro"], CFG["preferencias"]["modalidades"])
     assert f.passa(_vaga("Desenvolvedor Python Pleno", fonte="Gupy"))
     assert f.passa(_vaga("Senior Applied AI Engineer - Sales Agents"))
-    assert not f.passa(_vaga("Analista de BI Sênior", fonte="Gupy"))
-    assert not f.passa(_vaga("Desenvolvedor Front-end React", fonte="Gupy"))
+    # filtro rápido só barra o que é claramente de fora; BI e front-end ficam para o Claude e a página
+    assert f.passa(_vaga("Analista de BI Sênior", fonte="Gupy"))
+    assert f.passa(_vaga("Desenvolvedor Front-end React", fonte="Gupy"))
+    assert not f.passa(_vaga("Recepcionista", fonte="Gupy"))
     remoto = _vaga("Engenheiro de Dados", fonte="Gupy")
     remoto.modalidade = "Remoto"
     hibrido = _vaga("Engenheiro de Dados", fonte="Gupy")

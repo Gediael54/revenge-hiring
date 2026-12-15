@@ -1,113 +1,152 @@
-# vagas-dados-bot
+# Revenge Hiring
 
-Busca diária (08:00, horário de Brasília) de vagas **remotas** de **backend** (Python, Go, Java), **engenharia de
-dados** (ETL, Airflow, SQL) e **agentes de IA** (AI Engineer, MCP, LLM em produção). O que é aderente fica em
-`preferencias` no `config/fontes.yaml`: cargos, o que não quer, modalidade, salário mínimo e benefícios desejados.
-Para cada vaga nova e aderente:
+Busca diária de vagas para várias pessoas (perfis), com um **currículo ATS e um "Sobre Mim" feitos para cada vaga**,
+e um site para acompanhar as candidaturas e editar o currículo antes de enviar.
 
-1. extrai os campos da aba **Vagas** (tipo, local, senioridade, atividades, requisitos, benefícios, origem, link);
-2. escreve o **"Sobre Mim"** pronto para colar no formulário, no idioma da vaga;
-3. gera um **currículo ATS em PDF** com os dados da aba **Meu Perfil** (regras em `prompts/criacao-curriculo-ats.md`),
-   salva na pasta do Drive e põe o link na planilha;
-4. insere as vagas do dia **no topo** da aba Vagas, com Status `Nova`, sem repetir links já cadastrados.
-
-O resumo do dia (por fonte, portal direto x plataforma, Dados x Agentes) aparece na página da execução no GitHub
-Actions, e os PDFs ficam também como artefato da execução por 7 dias.
-
-## Fontes
-
-| Fonte | Como | Arquivo |
-|---|---|---|
-| LinkedIn Vagas | páginas públicas `jobs-guest`, **sem login** (últimas 24h, geo Brasil) | `fontes/linkedin.py` |
-| Gupy | busca pública do portal (`__NEXT_DATA__`) | `fontes/gupy.py` |
-| Solides Vagas | busca pública `vagas.solides.com.br/vagas/<termo>` (payload do Next.js) | `fontes/solides.py` |
-| InHire | API pública por empresa (`X-Tenant`): Deloitte, KPMG, Cielo, Hotmart, Loggi, Olist, Magalu, Dock, Sympla, Indicium, Zallpy… | `fontes/inhire.py` |
-| Greenhouse | iFood, Stone, Inter, XP, BTG, C6, QuintoAndar, AB InBev, Databricks, VTEX, Agibank… | `fontes/ats.py` |
-| Lever | CI&T, Neon, banco BV, Swile, Zippi | `fontes/ats.py` |
-| Ashby | Nubank, Deel, Oscilar, Pyyne, Truelogic, DevSavant… | `fontes/ats.py` |
-| SmartRecruiters | Bosch, Continental, Experian, A3Data | `fontes/ats.py` |
-| Workday | Accenture, J&J, Global Payments, Santander, Natura, Salesforce, PwC | `fontes/ats.py` |
-| Workable (widget) | Azumo, Netguru | `fontes/ats.py` |
-| Gupy (página da empresa) | Itaú, PagBank, Stefanini, Sicredi, Ambev, Localiza, Raízen, Hapvida, Rede D'Or, Dasa, Unimed Nacional | `fontes/gupy.py` |
-| Portais próprios com JSON | Mercado Livre e Microsoft (Eightfold), Amazon, Capgemini, IBM | `fontes/corporativos.py` |
-| Páginas de carreira sem API (Onetopia, Implanta…) | o Claude abre a página e lista as vagas | `fontes/web.py` |
-| Remotar, Nerdin, Quero Home, Indeed, Glassdoor, Catho, GeekHunter, ProgramaThor, Revelo, posts do LinkedIn, portais das consultorias | busca web feita pelo Claude | `fontes/web.py` |
-
-Para incluir empresas, termos ou páginas, edite `config/fontes.yaml` (tokens de Greenhouse/Lever/Ashby,
-tenants InHire, sites Workday, termos de busca, filtros de título e localização). Para descobrir o token de uma
-empresa, abra a página de vagas dela: `job-boards.greenhouse.io/<token>`, `jobs.lever.co/<token>`,
-`jobs.ashbyhq.com/<token>`, `<token>.inhire.app`, `<host>/<site>` no Workday.
-
-Ao testar empresas novas, teste uma de cada vez: a Workable bloqueia o IP por 24h quando recebe muitas
-consultas seguidas na busca dela. E confira a localização das vagas: o mesmo token pode ser de outra empresa
-(ex.: `via` no Greenhouse é a Via de Nova York, não a Casas Bahia).
-
-**Sobre o LinkedIn:** a coleta usa só o que o LinkedIn mostra a visitantes não logados, com pausas entre
-requisições. Sua conta nunca é usada, então não há risco de bloqueio dela. Mesmo assim os Termos de Uso do
-LinkedIn proíbem coleta automatizada, e o site às vezes devolve 429 para IPs de datacenter (como os do GitHub
-Actions): nesses dias vêm menos vagas do LinkedIn, e as outras fontes seguem normalmente. Posts do feed exigem
-login; eles entram só quando o Google os indexa, pela busca web do Claude.
-
-## Como funciona o Claude aqui
-
-O projeto chama o Claude Code em modo não interativo (`claude -p --json-schema ...`) usando a **sua assinatura**
-(token de `claude setup-token`), sem chave de API. Uma chamada por vaga nova, mais duas de descoberta
-(páginas de carreira e busca web). O limite por execução está em `max_vagas_por_execucao` (padrão 60), para não
-consumir a cota da assinatura num dia com muitas vagas; as mais recentes vêm primeiro.
-
-## Configuração (uma vez)
-
-### 1. Token do Claude
-Na sua máquina: `claude setup-token`. Copie o token e cadastre como secret `CLAUDE_CODE_OAUTH_TOKEN`.
-
-### 2. Acesso ao Google (Sheets + Drive)
-Conta de serviço **não** funciona para salvar PDF no seu Drive (não tem cota de armazenamento), então o projeto
-usa OAuth com a sua conta:
-
-1. No [Google Cloud Console](https://console.cloud.google.com/): crie um projeto, ative **Google Sheets API** e
-   **Google Drive API**.
-2. *APIs e serviços > Tela de consentimento OAuth*: tipo **Externo**, adicione seu e-mail como usuário de teste e
-   depois clique em **Publicar app** (em produção). Se ficar em "Teste", o refresh token expira em 7 dias e a busca
-   para de gravar na planilha.
-3. *Credenciais > Criar credenciais > ID do cliente OAuth > App para computador*. Baixe o JSON.
-4. Rode:
-   ```bash
-   pip install -r requirements.txt
-   python scripts/autorizar_google.py ~/Downloads/client_secret_XXXX.json
-   ```
-   Autorize no navegador (o Google avisa que o app não é verificado: é o seu próprio app, pode seguir).
-5. Cadastre os três valores impressos como secrets: `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REFRESH_TOKEN`.
-
-### 3. Variáveis do repositório
-Em *Settings > Secrets and variables > Actions > Variables*:
-
-| Variável | Valor |
-|---|---|
-| `PLANILHA_ID` | id da planilha "Vagas de Analista de Dados" |
-| `PASTA_CURRICULOS_ID` | id da pasta "Currículos - Vagas Analista de Dados" |
-| `CLAUDE_MODEL` | opcional; padrão `sonnet` |
-
-### 4. Testar
-*Actions > Busca diária de vagas > Run workflow*, com `max` = 2 para um teste curto.
-
-## Rodar localmente
-
-```bash
-python -m venv .venv && .venv/bin/pip install -r requirements-dev.txt
-export PYTHONPATH=src
-
-python -m vagas --so-coletar                    # lista o que as fontes trazem, sem Claude nem Google
-python -m vagas --seco --perfil meu_perfil.md --max 3   # usa o Claude, grava PDFs e linhas em ./saida
-python -m vagas                                  # completo (precisa das variáveis de ambiente acima)
-pytest
+```
+                    08:00 todo dia (ou na hora, quando alguém adiciona uma vaga no site)
+GitHub Actions ─────────────────────────────────────────────────────────────────────────┐
+  robô (Python)                                                                         │
+   1. lê os perfis ativos e os sites de carreira no Supabase                            │
+   2. coleta vagas em ~20 fontes (LinkedIn sem login, Gupy, Solides, InHire, Greenhouse, │
+      Lever, Ashby, SmartRecruiters, Workday, Workable, Eightfold, Amazon, Capgemini,   │
+      IBM, páginas de carreira e busca web pelo Claude)                                 │
+   3. filtra por perfil e descarta o que já está no banco (link e empresa+título)       │
+   4. para cada vaga nova: Claude (assinatura, `claude -p`) decide se é aderente,       │
+      extrai os campos, escreve o Sobre Mim e o conteúdo do currículo                   │
+   5. grava no Supabase ────────────────────────────────────────────────┐               │
+                                                                        ▼               │
+Supabase (Postgres + Auth)  ◀──────────────  Site (Next.js na Vercel)                   │
+  perfis, vagas, pedidos, sites_carreira,     login por link no e-mail                  │
+  execuções; RLS: cada usuário só vê o        vagas com filtros e status                │
+  que é dele                                  editor de currículo com PDF ao vivo       │
+                                              perfis, adicionar vaga, sites ────────────┘
 ```
 
-Arquivos `perfil*.md` e `client_secret*.json` estão no `.gitignore`: seus dados pessoais ficam só na planilha.
+## O que o site faz
 
-## Avisos
+- **Vagas**: lista por perfil com busca e filtros (status, modalidade, frente, plano de saúde). Vagas que o robô
+  achou fracas ficam em "Não aderente", com o motivo, e podem ser recuperadas.
+- **Vaga**: atividades, requisitos, benefícios, salário, contrato; **Sobre Mim** com botão de copiar; **Candidatar**
+  (abre a vaga, copia o Sobre Mim, baixa o PDF e marca "Candidatei"); notas.
+- **Editor de currículo**: cada seção editável (resumo, competências, experiências e tópicos, projetos, formação,
+  idiomas), com reordenação, pré-visualização do PDF ao vivo e **Baixar PDF**. A edição fica salva à parte;
+  "Restaurar original" volta ao que o robô gerou. O PDF é gerado no navegador (coluna única, texto selecionável).
+- **Perfis**: vários por pessoa. Cada um tem o "Meu Perfil", cargos, o que não quer, modalidades, salário mínimo,
+  benefícios desejados, termos de busca extras e limite de vagas por dia.
+- **Adicionar vaga**: cola link ou texto de uma vaga vista fora das fontes (post do LinkedIn, grupo). O site dispara
+  o robô na hora.
+- **Sites de carreira**: lista compartilhada de páginas "trabalhe conosco" que o Claude lê todo dia.
 
-- O GitHub desativa workflows agendados após 60 dias sem commits no repositório; se isso acontecer, reative em
-  *Actions*.
-- O cron do GitHub pode atrasar alguns minutos em horários de pico.
-- Para regerar os currículos depois de mudar o Meu Perfil, rode `python -m vagas` normalmente: só vagas novas
-  ganham PDF. A regeração das antigas ainda não existe neste projeto.
+O robô **não se candidata sozinho**: portais pedem login, captcha e perguntas próprias, e o LinkedIn proíbe
+candidatura automática. O botão Candidatar deixa tudo pronto para você enviar em um minuto.
+
+## Configuração de produção (uma vez)
+
+### Login nas CLIs (uma vez por máquina)
+
+As CLIs do Supabase e da Vercel abrem o navegador para autorizar, e isso **exige um terminal interativo**.
+Rode num terminal normal; não funciona pelo `!` do Claude Code (dá `LoginMissingTokenError`, "non-TTY"):
+
+```bash
+npx supabase@2 login     # abre o navegador; o acesso fica no chaveiro do sistema
+npx vercel login
+```
+
+Nenhum token passa pelo chat nem vai para o Git.
+
+### 1. Supabase
+
+Projeto de produção: **revenge-hiring** (ref `gudoyxletymnedeixxad`, us-east-1), criado pelo painel.
+
+```bash
+npx supabase@2 projects list                                 # confere o login e mostra o ref
+npx supabase@2 link --project-ref gudoyxletymnedeixxad       # liga esta pasta ao projeto
+npx supabase@2 db push --dry-run                             # mostra o que vai ser aplicado
+npx supabase@2 db push                                       # cria tabelas, RLS e permissões
+```
+
+Chaves sem copiar e colar: o comando abaixo grava URL, `anon` e `service_role` em `.env.producao` (no
+`.gitignore`, permissão 600) e os secrets do robô vão para o GitHub direto do arquivo:
+
+```bash
+npx supabase@2 projects api-keys --project-ref gudoyxletymnedeixxad -o json   # anon e service_role
+set -a; . ./.env.producao; set +a
+printf '%s' "$SUPABASE_URL"              | gh secret set SUPABASE_URL
+printf '%s' "$SUPABASE_SERVICE_ROLE_KEY" | gh secret set SUPABASE_SERVICE_ROLE_KEY
+printf '%s' "$SUPABASE_PROJECT_REF"      | gh secret set SUPABASE_PROJECT_REF
+```
+
+No painel, em *Authentication*:
+- *Sign In / Providers → Email*: desligue **Allow new users to sign up**. Só entra quem for convidado, porque o
+  robô roda na assinatura do Claude de quem administra.
+- *URL Configuration*: **Site URL** = endereço do site na Vercel; em **Redirect URLs** inclua `https://<site>/**`.
+- *Users → Invite user*: convide cada pessoa pelo e-mail (ou use o script de importação abaixo, que cria o usuário).
+
+Importar quem já usava a planilha do Gemini (perfil e vagas, mantendo os status):
+```bash
+set -a; . ./.env.producao; set +a
+python scripts/importar_perfil.py --email luiz@exemplo.com --nome Luiz --xlsx "Vagas de Analista de Dados.xlsx"
+python scripts/importar_perfil.py --email eu@exemplo.com --nome Gediael --perfil perfil-gediael.md
+```
+
+### 2. Vercel
+```bash
+npx vercel login
+cd web && npx vercel link        # projeto "revenge-hiring", Root Directory = web
+```
+Variáveis do projeto (Production): `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` e, para disparar o
+robô na hora, `GITHUB_REPOSITORIO=Gediael54/revenge-hiring` e `GITHUB_TOKEN` (token *fine-grained* só deste
+repositório, permissão **Actions: Read and write**).
+
+### 3. GitHub (Settings → Secrets and variables → Actions)
+| Secret | Para quê |
+|---|---|
+| `CLAUDE_CODE_OAUTH_TOKEN` | robô: saída de `claude setup-token` (assinatura, sem chave de API) |
+| `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` | robô: grava as vagas (a service_role nunca vai para o site) |
+| `SUPABASE_ACCESS_TOKEN`, `SUPABASE_PROJECT_REF`, `SUPABASE_DB_PASSWORD` | CI/CD: aplica as migrações |
+| `VERCEL_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID` | CI/CD: publica o site (`web/.vercel/project.json` tem os ids) |
+
+Variáveis opcionais: `CLAUDE_MODEL` (padrão `sonnet`), `LLM_PARALELO` (padrão 4).
+
+## CI/CD
+
+`.github/workflows/ci.yml`, em todo push e pull request:
+1. **Robô**: testes unitários, cobertura mínima de 90%.
+2. **Site**: lint, TypeScript, testes (Vitest) com limites de cobertura, build.
+3. **Integração**: sobe o Supabase no próprio runner, testa as permissões do banco (RLS) e roda o site de ponta a
+   ponta no navegador (Playwright: login pelo link do e-mail, editar currículo, baixar PDF, status, perfil, pedido,
+   site de carreira).
+4. **Deploy** (só na `main` e só se tudo passar): `supabase db push` e publicação na Vercel.
+
+`.github/workflows/robo.yml`: a busca diária às 08:00 e o modo "só pedidos" disparado pelo site.
+
+## Desenvolvimento local
+
+```bash
+npx supabase start            # Postgres, Auth, e-mails de teste em http://127.0.0.1:54324
+python -m venv .venv && .venv/bin/pip install -r requirements-dev.txt
+cd web && npm ci && cp .env.exemplo .env.local && npm run dev
+```
+
+| Comando | O quê |
+|---|---|
+| `pytest --cov=vagas` | testes do robô (os de `tests/integracao` precisam do Supabase local) |
+| `PYTHONPATH=src python -m vagas --so-coletar` | só coleta e filtra, sem Claude nem banco |
+| `PYTHONPATH=src python -m vagas --seco --perfil perfil.md --max 3` | usa o Claude e grava PDFs em `./saida`, sem banco |
+| `cd web && npm run test:cobertura` | testes do site |
+| `cd web && npm run e2e` | navegador de ponta a ponta (semeie antes com `web/e2e/semear.sql`) |
+
+## Fontes e filtros
+
+Fontes fixas em `config/fontes.yaml` (empresas por sistema de recrutamento, termos, filtros padrão). O filtro rápido
+pelo título só tira o que claramente não é da área (estágio, vendas, banco de talentos…); o resto fica com o Claude,
+que segue a regra "na dúvida, é aderente". Cada perfil pode trocar as listas de palavras no site.
+
+Avisos:
+- **LinkedIn**: só páginas públicas, sem login; às vezes devolve 429 para IPs do GitHub. Os termos do LinkedIn
+  proíbem coleta automatizada; a sua conta nunca é usada.
+- **Workable**: não teste muitas empresas de uma vez; ela bloqueia o IP por 24h.
+- **Minutos do GitHub Actions**: repositório privado tem 2.000 min/mês grátis. Cada vaga é uma chamada ao Claude;
+  ajuste o "Vagas por dia" de cada perfil, ou torne o repositório público (o código não tem dados pessoais).
+- O GitHub desativa agendamentos após 60 dias sem commits; reative em *Actions* se acontecer.

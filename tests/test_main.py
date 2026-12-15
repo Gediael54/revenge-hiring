@@ -1,0 +1,539 @@
+"""Orquestração (python -m vagas) com fontes, Claude e banco falsos."""
+import json
+import threading
+from datetime import datetime, timedelta, timezone
+
+import pytest
+import yaml
+
+from falsos import bloquear_rede, vaga  # noqa: F401
+from vagas import __main__ as m
+from vagas.enriquecer import VagaEnriquecida
+from vagas.llm import ErroLLM
+from vagas.modelos import PLATAFORMA, PORTAL_DIRETO
+from vagas.perfis import Perfil
+
+pytestmark = pytest.mark.usefixtures("bloquear_rede")
+
+FILTRO = {"incluir": "(dados|engenheiro)", "excluir": "(est[aá]gio)", "localizacao_ok": "(brasil|brazil)", "dias_max": 7}
+AGORA = datetime.now(timezone.utc)
+
+
+def _perfil(id="p1", nome="Ana", max_vagas=30, **linha):
+    return Perfil.do_banco({"id": id, "nome": nome, "perfil": f"perfil de {nome}", "max_vagas_dia": max_vagas,
+                            "cargos": "Eng. de Dados", **linha}, FILTRO)
+
+
+def _dados(aderente=True, aberta=True, **kw):
+    d = {
+        "aderente": aderente, "vaga_aberta": aberta, "motivo": "combina" if aderente else "é de vendas",
+        "idioma": "pt", "frente": "Engenharia de Dados", "salario": "Não informado", "plano_saude": "Sim",
+        "contrato": "CLT", "titulo": "", "empresa": "", "tipo": "Remoto", "localizacao": "Recife",
+        "senioridade": "Pleno", "atividades": "pipelines", "requisitos": "SQL", "beneficios": "VR",
+        "sobre_mim": "Sou engenheira.", "curriculo": {"nome": "Ana"},
+    }
+    d.update(kw)
+    return d
+
+
+def _v(titulo="Engenheiro de Dados", empresa="Acme", url=None, dias=1, fonte="Greenhouse (Acme)", **kw):
+    if url is None:
+        url = f"https://acme.example/{abs(hash((titulo, empresa, dias))) % 10**8}"
+    publicada = AGORA - timedelta(days=dias) if dias is not None else None
+    return vaga(titulo, empresa=empresa, url=url, fonte=fonte, publicada_em=publicada, **kw)
+
+
+# ---------------- selecionar ----------------
+
+def test_selecionar_filtra_deduplica_e_ordena(monkeypatch):
+    monkeypatch.setattr(m, "completar_descricoes", lambda vagas, cfg: None)
+    p = _perfil()
+    antiga = _v("Engenheiro de Dados", empresa="A", dias=5)
+    nova = _v("Engenheiro de Dados", empresa="B", dias=0)
+    sem_data = _v("Engenheiro de Dados", empresa="C", dias=None)
+    brutas = [
+        antiga,
+        _v("Engenheiro de Dados", empresa="SemLink", url=""),           # sem link
+        _v("Vendedor", empresa="D"),                                     # título fora do filtro
+        _v("Engenheiro de Dados", empresa="Velha", dias=30),             # antiga demais
+        _v("Engenheiro de Dados", empresa="NoBanco", url="https://ja.example/1/"),  # link já gravado
+        _v("Engenheiro de Dados", empresa="Título Já"),                  # empresa+título já gravados
+        nova,
+        _v("Engenheiro de Dados", empresa="B", url="https://outra.example/2"),  # repetida na mesma coleta
+        sem_data,
+    ]
+    ja = ({"ja.example/1"}, {"titulo ja|engenheiro de dados"})
+    copia_ja = (set(ja[0]), set(ja[1]))
+
+    escolhidas = m.selecionar(p, brutas, ja, {}, None)
+
+    assert escolhidas == [nova, antiga, sem_data]  # mais recentes primeiro; sem data no fim
+    assert ja == copia_ja  # não altera os conjuntos do banco
+
+
+def test_selecionar_respeita_limite_e_max_do_perfil(monkeypatch):
+    monkeypatch.setattr(m, "completar_descricoes", lambda vagas, cfg: None)
+    brutas = [_v("Engenheiro de Dados", empresa=f"E{i}", dias=i % 5) for i in range(10)]
+    assert len(m.selecionar(_perfil(max_vagas=4), brutas, (set(), set()), {}, None)) == 4
+    assert len(m.selecionar(_perfil(max_vagas=4), brutas, (set(), set()), {}, 7)) == 7
+    assert m.selecionar(_perfil(max_vagas=4), brutas, (set(), set()), {}, 0) == []
+
+
+def test_selecionar_busca_data_de_inhire_e_workday_antes_de_ordenar(monkeypatch):
+    """InHire/Workday só dão a data no detalhe: completa antes e descarta as antigas."""
+    completadas = []
+
+    def falso_inhire(v):
+        completadas.append(v.titulo)
+        v.publicada_em = AGORA - timedelta(days=20 if "Velha" in v.titulo else 0)
+
+    monkeypatch.setattr(m.inhire, "completar", falso_inhire)
+    monkeypatch.setattr(m.ats, "workday_completar", lambda v: completadas.append(v.titulo))
+    gh = _v("Engenheiro de Dados GH", dias=2)
+    inh = _v("Engenheiro de Dados InHire", dias=None, fonte="InHire (Acme)", extra={"inhire": ("a", "1")})
+    velha = _v("Engenheiro de Dados Velha", dias=None, fonte="InHire (Acme)", extra={"inhire": ("a", "2")})
+    wd = _v("Engenheiro de Dados WD", dias=None, fonte="Workday (Acme)", extra={"detalhe": "x"})
+    sem_data_gh = _v("Engenheiro de Dados GH2", dias=None)
+
+    escolhidas = m.selecionar(_perfil(), [gh, inh, velha, wd, sem_data_gh], (set(), set()), {}, None)
+
+    assert sorted(completadas) == sorted([inh.titulo, velha.titulo, wd.titulo])  # Greenhouse não
+    assert escolhidas[0] is inh and escolhidas[1] is gh
+    assert velha not in escolhidas
+    assert inh.extra["_completada"] is True
+
+
+# ---------------- completar descrições ----------------
+
+def test_completar_despacha_por_fonte_e_engole_erro(monkeypatch):
+    feitos = []
+    monkeypatch.setattr(m.linkedin, "completar", lambda v, cfg: feitos.append(("linkedin", cfg)))
+    monkeypatch.setattr(m.ats, "smartrecruiters_completar", lambda v: feitos.append("sr"))
+    monkeypatch.setattr(m.ats, "workday_completar", lambda v: feitos.append("wd"))
+    monkeypatch.setattr(m.inhire, "completar", lambda v: feitos.append("inhire"))
+
+    def eightfold_quebrado(v):
+        raise ValueError("portal mudou")
+
+    monkeypatch.setattr(m.corporativos, "eightfold_completar", eightfold_quebrado)
+    cfg = {"linkedin": {"pausa_segundos": [0, 0]}}
+    vagas = [
+        _v(fonte="LinkedIn Vagas"),
+        _v(fonte="LinkedIn Vagas", descricao="já tem"),  # LinkedIn com descrição não busca de novo
+        _v(fonte="SmartRecruiters (x)"),
+        _v(fonte="Workday (x)"),
+        _v(fonte="InHire (x)"),
+        _v(fonte="Portal Microsoft", extra={"eightfold": ("h", "d", 1)}),
+        _v(fonte="Gupy"),
+    ]
+    m.completar_descricoes(vagas, cfg)
+    assert sorted(map(str, feitos)) == sorted(map(str, [("linkedin", cfg["linkedin"]), "sr", "wd", "inhire"]))
+    assert all(v.extra["_completada"] for v in vagas)
+
+    feitos.clear()
+    m.completar_descricoes(vagas, cfg)  # já completadas: não busca de novo
+    assert feitos == []
+
+
+# ---------------- linha_banco ----------------
+
+def test_linha_banco_aderente():
+    v = _v("Data Engineer", empresa="Acme", url="https://www.Acme.example/j/1/", fonte="Lever (acme)")
+    linha = m.linha_banco("p1", VagaEnriquecida(v, _dados(titulo="Engenheiro de Dados", empresa="")))
+    assert linha["perfil_id"] == "p1"
+    assert linha["chave_url"] == "acme.example/j/1" and linha["chave_titulo"] == "acme|data engineer"
+    assert linha["titulo"] == "Engenheiro de Dados"  # o do Claude tem prioridade
+    assert linha["empresa"] == "Acme"  # vazio no Claude: usa o da fonte
+    assert linha["origem"] == "Lever (acme)" and linha["tipo_fonte"] == PORTAL_DIRETO
+    assert linha["aderente"] is True and linha["status"] == "Nova"
+    assert linha["sobre_mim"] == "Sou engenheira." and linha["curriculo"] == {"nome": "Ana"}
+    campos = {"tipo", "localizacao", "senioridade", "atividades", "requisitos", "beneficios", "salario",
+              "plano_saude", "contrato", "frente", "idioma", "motivo"}
+    assert all(linha[c] == _dados()[c] for c in campos)
+
+
+@pytest.mark.parametrize("aderente, aberta", [(False, True), (True, False)])
+def test_linha_banco_nao_aderente_ou_encerrada_sem_curriculo(aderente, aberta):
+    linha = m.linha_banco("p1", VagaEnriquecida(_v(), _dados(aderente=aderente, aberta=aberta)))
+    assert linha["aderente"] is False and linha["status"] == "Não aderente"
+    assert linha["sobre_mim"] == "" and linha["curriculo"] is None
+
+
+def test_linha_banco_manual_entra_como_nova_mesmo_nao_aderente():
+    linha = m.linha_banco("p1", VagaEnriquecida(_v(), _dados(aderente=False)), manual=True)
+    assert linha["aderente"] is False  # o selo continua verdadeiro
+    assert linha["status"] == "Nova" and linha["curriculo"] == {"nome": "Ana"} and linha["sobre_mim"]
+
+
+# ---------------- resumo_markdown ----------------
+
+def test_resumo_sem_vagas():
+    r = m.Resultado(_perfil(nome="Ana"), descartadas=[object(), object()], falhas=1)
+    assert m.resumo_markdown(r, "15/12/2026") == (
+        "## Ana — 15/12/2026\n\nNenhuma vaga nova aderente (2 descartadas, 1 com erro).\n")
+
+
+def test_resumo_com_vagas_conta_e_monta_tabela():
+    a = VagaEnriquecida(_v(url="https://a/1", fonte="Gupy", tipo_fonte=PLATAFORMA),
+                        _dados(titulo="Eng A", empresa="EA", frente="Backend", salario="R$ 10k"))
+    b = VagaEnriquecida(_v(url="https://b/2", fonte="Gupy", tipo_fonte=PLATAFORMA), _dados(titulo="Eng B", empresa="EB"))
+    c = VagaEnriquecida(_v(url="https://c/3", fonte="Lever (c)"), _dados(titulo="Eng C", empresa="EC"))
+    r = m.Resultado(_perfil(nome="Ana"), aceitas=[a, b, c], descartadas=[object()], falhas=2)
+    md = m.resumo_markdown(r, "15/12/2026")
+    linhas = md.splitlines()
+    assert linhas[0] == "## Ana — 15/12/2026: 3 vagas novas"
+    assert "**Por tipo de fonte:** Plataforma de vagas: 2, Portal direto: 1" in linhas
+    assert "**Por fonte:** Gupy (2), Lever (c) (1)" in linhas
+    assert "**Por frente:** Engenharia de Dados: 2, Backend: 1" in linhas
+    assert "| EA | [Eng A](https://a/1) | Pleno | Backend | R$ 10k | Sim | CLT | Gupy |" in linhas
+    assert sum(1 for l in linhas if l.startswith("| E") and "](" in l) == 3
+    assert linhas[-1] == "_1 vagas lidas pelo Claude e descartadas por não serem aderentes; 2 com erro._"
+    assert md.endswith("\n")
+
+
+# ---------------- processar ----------------
+
+def test_processar_separa_aceitas_descartadas_e_falhas_e_mantem_a_ordem(monkeypatch):
+    p1, p2 = _perfil("p1", "Ana"), _perfil("p2", "Bia")
+    v1, v2, v3, v4, v5 = (_v(f"Engenheiro {i}", url=f"https://x/{i}") for i in range(1, 6))
+    ultima_liberada = threading.Event()
+    recebidos = []
+
+    def falso_enriquecer(vaga, texto, pref):
+        recebidos.append((vaga.titulo, texto, pref["cargos"]))
+        if vaga is v1:  # a primeira termina por último
+            assert ultima_liberada.wait(5)
+            return VagaEnriquecida(vaga, _dados())
+        if vaga is v2:
+            raise ErroLLM("tempo esgotado")
+        if vaga is v3:
+            return VagaEnriquecida(vaga, _dados(aberta=False))
+        if vaga is v5:
+            ultima_liberada.set()
+        return VagaEnriquecida(vaga, _dados())
+
+    monkeypatch.setattr(m, "enriquecer", falso_enriquecer)
+    monkeypatch.setenv("LLM_PARALELO", "5")
+    resultados = {"p1": m.Resultado(p1), "p2": m.Resultado(p2)}
+    m.processar([(p1, v1), (p1, v2), (p1, v3), (p1, v4), (p2, v5)], resultados)
+
+    r1, r2 = resultados["p1"], resultados["p2"]
+    assert [e.vaga for e in r1.aceitas] == [v1, v4]  # ordem de entrada, não de término
+    assert [e.vaga for e in r1.descartadas] == [v3] and r1.falhas == 1
+    assert [e.vaga for e in r2.aceitas] == [v5] and r2.falhas == 0
+    assert ("Engenheiro 5", "perfil de Bia", "Eng. de Dados") in recebidos
+
+
+def test_processar_sem_pares():
+    resultados = {"p1": m.Resultado(_perfil())}
+    m.processar([], resultados)
+    assert resultados["p1"].aceitas == [] and resultados["p1"].falhas == 0
+
+
+# ---------------- processar_pedidos ----------------
+
+class BancoFalso:
+    def __init__(self, pedidos=(), perfis=(), chaves=None, sites=()):
+        self.pedidos = list(pedidos)
+        self.perfis = list(perfis)
+        self._chaves = chaves or {}
+        self.sites = list(sites)
+        self.concluidos = []
+        self.inseridas = []
+        self.lotes = []
+        self.execucoes = []
+
+    def pedidos_pendentes(self):
+        return self.pedidos
+
+    def concluir_pedido(self, pedido_id, *, vaga_id=None, erro=""):
+        self.concluidos.append((pedido_id, vaga_id, erro))
+
+    def inserir_vaga(self, linha):
+        self.inseridas.append(linha)
+        return 100 + len(self.inseridas)
+
+    def perfis_ativos(self):
+        return self.perfis
+
+    def chaves(self, perfil_id):
+        return self._chaves.get(perfil_id, (set(), set()))
+
+    def sites_carreira(self):
+        return self.sites
+
+    def inserir_vagas(self, linhas):
+        self.lotes.append(linhas)
+
+    def registrar_execucao(self, perfil_id, iniciada, novas, descartadas, falhas, resumo):
+        self.execucoes.append((perfil_id, novas, descartadas, falhas, resumo))
+
+
+def _pedido(id, perfil_id="p1", **kw):
+    p = {"id": id, "perfil_id": perfil_id, "titulo": "Engenheiro de Dados", "empresa": "Acme", "url": "",
+         "descricao": "Vaga boa", "observacoes": None}
+    p.update(kw)
+    return p
+
+
+def test_processar_pedidos(monkeypatch):
+    vistas = []
+
+    def falso_enriquecer(vaga, texto, pref):
+        vistas.append(vaga)
+        if vaga.titulo == "Quebra":
+            raise RuntimeError("claude fora do ar")
+        return VagaEnriquecida(vaga, _dados(aderente=False))
+
+    monkeypatch.setattr(m, "enriquecer", falso_enriquecer)
+    banco = BancoFalso(pedidos=[
+        _pedido(1, url="https://acme.example/j/1", observacoes="indicação do João"),
+        _pedido(2, perfil_id="inativo"),
+        _pedido(3, titulo="Quebra"),
+        _pedido(4, descricao=None),
+    ])
+    feitos = m.processar_pedidos(banco, {"p1": _perfil()})
+
+    assert feitos == 2
+    assert banco.concluidos == [
+        (1, 101, ""),
+        (2, None, "perfil inativo ou sem Meu Perfil preenchido"),
+        (3, None, "claude fora do ar"),
+        (4, 102, ""),
+    ]
+    v1, v3, v4 = vistas
+    assert v1.fonte == "Adicionada manualmente" and v1.tipo_fonte == PLATAFORMA
+    assert v1.url == "https://acme.example/j/1"
+    assert v1.descricao == "Vaga boa\nObservações: indicação do João"
+    assert v4.url == "manual:4" and v4.descricao == ""
+    # manual: entra como Nova mesmo com o Claude achando não aderente
+    assert [l["status"] for l in banco.inseridas] == ["Nova", "Nova"]
+    # normalizar_url("manual:4") perde o prefixo: a chave fica só o id do pedido (único, então não colide)
+    assert banco.inseridas[1]["chave_url"] == "4" and banco.inseridas[1]["url"] == "manual:4"
+
+
+def test_processar_pedidos_sem_pendentes():
+    assert m.processar_pedidos(BancoFalso(), {}) == 0
+
+
+# ---------------- coletar ----------------
+
+@pytest.fixture
+def fontes_falsas(monkeypatch):
+    """Cada fonte devolve uma vaga com o próprio nome; anota os argumentos recebidos."""
+    args = {}
+
+    def fonte(nome, n=1):
+        def f(*a):
+            args[nome] = a
+            return [_v(f"{nome} {i}", url=f"https://{nome}/{i}") for i in range(n)]
+        return f
+
+    for mod, nome in [(m.linkedin, "coletar"), (m.inhire, "coletar"), (m.solides, "coletar")]:
+        monkeypatch.setattr(mod, nome, fonte(mod.__name__.split(".")[-1]))
+    monkeypatch.setattr(m.gupy, "coletar", fonte("gupy"))
+    monkeypatch.setattr(m.gupy, "coletar_empresas", fonte("gupy_empresas"))
+    for nome in ("greenhouse", "lever", "ashby", "smartrecruiters", "workable", "recruitee", "workday"):
+        monkeypatch.setattr(m.ats, nome, fonte(nome))
+    for nome in ("eightfold", "amazon", "capgemini", "ibm"):
+        monkeypatch.setattr(m.corporativos, nome, fonte(nome))
+    monkeypatch.setattr(m.web, "paginas_carreira", fonte("carreiras"))
+    monkeypatch.setattr(m.web, "busca_aberta", fonte("web"))
+    return args
+
+
+def test_coletar_todas_as_fontes(fontes_falsas):
+    cfg = {"linkedin": {"termos": ["a"]}, "gupy": {"termos": ["b"], "empresas": ["acme"]}, "greenhouse": ["nubank"],
+           "workday": [{"empresa": "x"}], "eightfold": [{"empresa": "ml"}], "termos_portais": ["dados"],
+           "amazon": True, "capgemini": True, "ibm": True, "paginas_carreira": [{"url": "u"}], "busca_web": {"sites": []}}
+    perfis = [_perfil("p1", "Ana"), _perfil("p2", "Bia", cargos="Backend")]
+    vagas = m.coletar(cfg, None, perfis)
+    titulos = {v.titulo.rsplit(" ", 1)[0] for v in vagas}
+    assert titulos == {"linkedin", "gupy", "gupy_empresas", "greenhouse", "lever", "ashby", "smartrecruiters",
+                       "inhire", "solides", "workable", "recruitee", "workday", "eightfold", "amazon", "capgemini",
+                       "ibm", "carreiras", "web"}
+    assert sum(v.titulo.startswith("web") for v in vagas) == 2  # uma busca web por perfil
+    a = fontes_falsas
+    assert a["linkedin"] == ({"termos": ["a"]},)
+    assert a["gupy_empresas"] == (["acme"],)
+    assert a["greenhouse"] == (["nubank"],) and a["lever"] == ([],)
+    assert a["workday"] == ([{"empresa": "x"}], ["data"])  # termos padrão do Workday
+    assert a["eightfold"] == ([{"empresa": "ml"}], ["dados"]) and a["amazon"] == (["dados"],)
+    assert a["carreiras"] == ([{"url": "u"}],)
+    assert a["web"][0] == {"sites": []} and a["web"][1]["cargos"] == "Backend"
+
+
+def test_coletar_so_as_fontes_pedidas_e_portais_desligados(fontes_falsas):
+    vagas = m.coletar({}, {"gupy", "amazon", "capgemini", "ibm", "eightfold"}, [])
+    assert {v.titulo for v in vagas} == {"gupy 0", "gupy_empresas 0", "eightfold 0"}
+    assert set(fontes_falsas) == {"gupy", "gupy_empresas", "eightfold"}
+    assert fontes_falsas["eightfold"] == ([], ["python"])
+
+
+def test_coletar_fonte_que_falha_nao_derruba_as_outras(fontes_falsas, monkeypatch, caplog):
+    def quebrada(*a):
+        raise ConnectionError("fora do ar")
+
+    monkeypatch.setattr(m.ats, "lever", quebrada)
+    vagas = m.coletar({}, {"lever", "greenhouse"}, [])
+    assert [v.titulo for v in vagas] == ["greenhouse 0"]
+    assert "fonte lever falhou" in caplog.text
+
+
+def test_coletar_fonte_desconhecida_devolve_vazio(fontes_falsas):
+    assert m.coletar({}, {"linkdin"}, []) == []
+
+
+# ---------------- main ----------------
+
+@pytest.fixture
+def ambiente(tmp_path, monkeypatch):
+    """Config mínimo, perfil em arquivo, saída em tmp e as fases pesadas trocadas por falsos."""
+    cfg = {"filtro": FILTRO, "preferencias": {"cargos": "Eng. de Dados", "modalidades": []},
+           "max_vagas_por_execucao": 10, "paginas_carreira": [{"empresa": "Cfg", "url": "https://cfg/carreiras"}]}
+    config = tmp_path / "fontes.yaml"
+    config.write_text(yaml.safe_dump(cfg, allow_unicode=True), encoding="utf-8")
+    perfil = tmp_path / "perfil.md"
+    perfil.write_text("Sou engenheira de dados.", encoding="utf-8")
+    monkeypatch.delenv("GITHUB_STEP_SUMMARY", raising=False)
+
+    estado = {"coletar": [], "pdfs": [], "brutas": [
+        _v("Engenheiro de Dados", empresa="Boa", url="https://boa/1", dias=0),
+        _v("Engenheiro de Dados", empresa="Fraca", url="https://fraca/1", dias=1),
+        _v("Engenheiro de Dados", empresa="Erro", url="https://erro/1", dias=2),
+        _v("Vendedor", empresa="Fora", url="https://fora/1"),
+    ]}
+
+    def falso_coletar(cfg, fontes, perfis):
+        estado["coletar"].append((cfg, fontes, perfis))
+        return estado["brutas"]
+
+    def falso_enriquecer(vaga, texto, pref):
+        if vaga.empresa == "Erro":
+            raise ErroLLM("caiu")
+        return VagaEnriquecida(vaga, _dados(aderente=vaga.empresa == "Boa", titulo=f"Eng {vaga.empresa}",
+                                            empresa=vaga.empresa))
+
+    def falso_gerar(cv, idioma, destino):
+        estado["pdfs"].append((cv, idioma, destino))
+        return destino
+
+    monkeypatch.setattr(m, "coletar", falso_coletar)
+    monkeypatch.setattr(m, "enriquecer", falso_enriquecer)
+    monkeypatch.setattr(m.curriculo_pdf, "gerar", falso_gerar)
+    estado.update(config=config, perfil=perfil, saida=tmp_path / "saida")
+    return estado
+
+
+def _args(amb, *extra):
+    return ["--config", str(amb["config"]), "--saida", str(amb["saida"]), *extra]
+
+
+def test_main_so_coletar_lista_sem_claude(ambiente, monkeypatch, capsys):
+    monkeypatch.setattr(m, "enriquecer", lambda *a: pytest.fail("--so-coletar não chama o Claude"))
+    assert m.main(_args(ambiente, "--so-coletar")) == 0
+    (cfg, fontes, perfis), = ambiente["coletar"]
+    assert fontes == m.SEM_CLAUDE and "web" not in fontes and "carreiras" not in fontes
+    assert [p.id for p in perfis] == ["local"] and perfis[0].texto == ""
+    saida = capsys.readouterr().out.splitlines()
+    assert len(saida) == 3  # o "Vendedor" não passa no filtro
+    assert saida[0].startswith("local      | Greenhouse (Acme)") and saida[0].endswith("| https://boa/1")
+    assert not (ambiente["saida"] / "resumo.md").exists()
+
+
+def test_main_so_coletar_com_fontes_e_max(ambiente, capsys):
+    assert m.main(_args(ambiente, "--so-coletar", "--fontes", "gupy,lever", "--max", "1")) == 0
+    assert ambiente["coletar"][0][1] == {"gupy", "lever"}
+    assert len(capsys.readouterr().out.splitlines()) == 1
+
+
+def test_main_seco_sem_perfil_falha(ambiente):
+    assert m.main(_args(ambiente, "--seco")) == 2
+    assert ambiente["coletar"] == []
+
+
+def test_main_seco_grava_linhas_resumo_e_pdfs(ambiente, monkeypatch, capsys, tmp_path):
+    resumo_gh = tmp_path / "step_summary.md"
+    resumo_gh.write_text("antes\n", encoding="utf-8")
+    monkeypatch.setenv("GITHUB_STEP_SUMMARY", str(resumo_gh))
+
+    assert m.main(_args(ambiente, "--seco", "--perfil", str(ambiente["perfil"]))) == 0
+
+    (cfg, fontes, perfis), = ambiente["coletar"]
+    assert fontes is None and perfis[0].texto == "Sou engenheira de dados."
+    pasta = ambiente["saida"] / "local"
+    linhas = json.loads((pasta / "linhas.json").read_text(encoding="utf-8"))
+    assert [(l["empresa"], l["status"]) for l in linhas] == [("Boa", "Nova"), ("Fraca", "Não aderente")]
+    assert all(l["perfil_id"] == "local" for l in linhas)
+
+    (cv, idioma, destino), = ambiente["pdfs"]  # só a aderente ganha currículo
+    assert cv == {"nome": "Ana"} and idioma == "pt"
+    assert destino.parent == pasta / "curriculos"
+    assert destino.name.startswith("Curriculo_Boa_Eng_Boa_") and destino.suffix == ".pdf"
+
+    md = (ambiente["saida"] / "resumo.md").read_text(encoding="utf-8")
+    assert md.startswith("## local — ") and ": 1 vagas novas" in md
+    assert "_1 vagas lidas pelo Claude e descartadas por não serem aderentes; 1 com erro._" in md
+    assert resumo_gh.read_text(encoding="utf-8") == "antes\n" + md
+    assert md in capsys.readouterr().out
+
+
+def test_main_com_banco_sem_perfis_ativos(ambiente, monkeypatch):
+    import vagas.banco
+
+    banco = BancoFalso(perfis=[{"id": "p1", "nome": "Ana", "perfil": "   "}])
+    monkeypatch.setattr(vagas.banco, "Banco", lambda: banco)
+    assert m.main(_args(ambiente)) == 2
+    assert ambiente["coletar"] == []
+
+
+def test_main_com_banco_so_pedidos(ambiente, monkeypatch):
+    import vagas.banco
+
+    banco = BancoFalso(perfis=[{"id": "p1", "nome": "Ana", "perfil": "texto"}], pedidos=[_pedido(1, descricao="d")])
+    monkeypatch.setattr(vagas.banco, "Banco", lambda: banco)
+    monkeypatch.setattr(m, "enriquecer", lambda v, t, p: VagaEnriquecida(v, _dados()))
+    assert m.main(_args(ambiente, "--so-pedidos")) == 0
+    assert banco.concluidos == [(1, 101, "")]
+    assert ambiente["coletar"] == []
+
+
+def test_main_com_banco_completo(ambiente, monkeypatch):
+    import vagas.banco
+
+    banco = BancoFalso(
+        perfis=[{"id": "p1", "nome": "Ana", "perfil": "texto", "termos_busca": ["dbt"]},
+                {"id": "p2", "nome": "Bia", "perfil": ""}],  # sem Meu Perfil: fica de fora
+        chaves={"p1": ({"fraca/1"}, set())},  # a "Fraca" já está no banco
+        sites=[{"empresa": "Cfg", "url": "https://cfg/carreiras"}, {"empresa": "Nova", "url": "https://nova/carreiras"}],
+    )
+    monkeypatch.setattr(vagas.banco, "Banco", lambda: banco)
+
+    assert m.main(_args(ambiente)) == 0
+
+    (cfg, fontes, perfis), = ambiente["coletar"]
+    assert [p.id for p in perfis] == ["p1"] and fontes is None
+    assert cfg["paginas_carreira"] == [{"empresa": "Cfg", "url": "https://cfg/carreiras"},
+                                       {"empresa": "Nova", "url": "https://nova/carreiras"}]  # sem repetir o do config
+    assert cfg["termos_portais"] == ["dbt"]
+    (linhas,) = banco.lotes
+    assert [l["empresa"] for l in linhas] == ["Boa"]
+    (exec_,) = banco.execucoes
+    assert exec_[:4] == ("p1", 1, 0, 1) and exec_[4].startswith("## Ana — ")
+    assert ambiente["pdfs"] == []  # com banco o PDF não é gerado aqui
+    assert (ambiente["saida"] / "Ana" / "linhas.json").exists()
+
+
+def test_selecionar_ignora_empresas_excluidas():
+    from vagas.filtros import Filtro
+    from vagas.modelos import PORTAL_DIRETO, Vaga
+    from vagas.perfis import Perfil
+
+    cfg = {"filtro": {"incluir": "dados", "excluir": "estagio", "localizacao_ok": "brasil"}, "empresas_excluir": r"unimed\s*caruaru"}
+    perfil = Perfil("p", "P", "texto", {}, Filtro(cfg["filtro"]))
+    vagas = [
+        Vaga("Gupy", PORTAL_DIRETO, "Engenheiro de Dados", "Unimed Caruaru", "https://a/1"),
+        Vaga("Gupy", PORTAL_DIRETO, "Analista de Dados", "UNIMED  CARUARU", "https://a/3"),
+        Vaga("Gupy", PORTAL_DIRETO, "Engenheiro de Dados", "Unimed Recife", "https://a/2"),
+    ]
+    assert [v.empresa for v in m.selecionar(perfil, vagas, (set(), set()), cfg, None)] == ["Unimed Recife"]

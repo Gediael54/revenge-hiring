@@ -1,0 +1,124 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { headers } from "next/headers";
+import { redirect } from "next/navigation";
+import { pedidoDoFormulario, perfilDoFormulario, statusValido, urlValida } from "@/lib/formulario";
+import { dispararRobo } from "@/lib/github";
+import { supabaseServidor } from "@/lib/supabase/server";
+import { normalizar, limpar } from "@/lib/curriculo";
+import type { Curriculo } from "@/lib/tipos";
+
+export type Retorno = { erro?: string; ok?: string };
+
+// ------------------------------------------------------------------ sessão
+export async function entrar(_: Retorno, fd: FormData): Promise<Retorno> {
+  const email = String(fd.get("email") ?? "").trim();
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return { erro: "E-mail inválido." };
+  const h = await headers();
+  const origem = h.get("origin") ?? `https://${h.get("host")}`;
+  const supabase = await supabaseServidor();
+  const { error } = await supabase.auth.signInWithOtp({
+    email,
+    // só entra quem já foi convidado: o robô roda na assinatura do Claude de quem administra
+    options: { shouldCreateUser: false, emailRedirectTo: `${origem}/auth/callback` },
+  });
+  if (error) return { erro: "Não foi possível enviar o link. Confira se o seu e-mail foi convidado." };
+  return { ok: "Enviamos um link de acesso para o seu e-mail." };
+}
+
+export async function sair() {
+  const supabase = await supabaseServidor();
+  await supabase.auth.signOut();
+  redirect("/login");
+}
+
+// ------------------------------------------------------------------ vagas
+export async function mudarStatus(id: number, status: string): Promise<Retorno> {
+  if (!statusValido(status)) return { erro: "Status inválido." };
+  const supabase = await supabaseServidor();
+  const { error } = await supabase.from("vagas").update({ status }).eq("id", id);
+  if (error) return { erro: error.message };
+  revalidatePath("/");
+  revalidatePath(`/vagas/${id}`);
+  return { ok: "Status atualizado." };
+}
+
+export async function salvarNotas(id: number, notas: string): Promise<Retorno> {
+  const supabase = await supabaseServidor();
+  const { error } = await supabase.from("vagas").update({ notas: notas.slice(0, 5000) }).eq("id", id);
+  return error ? { erro: error.message } : { ok: "Notas salvas." };
+}
+
+/** null restaura o currículo gerado pelo robô. */
+export async function salvarCurriculo(id: number, curriculo: Curriculo | null): Promise<Retorno> {
+  const supabase = await supabaseServidor();
+  const valor = curriculo ? limpar(normalizar(curriculo)) : null;
+  const { error } = await supabase.from("vagas").update({ curriculo_editado: valor }).eq("id", id);
+  if (error) return { erro: error.message };
+  revalidatePath(`/vagas/${id}`);
+  return { ok: curriculo ? "Currículo salvo." : "Currículo original restaurado." };
+}
+
+// ------------------------------------------------------------------ perfis
+export async function salvarPerfil(_: Retorno, fd: FormData): Promise<Retorno> {
+  const lido = perfilDoFormulario(fd);
+  if ("erro" in lido) return { erro: lido.erro };
+  const id = String(fd.get("id") ?? "");
+  const supabase = await supabaseServidor();
+  const consulta = id
+    ? supabase.from("perfis").update(lido.dados).eq("id", id).select("id").single()
+    : supabase.from("perfis").insert(lido.dados).select("id").single();
+  const { data, error } = await consulta;
+  if (error) return { erro: error.message };
+  revalidatePath("/perfis");
+  redirect(`/perfis/${data.id}?salvo=1`);
+}
+
+export async function apagarPerfil(id: string) {
+  const supabase = await supabaseServidor();
+  await supabase.from("perfis").delete().eq("id", id);
+  revalidatePath("/perfis");
+  redirect("/perfis");
+}
+
+// ------------------------------------------------------------------ vagas adicionadas à mão
+export async function adicionarPedido(_: Retorno, fd: FormData): Promise<Retorno> {
+  const lido = pedidoDoFormulario(fd);
+  if ("erro" in lido) return { erro: lido.erro };
+  const supabase = await supabaseServidor();
+  const { error } = await supabase.from("pedidos").insert(lido.dados);
+  if (error) return { erro: error.message };
+  revalidatePath("/adicionar");
+  const disparado = await dispararRobo({ so_pedidos: "true" }).catch(() => false);
+  return {
+    ok: disparado
+      ? "Vaga enviada. O robô já começou: em alguns minutos o currículo e o Sobre Mim aparecem aqui."
+      : "Vaga enviada. O robô gera o currículo e o Sobre Mim na próxima execução.",
+  };
+}
+
+export async function apagarPedido(id: number) {
+  const supabase = await supabaseServidor();
+  await supabase.from("pedidos").delete().eq("id", id);
+  revalidatePath("/adicionar");
+}
+
+// ------------------------------------------------------------------ sites de carreira
+export async function adicionarSite(_: Retorno, fd: FormData): Promise<Retorno> {
+  const empresa = String(fd.get("empresa") ?? "").trim();
+  const url = String(fd.get("url") ?? "").trim();
+  if (!empresa) return { erro: "Informe a empresa." };
+  if (!urlValida(url)) return { erro: "O link precisa começar com http:// ou https://." };
+  const supabase = await supabaseServidor();
+  const { error } = await supabase.from("sites_carreira").insert({ empresa, url });
+  if (error) return { erro: error.code === "23505" ? "Esse site já está na lista." : error.message };
+  revalidatePath("/sites");
+  return { ok: "Site adicionado. O robô passa a ler essa página na próxima execução." };
+}
+
+export async function apagarSite(id: number) {
+  const supabase = await supabaseServidor();
+  await supabase.from("sites_carreira").delete().eq("id", id);
+  revalidatePath("/sites");
+}

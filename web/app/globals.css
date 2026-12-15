@@ -1,0 +1,71 @@
+@import "tailwindcss";
+
+:root {
+  /* Floresta amazônica: mata fechada, musgo, terra, rio e urucum */
+  --fundo: #f2f0e4;        /* papel de fibra */
+  --painel: #fbfaf3;
+  --texto: #1b2a1e;        /* verde quase preto da mata fechada */
+  --suave: #5a6b5c;
+  --borda: #d6dbc5;
+  --destaque: #1f5e3b;     /* folha de copa */
+  --destaque-texto: #f6f3e6;
+  --rio: #2c7a74;          /* água de igarapé */
+  --terra: #8a5a2b;
+  --perigo: #a3402a;       /* urucum */
+  --ok: #2f6b3a;
+  --copa: #123d27;         /* faixa do cabeçalho */
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --fundo: #0e1912;
+    --painel: #15241a;
+    --texto: #e5eadb;
+    --suave: #9db09e;
+    --borda: #29402f;
+    --destaque: #7cc48f;
+    --destaque-texto: #0e1912;
+    --rio: #6cc3bb;
+    --terra: #d2a370;
+    --perigo: #ec917c;
+    --ok: #8cc797;
+    --copa: #0a140d;
+  }
+}
+
+body {
+  background: var(--fundo);
+  color: var(--texto);
+  font-family: var(--fonte-texto), ui-sans-serif, system-ui, sans-serif;
+}
+
+h1, h2 { font-family: var(--fonte-titulo), Georgia, serif; letter-spacing: -0.01em; }
+
+.cabecalho {
+  background: var(--copa);
+  color: #e9efe0;
+  /* folhagem discreta ao fundo */
+  background-image:
+    radial-gradient(circle at 12% 140%, rgba(124, 196, 143, 0.25) 0 38%, transparent 39%),
+    radial-gradient(circle at 88% -40%, rgba(44, 122, 116, 0.30) 0 35%, transparent 36%);
+}
+.cabecalho a:hover { color: #b9e3c4; }
+.cabecalho .botao { background: transparent; color: #e9efe0; border-color: rgba(233, 239, 224, 0.35); }
+
+.painel { background: var(--painel); border: 1px solid var(--borda); border-radius: 12px; box-shadow: 0 1px 0 color-mix(in srgb, var(--destaque) 6%, transparent); }
+.suave { color: var(--suave); }
+.campo {
+  width: 100%; background: var(--painel); color: var(--texto);
+  border: 1px solid var(--borda); border-radius: 8px; padding: 0.45rem 0.6rem;
+}
+.campo:focus { outline: 2px solid var(--destaque); outline-offset: 1px; }
+.botao {
+  display: inline-flex; align-items: center; gap: 0.4rem; border-radius: 8px; padding: 0.45rem 0.85rem;
+  border: 1px solid var(--borda); background: var(--painel); color: var(--texto); font-size: 0.9rem;
+}
+.botao:hover { border-color: var(--destaque); }
+.botao-primario { background: var(--destaque); color: var(--destaque-texto); border-color: var(--destaque); }
+.botao-perigo { color: var(--perigo); }
+.etiqueta { display: inline-block; font-size: 0.75rem; padding: 0.1rem 0.55rem; border-radius: 999px; border: 1px solid var(--borda); background: color-mix(in srgb, var(--destaque) 7%, transparent); }
+.erro { color: var(--perigo); }
+.sucesso { color: var(--ok); }

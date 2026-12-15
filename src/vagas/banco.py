@@ -1,0 +1,100 @@
+"""Acesso ao Supabase pela API REST (PostgREST), com a chave service_role do robô.
+
+Variáveis: SUPABASE_URL e SUPABASE_SERVICE_ROLE_KEY. A service_role ignora RLS: ela só existe
+no robô (secret do GitHub), nunca na página.
+"""
+from __future__ import annotations
+
+import logging
+import os
+from datetime import datetime, timezone
+
+import requests
+
+log = logging.getLogger(__name__)
+
+LOTE = 1000
+
+
+class Banco:
+    def __init__(self, url: str | None = None, chave: str | None = None, sessao: requests.Session | None = None):
+        self.url = (url or os.environ["SUPABASE_URL"]).rstrip("/") + "/rest/v1"
+        chave = chave or os.environ["SUPABASE_SERVICE_ROLE_KEY"]
+        self.http = sessao or requests.Session()
+        self.http.headers.update({"apikey": chave, "Authorization": f"Bearer {chave}"})
+
+    def _get_tudo(self, tabela: str, params: dict) -> list[dict]:
+        linhas, inicio = [], 0
+        while True:
+            r = self.http.get(
+                f"{self.url}/{tabela}",
+                params=params,
+                headers={"Range-Unit": "items", "Range": f"{inicio}-{inicio + LOTE - 1}"},
+                timeout=60,
+            )
+            r.raise_for_status()
+            lote = r.json()
+            linhas += lote
+            if len(lote) < LOTE:
+                return linhas
+            inicio += LOTE
+
+    def perfis_ativos(self) -> list[dict]:
+        return self._get_tudo("perfis", {"ativo": "eq.true", "select": "*", "order": "criado_em"})
+
+    def chaves(self, perfil_id: str) -> tuple[set[str], set[str]]:
+        linhas = self._get_tudo("vagas", {"perfil_id": f"eq.{perfil_id}", "select": "chave_url,chave_titulo"})
+        return {l["chave_url"] for l in linhas}, {l["chave_titulo"] for l in linhas if l["chave_titulo"]}
+
+    def inserir_vagas(self, linhas: list[dict]) -> None:
+        """Insere ignorando as que já existem (mesmo perfil e link)."""
+        for i in range(0, len(linhas), 200):
+            r = self.http.post(
+                f"{self.url}/vagas",
+                params={"on_conflict": "perfil_id,chave_url"},
+                json=linhas[i : i + 200],
+                headers={"Prefer": "resolution=ignore-duplicates,return=minimal"},
+                timeout=60,
+            )
+            r.raise_for_status()
+        log.info("%d vagas gravadas", len(linhas))
+
+    def registrar_execucao(self, perfil_id: str, iniciada_em: str, novas: int, descartadas: int, falhas: int, resumo: str) -> None:
+        r = self.http.post(
+            f"{self.url}/execucoes",
+            json={
+                "perfil_id": perfil_id, "iniciada_em": iniciada_em, "terminada_em": datetime.now(timezone.utc).isoformat(),
+                "novas": novas, "descartadas": descartadas, "falhas": falhas, "resumo": resumo,
+            },
+            headers={"Prefer": "return=minimal"},
+            timeout=60,
+        )
+        r.raise_for_status()
+
+    def pedidos_pendentes(self) -> list[dict]:
+        return self._get_tudo("pedidos", {"status": "eq.Pendente", "select": "*", "order": "criado_em"})
+
+    def inserir_vaga(self, linha: dict) -> int:
+        """Grava uma vaga (ou atualiza a do mesmo link) e devolve o id."""
+        r = self.http.post(
+            f"{self.url}/vagas",
+            params={"on_conflict": "perfil_id,chave_url"},
+            json=linha,
+            headers={"Prefer": "resolution=merge-duplicates,return=representation"},
+            timeout=60,
+        )
+        r.raise_for_status()
+        return r.json()[0]["id"]
+
+    def concluir_pedido(self, pedido_id: int, *, vaga_id: int | None = None, erro: str = "") -> None:
+        corpo = {
+            "status": "Erro" if erro else "Processado",
+            "erro": erro[:500],
+            "vaga_id": vaga_id,
+            "processado_em": datetime.now(timezone.utc).isoformat(),
+        }
+        r = self.http.patch(f"{self.url}/pedidos", params={"id": f"eq.{pedido_id}"}, json=corpo, timeout=60)
+        r.raise_for_status()
+
+    def sites_carreira(self) -> list[dict]:
+        return self._get_tudo("sites_carreira", {"ativo": "eq.true", "select": "empresa,url"})

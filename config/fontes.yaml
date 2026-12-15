@@ -1,5 +1,8 @@
 # Fontes e filtros da busca diária. Edite à vontade: o código lê este arquivo a cada execução.
 
+# Empresas cujas vagas nunca entram, em nenhum perfil (regex no nome da empresa). Outras Unimeds entram normalmente.
+empresas_excluir: 'unimed\s*caruaru'
+
 # O que você procura. Vai para o Claude, que decide se cada vaga é aderente.
 preferencias:
   cargos: >-
@@ -16,15 +19,15 @@ preferencias:
 
 # Filtro rápido pelo título, antes de gastar chamada de LLM. O Claude refina depois.
 filtro:
-  incluir: '(python|backend|back-end|back end|software engineer|engenheir[oa] de software|desenvolvedor|developer|programador|\bgo\b|golang|java\b|spring|dados|data engineer|engenheir[oa] de dados|\betl\b|airflow|platform|plataforma|devops|\bsre\b|\bia\b|\bai\b|intelig[eê]ncia artificial|genai|gen ai|llm|agentic|ag[eê]ntic|multiagente|multi-agent|mcp|forward deployed|machine learning engineer|ml engineer)'
-  excluir: '(est[aá]gi|intern\b|internship|aprendiz|trainee|designer|design\b|marketing specialist|analista de marketing|copywriter|executiv[oa] de contas|assistente|suporte|^copy of|gerente|manager|diretor|director|head of|coordenador|vendedor|sales representative|sales executive|sales development|account executive|comercial|banco de talentos|front-?end|mobile|android|ios\b|flutter|react native|\bqa\b|tester|analista de testes|power ?bi|business intelligence|\bbi\b|cientista de dados|data scientist|scientist|salesforce|sap\b|\.net|c#|ruby|php|delphi|cobol)'
+  incluir: '(python|backend|back-end|back end|front-?end|full ?stack|software|desenvolvedor|developer|programador|\bgo\b|golang|java\b|spring|\.net|node|dados|data\b|analytics|\bbi\b|business intelligence|power ?bi|cientista|scientist|\betl\b|airflow|platform|plataforma|devops|\bsre\b|cloud|arquitet|architect|sistemas|\bti\b|tecnologia|\bqa\b|mobile|\bia\b|\bai\b|intelig[eê]ncia artificial|genai|gen ai|llm|agentic|ag[eê]ntic|multiagente|multi-agent|mcp|forward deployed|machine learning|\bml\b)'
+  excluir: '(est[aá]gi|internship|aprendiz|trainee|vendedor|sales representative|sales executive|account executive|executiv[oa] de contas|consultor[ae]? comercial|banco de talentos|^copy of|recepcionista|motorista|almoxarife)'
 # Para fontes que não são só do Brasil (Greenhouse, Lever, Ashby, Workday), a vaga precisa citar um destes termos na localização.
   localizacao_ok: '(brasil|brazil|\bbr\b|latam|latin america|am[eé]rica latina|south america|s[aã]o paulo|rio de janeiro|recife|pernambuco|belo horizonte|curitiba|florian[oó]polis|porto alegre|campinas|bras[ií]lia|remoto|remote - brazil)'
   # Vagas publicadas há mais de N dias são ignoradas (quando a fonte informa a data).
   dias_max: 7
 
 # Máximo de vagas novas processadas por execução (cada uma custa uma chamada ao Claude).
-max_vagas_por_execucao: 60
+max_vagas_por_execucao: 80
 
 linkedin:
   geo_id: 106057199        # Brasil
@@ -73,7 +76,6 @@ gupy:
     - hapvidandi     # Hapvida
     - rededor
     - dasacorp
-    - unimednacional
 
 greenhouse:   # boards-api.greenhouse.io/v1/boards/<token>
   - databricks

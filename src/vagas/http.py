@@ -31,8 +31,12 @@ def pedir(metodo: str, url: str, *, tentativas: int = 4, espera_base: float = 3.
         if r is not None and r.status_code not in (429, 500, 502, 503, 504):
             log.info("HTTP %s em %s", r.status_code, url)
             return None
+        if n == tentativas - 1:
+            break  # última tentativa: não espera à toa antes de desistir
         espera = espera_base * (2**n) + random.uniform(0, 2)
-        log.info("HTTP %s em %s, nova tentativa em %.0fs", r.status_code if r else "erro", url, espera)
+        # Response com status >= 400 é "falso" em if: comparar com None, não usar o valor como booleano
+        status = r.status_code if r is not None else "erro"
+        log.info("HTTP %s em %s, nova tentativa em %.0fs", status, url, espera)
         time.sleep(espera)
     return None
 

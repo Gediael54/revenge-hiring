@@ -1,0 +1,56 @@
+import Link from "next/link";
+import ListaVagas from "@/components/ListaVagas";
+import SeletorPerfil from "@/components/SeletorPerfil";
+import { supabaseServidor } from "@/lib/supabase/server";
+import type { Vaga } from "@/lib/tipos";
+
+const CAMPOS =
+  "id, perfil_id, coletada_em, url, titulo, empresa, tipo, localizacao, senioridade, requisitos, salario, plano_saude, contrato, frente, origem, tipo_fonte, status, aderente, motivo";
+
+export default async function Inicio({ searchParams }: { searchParams: Promise<{ perfil?: string }> }) {
+  const { perfil: escolhido } = await searchParams;
+  const supabase = await supabaseServidor();
+  const { data: perfis } = await supabase.from("perfis").select("id, nome").order("criado_em");
+  if (!perfis?.length) {
+    return (
+      <div className="painel p-6">
+        <h1 className="mb-2 text-xl font-semibold">Comece criando um perfil</h1>
+        <p className="suave mb-4">O robô busca vagas para cada perfil: o que você procura e o seu “Meu Perfil”.</p>
+        <Link href="/perfis/novo" className="botao botao-primario">Criar perfil</Link>
+      </div>
+    );
+  }
+  const perfilId = perfis.some((p) => p.id === escolhido) ? escolhido! : perfis[0].id;
+  const { data: vagas } = await supabase
+    .from("vagas")
+    .select(CAMPOS)
+    .eq("perfil_id", perfilId)
+    .order("coletada_em", { ascending: false })
+    .order("id", { ascending: false })
+    .limit(2000);
+  const { data: execucao } = await supabase
+    .from("execucoes")
+    .select("iniciada_em, novas, descartadas, falhas")
+    .eq("perfil_id", perfilId)
+    .order("iniciada_em", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-semibold">Vagas</h1>
+          {execucao && (
+            <p className="suave text-sm">
+              Última busca: {new Date(execucao.iniciada_em).toLocaleString("pt-BR")} · {execucao.novas} novas,{" "}
+              {execucao.descartadas} não aderentes, {execucao.falhas} com erro
+            </p>
+          )}
+        </div>
+        <SeletorPerfil perfis={perfis} atual={perfilId} />
+      </div>
+      <ListaVagas vagas={(vagas ?? []) as unknown as Vaga[]} />
+    </div>
+  );
+}

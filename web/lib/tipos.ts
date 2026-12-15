@@ -1,0 +1,99 @@
+export const STATUS = [
+  "Nova",
+  "Candidatei",
+  "Entrevista",
+  "Proposta",
+  "Encerrada",
+  "Descartada",
+  "Não aderente",
+] as const;
+export type Status = (typeof STATUS)[number];
+
+export const MODALIDADES = ["Remoto", "Híbrido", "Presencial"] as const;
+export type Modalidade = (typeof MODALIDADES)[number];
+
+export type Contato = { texto: string; url?: string };
+export type Competencia = { categoria: string; itens: string };
+export type Experiencia = {
+  cargo: string;
+  empresa: string;
+  periodo: string;
+  local?: string;
+  topicos: string[];
+};
+export type Projeto = { nome: string; descricao: string };
+export type Formacao = { curso: string; instituicao: string; periodo?: string };
+
+export type Curriculo = {
+  nome: string;
+  subtitulo: string;
+  contatos: Contato[];
+  resumo: string;
+  competencias: Competencia[];
+  experiencias: Experiencia[];
+  projetos?: Projeto[];
+  formacao: Formacao[];
+  certificacoes?: string[];
+  idiomas?: string[];
+};
+
+export type Vaga = {
+  id: number;
+  perfil_id: string;
+  coletada_em: string;
+  url: string;
+  titulo: string;
+  empresa: string;
+  tipo: string;
+  localizacao: string;
+  senioridade: string;
+  atividades: string;
+  requisitos: string;
+  beneficios: string;
+  salario: string;
+  plano_saude: string;
+  contrato: string;
+  frente: string;
+  origem: string;
+  tipo_fonte: string;
+  idioma: "pt" | "en";
+  aderente: boolean;
+  motivo: string;
+  sobre_mim: string;
+  curriculo: Curriculo | null;
+  curriculo_editado: Curriculo | null;
+  curriculo_link: string | null;
+  status: Status;
+  notas: string;
+};
+
+export type Perfil = {
+  id: string;
+  nome: string;
+  ativo: boolean;
+  perfil: string;
+  cargos: string;
+  nao_quero: string;
+  modalidades: Modalidade[];
+  salario_minimo: number;
+  beneficios_desejados: string;
+  termos_busca: string[];
+  palavras_incluir: string[];
+  palavras_excluir: string[];
+  max_vagas_dia: number;
+};
+
+export const PERFIL_VAZIO: Omit<Perfil, "id"> = {
+  nome: "",
+  ativo: true,
+  perfil: "",
+  cargos: "",
+  nao_quero: "",
+  modalidades: ["Remoto"],
+  salario_minimo: 0,
+  beneficios_desejados: "",
+  termos_busca: [],
+  palavras_incluir: [],
+  palavras_excluir: [],
+  max_vagas_dia: 30,
+};
