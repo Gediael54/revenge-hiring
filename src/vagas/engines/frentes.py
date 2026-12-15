@@ -22,7 +22,10 @@ def _regras() -> dict:
     dados = yaml.safe_load(ARQUIVO.read_text(encoding="utf-8"))
     return {
         "regras": [(r["frente"], re.compile(r["titulo"])) for r in dados["regras"]],
+        "exclusivas": {r["frente"] for r in dados["regras"] if r.get("exclusiva")},
+        "genericas": [(r["frente"], re.compile(r["titulo"])) for r in dados.get("genericas") or []],
         "back": re.compile(dados["back_no_titulo"]),
+        "tech": re.compile(dados["cargo_de_tecnologia"]),
         "outras": dados["outras"],
         "areas": dados["areas_do_catalogo"],
         "vizinhas": {k: set(v) for k, v in (dados.get("vizinhas") or {}).items()},
@@ -44,9 +47,9 @@ def frente_do_titulo(titulo: str) -> str | None:
     """Frente by the title rules only; None when no rule matches."""
     r = _regras()
     t, nucleo = _titulo(titulo)
-    f = next((nome for nome, rx in r["regras"] if rx.search(nucleo)), None) or next(
-        (nome for nome, rx in r["regras"] if rx.search(t)), None
-    )
+    # an exclusive (non-tech) rule does not win when the title also names a tech role
+    regras = [(n, rx) for n, rx in r["regras"] if not (n in r["exclusivas"] and r["tech"].search(t))]
+    f = next((nome for nome, rx in regras if rx.search(nucleo)), None) or next((nome for nome, rx in regras if rx.search(t)), None)
     if f == "Front-end" and r["back"].search(nucleo):
         f = "Full Stack"
     return f
@@ -70,7 +73,9 @@ def frente_da_vaga(titulo: str, texto: str, catalog: Catalog) -> str:
         area, n = max(votos.items(), key=lambda x: x[1])
         if n >= 2:
             return r["areas"][area]
-    return r["outras"]
+    t, _ = _titulo(titulo)
+    return next((nome for nome, rx in r["genericas"] if rx.search(t)), r["outras"])
+
 
 
 def frentes_do_perfil(cargos: str, termos_busca: list[str] | None = None) -> set[str]:
@@ -85,8 +90,10 @@ def frentes_da_vaga(titulo: str, texto: str, catalog: Catalog) -> set[str]:
     """Every frente the title names ("Engenheiro de Software (IA)" -> Backend and IA), or the single fallback one."""
     r = _regras()
     t, nucleo = _titulo(titulo)
-    achadas = {nome for nome, rx in r["regras"] if rx.search(t)}
     principal = frente_do_titulo(titulo)
+    if principal in r["exclusivas"]:
+        return {principal}
+    achadas = {nome for nome, rx in r["regras"] if rx.search(t) and nome not in r["exclusivas"]}
     if principal == "Full Stack":
         achadas -= {"Front-end"}
     if principal:

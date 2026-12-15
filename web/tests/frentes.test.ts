@@ -14,7 +14,10 @@ describe("frenteDaVaga", () => {
     ["Desenvolvedor Front-end React Native Sr", "Mobile"],
     ["SDET (Software Development Engineer in Test)", "QA e Testes"],
     ["Analista de Segurança da Informação", "Segurança"],
-    ["Consultor Salesforce Marketing Cloud", "ERP e Plataformas (SAP, ServiceNow…)"],
+    ["Consultor Salesforce Marketing Cloud", "Outras áreas"], // marketing wins
+    ["Desenvolvedor ServiceNow Sênior", "ERP e Plataformas (SAP, ServiceNow…)"],
+    ["AI Marketing Specialist", "Outras áreas"],
+    ["Analista Financeiro - Power BI", "Análise de Dados e BI"], // a tech role beats the non-tech word
     ["Analytics Engineer Sênior", "Analytics Engineering"],
     ["Cientista de Dados Pleno", "Ciência de Dados e ML"],
     ["Engenheiro(a) de Dados AWS – Sênior", "Engenharia de Dados"],

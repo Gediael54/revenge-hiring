@@ -11,7 +11,7 @@ from dataclasses import dataclass
 
 from ..modelos import Vaga
 from . import profile as prof
-from .frentes import frentes_da_vaga, frentes_do_perfil, serve
+from .frentes import frente_da_vaga, frentes_da_vaga, frentes_do_perfil, outras, serve
 from .catalog import TRACK_OF_AREA, Catalog, default_catalog, normalize_title
 from .extractor import NOT_INFORMED, ExtractedJob, extract_fields
 from .text import Doc, find_terms, key
@@ -141,8 +141,14 @@ def score_job(
         return False, score, f"Nota {score}/100: o título bate com o que o perfil não quer ({unwanted}); {detail}."
     # the job's frente must be one the profile looks for (config/frentes.yaml, same rules as the site)
     wanted = frentes_do_perfil(str(pref.get("cargos", "")), list(getattr(perfil, "termos_busca", None) or []))
+    job_frentes = frentes_da_vaga(job.titulo, job.descricao or "", catalog)
+    # "o que não quero" names frentes too ("front-end, mobile, QA"): a job in one of them is out
+    unwanted_frentes = frentes_do_perfil(str(pref.get("nao_quero", ""))) - {outras()}
+    # only the job's main frente counts: "Analytics Engineer" mentions analytics, but it is not a BI job
+    main = frente_da_vaga(job.titulo, job.descricao or "", catalog)
+    if main in unwanted_frentes:
+        return False, score, f"Frente {main}, que o perfil não quer."
     if wanted:
-        job_frentes = frentes_da_vaga(job.titulo, job.descricao or "", catalog)
         if not serve(job_frentes, wanted):
             return False, score, f"Frente {', '.join(sorted(job_frentes))}, fora das que o perfil procura ({', '.join(sorted(wanted))})."
     if score < threshold:

@@ -196,3 +196,12 @@ def test_sentences_join_list_and_cut():
     assert join_list(["a", "", "b"]) == "a e b"
     assert cut("curto", 10) == "curto"
     assert cut("uma frase bem longa aqui", 12) == "uma frase…"
+
+
+def test_what_the_profile_does_not_want_blocks_by_the_main_frente():
+    sem_front = perfil_engines(cargos="Desenvolvedor Backend; Engenheiro de Dados", nao_quero="front-end, mobile, QA")
+    ok, _, reason = sc.score_job(_job("Engenheiro de Software Frontend (React)", "Requisitos:\n- React"), sem_front)
+    assert not ok and reason == "Frente Front-end, que o perfil não quer."
+    assert not sc.score_job(_job("Senior Android Developer", "Requisitos:\n- Kotlin"), sem_front)[0]
+    # a non-tech job with "IA" in the title is not an AI job
+    assert sc.score_job(_job("AI Marketing Specialist", ""), perfil_engines(cargos="AI Engineer"))[2].startswith("Frente Outras áreas")

@@ -10,6 +10,21 @@
 # perfil procura (campo "cargos"), lidas com estas mesmas regras.
 
 regras:
+  # "exclusiva": quando é a frente do título, vale sozinha (AI Marketing é marketing, não IA).
+  # cargos que não são de tecnologia, mesmo com "IA" ou "Dados" no título (AI Marketing, Advogado de Proteção de
+  # Dados, Designer Gráfico – IA): vêm antes de tudo
+  - frente: Outras áreas
+    exclusiva: true
+    titulo: 'marketing|\bseo\b|vendas|comercial|executiv\w* de contas|account (executive|manager)|advogad|juridic|enfermag|naval|tutor|auxiliar|atendimento|servico ao cliente|customer success|recursos humanos|\brh\b|gente &|recrutador|blindados|logistic|financeiro|contab|auditor|compras'
+  - frente: Design
+    exclusiva: true
+    titulo: 'designer|\bux\b|\bui/ux\b|design de produto'
+  - frente: Produto e Agilidade
+    exclusiva: true
+    titulo: 'product (owner|manager)|project manager|gerente de (produto|projetos?)|\bpo\b|\bpm\b|scrum|agile|agilista|produto digital|implementation lead'
+  - frente: Suporte de TI
+    exclusiva: true
+    titulo: 'suporte|help ?desk|service desk|sharepoint|\bm365\b|workplace'
   - frente: Full Stack
     titulo: 'full[\s-]?stack'
   - frente: Mobile
@@ -29,17 +44,24 @@ regras:
   - frente: Ciência de Dados e ML
     titulo: 'cientista de dados|data scien|machine learning|\bml\b|mlops|estatistic|modelagem estatistica'
   - frente: Engenharia de Dados
-    titulo: 'engenh\w* de dados|data engineer|engenharia de dados|\betl\b|dataops|big data|data platform|plataforma de dados'
+    titulo: 'engenh\w*( de)? dados|data engineer|engenharia de dados|\betl\b|dataops|big data|data platform|plataforma de dados|banco de dados|database|\bdba\b|\bdbre\b|(tech lead|lider|arquitet\w*) de dados|confiabilidade de dados'
   - frente: IA e Agentes
     titulo: '\bia\b|\bai\b|\bllm|agente|genai|inteligencia artificial|\bprompt'
   - frente: Análise de Dados e BI
-    titulo: 'analista de dados|data analy|\bbi\b|business intelligence|power ?bi|\banalytics\b|dados|\bdata\b'
+    titulo: 'analista de dados|data analy|\bbi\b|business intelligence|power ?bi|\banalytics\b'
   - frente: DevOps, SRE e Cloud
     titulo: 'devops|\bsre\b|site reliability|\bcloud\b|infraestrutura|\binfra\b|platform engineer|engenh\w* de plataforma|kubernetes|devsecops'
-  - frente: Produto e Agilidade
-    titulo: 'product (owner|manager)|\bpo\b|\bpm\b|scrum|agile|agilista|gerente de produto|produto digital'
   - frente: Backend
-    titulo: 'back[\s-]?end|\bjava\b|\.net|\bc#|python|node|golang|\bgo\b|\bphp\b|ruby|kotlin|rust|scala|elixir|desenvolvedor|developer|programador|engenh\w* de software|software (engineer|development)|engenharia de software|forward deployed|\bfde\b|\bdev\b'
+    titulo: 'analista (de )?(desenvolvimento de )?sistemas|analista desenvolvedor|back[\s-]?end|\bjava\b|\.net|\bc#|python|node|golang|\bgo\b|\bphp\b|ruby|kotlin|rust|scala|elixir|desenvolvedor|developer|programador|engenh\w* de software|software (engineer|development)|engenharia de software|forward deployed|\bfde\b|\bdev\b'
+
+# Títulos genéricos de dados ("Especialista em Dados de Crédito"): só valem depois da regra pela stack da vaga
+genericas:
+  - frente: Análise de Dados e BI
+    titulo: 'dados|\bdata\b'
+
+# Uma regra "exclusiva" não vale quando o título também nomeia um cargo de tecnologia
+# ("Analista Financeiro - Power BI", "Engenheiro de IA - Setor Jurídico" continuam sendo de tecnologia)
+cargo_de_tecnologia: 'analista de dados|engenh\w* (de )?(software|dados|inteligencia|ia|machine|plataforma)|desenvolvedor|developer|programador|cientista|power ?bi|foco em dados|\bsql\b|python'
 
 # "Java / Angular": uma linguagem de backend junto de um framework de front-end no título é Full Stack
 back_no_titulo: '\bjava\b|\.net|\bc#|python|node|golang|\bphp\b|ruby'
