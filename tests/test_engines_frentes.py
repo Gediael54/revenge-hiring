@@ -44,3 +44,7 @@ def test_serve_with_neighbors():
     assert fr.serve({"Full Stack"}, {"Backend"})
     assert fr.serve({"Analytics Engineering"}, {"Engenharia de Dados"})
     assert not fr.serve({"Full Stack"}, {"Engenharia de Dados"})
+
+
+def test_vague_title_with_a_single_stack_term_does_not_take_its_area():
+    assert fr.frente_da_vaga("Especialista III", "Airflow", default_catalog()) == fr.outras()

@@ -284,3 +284,10 @@ def test_competencias_vaga_from_the_engines():
 def test_linha_banco_without_competencias_vaga_sends_none():
     e = VagaEnriquecida(_job(), _claude_data())
     assert m.linha_banco("p1", e)["competencias_vaga"] is None
+
+
+def test_ai_fields_with_engine_about_me_only(claude):
+    e = m.enrich_job(perfil_engines(), _job(), {**ALL_AI, "about_me": False})
+    assert claude["enriquecer"] == [("Engenheiro(a) de Dados Pleno", frozenset({"sobre_mim"}))]
+    assert e.dados["curriculo"] == _claude_data()["curriculo"]  # resume from Claude
+    assert e.dados["sobre_mim"].startswith("Atuo como")
