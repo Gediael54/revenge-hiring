@@ -125,6 +125,10 @@ Analysis:
 
 - [ ] `posts` and `post_rules` tables, topic picker with tests
 - [ ] Draft generation (text + image), daily schedule
+- [ ] Image storage and cache: each image is generated once and stored (Supabase Storage), served from the CDN
+      with a long immutable cache (`Cache-Control: public, max-age=31536000, immutable`, a new file name when it
+      changes) and through `next/image` (resized, WebP/AVIF, lazy below the fold, fixed size so nothing jumps); the
+      list shows thumbnails, the full image only on the draft
 - [ ] "Publicações" screen: today's draft, edit, approve, copy/download, history
 
 ## Steps 7-11 - Architecture phases [#24-#28]
