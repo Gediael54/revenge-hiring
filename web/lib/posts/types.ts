@@ -33,6 +33,12 @@ export type Post = {
   carousel: CarouselScript | null;
   slide_paths: string[] | null;
   pdf_path: string | null;
+  /** the title LinkedIn asks for a document post; null until the person edits it (the script's is used) */
+  publication_title?: string | null;
+  /** the carousel's image sets, one per style made (lib/posts/styles/sets.ts) */
+  image_sets?: Record<string, unknown> | null;
+  /** the style of the set shown */
+  image_style?: string | null;
 };
 
 export type ImageModel = { id: string; provider: "vercel_ai_gateway"; price_usd: number; request_params: Record<string, unknown> };
@@ -49,6 +55,8 @@ export type ImageSettings = {
   carousel_style: string;
   /** the carousel's palette (lib/posts/theme.ts); missing or invalid colors fall back to the code defaults */
   carousel_theme?: unknown;
+  /** AI scenes of a carousel set: tries before the code drawing */
+  max_ai_attempts?: number;
 };
 
 /** An image as bytes with its type, the way the composer takes a background. */

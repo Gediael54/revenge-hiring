@@ -3,7 +3,6 @@
  * image_settings.carousel_style, or the code-drawn scene of lib/posts/scenes.ts), our caption card on top of each,
  * and a PDF with every slide (LinkedIn publishes a carousel as a document post). See docs/posts.md, "Carousel".
  */
-import { PDFDocument } from "pdf-lib";
 import { generateBackground } from "./gateway";
 import { howSteps, sceneSvg } from "./scenes";
 import { cardColors, DEFAULT_THEME, sceneName, themeOf, type CardColors, type CarouselTheme } from "./theme";
@@ -88,16 +87,4 @@ export async function slideBackgrounds(
   };
 }
 
-/**
- * The PDF LinkedIn takes as a document post: one page per slide, the page the size of the slide. No producer or
- * date metadata (the person publishes it as theirs); the title is the metaphor.
- */
-export async function carouselPdf(pngs: Uint8Array[], width: number, height: number, title: string): Promise<Uint8Array> {
-  const pdf = await PDFDocument.create({ updateMetadata: false });
-  pdf.setTitle(title);
-  for (const png of pngs) {
-    const image = await pdf.embedPng(png);
-    pdf.addPage([width, height]).drawImage(image, { x: 0, y: 0, width, height });
-  }
-  return pdf.save();
-}
+export { carouselPdf } from "./pdfFile";

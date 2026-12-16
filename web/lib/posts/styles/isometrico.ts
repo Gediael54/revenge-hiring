@@ -4,7 +4,7 @@
  */
 import { captionBox, highlightWords } from "./common";
 import { block as textBlock, placeNear, avoidOf } from "./scenes";
-import { COS30, center, f, iso, isoBox, leader, poly, pts, type Faces, type Projection, type Pt, type Rect } from "./kit";
+import { COS30, center, f, iso, isoBox, leader, poly, pts, type Faces, type Projection, type Pt } from "./kit";
 import { fitInto, questionMark } from "./sistema";
 import type { Ctx, NodeSpec, NodeState, Placed, Style } from "./style";
 import { measure } from "./text";
