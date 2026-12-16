@@ -83,14 +83,35 @@ def test_enrich_without_ai_not_matching_job():
 def test_ai_settings_and_threshold_defaults():
     assert m.ai_settings({}) == ALL_AI
     assert m.ai_settings({"ai": {"enrichment": False, "resume": 0, "unknown": False}}) == {
-        "triage": True, "enrichment": False, "about_me": True, "resume": False}
+        "decision": True, "triage": True, "enrichment": False, "about_me": True, "resume": False}
     assert m.match_threshold({}) == engines.DEFAULT_THRESHOLD
     assert m.match_threshold({"engines": {"match_threshold": "40"}}) == 40
 
 
-def test_repository_config_keeps_everything_on_claude():
+def test_repository_config_lets_the_engine_decide_and_claude_write():
     cfg = yaml.safe_load((m.RAIZ / "config" / "fontes.yaml").read_text(encoding="utf-8"))
-    assert m.ai_settings(cfg) == ALL_AI and m.match_threshold(cfg) == 25
+    assert m.ai_settings(cfg) == {**ALL_AI, "decision": False} and m.match_threshold(cfg) == 25
+
+
+def test_with_decision_off_the_engine_overrides_claudes_verdict(monkeypatch):
+    p = perfil_engines()
+    job = vaga("Desenvolvedor Front-end", descricao="Requisitos:\n- React")
+    monkeypatch.setattr(m, "enriquecer", lambda *a, **kw: VagaEnriquecida(
+        job, {"aderente": True, "vaga_aberta": True, "motivo": "Claude gostou"}))
+    e = m.enrich_job(p, job, {**ALL_AI, "decision": False}, engines.MatchSettings())
+    assert e.dados["aderente"] is False and e.dados["match_rule"] == "unwanted_title"
+    assert e.dados["motivo"].startswith("Nota") and isinstance(e.dados["match_score"], int)
+    # with decision on, Claude's verdict stays
+    assert m.enrich_job(p, job, ALL_AI, engines.MatchSettings()).dados["motivo"] == "Claude gostou"
+
+
+def test_with_decision_off_triage_uses_the_engine_even_if_triage_is_on(monkeypatch):
+    p = perfil_engines()
+    monkeypatch.setattr(m.triagem, "triar", lambda *a: (_ for _ in ()).throw(AssertionError("Claude called")))
+    selecao = {p.id: [vaga("Desenvolvedor Front-end", descricao="Requisitos:\n- React")]}
+    resultados = {p.id: m.Resultado(p)}
+    m.triar_selecao(selecao, [p], resultados, {**ALL_AI, "decision": False}, engines.MatchSettings())
+    assert selecao[p.id] == [] and resultados[p.id].descartadas[0].dados["match_rule"] == "unwanted_title"
 
 
 # ---------------- enrich_job: which engine per step ----------------
