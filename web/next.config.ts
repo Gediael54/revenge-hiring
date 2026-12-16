@@ -13,8 +13,20 @@ const securityHeaders = [
   { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
 ];
 
+/** Post images live in Supabase Storage; next/image resizes them (WebP/AVIF) from this host only. */
+const supabase = process.env.NEXT_PUBLIC_SUPABASE_URL ? new URL(process.env.NEXT_PUBLIC_SUPABASE_URL) : null;
+
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  images: {
+    remotePatterns: supabase
+      ? [{ protocol: supabase.protocol.replace(":", "") as "http" | "https", hostname: supabase.hostname, port: supabase.port, pathname: "/storage/v1/object/public/post-images/**" }]
+      : [],
+    // the images never change (new name on change): keep the resized copies for a year
+    minimumCacheTTL: 31536000,
+  },
+  // the fonts the post image is drawn with are read from disk at run time (lib/posts/compose.tsx)
+  outputFileTracingIncludes: { "/publicacoes/**": ["./lib/posts/fonts/*.ttf"] },
   env: { NEXT_PUBLIC_COMMIT: commit },
   // Browser-side cache of visited pages: going back to a screen seen less than 30 s ago (3 min for back/forward and
   // prefetched loading screens) is instant. It lives in each user's browser, so nobody sees another person's data,

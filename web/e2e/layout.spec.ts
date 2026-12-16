@@ -319,6 +319,7 @@ for (const [width, height] of SIZES) {
       "/perfis/aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa/base",
       "/adicionar",
       "/sites",
+      "/publicacoes",
     ]) {
       await page.goto(path);
       await sweep(page, where(path));

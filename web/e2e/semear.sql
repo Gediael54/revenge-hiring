@@ -35,3 +35,17 @@ values
    'Segredo', 'Remoto', 'Backend', '', '', 'pt', null, 'Nova', true, '');
 
 insert into public.sites_carreira (empresa, url, criado_por) values ('Empresa Teste', 'https://exemplo.com/carreiras', '11111111-1111-1111-1111-111111111111');
+
+-- LinkedIn posts (step 6): a draft and a rejected one for E2E, one for Outro
+insert into public.posts (perfil_id, created_on, topic_key, topic_label, reasons, stats, title, subtitle, body, rule_results, status)
+values
+  ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', current_date, 'airflow', 'Airflow',
+   '["Pedida em 6 de 20 vagas (30%)", "Vagas dos últimos 14 dias", "Está no seu perfil", "Sem repetir há 30 dias"]',
+   '[{"label": "Python", "share": 0.6}, {"label": "Airflow", "share": 0.3}]',
+   'Carga de 12 h para 11 min', 'Pedido em 30% das vagas recentes',
+   E'Reduzi uma carga de 12 h para 11 min com Airflow.\nE não foi trocando de ferramenta.\n\nO segredo foi carga incremental.\n\nVocê já mediu quanto tempo suas cargas perdem?\n\n#dados #airflow #python',
+   '[{"id": "hook", "label": "Gancho nas 2 primeiras linhas", "passed": true}]', 'draft'),
+  ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', current_date - 1, 'python', 'Python', '[]', '[]',
+   'Rascunho reprovado', '', 'sem regra', '[]', 'rejected'),
+  ('bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb', current_date, 'go', 'Go', '[]', '[]',
+   'Post do Outro', '', 'segredo do outro', '[]', 'draft');

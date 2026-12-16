@@ -1,0 +1,109 @@
+/**
+ * Makes a post's image once: background (AI through the gateway, or drawn by code), our title box on top, upload to
+ * Storage under a new name, and the post row updated. Runs on the site (Vercel Function) the first time the owner
+ * opens the post; see docs/posts.md for why there.
+ */
+import { chartLayout, codeBackground } from "./background";
+import { composePostImage, type Overlay } from "./compose";
+import { generateBackground, imagePrompt } from "./gateway";
+import type { ImageModel, ImageSettings, Picture, Post } from "./types";
+
+export const BUCKET = "post-images";
+/** A claim older than this is considered abandoned (the request died) and can be taken again. */
+export const CLAIM_MS = 2 * 60_000;
+
+export type PostImageFields = Pick<
+  Post,
+  "image_path" | "image_source" | "image_model" | "image_error" | "image_width" | "image_height" | "image_claimed_at"
+> & { image_cost_usd: number | null; image_created_at: string | null };
+
+/** What the image maker needs from the database and Storage (lib/posts/store.ts implements it with Supabase). */
+export type PostStore = {
+  load(id: number): Promise<Post | null>;
+  /** Marks the post as being worked on; false when another request holds a fresh claim or the image exists. */
+  claim(id: number, now: string, staleBefore: string): Promise<boolean>;
+  settings(): Promise<{ settings: ImageSettings; model: ImageModel }>;
+  upload(path: string, png: Uint8Array): Promise<void>;
+  save(id: number, fields: Partial<PostImageFields>): Promise<void>;
+};
+
+export type ImageDeps = {
+  store: PostStore;
+  token?: string;
+  fetcher?: typeof fetch;
+  now?: () => Date;
+  randomId?: () => string;
+  compose?: typeof composePostImage;
+};
+
+export type ImageOutcome = { status: "ready"; path: string } | { status: "busy" } | { status: "missing" } | { status: "error"; message: string };
+
+type Background = { picture: Picture; source: "ai" | "code"; model: string; cost: number; note: string };
+
+/** The background by the settings: AI when chosen, affordable and possible; the code drawing otherwise. */
+export async function pickBackground(
+  post: Post,
+  settings: ImageSettings,
+  model: ImageModel,
+  token: string | undefined,
+  fetcher: typeof fetch,
+): Promise<Background> {
+  const code = (note: string): Background => ({
+    picture: { bytes: new TextEncoder().encode(codeBackground(settings.code_style, post, settings.width, settings.height)), mediaType: "image/svg+xml" },
+    source: "code",
+    model: "",
+    cost: 0,
+    note,
+  });
+  if (settings.source === "code") return code("");
+  if (Number(model.price_usd) > Number(settings.price_cap_usd)) return code(`preço de ${model.id} acima do teto`);
+  if (!token) return code("sem credencial do AI Gateway");
+  try {
+    const g = await generateBackground(model, imagePrompt(settings.prompt_template, post.topic_label), token, fetcher);
+    return { picture: g, source: "ai", model: model.id, cost: Number(model.price_usd), note: "" };
+  } catch (e) {
+    return code(`IA falhou: ${e instanceof Error ? e.message : String(e)}`.slice(0, 300));
+  }
+}
+
+export function overlayOf(post: Post, chart: boolean, width: number, height: number): Overlay {
+  return {
+    title: post.title,
+    subtitle: post.subtitle,
+    topic: post.topic_label,
+    bars: chart ? chartLayout(post.stats, post.topic_label, width, height) : undefined,
+  };
+}
+
+export async function ensurePostImage(id: number, deps: ImageDeps): Promise<ImageOutcome> {
+  const { store } = deps;
+  const now = (deps.now ?? (() => new Date()))();
+  const post = await store.load(id);
+  if (!post) return { status: "missing" };
+  if (post.image_path) return { status: "ready", path: post.image_path };
+  if (!(await store.claim(id, now.toISOString(), new Date(now.getTime() - CLAIM_MS).toISOString()))) return { status: "busy" };
+  try {
+    const { settings, model } = await store.settings();
+    const bg = await pickBackground(post, settings, model, deps.token, deps.fetcher ?? fetch);
+    const chart = bg.source === "code" && settings.code_style === "chart" && post.stats.length > 0;
+    const png = await (deps.compose ?? composePostImage)(bg.picture, overlayOf(post, chart, settings.width, settings.height), settings.width, settings.height);
+    const path = `${post.perfil_id}/${post.id}-${(deps.randomId ?? (() => crypto.randomUUID()))()}.png`;
+    await store.upload(path, png);
+    await store.save(id, {
+      image_path: path,
+      image_source: bg.source,
+      image_model: bg.model,
+      image_cost_usd: bg.cost,
+      image_error: bg.note,
+      image_width: settings.width,
+      image_height: settings.height,
+      image_created_at: now.toISOString(),
+      image_claimed_at: null,
+    });
+    return { status: "ready", path };
+  } catch (e) {
+    const message = (e instanceof Error ? e.message : String(e)).slice(0, 300);
+    await store.save(id, { image_claimed_at: null, image_error: message });
+    return { status: "error", message };
+  }
+}
