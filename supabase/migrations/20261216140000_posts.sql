@@ -43,10 +43,10 @@ insert into public.post_rules (id, position, kind, params, label) values
   ('no_links', 80, 'no_links', '{}', 'Sem link externo');
 
 -- ---------------------------------------------------------------- image models and the chosen one
--- Black Forest Labs (FLUX) is refused on purpose: its terms forbid removing AI markings, and the posts carry no
--- "AI-generated" label (owner's decision, 2026-12-16).
+-- Black Forest Labs (FLUX) and xAI (Grok Imagine) are refused on purpose: their terms forbid removing AI markings
+-- (FLUX) or the visible watermark (Grok), and the posts carry no "AI-generated" label (owner's decision, 2026-12-16).
 create table public.image_models (
-  id             text primary key check (id ~ '^[a-z0-9-]+/[a-z0-9.-]+$' and id !~ '^bfl/'),
+  id             text primary key check (id ~ '^[a-z0-9-]+/[a-z0-9.-]+$' and id !~ '^(bfl|spacexai)/'),
   provider       text not null default 'vercel_ai_gateway' check (provider in ('vercel_ai_gateway')),
   price_usd      numeric(8, 4) not null check (price_usd >= 0),   -- list price of one image at our size
   request_params jsonb not null default '{}'::jsonb,              -- extra body fields for /v1/images/generations
@@ -54,9 +54,10 @@ create table public.image_models (
 );
 
 insert into public.image_models (id, price_usd, request_params, notes) values
-  ('bytedance/seedream-5.5', 0.02, '{"size": "1440x1800"}', 'US$ 0,02 até 2,6 MP (gateway, 2026-12-16)'),
+  ('bytedance/seedream-5.5', 0.02, '{"size": "1440x1800", "watermark": false}',
+     'US$ 0,02 até 2,6 MP (gateway, 2026-12-16); watermark false: sem a marca visível da ByteDance'),
   ('recraft/recraft-v4.1-flash-v2', 0.007, '{"size": "1024x1280"}', 'o mais barato do teste'),
-  ('spacexai/grok-imagine-image', 0.02, '{"aspect_ratio": "4:5"}', 'não aceita size, só aspect_ratio');
+  ('meta/muse-image-1.0', 0.01, '{"size": "1024x1280"}', 'termos de marcação não verificados');
 
 create table public.image_settings (
   id             boolean primary key default true check (id),

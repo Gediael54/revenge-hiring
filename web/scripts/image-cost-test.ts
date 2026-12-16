@@ -35,10 +35,11 @@ const TOPICS = [
   { key: "RAG com modelos de linguagem", title: "RAG na prática: começo simples", subtitle: "Pedido em 21% das vagas recentes" },
 ];
 
+// the rows of image_models; no FLUX (bfl/) or Grok (spacexai/): their terms forbid removing the AI markings
 const CANDIDATES: ImageModel[] = [
-  { id: "bytedance/seedream-5.5", provider: "vercel_ai_gateway", price_usd: 0.02, request_params: { size: "1440x1800" } },
+  { id: "bytedance/seedream-5.5", provider: "vercel_ai_gateway", price_usd: 0.02, request_params: { size: "1440x1800", watermark: false } },
   { id: "recraft/recraft-v4.1-flash-v2", provider: "vercel_ai_gateway", price_usd: 0.007, request_params: { size: "1024x1280" } },
-  { id: "spacexai/grok-imagine-image", provider: "vercel_ai_gateway", price_usd: 0.02, request_params: { aspect_ratio: "4:5" } },
+  { id: "meta/muse-image-1.0", provider: "vercel_ai_gateway", price_usd: 0.01, request_params: { size: "1024x1280" } },
 ];
 
 type Row = {
