@@ -47,6 +47,8 @@ export type ImageSettings = {
   code_style: "shapes" | "chart";
   /** the fixed style of every carousel illustration; {scene} is replaced by the slide's scene */
   carousel_style: string;
+  /** the carousel's palette (lib/posts/theme.ts); missing or invalid colors fall back to the code defaults */
+  carousel_theme?: unknown;
 };
 
 /** An image as bytes with its type, the way the composer takes a background. */
