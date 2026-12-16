@@ -20,8 +20,8 @@ export default function FormPerfil({ perfil: p, salvo }: Props) {
   const [meuPerfil] = useState(() => (p.perfil_estruturado ? normalizar(p.perfil_estruturado) : deTexto(p.perfil ?? "")));
   return (
     <div>
-    <form action={acao} className="space-y-5">
-      <div className="flex flex-wrap items-center gap-3">
+    <form action={acao} className="formulario space-y-5">
+      <div className="page-head flex-row flex-wrap items-center gap-3">
         <h1 className="titulo-pagina">{p.id ? p.nome : "Novo perfil"}</h1>
         <div className="ml-auto flex gap-2">
           {p.id && (
@@ -58,11 +58,11 @@ export default function FormPerfil({ perfil: p, salvo }: Props) {
         <h2 className="m-0 text-xl font-semibold">O que procura</h2>
         <div className="grid gap-4 lg:grid-cols-2">
 <label className="block text-sm">
-          <span className="inline-flex items-center gap-1.5">Cargos <HelpTip label="Cargos">Ex.: Desenvolvedor backend Python, Engenheiro de Dados, AI Engineer. Pleno ou sênior.</HelpTip></span>
+          <span className="flex flex-wrap items-center gap-1.5">Cargos <HelpTip label="Cargos">Ex.: Desenvolvedor backend Python, Engenheiro de Dados, AI Engineer. Pleno ou sênior.</HelpTip></span>
           <textarea name="cargos" defaultValue={p.cargos} className="campo mt-1" />
         </label>
         <label className="block text-sm">
-          <span className="inline-flex items-center gap-1.5">Não quero <HelpTip label="Não quero">O Claude evita estas vagas, mas sem rigidez: na dúvida, a vaga entra.</HelpTip></span>
+          <span className="flex flex-wrap items-center gap-1.5">Não quero <HelpTip label="Não quero">O Claude evita estas vagas, mas sem rigidez: na dúvida, a vaga entra.</HelpTip></span>
           <textarea name="nao_quero" defaultValue={p.nao_quero} className="campo mt-1" />
         </label>
         </div>
@@ -78,11 +78,11 @@ export default function FormPerfil({ perfil: p, salvo }: Props) {
         </fieldset>
         <div className="grid gap-4 sm:grid-cols-3">
           <label className="text-sm">
-            <span className="inline-flex items-center gap-1.5">Salário mínimo (R$/mês) <HelpTip label="Salário mínimo (R$/mês)">Só descarta se a vaga informar valor menor. 0 = sem mínimo.</HelpTip></span>
+            <span className="flex flex-wrap items-center gap-1.5">Salário mínimo (R$/mês) <HelpTip label="Salário mínimo (R$/mês)">Só descarta se a vaga informar valor menor. 0 = sem mínimo.</HelpTip></span>
             <input name="salario_minimo" type="number" min={0} defaultValue={p.salario_minimo} className="campo mt-1" />
           </label>
           <label className="text-sm sm:col-span-2">
-            <span className="inline-flex items-center gap-1.5">Benefícios desejados <HelpTip label="Benefícios desejados">Não elimina vaga: fica registrado e aparece no filtro.</HelpTip></span>
+            <span className="flex flex-wrap items-center gap-1.5">Benefícios desejados <HelpTip label="Benefícios desejados">Não elimina vaga: fica registrado e aparece no filtro.</HelpTip></span>
             <input name="beneficios_desejados" defaultValue={p.beneficios_desejados} className="campo mt-1" />
           </label>
         </div>
@@ -108,19 +108,19 @@ export default function FormPerfil({ perfil: p, salvo }: Props) {
         <summary className="cursor-pointer text-lg font-semibold" style={{ fontFamily: "var(--fonte-titulo)" }}>Busca avançada</summary>
         <div className="mt-3 grid gap-4 sm:grid-cols-2">
           <label className="text-sm">
-            <span className="inline-flex items-center gap-1.5">Termos de busca extras <HelpTip label="Termos de busca extras">Um por linha. Entram nas buscas do LinkedIn, Gupy, Solides, Workday e portais.</HelpTip></span>
+            <span className="flex flex-wrap items-center gap-1.5">Termos de busca extras <HelpTip label="Termos de busca extras">Um por linha. Entram nas buscas do LinkedIn, Gupy, Solides, Workday e portais.</HelpTip></span>
             <textarea name="termos_busca" defaultValue={p.termos_busca.join("\n")} className="campo mt-1" />
           </label>
           <label className="text-sm">
-            <span className="inline-flex items-center gap-1.5">Vagas por dia (0 = sem limite) <HelpTip label="Vagas por dia (0 = sem limite)">Cada vaga é uma chamada ao Claude, na cota da assinatura. 0 traz todas; as mais recentes vêm primeiro.</HelpTip></span>
+            <span className="flex flex-wrap items-center gap-1.5">Vagas por dia (0 = sem limite) <HelpTip label="Vagas por dia (0 = sem limite)">Cada vaga é uma chamada ao Claude, na cota da assinatura. 0 traz todas; as mais recentes vêm primeiro.</HelpTip></span>
             <input name="max_vagas_dia" type="number" min={0} max={200} defaultValue={p.max_vagas_dia} className="campo mt-1" />
           </label>
           <label className="text-sm">
-            <span className="inline-flex items-center gap-1.5">Palavras que o título precisa ter <HelpTip label="Palavras que o título precisa ter">Vazio = lista padrão (toda a área de tecnologia).</HelpTip></span>
+            <span className="flex flex-wrap items-center gap-1.5">Palavras que o título precisa ter <HelpTip label="Palavras que o título precisa ter">Vazio = lista padrão (toda a área de tecnologia).</HelpTip></span>
             <textarea name="palavras_incluir" defaultValue={p.palavras_incluir.join("\n")} className="campo mt-1" />
           </label>
           <label className="text-sm">
-            <span className="inline-flex items-center gap-1.5">Palavras que descartam pelo título <HelpTip label="Palavras que descartam pelo título">Vazio = lista padrão (estágio, vendas, banco de talentos…).</HelpTip></span>
+            <span className="flex flex-wrap items-center gap-1.5">Palavras que descartam pelo título <HelpTip label="Palavras que descartam pelo título">Vazio = lista padrão (estágio, vendas, banco de talentos…).</HelpTip></span>
             <textarea name="palavras_excluir" defaultValue={p.palavras_excluir.join("\n")} className="campo mt-1" />
           </label>
         </div>

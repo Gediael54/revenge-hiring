@@ -128,7 +128,7 @@ export default function EditorMeuPerfil({ inicial }: { inicial: PerfilEstruturad
         aoAdicionar={() => experiencias.adicionar(novaExperiencia())}
         rotuloAdicionar="+ Adicionar experiência"
       >
-        <div className="flex items-center gap-1.5 text-sm">
+        <div className="flex flex-wrap items-center gap-1.5 text-sm">
           <span className="suave">Conquistas no método XYZ</span>
           <HelpTip label="Método XYZ">
             <b style={{ color: "var(--rio)" }}>Conquistei [X], medido por [Y], fazendo [Z]</b>, com os números reais. Uma

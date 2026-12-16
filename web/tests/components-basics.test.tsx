@@ -5,11 +5,11 @@ let pathname = "/";
 vi.mock("next/navigation", () => ({ usePathname: () => pathname }));
 vi.mock("@/app/acoes", () => ({ sair: vi.fn() }));
 
-import BarraLateral from "@/components/BarraLateral";
+import CornerMenu from "@/components/CornerMenu";
 import ConfirmButton from "@/components/ConfirmButton";
 import { EsqueletoFormulario, EsqueletoLista, EsqueletoVaga, EsqueletoVagas, Bloco } from "@/components/Esqueleto";
 import Etiqueta from "@/components/Etiqueta";
-import { AvatarVaga, Canteiro, CenaLogin, CopaCabecalho, FaixaFlores, Folha, SidebarForest, TucanoCarteiro } from "@/components/Floresta";
+import { AvatarVaga, Canteiro, CenaLogin, CopaCabecalho, FaixaFlores, Folha, TucanoCarteiro } from "@/components/Floresta";
 import JobFacts from "@/components/JobFacts";
 import Menu, { ativo, MENU } from "@/components/Menu";
 import Notice from "@/components/Notice";
@@ -117,7 +117,7 @@ describe("Esqueleto", () => {
 
 describe("Floresta", () => {
   it("draws every scene as decoration hidden from screen readers", () => {
-    for (const Scene of [Folha, CopaCabecalho, CenaLogin, Canteiro, TucanoCarteiro, FaixaFlores, SidebarForest]) {
+    for (const Scene of [Folha, CopaCabecalho, CenaLogin, Canteiro, TucanoCarteiro, FaixaFlores]) {
       const { container, unmount } = render(<Scene />);
       expect(container.firstElementChild!.getAttribute("aria-hidden")).toBe("true");
       unmount();
@@ -190,43 +190,37 @@ describe("ConfirmButton", () => {
   });
 });
 
-describe("BarraLateral", () => {
-  const drawer = () => document.getElementById("barra-lateral")!;
-  const overlay = () => document.querySelector<HTMLElement>("div[aria-hidden=true].fixed");
-  const openButton = () => screen.getByRole("button", { name: "☰ Menu" });
+describe("CornerMenu", () => {
+  const toggle = () => screen.getByRole("button", { name: /Menu|Fechar/ });
 
-  it("opens the drawer from the top bar and closes it with ✕, the overlay or Escape", () => {
-    render(<BarraLateral email="ana@x.com" profileHref="/perfis/p1" />);
-    expect(screen.getByRole("navigation", { name: "Menu principal" })).toBeTruthy();
-    expect(screen.getAllByRole("button", { name: "Conta: ana@x.com" })).toHaveLength(2);
-    expect(drawer().className).toContain("-translate-x-full");
-    expect(overlay()).toBeNull();
-
-    fireEvent.click(openButton());
-    expect(openButton().getAttribute("aria-expanded")).toBe("true");
-    expect(drawer().className).toContain(" translate-x-0");
-    fireEvent.click(screen.getByRole("button", { name: "Fechar menu" }));
-    expect(openButton().getAttribute("aria-expanded")).toBe("false");
-
-    fireEvent.click(openButton());
-    fireEvent.click(overlay()!);
-    expect(overlay()).toBeNull();
-
-    fireEvent.click(openButton());
-    fireEvent.keyDown(document, { key: "Enter" });
-    expect(openButton().getAttribute("aria-expanded")).toBe("true");
-    fireEvent.keyDown(document, { key: "Escape" });
-    expect(openButton().getAttribute("aria-expanded")).toBe("false");
+  it("holds the brand, the signposts and the account, always in view", () => {
+    render(<CornerMenu email="ana@x.com" profileHref="/perfis/p1" />);
+    const nav = screen.getByRole("navigation", { name: "Menu principal" });
+    expect(nav.textContent).toContain("Revenge Hiring");
+    expect(screen.getAllByRole("link").map((a) => a.textContent)).toEqual(["Vagas", "Publicações do LinkedIn", "Sites de carreira", "Meu perfil"]);
+    expect(screen.getByRole("link", { name: "Publicações do LinkedIn" }).getAttribute("href")).toBe("/publicacoes");
+    expect(screen.getByRole("link", { name: "Meu perfil" }).getAttribute("href")).toBe("/perfis/p1");
+    expect(screen.getByRole("button", { name: "Sair" })).toBeTruthy();
+    expect(screen.getByText("Conta: ana@x.com")).toBeTruthy();
+    expect(screen.getByText("A").getAttribute("title")).toBe("ana@x.com");
   });
 
-  it("closes the drawer when the page changes", () => {
-    const { rerender } = render(<BarraLateral email="ana@x.com" profileHref="/perfis/p1" />);
-    fireEvent.click(openButton());
-    expect(openButton().getAttribute("aria-expanded")).toBe("true");
-    pathname = "/perfis";
-    act(() => rerender(<BarraLateral email="ana@x.com" profileHref="/perfis/p1" />));
-    expect(openButton().getAttribute("aria-expanded")).toBe("false");
-    expect(screen.getByRole("link", { name: "Perfis" }).getAttribute("aria-current")).toBe("page");
+  it("on phones opens the signposts under the bar, in the flow, and closes them on the next page", () => {
+    const { rerender } = render(<CornerMenu email="" profileHref="/perfis/novo" />);
+    expect(screen.getByText("?")).toBeTruthy();
+    const body = document.getElementById("canto-menu")!;
+    expect(body.className).toContain("max-md:hidden");
+    fireEvent.click(toggle());
+    expect(toggle().getAttribute("aria-expanded")).toBe("true");
+    expect(toggle().textContent).toBe("✕ Fechar");
+    expect(body.className).not.toContain("max-md:hidden");
+    pathname = "/sites";
+    act(() => rerender(<CornerMenu email="" profileHref="/perfis/novo" />));
+    expect(toggle().getAttribute("aria-expanded")).toBe("false");
+    expect(screen.getByRole("link", { name: "Sites de carreira" }).getAttribute("aria-current")).toBe("page");
+    fireEvent.click(toggle());
+    fireEvent.click(toggle());
+    expect(toggle().textContent).toBe("☰ Menu");
     pathname = "/";
   });
 });
