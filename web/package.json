@@ -11,7 +11,8 @@
     "test:cobertura": "vitest run --coverage",
     "e2e": "playwright test",
     "tipos": "tsc --noEmit",
-    "visual": "SCREENSHOTS=1 playwright test e2e/layout.spec.ts; node scripts/screens-index.mjs"
+    "visual": "SCREENSHOTS=1 playwright test e2e/layout.spec.ts; node scripts/screens-index.mjs",
+    "image-cost-test": "npx --yes tsx --tsconfig scripts/tsconfig.json scripts/image-cost-test.ts"
   },
   "dependencies": {
     "@react-pdf/renderer": "^4.9.2",

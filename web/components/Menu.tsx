@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 export const MENU = [
   { href: "/", rotulo: "Vagas" },
   { href: "/perfis", rotulo: "Perfis" },
+  { href: "/publicacoes", rotulo: "Publicações do LinkedIn" },
   { href: "/sites", rotulo: "Sites de carreira" },
 ];
 
