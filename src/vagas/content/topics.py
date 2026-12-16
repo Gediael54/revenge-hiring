@@ -66,8 +66,10 @@ def find_story(structured: dict | None, label: str) -> dict | None:
     return None
 
 
-def pick_topic(jobs: list[dict], used: set[str], structured: dict | None = None) -> Topic | None:
-    """jobs: rows with "competencias_vaga"; used: topic keys of the recent posts. None when nothing fits."""
+def pick_topic(jobs: list[dict], used: set[str], structured: dict | None = None,
+               focus: frozenset[str] = frozenset()) -> Topic | None:
+    """jobs: rows with "competencias_vaga"; used: topic keys of the recent posts; focus: the profile's content focus
+    terms (table content_focus): when a candidate is in it, only candidates in it compete. None when nothing fits."""
     asked: Counter[str] = Counter()
     has: set[str] = set()
     spellings: dict[str, Counter[str]] = {}
@@ -96,6 +98,8 @@ def pick_topic(jobs: list[dict], used: set[str], structured: dict | None = None)
     candidates = [k for k in asked if k in has and k not in used]
     if not candidates:
         return None
+    in_focus = [k for k in candidates if k in {skill_key(f) for f in focus}]
+    candidates = in_focus or candidates
     stories = {k: find_story(structured, label(k)) for k in candidates}
     best = min(candidates, key=lambda k: (-asked[k], stories[k] is None, k))
     top = sorted(asked, key=lambda k: (-asked[k], k))[:STATS_SIZE]

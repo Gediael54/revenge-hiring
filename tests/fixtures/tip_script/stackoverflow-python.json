@@ -1,0 +1,470 @@
+{
+  "_recorded": "GET https://api.stackexchange.com/2.3/search/advanced?order=desc&sort=votes&tagged=python&accepted=True&fromdate=1765854000&site=stackoverflow&pagesize=30&filter=default on 2026-12-16; owner fields removed",
+  "items": [
+    {
+      "question_id": 80016150,
+      "title": "Why is there a list broadcasting error with &quot;+=&quot; but not &quot;__iadd__&quot;?",
+      "link": "https://stackoverflow.com/questions/80016150/why-is-there-a-list-broadcasting-error-with-but-not-iadd",
+      "score": 27,
+      "tags": [
+        "python",
+        "numpy",
+        "cpython",
+        "python-internals"
+      ],
+      "creation_date": 1794452264,
+      "accepted_answer_id": 80016292,
+      "is_answered": true,
+      "answer_count": 1
+    },
+    {
+      "question_id": 80003077,
+      "title": "What does annotating a variable actually do in Python?",
+      "link": "https://stackoverflow.com/questions/80003077/what-does-annotating-a-variable-actually-do-in-python",
+      "score": 26,
+      "tags": [
+        "python",
+        "python-typing"
+      ],
+      "creation_date": 1789411261,
+      "accepted_answer_id": 80003273,
+      "is_answered": true,
+      "answer_count": 4
+    },
+    {
+      "question_id": 79851420,
+      "title": "Multithreading becomes much slower than multiprocessing in free-threaded Python",
+      "link": "https://stackoverflow.com/questions/79851420/multithreading-becomes-much-slower-than-multiprocessing-in-free-threaded-python",
+      "score": 18,
+      "tags": [
+        "python",
+        "python-3.x",
+        "multithreading",
+        "numpy",
+        "multiprocessing"
+      ],
+      "creation_date": 1766175559,
+      "accepted_answer_id": 79852574,
+      "is_answered": true,
+      "answer_count": 3
+    },
+    {
+      "question_id": 80019790,
+      "title": "Controlled, atomic cancellation in SymPy",
+      "link": "https://stackoverflow.com/questions/80019790/controlled-atomic-cancellation-in-sympy",
+      "score": 15,
+      "tags": [
+        "python",
+        "sympy"
+      ],
+      "creation_date": 1796179728,
+      "accepted_answer_id": 80019796,
+      "is_answered": true,
+      "answer_count": 1
+    },
+    {
+      "question_id": 79895110,
+      "title": "Why is nonzero(arr != 0) faster than nonzero(arr) in python?",
+      "link": "https://stackoverflow.com/questions/79895110/why-is-nonzeroarr-0-faster-than-nonzeroarr-in-python",
+      "score": 15,
+      "tags": [
+        "python",
+        "arrays",
+        "numpy"
+      ],
+      "creation_date": 1771903101,
+      "accepted_answer_id": 79895122,
+      "is_answered": true,
+      "answer_count": 1
+    },
+    {
+      "question_id": 79945529,
+      "title": "Why does local variable caching in a loop behave differently when using exec() vs. local scope assignment in Python 3.12?",
+      "link": "https://stackoverflow.com/questions/79945529/why-does-local-variable-caching-in-a-loop-behave-differently-when-using-exec-v",
+      "score": 14,
+      "tags": [
+        "python",
+        "python-internals"
+      ],
+      "creation_date": 1779522126,
+      "accepted_answer_id": 79945610,
+      "is_answered": true,
+      "answer_count": 1
+    },
+    {
+      "question_id": 79890659,
+      "title": "Python cast byte array to C void pointer",
+      "link": "https://stackoverflow.com/questions/79890659/python-cast-byte-array-to-c-void-pointer",
+      "score": 14,
+      "tags": [
+        "python",
+        "c",
+        "ctypes",
+        "cpython"
+      ],
+      "creation_date": 1771313270,
+      "accepted_answer_id": 79890691,
+      "is_answered": true,
+      "answer_count": 4
+    },
+    {
+      "question_id": 79877830,
+      "title": "Python uv.lock and .gitignore",
+      "link": "https://stackoverflow.com/questions/79877830/python-uv-lock-and-gitignore",
+      "score": 13,
+      "tags": [
+        "python",
+        "git",
+        "uv"
+      ],
+      "creation_date": 1769595278,
+      "accepted_answer_id": 79877881,
+      "is_answered": true,
+      "answer_count": 3
+    },
+    {
+      "question_id": 79896876,
+      "title": "Why does PostgreSQL silently ROLLBACK when I issue COMMIT after a caught exception? (Also observed on PolarDB for PostgreSQL)",
+      "link": "https://stackoverflow.com/questions/79896876/why-does-postgresql-silently-rollback-when-i-issue-commit-after-a-caught-excepti",
+      "score": 12,
+      "tags": [
+        "python",
+        "postgresql",
+        "transactions",
+        "psycopg2",
+        "polardb"
+      ],
+      "creation_date": 1772099326,
+      "accepted_answer_id": 79897065,
+      "is_answered": true,
+      "answer_count": 2
+    },
+    {
+      "question_id": 80004962,
+      "title": "How to write Python integers to binary file using &quot;struct.pack&quot; equivalent to &quot;unsigned int&quot; in C++",
+      "link": "https://stackoverflow.com/questions/80004962/how-to-write-python-integers-to-binary-file-using-struct-pack-equivalent-to-u",
+      "score": 11,
+      "tags": [
+        "python",
+        "c++",
+        "binaryfiles"
+      ],
+      "creation_date": 1790081609,
+      "accepted_answer_id": 80004964,
+      "is_answered": true,
+      "answer_count": 1
+    },
+    {
+      "question_id": 79888747,
+      "title": "Is the brute-force solution for &quot;Is Binary Tree Balanced&quot; really O(n^2) with early exit?",
+      "link": "https://stackoverflow.com/questions/79888747/is-the-brute-force-solution-for-is-binary-tree-balanced-really-on2-with-ear",
+      "score": 10,
+      "tags": [
+        "python",
+        "algorithm",
+        "tree",
+        "complexity-theory"
+      ],
+      "creation_date": 1770985797,
+      "accepted_answer_id": 79893055,
+      "is_answered": true,
+      "answer_count": 1
+    },
+    {
+      "question_id": 80019633,
+      "title": "Tkinter sends mouse events to widget when expanding it with double-click on the titlebar on Windows",
+      "link": "https://stackoverflow.com/questions/80019633/tkinter-sends-mouse-events-to-widget-when-expanding-it-with-double-click-on-the",
+      "score": 8,
+      "tags": [
+        "python",
+        "tkinter"
+      ],
+      "creation_date": 1796105911,
+      "accepted_answer_id": 80019676,
+      "is_answered": true,
+      "answer_count": 2
+    },
+    {
+      "question_id": 80015329,
+      "title": "Adding an extra line changes the lazy import object entirely",
+      "link": "https://stackoverflow.com/questions/80015329/adding-an-extra-line-changes-the-lazy-import-object-entirely",
+      "score": 8,
+      "tags": [
+        "python",
+        "python-import",
+        "lazy-loading",
+        "python-3.15"
+      ],
+      "creation_date": 1794053392,
+      "accepted_answer_id": 80018301,
+      "is_answered": true,
+      "answer_count": 3
+    },
+    {
+      "question_id": 79999651,
+      "title": "Delete operation on frozendict",
+      "link": "https://stackoverflow.com/questions/79999651/delete-operation-on-frozendict",
+      "score": 8,
+      "tags": [
+        "python",
+        "immutability",
+        "python-3.15"
+      ],
+      "creation_date": 1788188967,
+      "accepted_answer_id": 79999682,
+      "is_answered": true,
+      "answer_count": 2
+    },
+    {
+      "question_id": 79905748,
+      "title": "Display problem using UnevaluatedExpr in Sympy with python",
+      "link": "https://stackoverflow.com/questions/79905748/display-problem-using-unevaluatedexpr-in-sympy-with-python",
+      "score": 8,
+      "tags": [
+        "python",
+        "sympy"
+      ],
+      "creation_date": 1773263471,
+      "accepted_answer_id": 79907617,
+      "is_answered": true,
+      "answer_count": 2
+    },
+    {
+      "question_id": 79862878,
+      "title": "Efficiently generate all unique 4-integer ratios within a range up to scaling",
+      "link": "https://stackoverflow.com/questions/79862878/efficiently-generate-all-unique-4-integer-ratios-within-a-range-up-to-scaling",
+      "score": 8,
+      "tags": [
+        "python",
+        "algorithm",
+        "combinatorics",
+        "number-theory"
+      ],
+      "creation_date": 1767835170,
+      "accepted_answer_id": 79863099,
+      "is_answered": true,
+      "answer_count": 5
+    },
+    {
+      "question_id": 80019986,
+      "title": "Trying to df.pivot() after pd.concat() to make a table but I got &quot;ValueError: Index contains duplicate entries, cannot reshape&quot;",
+      "link": "https://stackoverflow.com/questions/80019986/trying-to-df-pivot-after-pd-concat-to-make-a-table-but-i-got-valueerror-in",
+      "score": 7,
+      "tags": [
+        "python",
+        "pandas",
+        "dataframe",
+        "pivot"
+      ],
+      "creation_date": 1796251655,
+      "accepted_answer_id": 80019990,
+      "is_answered": true,
+      "answer_count": 2
+    },
+    {
+      "question_id": 80003089,
+      "title": "sklearn.learning_curve(n_jobs=-1) crashes with TerminatedWorkerError in Quarto but not Jupyter",
+      "link": "https://stackoverflow.com/questions/80003089/sklearn-learning-curven-jobs-1-crashes-with-terminatedworkererror-in-quarto-b",
+      "score": 7,
+      "tags": [
+        "python",
+        "multithreading",
+        "scikit-learn",
+        "quarto",
+        "joblib"
+      ],
+      "creation_date": 1789415213,
+      "accepted_answer_id": 80011632,
+      "is_answered": true,
+      "answer_count": 2
+    },
+    {
+      "question_id": 80000634,
+      "title": "Why can moving an await change whether a Python object remains reachable, even when the object has no explicit strong reference?",
+      "link": "https://stackoverflow.com/questions/80000634/why-can-moving-an-await-change-whether-a-python-object-remains-reachable-even-w",
+      "score": 7,
+      "tags": [
+        "python",
+        "garbage-collection",
+        "python-asyncio",
+        "weak-references"
+      ],
+      "creation_date": 1788470066,
+      "accepted_answer_id": 80000666,
+      "is_answered": true,
+      "answer_count": 1
+    },
+    {
+      "question_id": 79945536,
+      "title": "Why is {1,2} slower than {1,2,3}?",
+      "link": "https://stackoverflow.com/questions/79945536/why-is-1-2-slower-than-1-2-3",
+      "score": 7,
+      "tags": [
+        "python",
+        "performance",
+        "python-internals"
+      ],
+      "creation_date": 1779523555,
+      "accepted_answer_id": 79945579,
+      "is_answered": true,
+      "answer_count": 1
+    },
+    {
+      "question_id": 79919603,
+      "title": "Why does a function seem to be executed more times than the number of elements passed to np.vectorize(function)?",
+      "link": "https://stackoverflow.com/questions/79919603/why-does-a-function-seem-to-be-executed-more-times-than-the-number-of-elements-p",
+      "score": 7,
+      "tags": [
+        "python",
+        "numpy"
+      ],
+      "creation_date": 1775219291,
+      "accepted_answer_id": 79919612,
+      "is_answered": true,
+      "answer_count": 2
+    },
+    {
+      "question_id": 79880560,
+      "title": "matplotlib axes3d how to use all window space plotting",
+      "link": "https://stackoverflow.com/questions/79880560/matplotlib-axes3d-how-to-use-all-window-space-plotting",
+      "score": 7,
+      "tags": [
+        "python",
+        "matplotlib",
+        "pyqt",
+        "pyqt5",
+        "matplotlib-3d"
+      ],
+      "creation_date": 1769960766,
+      "accepted_answer_id": 79885147,
+      "is_answered": true,
+      "answer_count": 1
+    },
+    {
+      "question_id": 79875722,
+      "title": "How to annotate a function that returns a dataclass field so that type checkers treat it correctly?",
+      "link": "https://stackoverflow.com/questions/79875722/how-to-annotate-a-function-that-returns-a-dataclass-field-so-that-type-checkers",
+      "score": 7,
+      "tags": [
+        "python",
+        "python-typing",
+        "python-dataclasses"
+      ],
+      "creation_date": 1769349783,
+      "accepted_answer_id": 79875781,
+      "is_answered": true,
+      "answer_count": 1
+    },
+    {
+      "question_id": 79871625,
+      "title": "Is it possible to use a shebang to force a certain Python 3 version (e.g. python3.12 instead of python3)?",
+      "link": "https://stackoverflow.com/questions/79871625/is-it-possible-to-use-a-shebang-to-force-a-certain-python-3-version-e-g-python",
+      "score": 7,
+      "tags": [
+        "python",
+        "python-3.x",
+        "shebang"
+      ],
+      "creation_date": 1768873338,
+      "accepted_answer_id": 79871772,
+      "is_answered": true,
+      "answer_count": 3
+    },
+    {
+      "question_id": 80020598,
+      "title": "best way to handle to catch exception not defined in all environments",
+      "link": "https://stackoverflow.com/questions/80020598/best-way-to-handle-to-catch-exception-not-defined-in-all-environments",
+      "score": 6,
+      "tags": [
+        "python",
+        "exception",
+        "error-handling",
+        "cpython",
+        "adafruit-circuitpython"
+      ],
+      "creation_date": 1796589944,
+      "accepted_answer_id": 80020601,
+      "is_answered": true,
+      "answer_count": 2
+    },
+    {
+      "question_id": 80014095,
+      "title": "Is there a way to use lazy imports in backwards-compatible code?",
+      "link": "https://stackoverflow.com/questions/80014095/is-there-a-way-to-use-lazy-imports-in-backwards-compatible-code",
+      "score": 6,
+      "tags": [
+        "python",
+        "python-import",
+        "lazy-loading",
+        "backwards-compatibility",
+        "python-3.15"
+      ],
+      "creation_date": 1793585655,
+      "accepted_answer_id": 80014097,
+      "is_answered": true,
+      "answer_count": 2
+    },
+    {
+      "question_id": 79995261,
+      "title": "In Python under Unix, ask for interactive terminal input but avoid stdout",
+      "link": "https://stackoverflow.com/questions/79995261/in-python-under-unix-ask-for-interactive-terminal-input-but-avoid-stdout",
+      "score": 6,
+      "tags": [
+        "python",
+        "terminal",
+        "prompt"
+      ],
+      "creation_date": 1786762890,
+      "accepted_answer_id": 80010410,
+      "is_answered": true,
+      "answer_count": 1
+    },
+    {
+      "question_id": 79908514,
+      "title": "How can I both fetch all Kubernetes objects as a snapshot and stream changes?",
+      "link": "https://stackoverflow.com/questions/79908514/how-can-i-both-fetch-all-kubernetes-objects-as-a-snapshot-and-stream-changes",
+      "score": 6,
+      "tags": [
+        "python",
+        "kubernetes"
+      ],
+      "creation_date": 1773665663,
+      "accepted_answer_id": 79974516,
+      "is_answered": true,
+      "answer_count": 1
+    },
+    {
+      "question_id": 79880186,
+      "title": "Use argparse to define an option that takes a string consisting of any letters from a given set",
+      "link": "https://stackoverflow.com/questions/79880186/use-argparse-to-define-an-option-that-takes-a-string-consisting-of-any-letters-f",
+      "score": 6,
+      "tags": [
+        "python",
+        "argparse"
+      ],
+      "creation_date": 1769888035,
+      "accepted_answer_id": 79880210,
+      "is_answered": true,
+      "answer_count": 3
+    },
+    {
+      "question_id": 79862285,
+      "title": "Replace elements in a List column with multiple other elements",
+      "link": "https://stackoverflow.com/questions/79862285/replace-elements-in-a-list-column-with-multiple-other-elements",
+      "score": 6,
+      "tags": [
+        "python",
+        "dataframe",
+        "list",
+        "python-polars"
+      ],
+      "creation_date": 1767779729,
+      "accepted_answer_id": 79862389,
+      "is_answered": true,
+      "answer_count": 1
+    }
+  ],
+  "has_more": true,
+  "quota_max": 300,
+  "quota_remaining": 298
+}
