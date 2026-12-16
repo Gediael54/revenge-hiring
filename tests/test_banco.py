@@ -225,3 +225,12 @@ def test_track_rules_reads_the_five_tables():
         "tracks", "track_rules", "track_neighbors", "track_promotions", "track_settings"]
     assert rules.fallback == "Outras" and rules.related == {"Outras": frozenset({"Dados"})}
     assert rules.related_penalty == 10
+
+
+def test_vagas_do_perfil_e_atualizar_vaga():
+    b, s = _banco(Resposta([{"id": 1}]), Resposta(None))
+    assert b.vagas_do_perfil("p1", "id,status") == [{"id": 1}]
+    b.atualizar_vaga(7, {"status": "Nova"})
+    get, patch = s.chamadas
+    assert get["params"] == {"perfil_id": "eq.p1", "select": "id,status"}
+    assert patch["metodo"] == "PATCH" and patch["params"] == {"id": "eq.7"} and patch["json"] == {"status": "Nova"}
