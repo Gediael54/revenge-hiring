@@ -67,7 +67,7 @@ const report = (r: Partial<Relatorio>): Relatorio => ({
   historias: [], completadas: [], experienciasNovas: [], skillsNovas: [], repetidas: 0, naoEntendidas: [], perguntas: [], ...r,
 });
 
-describe("MinhaBase", { timeout: 20_000 }, () => {
+describe("MinhaBase", () => {
   it("summarizes the base and links back to the profile", () => {
     setup();
     expect(tiles()).toEqual(["2experiências", "3histórias", "2histórias sem número", "3skills"]);
@@ -171,6 +171,15 @@ describe("MinhaBase", { timeout: 20_000 }, () => {
     expect((await screen.findByRole("alert")).textContent).toContain("Texto vazio.");
     expect(screen.getByText("Respondendo:")).toBeTruthy();
     expect(screen.queryByRole("region", { name: "O que foi organizado" })).toBeNull();
+  });
+
+  it("puts the typed text back in the box when organizing fails", async () => {
+    organizarBase.mockResolvedValueOnce({ erro: "Perfil não encontrado.", texto: "Levantei 46 mil atendimentos" });
+    const { box } = setup();
+    fireEvent.change(box(), { target: { value: "Levantei 46 mil atendimentos" } });
+    await submit(screen.getByRole("button", { name: "Organizar na minha base" }));
+    expect((await screen.findByRole("alert")).textContent).toContain("Perfil não encontrado.");
+    expect((box() as HTMLTextAreaElement).value).toBe("Levantei 46 mil atendimentos");
   });
 
   it("answers a question in the same box, tagged with the story it completes", async () => {

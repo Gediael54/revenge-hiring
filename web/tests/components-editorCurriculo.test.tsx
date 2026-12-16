@@ -54,7 +54,7 @@ const saveButton = () => screen.getByRole("button", { name: /Salvar edições|Sa
 const preview = () => screen.queryByTitle("Pré-visualização do currículo");
 
 // the editor is a large form: give it room on a busy machine
-describe("EditorCurriculo", { timeout: 20_000 }, () => {
+describe("EditorCurriculo", () => {
   it("renders the PDF preview 600 ms after the last edit and frees the previous one", async () => {
     render(<EditorCurriculo vaga={vaga} />);
     expect(screen.getByText("Gerando a pré-visualização…")).toBeTruthy();

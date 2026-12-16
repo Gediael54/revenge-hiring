@@ -137,7 +137,7 @@ describe("FormSite", () => {
   });
 });
 
-describe("FormPerfil", { timeout: 20_000 }, () => {
+describe("FormPerfil", () => {
   const saved: Perfil = {
     ...PERFIL_VAZIO,
     id: "p1",
