@@ -12,7 +12,7 @@ export default defineConfig({
     coverage: {
       provider: "v8",
       // regras e componentes; páginas e server actions são cobertas pelo e2e (Playwright)
-      include: ["lib/**", "components/ListaVagas.tsx", "components/SeletorPerfil.tsx", "components/HelpTip.tsx", "components/EditorMeuPerfil.tsx", "components/PecasEditor.tsx"],
+      include: ["lib/**", "components/AccountMenu.tsx", "components/ListaVagas.tsx", "components/SeletorPerfil.tsx", "components/HelpTip.tsx", "components/EditorMeuPerfil.tsx", "components/PecasEditor.tsx"],
       exclude: ["lib/supabase/**"],
       thresholds: { lines: 90, functions: 90, branches: 85, statements: 90 },
     },
