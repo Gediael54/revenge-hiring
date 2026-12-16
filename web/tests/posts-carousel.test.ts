@@ -5,10 +5,11 @@ import { join } from "node:path";
 import { unzipSync } from "fflate";
 import { PDFDocument } from "pdf-lib";
 import { describe, expect, it } from "vitest";
-import { carouselPdf, codeScenes, COVER_HINT, LABELS, scenePrompt, slideBackgrounds } from "@/lib/posts/carousel";
-import { captionSize, composeSlide } from "@/lib/posts/compose";
+import { carouselPdf, codeScenes, COVER_HINT, LABELS, scenePrompt, slideBackgrounds, slideCards } from "@/lib/posts/carousel";
+import { captionSize, composeSlide, rgba } from "@/lib/posts/compose";
 import { ensurePostImage, type PostImageFields, type PostStore } from "@/lib/posts/image";
-import { arrow, character, howSteps, sceneSvg } from "@/lib/posts/scenes";
+import { arrow, bit, blockColors, character, digit, howSteps, sceneSvg } from "@/lib/posts/scenes";
+import { cardColors, DEFAULT_THEME, sceneName, themeOf } from "@/lib/posts/theme";
 import type { CarouselScript, ImageModel, ImageSettings, Post, SlideKind } from "@/lib/posts/types";
 import { slidesZip } from "@/lib/posts/zip";
 
@@ -74,12 +75,73 @@ describe("scenes drawn by code", () => {
     expect(howSteps(KINDS)).toEqual([0, 0, 0, 0, 1, 2, 0, 0]);
   });
 
-  it("character poses and arrows", () => {
-    expect(character(0, 0, "baton", "smile")).toContain("M150 -410 L214 -476");
-    expect(character(0, 0, "head", "worried", 0.5)).toContain("scale(0.5)");
-    expect(character(0, 0, "up", "wow")).toContain("<ellipse cx=\"0\" cy=\"-330\"");
+  it("every scene is light: its own sky, the theme's outlines, no site green", () => {
+    const svgs = KINDS.map((k, i) => sceneSvg(k, howSteps(KINDS)[i], "airflow", 1080, 1350));
+    const skies = svgs.map((svg) => svg.match(/<stop offset="0" stop-color="(#[0-9a-f]{6})"/)![1]);
+    expect(new Set(skies).size).toBe(8);
+    for (const svg of svgs) {
+      expect(svg).toContain(DEFAULT_THEME.ink);
+      expect(svg).not.toContain("#163b2b");
+    }
+  });
+
+  it("takes the theme it is given", () => {
+    const theme = themeOf({ jacket: "#123456", scenes: { cover: { sky: "#abcdef" } } });
+    const svg = sceneSvg("cover", 0, "airflow", 1080, 1350, theme);
+    expect(svg).toContain('stop-color="#abcdef"');
+    expect(svg).toContain("#123456");
+    expect(codeScenes("airflow", SCRIPT.slides.slice(0, 1), 1080, 1350, theme)[0].bytes).toEqual(new TextEncoder().encode(svg));
+  });
+
+  it("block colors are shuffled per topic, never lost", () => {
+    const a = blockColors(DEFAULT_THEME, "airflow");
+    expect([...a].sort()).toEqual([...DEFAULT_THEME.blocks].sort());
+    expect(blockColors(DEFAULT_THEME, "airflow")).toEqual(a);
+    expect(blockColors(DEFAULT_THEME, "dbt")).not.toEqual(a);
+  });
+
+  it("character poses, blocks, digits and arrows", () => {
+    const t = DEFAULT_THEME;
+    expect(character(t, 0, 0, "baton", "smile")).toContain("M154 -412 L222 -482");
+    expect(character(t, 0, 0, "head", "worried", 0.5)).toContain("scale(0.5)");
+    expect(character(t, 0, 0, "up", "wow")).toContain('<ellipse cx="0" cy="-336"');
+    expect(bit(t, 0, 0, 100, "#ff0000")).toContain('rotate(0 0 0)');
+    expect(bit(t, 0, 0, 100, "#ff0000", "wow")).toContain('<ellipse cx="0" cy="20"');
+    expect(digit(4, 10, 20, 100, "#000")).toContain("translate(10 20)");
     expect(arrow([0, 0], [100, 0], "#fff")).toContain("<polygon points=\"100,0");
     expect(arrow([0, 0], [100, 0], "#fff", 6, [50, -50])).toContain("Q50 -50 100 0");
+    expect(arrow([0, 0], [100, 0], "#fff", 6, undefined, "2 9")).toContain('stroke-dasharray="2 9"');
+  });
+});
+
+describe("carousel theme", () => {
+  it("the database default is the code default", () => {
+    const sql = readFileSync(join(__dirname, "../../supabase/migrations/20261216180000_carousel_theme.sql"), "utf8");
+    expect(JSON.parse(sql.match(/carousel_theme jsonb not null default '([^']+)'::jsonb/)![1])).toEqual(DEFAULT_THEME);
+    // the AI style describes the same character colors
+    expect(sql).toContain(DEFAULT_THEME.scarf);
+    expect(sql).toContain(DEFAULT_THEME.jacket);
+  });
+
+  it("keeps valid colors and falls back on anything else", () => {
+    expect(themeOf(null)).toEqual(DEFAULT_THEME);
+    expect(themeOf([1, 2])).toEqual(DEFAULT_THEME);
+    expect(themeOf("x")).toEqual(DEFAULT_THEME);
+    const t = themeOf({ ink: "#000000", paper: "white", blocks: ["#111111", "#222222", "#333333"], scenes: { turn: { accent: "#0000ff", sky: 3 }, flow: [] } });
+    expect([t.ink, t.paper, t.blocks.length]).toEqual(["#000000", DEFAULT_THEME.paper, 3]);
+    expect(t.scenes.turn).toEqual({ ...DEFAULT_THEME.scenes.turn, accent: "#0000ff" });
+    expect(t.scenes.flow).toEqual(DEFAULT_THEME.scenes.flow);
+    expect(themeOf({ blocks: ["#111111", "#222222"] }).blocks).toEqual(DEFAULT_THEME.blocks);
+    expect(themeOf({ blocks: ["#111111", "#222222", "red"] }).blocks).toEqual(DEFAULT_THEME.blocks);
+    expect(themeOf({ blocks: "#111111" }).blocks).toEqual(DEFAULT_THEME.blocks);
+  });
+
+  it("names each drawing and gives its card the scene's accent", () => {
+    expect(KINDS.map((k, i) => sceneName(k, howSteps(KINDS)[i]))).toEqual(["cover", "problem", "turn", "flow", "schedule", "watch", "lesson", "question"]);
+    expect(sceneName("how", 3)).toBe("flow");
+    expect(cardColors(DEFAULT_THEME, "watch")).toEqual({ ink: DEFAULT_THEME.ink, paper: DEFAULT_THEME.paper, accent: DEFAULT_THEME.scenes.watch.accent });
+    expect(slideCards(SCRIPT.slides).map((c) => c.accent)).toEqual(KINDS.map((k, i) => DEFAULT_THEME.scenes[sceneName(k, howSteps(KINDS)[i])].accent));
+    expect(slideCards(SCRIPT.slides.slice(0, 1), themeOf({ scenes: { cover: { accent: "#010203" } } }))[0].accent).toBe("#010203");
   });
 });
 
@@ -92,6 +154,8 @@ describe("slide backgrounds", () => {
   it("code when chosen, too expensive or without a credential", async () => {
     const code = await slideBackgrounds("airflow", SCRIPT.slides, { ...SETTINGS, source: "code" }, MODEL, "t", okGateway);
     expect([code.source, code.pictures.length, code.pictures[0].mediaType, code.cost]).toEqual(["code", 8, "image/svg+xml", 0]);
+    const themed = await slideBackgrounds("airflow", SCRIPT.slides, { ...SETTINGS, source: "code", carousel_theme: { scenes: { cover: { sky: "#abcdef" } } } }, MODEL, "t", okGateway);
+    expect(new TextDecoder().decode(themed.pictures[0].bytes)).toContain('stop-color="#abcdef"');
     const pricey = await slideBackgrounds("airflow", SCRIPT.slides, { ...SETTINGS, price_cap_usd: 0.001 }, MODEL, "t", okGateway);
     expect(pricey.note).toBe("preço de recraft/recraft-v4.1-flash-v2 acima do teto");
     expect((await slideBackgrounds("airflow", SCRIPT.slides, SETTINGS, MODEL, undefined, okGateway)).note).toBe("sem credencial do AI Gateway");
@@ -119,15 +183,26 @@ describe("slide backgrounds", () => {
 });
 
 describe("composing slides and the PDF", () => {
+  it("rgba from a hex color", () => {
+    expect(rgba("#2d2a4a", 0.5)).toBe("rgba(45, 42, 74, 0.5)");
+  });
+
   it("caption size: the cover is bigger; long captions are smaller", () => {
-    expect([captionSize("curta", true, 1), captionSize("x".repeat(50), true, 1), captionSize("x".repeat(80), true, 1)]).toEqual([84, 72, 58]);
+    expect([captionSize("curta", true, 1), captionSize("x".repeat(50), true, 1), captionSize("x".repeat(70), true, 1), captionSize("x".repeat(80), true, 1)]).toEqual([84, 72, 64, 56]);
     expect([captionSize("curta", false, 1), captionSize("x".repeat(60), false, 1), captionSize("x".repeat(90), false, 0.5)]).toEqual([60, 52, 23]);
   });
 
   it("renders slide PNGs and a PDF with one page per slide", async () => {
     const scenes = codeScenes("airflow", SCRIPT.slides.slice(0, 2), 540, 675);
     const cover = await composeSlide(scenes[0], { caption: SCRIPT.slides[0].caption, topic: "Airflow", label: LABELS.cover, index: 1, total: 2, cover: true, hint: COVER_HINT }, 540, 675);
-    const second = await composeSlide(scenes[1], { caption: "Integração e ação: ç, ã, é, õ", topic: "Airflow", label: LABELS.problem, index: 2, total: 2, cover: false, hint: "" }, 540, 675);
+    const second = await composeSlide(
+      scenes[1],
+      { caption: "Integração e ação: ç, ã, é, õ", topic: "Airflow", label: LABELS.problem, index: 2, total: 2, cover: false, hint: "" },
+      540,
+      675,
+      cardColors(DEFAULT_THEME, "problem"),
+    );
+    expect(Array.from(second.slice(0, 4))).toEqual(PNG_HEAD);
     expect(Array.from(cover.slice(0, 4))).toEqual(PNG_HEAD);
     const pdf = await PDFDocument.load(await carouselPdf([cover, second], 540, 675, SCRIPT.metaphor), { updateMetadata: false });
     expect(pdf.getPageCount()).toBe(2);
@@ -171,18 +246,20 @@ describe("ensurePostImage for a carousel", () => {
 
   it("passes the beat, counter and cover hint to the composer; the PDF title falls back to the post title", async () => {
     const calls: { caption: string; label: string; index: number; total: number; cover: boolean; hint: string }[] = [];
+    const accents: string[] = [];
     const t = store({ ...POST, carousel: { metaphor: "", slides: SCRIPT.slides.slice(0, 2) } });
     const tiny = readFileSync(join(__dirname, "fixtures/one-pixel.png"));
     await ensurePostImage(9, {
       store: t.s,
       randomId: () => "r",
-      composeSlide: async (_bg, o) => (calls.push(o), new Uint8Array(tiny)),
+      composeSlide: async (_bg, o, _w, _h, colors) => (calls.push(o), accents.push(colors!.accent), new Uint8Array(tiny)),
     });
     expect(calls.map((c) => [c.label, c.index, c.total, c.cover, c.hint])).toEqual([
       ["", 1, 2, true, COVER_HINT],
       ["O problema", 2, 2, false, ""],
     ]);
     expect(t.saved[0].pdf_path).toBe("p1/9-r.pdf");
+    expect(accents).toEqual([DEFAULT_THEME.scenes.cover.accent, DEFAULT_THEME.scenes.problem.accent]);
   });
 
   it("a carousel post without slides is made as a single image", async () => {
