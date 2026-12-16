@@ -166,7 +166,9 @@ describe("ListaVagas filters", () => {
     expect(window.matchMedia).toHaveBeenCalledWith("(min-width: 768px)");
     const filters = within(sidebar).getByRole("region", { name: "Filtros" });
     expect(filters.className).toContain("filtros-lateral");
-    expect(within(filters).getByRole("button", { name: /^Filtros/ }).className).toContain("pointer-events-none");
+    // always open in the sidebar: a heading, no toggle that does nothing
+    expect(within(filters).getByRole("heading", { name: /^Filtros/ })).toBeTruthy();
+    expect(within(filters).queryByRole("button", { name: /^Filtros/ })).toBeNull();
     expect(document.getElementById("filtros-campos")!.className).toContain("flex");
     expect(container.querySelector("[aria-label=Filtros]")).toBeNull();
 
