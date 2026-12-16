@@ -14,7 +14,7 @@ Owner of every step: Claude, with the decisions marked **Decision** taken by Ged
 | Code entirely in English ("frente" too) | Steps 1, 11 |
 | Broader frentes | Step 1 (done: 18 tracks) |
 | Profile mapping engine: an interview chat, a raw-data box that organizes and keeps adding, and the job page using it to build the resume | Step 4 |
-| Only one profile | Step 3 |
+| One profile per account; "Perfis" gives way to "Publicações do LinkedIn" | Step 3 |
 | LinkedIn posts about topics of the profile's area, with AI-generated images, following LinkedIn's best practices, one a day | Step 6 |
 | Modular monolith, Python backend, Next.js as BFF | Steps 5, 7-11 |
 | Captured jobs: only the previous day, sources returning 0, sample check | Step 12 (#19, #20, #21) |
@@ -62,15 +62,15 @@ Tasks:
 - [ ] Target: every disagreement either fixed or accepted as the engine being right; then `ai.triage: false` and
       `ai.enrichment: false`, and re-decide the stored jobs with the engine (status and reason)
 
-## Step 3 - Only one profile
+## Step 3 - One profile per account, "Perfis" replaced by "Publicações do LinkedIn"
 
-**Decision:** "one profile" means (a) the site serves only Gediael: the Luiz and Thiago profiles and their jobs are
-exported and removed, profile selector and "new profile" removed; or (b) one profile per account: each user
-keeps exactly one, created at sign-up. (a) simplifies everything below; (b) keeps Thiago and Luiz using it.
+Decided on 2026-12-16: each account has exactly one profile, created at sign-up and edited in "Meu perfil"; the
+profiles list, the profile selector and "new profile" leave the site; the menu entry becomes "Publicações do
+LinkedIn" (step 6). Gediael, Luiz and Thiago keep their accounts and data.
 
-- [ ] Export the other profiles' data before any removal (a file per profile)
-- [ ] Migration: `profiles.owner` unique (b) or the extra rows removed (a); robot loops over one profile
-- [ ] Site: no profile selector; "Meu perfil" instead of "Perfis"
+- [ ] Migration: `perfis.dono` unique (check first that no account has two profiles)
+- [ ] Site: remove /perfis list, profile selector and "novo perfil"; "Meu perfil" opens the account's profile
+- [ ] Robot unchanged (it already loops over active profiles)
 
 ## Step 4 - Profile mapping engine (interview, raw data, resume per job) [#14, #15, #16, #17]
 
@@ -109,23 +109,23 @@ Analysis:
   person has a story about (deterministic pick, no repeats within 30 days).
 - **Text by Claude, in the person's voice,** from the chosen story; this is content, not a match decision, so AI is
   acceptable here. **Decision:** confirm.
-- **Image by an image model.** Claude does not generate images, so this needs another provider (for example through
-  the Vercel AI Gateway). **Decision:** provider and monthly budget (30 images a month).
+- **Image by an image model.** Claude does not generate images. Recommended: the Vercel AI Gateway, which the
+  project already has (OIDC token, no new account or key), so the model can change without code changes. One
+  image a day per person is about 30 a month; at $0.02-0.05 an image that is $0.60-1.50 a month per person.
+  The text on the image (title, number) is rendered by us over the AI illustration, so it is exact and cheap.
+  **Decision:** model, after a test with the same 5 prompts on 3 models.
 - **Best practices as rules in a table** (`post_rules`), checked before a draft is shown, so they can be tuned
   without a deploy. Starting set, to be confirmed against LinkedIn's own guidance and the person's results: a hook
   in the first two lines (before "ver mais"); one idea per post; short paragraphs; a concrete number or lesson;
   ending with a question; 3-5 hashtags; no external link in the body; square or portrait image; publish on
   weekdays in the morning.
-- **One a day** by the same scheduler as the robot: each morning a draft is created and shown in a "Publicações"
-  screen. **Decision:** publish by hand (copy text, download image: no LinkedIn app approval needed) or
-  automatically through the LinkedIn API (needs a LinkedIn developer app with the "Share on LinkedIn" product and a
-  token that expires; first version: by hand).
+- **One a day per person**: each morning a draft is created and shown in "Publicações do LinkedIn".
+  **Decided on 2026-12-16:** each person publishes by hand (copy the text, download the image); no LinkedIn API.
 - Measure: likes, comments and views typed in or imported, to adjust topics and rules.
 
 - [ ] `posts` and `post_rules` tables, topic picker with tests
 - [ ] Draft generation (text + image), daily schedule
 - [ ] "Publicações" screen: today's draft, edit, approve, copy/download, history
-- [ ] (later) LinkedIn API publishing
 
 ## Steps 7-11 - Architecture phases [#24-#28]
 
@@ -148,6 +148,5 @@ environment per pull request; complete the production profile (resume uploaded i
 ## Decisions needed before starting
 
 1. Related tracks for "funções correlatas" (step 2)
-2. One profile: only Gediael, or one per account (step 3)
-3. Interview with or without Claude phrasing questions (step 4)
-4. Posts: AI text confirmed, image provider and budget, manual or API publishing (step 6)
+2. Interview with or without Claude phrasing questions (step 4)
+3. Posts: AI text confirmed; image model after the 3-model test (step 6)
