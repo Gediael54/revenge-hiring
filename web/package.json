@@ -10,7 +10,8 @@
     "test": "vitest run",
     "test:cobertura": "vitest run --coverage",
     "e2e": "playwright test",
-    "tipos": "tsc --noEmit"
+    "tipos": "tsc --noEmit",
+    "visual": "SCREENSHOTS=1 playwright test e2e/layout.spec.ts; node scripts/screens-index.mjs"
   },
   "dependencies": {
     "@react-pdf/renderer": "^4.9.2",

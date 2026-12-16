@@ -1,3 +1,4 @@
+import { mkdirSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
 
 // Layout sweep: every screen, at phone/tablet/laptop/desktop sizes, plus the states that open things on top
@@ -6,6 +7,9 @@ import { expect, test, type Page } from "@playwright/test";
 //  - something sticking out of the window sideways
 //  - text cut inside its own box (button, label, select, tag)
 //  - text, buttons or fields lying on top of each other
+//  - a button, link or field nobody can reach: covered by something else, or cut off, at every scroll position of
+//    the page, the sidebar and every inner list that scrolls (checked by clicking its middle: elementFromPoint)
+// With SCREENSHOTS=1 it also saves a full-page picture of every screen and state (npm run visual builds a gallery).
 const SUPABASE = "http://127.0.0.1:54321";
 const SIZES = [
   [360, 740],
@@ -194,10 +198,101 @@ function findProblems(): string[] {
   return out;
 }
 
+
+/** Runs in the page; one line per control that cannot be seen and clicked at any scroll position. */
+function findUnreachable(): string[] {
+  const name = (el: Element) => {
+    const text = (el.textContent ?? "").trim().replace(/\s+/g, " ").slice(0, 28);
+    const label = el.getAttribute("aria-label") ?? el.getAttribute("placeholder");
+    return `${el.tagName.toLowerCase()}${label ? `[${label}]` : ""}${text ? ` "${text}"` : ""}`;
+  };
+  const shown = (el: Element) => {
+    if (el.closest("[data-decoracao], [aria-hidden='true'], nextjs-portal, .sr-only, .-translate-x-full")) return false;
+    const closed = el.closest("details:not([open])");
+    if (closed && !el.closest("summary")) return false;
+    const s = getComputedStyle(el);
+    if (s.visibility === "hidden" || s.display === "none" || Number(s.opacity) === 0) return false;
+    const r = el.getBoundingClientRect();
+    return r.width > 0 && r.height > 0;
+  };
+  const scrolls = (el: Element) => {
+    const s = getComputedStyle(el);
+    return /(auto|scroll)/.test(s.overflowY) && el.scrollHeight > el.clientHeight + 1;
+  };
+  // the part of the box on screen: cut by the window and by every clipping ancestor
+  const onScreen = (el: Element): DOMRect | null => {
+    const r = el.getBoundingClientRect();
+    let [left, top, right, bottom] = [Math.max(r.left, 0), Math.max(r.top, 0), Math.min(r.right, innerWidth), Math.min(r.bottom, innerHeight)];
+    for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) {
+      const s = getComputedStyle(p);
+      if (s.overflow === "visible" && s.overflowX === "visible" && s.overflowY === "visible") continue;
+      const c = p.getBoundingClientRect();
+      [left, top, right, bottom] = [Math.max(left, c.left), Math.max(top, c.top), Math.min(right, c.right), Math.min(bottom, c.bottom)];
+    }
+    return right - left > 2 && bottom - top > 2 ? new DOMRect(left, top, right - left, bottom - top) : null;
+  };
+  const opened = (el: Element): Element | null => {
+    const layer = el.closest("[role='dialog'], dialog[open], [role='tooltip']");
+    if (layer) return layer;
+    // the sidebar as an open drawer on phones (fixed there; on wider screens it is a sticky column)
+    const drawer = el.closest("#barra-lateral");
+    if (drawer && getComputedStyle(drawer).position === "fixed") return drawer;
+    for (let p: Element | null = el; p && p !== document.body; p = p.parentElement) {
+      const r = p.getBoundingClientRect();
+      if (getComputedStyle(p).position === "fixed" && r.width * r.height >= innerWidth * innerHeight * 0.9) return p;
+    }
+    return null;
+  };
+  const controls = [
+    ...document.querySelectorAll("button, a[href], input:not([type='hidden']), select, textarea, summary"),
+  ].filter(shown);
+  const reached = new Set<Element>();
+  const coveredBy = new Map<Element, Element>();
+  const check = () => {
+    for (const el of controls) {
+      if (reached.has(el)) continue;
+      const v = onScreen(el);
+      if (!v) continue;
+      const hit = document.elementFromPoint(v.left + v.width / 2, v.top + v.height / 2);
+      const label = hit?.closest("label");
+      if (hit && (hit === el || el.contains(hit) || (label && (label.contains(el) || (el as HTMLInputElement).labels?.[0] === label))))
+        reached.add(el);
+      // under a layer opened on purpose (help card, dialog, the dimmed backdrop of the phone menu): not a defect
+      else if (hit && opened(hit) && !opened(hit)!.contains(el)) reached.add(el);
+      else if (hit) coveredBy.set(el, hit);
+    }
+  };
+  // every scroll position of the page, then of each box that scrolls on its own (sidebar, long lists)
+  const scrollers = [document.scrollingElement!, ...[...document.querySelectorAll("body *")].filter((el) => shown(el) && scrolls(el))];
+  for (const sc of scrollers) {
+    const start = sc.scrollTop;
+    const pageStart = scrollY;
+    // an inner list is scrolled where it sits: the page first brings it on screen
+    if (sc !== document.scrollingElement) sc.scrollIntoView({ block: "nearest", behavior: "instant" as ScrollBehavior });
+    const step = Math.max(sc === document.scrollingElement ? innerHeight * 0.6 : sc.clientHeight * 0.6, 40);
+    for (let y = 0; ; y += step) {
+      sc.scrollTo({ top: y, behavior: "instant" as ScrollBehavior });
+      check();
+      if (y >= sc.scrollHeight - sc.clientHeight) break;
+    }
+    sc.scrollTo({ top: start, behavior: "instant" as ScrollBehavior });
+    scrollTo({ top: pageStart, behavior: "instant" as ScrollBehavior });
+  }
+  return controls
+    .filter((el) => !reached.has(el))
+    .map((el) => (coveredBy.has(el) ? `${name(el)} is covered by ${name(coveredBy.get(el)!)}` : `${name(el)} can never be seen (cut off)`));
+}
+
+const SHOTS = "e2e-screens";
+
 async function sweep(page: Page, label: string) {
   await page.waitForLoadState("networkidle");
   await page.waitForTimeout(900); // cards fade in
-  const problems = await page.evaluate(findProblems);
+  if (process.env.SCREENSHOTS) {
+    mkdirSync(SHOTS, { recursive: true });
+    await page.screenshot({ path: `${SHOTS}/${label.replace(/[^\w.-]+/g, "_")}.png`, fullPage: true });
+  }
+  const problems = [...(await page.evaluate(findProblems)), ...(await page.evaluate(findUnreachable))];
   expect(problems, `${label}\n${problems.join("\n")}`).toEqual([]);
 }
 
@@ -238,9 +333,9 @@ for (const [width, height] of SIZES) {
 
     // things that open on top
     await page.goto("/");
-    const toggle = page.getByRole("button", { name: /Filtros/ });
-    if (width < 1024) {
-      await toggle.click();
+    // below 768 px the filters are a panel that opens; from 768 px up they sit open in the sidebar
+    if (width < 768) {
+      await page.getByRole("button", { name: /Filtros/ }).click();
       await sweep(page, where("/ filters open"));
     }
     await page.getByRole("button", { name: "Ajuda: Como buscar" }).click();
@@ -255,3 +350,24 @@ for (const [width, height] of SIZES) {
     }
   });
 }
+
+// the checks themselves: a page with planted defects must be reported, a clean one must not
+test("the sweep catches covered, cut off and overlapping things", async ({ page }) => {
+  await page.setViewportSize({ width: 600, height: 400 });
+  await page.setContent(`
+    <main style="font:16px sans-serif">
+      <button id="covered" style="position:absolute;left:10px;top:10px">Covered</button>
+      <div style="position:absolute;left:0;top:0;width:200px;height:60px;background:#ccc">Cover</div>
+      <div style="position:absolute;left:10px;top:100px;width:120px;height:30px;overflow:hidden">
+        <span style="display:block;height:40px"></span><button>Cut off</button>
+      </div>
+      <p style="position:absolute;left:300px;top:100px;margin:0">First text</p>
+      <p style="position:absolute;left:310px;top:104px;margin:0">Second text</p>
+      <button style="position:absolute;left:300px;top:300px">Fine</button>
+    </main>`);
+  const problems = [...(await page.evaluate(findProblems)), ...(await page.evaluate(findUnreachable))].join("\n");
+  expect(problems).toContain('button "Covered" is covered by div "Cover"');
+  expect(problems).toContain('button "Cut off" can never be seen (cut off)');
+  expect(problems).toMatch(/overlap: p "First text" \/ p "Second text"/);
+  expect(problems).not.toContain("Fine");
+});

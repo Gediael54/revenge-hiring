@@ -105,23 +105,31 @@ export default function ListaVagas({
   const [buscaStack, setBuscaStack] = useState("");
   const alternarStack = (t: string) => setF({ ...f, stack: f.stack.includes(t) ? f.stack.filter((x) => x !== t) : [...f.stack, t] });
 
+  const tituloFiltros = (
+    <h2 className="m-0 text-lg font-semibold">
+      Filtros{ativos > 0 && <span className="etiqueta etiqueta-flor ml-2 align-middle">{ativos} ativo{ativos > 1 ? "s" : ""}</span>}
+    </h2>
+  );
   const painel = (
       <section className={lateral ? "filtros-lateral flex flex-col gap-3" : "painel z-10 flex flex-col gap-3 p-4"} aria-label="Filtros">
-      {/* below 1024 px the filters start closed, so the jobs show on the first screen */}
-      <button
-        type="button"
-        className={`flex items-center justify-between text-left ${lateral ? "pointer-events-none" : ""}`}
-        aria-expanded={filtrosAbertos}
-        aria-controls="filtros-campos"
-        onClick={() => setFiltrosAbertos((x) => !x)}
-      >
-        <h2 className="m-0 text-lg font-semibold">
-          Filtros{ativos > 0 && <span className="etiqueta etiqueta-flor ml-2 align-middle">{ativos} ativo{ativos > 1 ? "s" : ""}</span>}
-        </h2>
-        <span className={`text-sm font-semibold ${lateral ? "hidden" : ""}`} style={{ color: "var(--destaque)" }} aria-hidden="true">
-          {filtrosAbertos ? "Fechar ▲" : "Abrir ▼"}
-        </span>
-      </button>
+      {/* in the sidebar (768 px and up) the filters are always open: a heading, not a toggle */}
+      {lateral ? (
+        tituloFiltros
+      ) : (
+        // below 768 px the filters start closed, so the jobs show on the first screen
+        <button
+          type="button"
+          className="flex items-center justify-between text-left"
+          aria-expanded={filtrosAbertos}
+          aria-controls="filtros-campos"
+          onClick={() => setFiltrosAbertos((x) => !x)}
+        >
+          {tituloFiltros}
+          <span className="text-sm font-semibold" style={{ color: "var(--destaque)" }} aria-hidden="true">
+            {filtrosAbertos ? "Fechar ▲" : "Abrir ▼"}
+          </span>
+        </button>
+      )}
       <div id="filtros-campos" className={`${filtrosAbertos || lateral ? "flex" : "hidden"} flex-col gap-3`}>
       <input
         className="campo"
