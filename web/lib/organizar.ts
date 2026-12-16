@@ -331,7 +331,8 @@ export function perguntasDaBase(p: PerfilEstruturado, limite = MAX_PERGUNTAS): P
 
 /** The line the site puts in the box when a question is clicked; the organizer reads it back. */
 export const marcaResposta = (q: Pergunta) => `[#${q.historia ?? `exp:${q.experiencia}`} ${q.campo}] `;
-const RESPOSTA = /^\s*\[#(\S+?)\s+(metrica|contexto|tecnologias|resultado|periodo|cargo)\]\s*/;
+// the target is a story id or "exp:<name>", and an experience name has spaces ("Alfa — Analista")
+const RESPOSTA = /^\s*\[#(.+?)\s+(metrica|contexto|tecnologias|resultado|periodo|cargo)\]\s*/;
 
 function aplicarResposta(p: PerfilEstruturado, alvo: string, campo: CampoPergunta, texto: string, termos: Termo[], rel: Relatorio): boolean {
   const valor = texto.trim().replace(/\s+/g, " ");
