@@ -6,7 +6,7 @@ function vaga(p: Partial<Vaga>): Vaga {
   return {
     id: 1, perfil_id: "p", coletada_em: "2026-12-15", url: "https://x", titulo: "Engenheiro de Dados",
     empresa: "Itaú", tipo: "Remoto", localizacao: "Brasil", senioridade: "Pleno", atividades: "", requisitos: "Python",
-    beneficios: "", salario: "", plano_saude: "Sim", contrato: "CLT", frente: "Engenharia de Dados", origem: "Gupy",
+    beneficios: "", salario: "", plano_saude: "Sim", contrato: "CLT", frente: "Engenharia de Dados", track: "Engenharia de Dados", origem: "Gupy",
     tipo_fonte: "", idioma: "pt", aderente: true, motivo: "", sobre_mim: "", curriculo: null, curriculo_editado: null,
     curriculo_link: null, status: "Nova", notas: "", ...p,
   };
@@ -14,9 +14,9 @@ function vaga(p: Partial<Vaga>): Vaga {
 
 const vagas = [
   vaga({ id: 1 }),
-  vaga({ id: 2, titulo: "Backend Go", empresa: "Nubank", tipo: "Híbrido", frente: "Backend", plano_saude: "Não informado", status: "Candidatei" }),
+  vaga({ id: 2, titulo: "Backend Go", empresa: "Nubank", tipo: "Híbrido", frente: "Backend", track: "Backend", plano_saude: "Não informado", status: "Candidatei" }),
   vaga({ id: 3, titulo: "Vendedor", status: "Não aderente" }),
-  vaga({ id: 4, titulo: "Analista", status: "Descartada", frente: "" }),
+  vaga({ id: 4, titulo: "Analista", status: "Descartada", frente: "", track: "" }),
 ];
 
 describe("filtrarVagas", () => {
@@ -31,9 +31,9 @@ describe("filtrarVagas", () => {
     expect(filtrarVagas(vagas, { ...FILTROS_PADRAO, texto: "itau PYTHON" }).map((v) => v.id)).toEqual([1]);
     expect(filtrarVagas(vagas, { ...FILTROS_PADRAO, texto: "itaú cobol" })).toEqual([]);
   });
-  it("modalidade, frente e plano de saúde", () => {
+  it("work mode, track and health plan", () => {
     expect(filtrarVagas(vagas, { ...FILTROS_PADRAO, tipo: "Híbrido" }).map((v) => v.id)).toEqual([2]);
-    expect(filtrarVagas(vagas, { ...FILTROS_PADRAO, frente: "Backend" }).map((v) => v.id)).toEqual([2]);
+    expect(filtrarVagas(vagas, { ...FILTROS_PADRAO, track: "Backend" }).map((v) => v.id)).toEqual([2]);
     expect(filtrarVagas(vagas, { ...FILTROS_PADRAO, quero: ["saude"] }).map((v) => v.id)).toEqual([1]);
   });
 });
