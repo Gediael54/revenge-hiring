@@ -49,7 +49,7 @@
     },
     {
       "kind": "doc",
-      "caption": "@retry do tenacity na documentação oficial: seção Waiting before retrying.",
+      "caption": "Documentação oficial de @retry do tenacity: seção Waiting before retrying.",
       "scene_id": "doc",
       "terms": []
     },

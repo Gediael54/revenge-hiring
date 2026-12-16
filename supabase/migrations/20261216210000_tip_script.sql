@@ -303,7 +303,7 @@ insert into public.carousel_templates (id, position, kind, template, scene_id, w
   ('why', 30, 'why', '{why}', 'flow', false),
   ('fix', 40, 'fix', 'A saída: {feature}. {fix}', 'fix', false),
   ('before_after', 50, 'before_after', 'Antes, na mão. Depois, com {feature}.', 'code', true),
-  ('doc', 60, 'doc', '{feature} na documentação oficial: seção {doc_section}.', 'doc', false),
+  ('doc', 60, 'doc', 'Documentação oficial de {feature}: seção {doc_section}.', 'doc', false),
   ('question', 70, 'question', 'E você: o que ainda faz na mão que o {technology} já resolve?', 'question', false),
   ('publication_title', 80, 'publication_title', 'Pare de {pain}: use {feature}', null, false),
   ('post_hook', 90, 'post_hook', 'Você ainda precisa {pain}? Deslize e veja a saída: {feature}.', null, false);

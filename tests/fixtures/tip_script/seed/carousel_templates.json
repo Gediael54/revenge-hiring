@@ -48,7 +48,7 @@
     "id": "doc",
     "position": 60,
     "kind": "doc",
-    "template": "{feature} na documentação oficial: seção {doc_section}.",
+    "template": "Documentação oficial de {feature}: seção {doc_section}.",
     "scene_id": "doc",
     "with_terms": false,
     "active": true
