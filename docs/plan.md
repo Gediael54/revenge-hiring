@@ -123,13 +123,19 @@ Analysis:
   **Decided on 2026-12-16:** each person publishes by hand (copy the text, download the image); no LinkedIn API.
 - Measure: likes, comments and views typed in or imported, to adjust topics and rules.
 
-- [ ] `posts` and `post_rules` tables, topic picker with tests
-- [ ] Draft generation (text + image), daily schedule
-- [ ] Image storage and cache: each image is generated once and stored (Supabase Storage), served from the CDN
+Built on branch `feature/posts-engine` (2026-12-16), details in `docs/posts.md`; cost test blocked, see
+`docs/research/image-cost-test.md`.
+
+- [x] `posts` and `post_rules` tables, topic picker with tests
+- [x] Draft generation (text + image), daily schedule (behind `post_settings.daily_drafts_enabled`, off)
+- [ ] Image model: run the 3-model cost test (needs a credit card on the Vercel AI Gateway), then
+      `image_settings.source = 'ai'`; until then the image background is drawn by code
+- [x] Image storage and cache: each image is generated once and stored (Supabase Storage), served from the CDN
       with a long immutable cache (`Cache-Control: public, max-age=31536000, immutable`, a new file name when it
       changes) and through `next/image` (resized, WebP/AVIF, lazy below the fold, fixed size so nothing jumps); the
       list shows thumbnails, the full image only on the draft
-- [ ] "Publicações" screen: today's draft, edit, approve, copy/download, history
+- [x] "Publicações" screen: list (history) and the post with copy/download and "Por que este tema" chips
+- [ ] Edit and approve on the screen; measure likes, comments and views
 
 ## Steps 7-11 - Architecture phases [#24-#28]
 
