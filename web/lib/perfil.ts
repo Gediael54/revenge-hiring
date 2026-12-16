@@ -347,8 +347,8 @@ export function deTexto(texto: string): PerfilEstruturado {
 
     // linha de continuação: tópico ("- …") ou texto solto sem "|"
     if (MARCADOR.test(original) || !semPh.includes("|")) {
+      // semPh is trimmed and non-empty, and a bullet needs a space after it: never empty after removing it
       const corpo = semPh.replace(MARCADOR, "").trim();
-      if (!corpo) continue;
       const ultimaExp = p.experiencias.at(-1);
       if (ultima === "experiencias" && ultimaExp) {
         ultimaExp.conquistas.push(corpo);
@@ -454,7 +454,7 @@ export function deTexto(texto: string): PerfilEstruturado {
   }
 
   // "a; b; c" numa linha só (planilha) vira um tópico por frase; quem já escreveu um tópico por linha fica como está
-  for (const e of p.experiencias) if (!emLinhas.has(e)) e.conquistas = e.conquistas.flatMap((c): Conquista[] => (ehHistoria(c) ? [c] : porPontoEVirgula(c)));
+  for (const e of p.experiencias) if (!emLinhas.has(e)) e.conquistas = e.conquistas.flatMap((c): Conquista[] => porPontoEVirgula(c as string)); // text only: deTexto builds no stories
   p.preferencias_texto = outras.join("\n");
   return p;
 }

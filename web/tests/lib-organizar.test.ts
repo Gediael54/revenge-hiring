@@ -3,11 +3,14 @@ import {
   adicionarSkills,
   cabecalho,
   historiaDaFrase,
+  marcaResposta,
+  nomeExp,
   organizar,
   pareceHistoria,
   perguntasDaBase,
   tecnologiasEm,
   termosDoPerfil,
+  type Pergunta,
   type Relatorio,
 } from "@/lib/organizar";
 import { ehHistoria, type Historia, normalizar, type PerfilEstruturado, vazio } from "@/lib/perfil";
@@ -188,6 +191,15 @@ describe("organizar: answers to questions", () => {
     const { perfil, relatorio } = organizar("[#exp:Alfa metrica] 40%\n[#exp:Alfa cargo] Analista", base);
     expect(perfil.experiencias[0]).toMatchObject({ empresa: "Alfa", cargo: "Analista" });
     expect(relatorio.naoEntendidas).toEqual(["40%"]);
+  });
+
+  it("applies an answer to an experience whose name has spaces (company — role)", () => {
+    const base = normalizar({ experiencias: [{ empresa: "Alfa Tech", cargo: "Analista de Dados", conquistas: [] }] });
+    const mark = marcaResposta({ experiencia: nomeExp(base.experiencias[0]), campo: "periodo", texto: "" } satisfies Pergunta);
+    expect(mark).toBe("[#exp:Alfa Tech — Analista de Dados periodo] ");
+    const { perfil, relatorio } = organizar(`${mark}2021 – 2024`, base);
+    expect(perfil.experiencias[0].periodo).toBe("2021 – 2024");
+    expect(relatorio.naoEntendidas).toEqual([]);
   });
 
   it("does not apply an empty answer, a story field to an experience or an experience field to a story", () => {
