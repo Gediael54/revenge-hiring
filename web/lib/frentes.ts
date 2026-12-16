@@ -15,14 +15,14 @@ import regrasJson from "./frentes.json";
  * in src/vagas/engines/frentes.py, so the site and the match decision agree.
  */
 type Regra = { frente: string; titulo: string; exclusiva?: boolean };
-type Regras = { regras: Regra[]; genericas?: Regra[]; back_no_titulo: string; cargo_de_tecnologia: string; outras: string; areas_do_catalogo: Record<string, string> };
+type Regras = { regras: Regra[]; genericas: Regra[]; back_no_titulo: string; cargo_de_tecnologia: string; outras: string; areas_do_catalogo: Record<string, string> };
 const R = regrasJson as Regras;
 
-export const FRENTES = [...R.regras.map((r) => r.frente), ...(R.genericas ?? []).map((r) => r.frente), R.outras].filter((x, i, a) => a.indexOf(x) === i);
+export const FRENTES = [...R.regras.map((r) => r.frente), ...R.genericas.map((r) => r.frente), R.outras].filter((x, i, a) => a.indexOf(x) === i);
 export type Frente = string;
 
 const REGRAS: [Frente, RegExp][] = R.regras.map((r) => [r.frente, new RegExp(r.titulo)]);
-const GENERICAS: [Frente, RegExp][] = (R.genericas ?? []).map((r) => [r.frente, new RegExp(r.titulo)]);
+const GENERICAS: [Frente, RegExp][] = R.genericas.map((r) => [r.frente, new RegExp(r.titulo)]);
 const BACK_NO_TITULO = new RegExp(R.back_no_titulo);
 const TECH = new RegExp(R.cargo_de_tecnologia);
 const EXCLUSIVAS = new Set(R.regras.filter((r) => r.exclusiva).map((r) => r.frente));
