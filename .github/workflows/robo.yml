@@ -60,6 +60,18 @@ jobs:
           [ -n "$MAX" ] && ARGS+=(--max "$MAX")
           python -m vagas "${ARGS[@]}"
 
+      - name: Rascunhos de publicação do LinkedIn
+        # one draft per active profile; does nothing while post_settings.daily_drafts_enabled is false (default)
+        if: ${{ !inputs.so_pedidos }}
+        continue-on-error: true
+        env:
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          CLAUDE_MODEL: ${{ vars.CLAUDE_MODEL || 'sonnet' }}
+          PYTHONPATH: src
+        run: python -m vagas.content
+
       - name: Guardar o resumo da execução
         if: always()
         uses: actions/upload-artifact@v4
