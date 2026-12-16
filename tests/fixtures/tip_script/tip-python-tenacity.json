@@ -1,0 +1,46 @@
+{
+  "id": "python-tenacity-retry",
+  "technology": "python",
+  "technology_label": "Python",
+  "problem": {
+    "source": "stackoverflow",
+    "ref": "https://stackoverflow.com/questions/79881411/how-do-you-retry-playwright-tests-in-python",
+    "title": "How do you retry Playwright tests in Python?",
+    "kind": "misuse",
+    "score": 2,
+    "tags": [
+      "python",
+      "pytest",
+      "playwright",
+      "playwright-python",
+      "playwright-test"
+    ]
+  },
+  "feature": "@retry do tenacity",
+  "feature_code": "@retry",
+  "doc_url": "https://tenacity.readthedocs.io/en/latest/#waiting-before-retrying",
+  "doc_section": "Waiting before retrying",
+  "before": "for tentativa in range(5):\n    try:\n        resposta = buscar_vagas()\n        break\n    except ConnectionError:\n        time.sleep(2 ** tentativa)\nelse:\n    raise RuntimeError(\"falhou 5 vezes\")",
+  "after": "@retry(stop=stop_after_attempt(5),\n       wait=wait_exponential(multiplier=1, max=30),\n       retry=retry_if_exception_type(ConnectionError),\n       reraise=True)\ndef buscar_vagas():\n    ...",
+  "language": "python",
+  "why": "O laço feito à mão erra a espera, esquece o limite e engole o erro original.",
+  "pain": "escrever laço de nova tentativa na mão",
+  "symptom": "Cada chamada instável ganha seu próprio for, try/except, sleep e contador.",
+  "fix": "Vira um decorador: quantas vezes tentar e quanto esperar.",
+  "terms": [
+    {
+      "label": "Quantas vezes",
+      "term": "stop_after_attempt"
+    },
+    {
+      "label": "Espera crescente",
+      "term": "wait_exponential"
+    }
+  ],
+  "hashtags": [
+    "python",
+    "tenacity",
+    "boaspraticas"
+  ],
+  "style_hint": "sistema"
+}

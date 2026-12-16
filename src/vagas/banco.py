@@ -178,12 +178,36 @@ class Banco:
     def recent_matching_jobs(self, perfil_id: str, since) -> list[dict]:
         """The profile's matching jobs collected since `since`, with their asked skills."""
         return self._get_tudo("vagas", {"perfil_id": f"eq.{perfil_id}", "aderente": "eq.true",
-                                        "coletada_em": f"gte.{since.isoformat()}", "select": "competencias_vaga"})
+                                        "coletada_em": f"gte.{since.isoformat()}",
+                                        "select": "id,url,atividades,requisitos,competencias_vaga"})
 
     def recent_topics(self, perfil_id: str, since) -> set[str]:
         rows = self._get_tudo("posts", {"perfil_id": f"eq.{perfil_id}", "created_on": f"gte.{since.isoformat()}",
                                         "select": "topic_key"})
         return {r["topic_key"] for r in rows}
+
+    # tip carousels (docs/carousel-engine.md): catalogue, allow-list, templates and rules, all read-only rows
+    def doc_sources(self) -> list[dict]:
+        return self._get_tudo("doc_sources", {"select": "*", "order": "technology"})
+
+    def tips(self) -> list[dict]:
+        return self._get_tudo("tips", {"select": "*", "order": "id"})
+
+    def carousel_templates(self) -> list[dict]:
+        return self._get_tudo("carousel_templates", {"select": "*", "order": "position"})
+
+    def tip_rules(self) -> list[dict]:
+        return self._get_tudo("tip_rules", {"select": "*", "order": "position"})
+
+    def problem_phrases(self) -> list[dict]:
+        return self._get_tudo("problem_phrases", {"select": "*", "order": "position"})
+
+    def content_focus(self) -> list[dict]:
+        return self._get_tudo("content_focus", {"select": "*", "order": "id"})
+
+    def used_tips(self, perfil_id: str) -> set[str]:
+        rows = self._get_tudo("posts", {"perfil_id": f"eq.{perfil_id}", "tip_id": "not.is.null", "select": "tip_id"})
+        return {r["tip_id"] for r in rows}
 
     def insert_post(self, row: dict) -> None:
         r = self.http.post(f"{self.url}/posts", json=row, headers={"Prefer": "return=minimal"}, timeout=60)

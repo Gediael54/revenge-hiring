@@ -30,9 +30,11 @@ class RuleResult:
         return {"id": self.id, "label": self.label, "passed": self.passed}
 
 
-def load(rows: list[dict]) -> list[PostRule]:
-    """Active rules in their order, from the table's rows."""
-    ordered = sorted((r for r in rows if r.get("active", True)), key=lambda r: r["position"])
+def load(rows: list[dict], draft: str | None = None) -> list[PostRule]:
+    """Active rules in their order, from the table's rows. With `draft` ('single', 'story' or 'tip'), only the rules
+    whose applies_to lists it (a row without applies_to applies to every draft)."""
+    ordered = sorted((r for r in rows if r.get("active", True)
+                      and (draft is None or draft in r.get("applies_to", [draft]))), key=lambda r: r["position"])
     return [PostRule(r["id"], r["kind"], dict(r.get("params") or {}), r["label"]) for r in ordered]
 
 

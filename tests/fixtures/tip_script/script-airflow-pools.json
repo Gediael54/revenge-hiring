@@ -1,0 +1,72 @@
+{
+  "version": 1,
+  "publication_title": "Pare de limitar na mão quantas tarefas usam o banco: use pools do Airflow",
+  "style_hint": "sistema",
+  "slides": [
+    {
+      "kind": "cover",
+      "caption": "Pare de limitar na mão quantas tarefas usam o banco: use pools do Airflow.",
+      "scene_id": "cover",
+      "terms": []
+    },
+    {
+      "kind": "problem",
+      "caption": "Várias DAGs disparam juntas e derrubam o banco de origem com conexões demais.",
+      "scene_id": "manual",
+      "terms": []
+    },
+    {
+      "kind": "why",
+      "caption": "Um limite dentro de cada DAG não enxerga as outras; o banco recebe a soma de todas.",
+      "scene_id": "flow",
+      "terms": []
+    },
+    {
+      "kind": "fix",
+      "caption": "A saída: pools do Airflow. Um limite só, com N vagas, para todas as DAGs.",
+      "scene_id": "fix",
+      "terms": []
+    },
+    {
+      "kind": "before_after",
+      "caption": "Antes, na mão. Depois, com pools do Airflow.",
+      "scene_id": "code",
+      "terms": [
+        {
+          "label": "Limite por DAG",
+          "term": "max_active_tasks"
+        },
+        {
+          "label": "Pool compartilhado",
+          "term": "banco_origem"
+        }
+      ],
+      "code": {
+        "before": "with DAG(\"carga_vendas\", max_active_tasks=4):\n    extrair = PythonOperator(\n        task_id=\"extrair\",\n        python_callable=extrair_vendas,\n    )\n# e outras 9 DAGs, cada uma com o seu limite",
+        "after": "# airflow pools set banco_origem 4 \"Banco de origem\"\nextrair = PythonOperator(\n    task_id=\"extrair\",\n    python_callable=extrair_vendas,\n    pool=\"banco_origem\",\n)",
+        "language": "python"
+      }
+    },
+    {
+      "kind": "doc",
+      "caption": "pools do Airflow na documentação oficial: seção Pools.",
+      "scene_id": "doc",
+      "terms": []
+    },
+    {
+      "kind": "question",
+      "caption": "E você: o que ainda faz na mão que o Airflow já resolve?",
+      "scene_id": "question",
+      "terms": []
+    }
+  ],
+  "tip": {
+    "id": "airflow-pools",
+    "technology": "airflow",
+    "feature": "pools do Airflow",
+    "feature_code": "pool=",
+    "doc_url": "https://airflow.apache.org/docs/apache-airflow/stable/administration-and-deployment/pools.html",
+    "doc_section": "Pools",
+    "problem_ref": "https://stackoverflow.com/questions/79861880/airflow-dag-run-stuck-in-queued-state-after-being-manually-triggered"
+  }
+}

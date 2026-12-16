@@ -219,6 +219,9 @@ class FakeBanco:
     def insert_post(self, row):
         self.inserted.append(row)
 
+    def content_focus(self):
+        return []
+
 
 def test_job_off_by_default_does_nothing():
     b = FakeBanco(enabled=False)
@@ -291,7 +294,7 @@ def test_banco_post_queries():
     assert urls[0] == ("GET", f"{REST}/post_settings") and urls[-1] == ("POST", f"{REST}/posts")
     assert s.chamadas[2]["params"]["created_on"] == "eq.2026-12-16"
     assert s.chamadas[4]["params"] == {"perfil_id": "eq.p1", "aderente": "eq.true", "coletada_em": "gte.2026-12-16",
-                                       "select": "competencias_vaga"}
+                                       "select": "id,url,atividades,requisitos,competencias_vaga"}
     assert s.chamadas[-1]["json"] == {"perfil_id": "p1"}
 
 

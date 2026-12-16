@@ -1,0 +1,77 @@
+{
+  "_recorded": "GET https://api.stackexchange.com/2.3/search/advanced?order=desc&sort=votes&tagged=airflow&accepted=True&fromdate=1765854000&site=stackoverflow&pagesize=30&filter=default on 2026-12-16; owner fields removed",
+  "items": [
+    {
+      "question_id": 79892224,
+      "title": "Airflow Task dies exactly 24h after starting",
+      "link": "https://stackoverflow.com/questions/79892224/airflow-task-dies-exactly-24h-after-starting",
+      "score": 5,
+      "tags": [
+        "airflow",
+        "celery"
+      ],
+      "creation_date": 1771504463,
+      "accepted_answer_id": 79912696,
+      "is_answered": true,
+      "answer_count": 1
+    },
+    {
+      "question_id": 79858084,
+      "title": "Why are the &quot;Last Run&quot; and &quot;Next Run&quot; the same date?",
+      "link": "https://stackoverflow.com/questions/79858084/why-are-the-last-run-and-next-run-the-same-date",
+      "score": 2,
+      "tags": [
+        "airflow"
+      ],
+      "creation_date": 1767176948,
+      "accepted_answer_id": 79858103,
+      "is_answered": true,
+      "answer_count": 1
+    },
+    {
+      "question_id": 79861880,
+      "title": "Airflow DAG run stuck in queued state after being manually triggered",
+      "link": "https://stackoverflow.com/questions/79861880/airflow-dag-run-stuck-in-queued-state-after-being-manually-triggered",
+      "score": 0,
+      "tags": [
+        "airflow"
+      ],
+      "creation_date": 1767725731,
+      "accepted_answer_id": 79861881,
+      "is_answered": true,
+      "answer_count": 1
+    },
+    {
+      "question_id": 79892973,
+      "title": "Making SQL queries from a task, not SqlExecuteQueryOperator",
+      "link": "https://stackoverflow.com/questions/79892973/making-sql-queries-from-a-task-not-sqlexecutequeryoperator",
+      "score": 0,
+      "tags": [
+        "python",
+        "airflow",
+        "airflow-taskflow"
+      ],
+      "creation_date": 1771595686,
+      "accepted_answer_id": 79893131,
+      "is_answered": true,
+      "answer_count": 1
+    },
+    {
+      "question_id": 79982279,
+      "title": "Apache Airflow (2.10.3) - Airflow Scheduler crashes on XCom deserialization of custom str subclass",
+      "link": "https://stackoverflow.com/questions/79982279/apache-airflow-2-10-3-airflow-scheduler-crashes-on-xcom-deserialization-of-c",
+      "score": 0,
+      "tags": [
+        "python",
+        "airflow"
+      ],
+      "creation_date": 1784561066,
+      "accepted_answer_id": 79985513,
+      "is_answered": true,
+      "answer_count": 1
+    }
+  ],
+  "has_more": false,
+  "quota_max": 300,
+  "quota_remaining": 297
+}
