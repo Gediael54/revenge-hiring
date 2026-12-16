@@ -139,6 +139,12 @@ Built on branch `feature/posts-engine` (2026-12-16), details in `docs/posts.md`;
 - [x] Carousel format (branch `feature/posts-carousel`): a story in 6-8 slides with a metaphor, script by Claude
       checked by `carousel_rules`, slides drawn by code (or AI with a fixed style), PDF for LinkedIn's document post;
       off until `post_settings.carousel_weekdays` lists a day
+- [x] Tip carousel, robot side (branch `feature/tip-script`): Problem/Tip/Script contracts, Stack Overflow + jobs +
+      profile problem sources, 11 seed tips from official docs, template script with Claude optional and template
+      fallback (stored as `draft`), story coherence checks in `tip_rules`, content focus per profile
+- [ ] Tip carousel, site side: style select, renderers per `scene_id`, image re-check (`image_checks`), editable title
+- [ ] Problems from the person's repositories (access decision open; stub in place)
+- [ ] Link the owner's profile to the `under_the_hood` focus (one update, see `docs/posts.md`)
 - [ ] Video from the same script (Shorts/Reels): **not now** (decided 2026-12-16), documented in `docs/video.md`
 
 ## Steps 7-11 - Architecture phases [#24-#28]

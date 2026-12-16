@@ -9,10 +9,10 @@ image styles are the prototype board "Estilos de arte" and the study code in `we
 
 ```
 1 topic        jobs + profile focus            -> Topic            (built, deterministic)
-2 problems     Stack Overflow / repos / jobs / profile -> Problem[] (to build)
-3 solution     official documentation pages    -> Tip              (to build)
-4 script       Tip                             -> Script           (template; Claude optional)
-5 checks       Script + rules tables           -> RuleResult[]     (built for the story script; extend)
+2 problems     Stack Overflow / repos / jobs / profile -> Problem[] (built, robot; repos: stub)
+3 solution     official documentation pages    -> Tip              (built, robot: catalogue)
+4 script       Tip                             -> Script           (built, robot: template; Claude optional)
+5 checks       Script + rules tables           -> RuleResult[]     (built: story and tip scripts)
 6 render       Script + Style (picked by the person) -> Slide PNG[] + PDF (styles to port)
 7 recheck      each slide + its layout         -> CheckResult[]    (to build; redo or fall back on failure)
 8 store        PNGs + PDF                      -> post-images bucket, immutable names (built)
@@ -122,11 +122,53 @@ Site (vitest, 100% coverage):
   drawing; every code drawing of every style and `scene_id` passes all checks with the longest captions;
 - AI path: the model's image is quantised to the palette and the code-drawn text is laid over it (fake gateway).
 
+## Status of the robot side (branch `feature/tip-script`, 2026-12-16)
+
+Built in `src/vagas/content/` with migration `20261216210000_tip_script.sql`; tests in `tests/test_tip_script.py`
+(100% coverage, no network, no Claude).
+
+| Piece | Code | Data (tables) |
+|---|---|---|
+| Contracts: Problem, Tip, Script, `SCENE_IDS`, `SCRIPT_SCHEMA` | `contracts.py` | schema copy: `tests/fixtures/tip_script/script.schema.json` |
+| Stack Overflow source | `problems.StackOverflow` | `doc_sources.stackoverflow_tag`, `post_settings.stackoverflow_*` |
+| Jobs and profile sources | `problems.job_problems`, `problems.profile_problems` | `problem_phrases` |
+| Repositories | `problems.RepoSource` (stub, logs only) | `post_settings.repo_problems_enabled` (off) |
+| Content focus | `problems.Focus`, `topics.pick_topic(focus=...)`, `tips.select_tip` | `content_focus`, `perfis.content_focus_id` |
+| Tip (deterministic) | `tips.load_tips`, `tips.select_tip` | `tips` (11 seed tips), `doc_sources` (allow-list) |
+| Tip (Claude, optional) | `tips.propose_tip` (not wired into the job yet) | allow-list checked before Claude is called |
+| Script (template / Claude) | `script.template_script`, `script.write_script` | `carousel_templates`, `post_settings.tip_script_claude` (off) |
+| Story coherence | `coherence.check` | `tip_rules` |
+| Daily job | `job.TipContext` | `post_settings.carousel_script` (`tip` by default), `posts.tip_id` |
+
+**Script as stored in `posts.carousel`** (version 1), exactly the contract above plus two optional fields:
+- `tip` (top level, optional): `{id, technology, feature, feature_code, doc_url, doc_section, problem_ref}`. Filled by
+  the robot from the Tip, never by Claude. The coherence checks use it ("one subject", "doc in the allow-list",
+  "after uses the feature"); the site may show the documentation link from it.
+- `scene_prompt` (per slide, optional): only on the Claude path for AI scenes; the templates never set it.
+- `code` is present only on `before_after` slides; `terms` is always a list (empty on most slides).
+
+**Scene vocabulary** (`contracts.SCENE_IDS`): `cover`, `manual`, `repeat`, `flow`, `fix`, `checklist`, `code`, `doc`,
+`question`. Allowed per kind (row `tip_rules.scenes`): cover `cover`; problem `manual|repeat`; why `flow|repeat`; fix
+`fix|checklist`; before_after `code`; doc `doc`; question `question`.
+
+**Tip carousel day** (`post_settings.carousel_weekdays` lists the day and `carousel_script = 'tip'`): topic (focus
+first) -> tips of the topic's technology -> Problems from Stack Overflow (`/2.3/search/advanced`, `tagged`,
+`accepted=True`, `fromdate` = 365 days ago, `sort=votes`; ties by question id; `backoff` respected; error 502 stops
+the source for the run; `STACKEXCHANGE_KEY` optional) + jobs + profile -> tip: not used by the profile before, matched
+by a Problem, more focus terms, stronger Problem, id -> template script (or Claude, checked by `tip_rules`, with the
+template when Claude fails or still breaks a rule after `max_attempts`) -> body = hook line + hashtags, checked by
+the `post_rules` whose `applies_to` has `tip`. Status `draft` when every rule passes. A topic without a tip in the
+catalogue gets the story carousel (Claude) as before.
+
+Golden fixtures shared with the site: `tests/fixtures/tip_script/script-python-tenacity.json` and
+`script-airflow-pools.json` (from `tip-*.json`), recorded Stack Overflow answers `stackoverflow-*.json`, and the seed
+rows in `tests/fixtures/tip_script/seed/` (dumped from a local Postgres after all migrations).
+
 ## Order of work
 
 1. Port the four approved styles from `web/scripts/style-study/` to renderers in `web/lib/posts/styles/` (SVG +
    resvg, fonts vendored, JetBrains Mono added), with the determinism and golden tests above.
 2. Style select on the post screen; image made on request.
-3. Tip script: templates table, Tip and Script contracts, fallback when Claude fails.
+3. Tip script: templates table, Tip and Script contracts, fallback when Claude fails. **Robot side built** (above).
 4. Problem sources: Stack Overflow first (public API, no key needed for low volume), then jobs and profile, then
-   repositories (needs read access, decision open).
+   repositories (needs read access, decision open). **Built** except repositories (interface and a disabled stub).
