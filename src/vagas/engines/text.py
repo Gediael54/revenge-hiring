@@ -176,10 +176,8 @@ def sentences(text: str) -> list[str]:
         line = clean_item(line)
         if not line:
             continue
-        for s in re.split(r"(?<=[.!?;])\s+(?=[A-ZÀ-Ý0-9])", line):
-            s = s.strip()
-            if s:
-                out.append(s)
+        # the line is already stripped and the separator takes the whole run of spaces: no piece is empty
+        out.extend(re.split(r"(?<=[.!?;])\s+(?=[A-ZÀ-Ý0-9])", line))
     return out
 
 

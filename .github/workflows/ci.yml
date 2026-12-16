@@ -24,7 +24,7 @@ jobs:
           cache: pip
       - run: pip install -r requirements-dev.txt
       - name: Testes unitários com cobertura mínima de 90%
-        run: pytest -q --ignore=tests/integracao --cov=vagas --cov-report=term-missing --cov-fail-under=90
+        run: pytest -q --ignore=tests/integracao --cov=vagas --cov-branch --cov-report=term-missing --cov-fail-under=100
 
   site:
     name: Site (Next.js) — lint, tipos, testes e build

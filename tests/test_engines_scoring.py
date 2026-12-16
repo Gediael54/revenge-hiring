@@ -205,3 +205,7 @@ def test_what_the_profile_does_not_want_blocks_by_the_main_frente():
     assert not sc.score_job(_job("Senior Android Developer", "Requisitos:\n- Kotlin"), sem_front)[0]
     # a non-tech job with "IA" in the title is not an AI job
     assert sc.score_job(_job("AI Marketing Specialist", ""), perfil_engines(cargos="AI Engineer"))[2].startswith("Frente Outras áreas")
+
+
+def test_sentences_drop_empty_pieces_between_splits():
+    assert sentences("Primeiro.   \nSegundo! Terceiro") == ["Primeiro.", "Segundo!", "Terceiro"]

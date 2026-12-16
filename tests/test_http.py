@@ -100,3 +100,9 @@ def test_pedir_log_de_nova_tentativa_mostra_o_status(monkeypatch, esperas, caplo
     with caplog.at_level(logging.INFO, logger="vagas.http"):
         http.pedir("GET", "https://api/x")
     assert "HTTP 503 em https://api/x, nova tentativa" in caplog.text
+
+
+def test_pedir_with_zero_attempts_makes_no_request(monkeypatch, esperas):
+    monkeypatch.setattr(http._sessao, "request", lambda *a, **kw: pytest.fail("no request expected"))
+    assert http.pedir("GET", "https://api/x", tentativas=0) is None
+    assert esperas == []
