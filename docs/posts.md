@@ -28,6 +28,7 @@ python -m vagas.content                                     /publicacoes/[id] ->
 | Make once, store, record | site | `web/lib/posts/image.ts`, `web/lib/posts/store.ts` |
 | Screens | site | `web/app/publicacoes`, `web/components/Post*.tsx` |
 | Carousel script and its checks | robot | `src/vagas/content/carousel.py`, table `carousel_rules` |
+| Tip carousel: contracts, problems, tips, script, checks | robot | `src/vagas/content/{contracts,problems,tips,script,coherence}.py`, tables `doc_sources`, `tips`, `carousel_templates`, `tip_rules`, `problem_phrases`, `content_focus` |
 | Carousel scenes drawn by code | site | `web/lib/posts/scenes.ts` |
 | Carousel art direction (palette) | site | `image_settings.carousel_theme`, defaults in `web/lib/posts/theme.ts` |
 | Carousel slides, PDF | site | `web/lib/posts/carousel.ts`, `composeSlide` in `compose.tsx`, `pdf-lib` |
@@ -171,6 +172,31 @@ rules allow on every slide, to check the card never covers the scene's key eleme
 | code drawing | 0 | 0 | 0 | 0 |
 
 `price_cap_usd` is per image; a carousel pays it up to 8 times.
+
+## Tip carousel (decided 2026-12-16, robot side built)
+
+The carousel teaches one specific tip from the official documentation (`docs/content-direction.md`); the full
+pipeline, contracts and tests are in `docs/carousel-engine.md`. It works **without AI**: the tip comes from the
+catalogue (`tips`), the script from the templates (`carousel_templates`), and Claude is an optional helper for the
+script (`post_settings.tip_script_claude`, off). The draft is 7 slides: `cover`, `problem`, `why`, `fix`,
+`before_after` (code before and after), `doc`, `question`, plus a publication title and a short body (hook line +
+hashtags). It is stored in `posts.carousel` (version 1) with `posts.format = 'carousel'` and `posts.tip_id`.
+
+Settings (`post_settings`): `carousel_script` (`tip` by default; `story` keeps the metaphor carousel),
+`tip_script_claude` (off), `stackoverflow_enabled` (on), `stackoverflow_window_days` (365), `stackoverflow_page_size`
+(30), `repo_problems_enabled` (off: repository access is undecided). Text rules: `post_rules.applies_to` says which
+drafts each rule checks; the tip post uses `hook`, `one_idea_length`, `hashtags` and `no_links` (it has no question
+or lesson in the text, the image says it).
+
+Content focus per profile: `content_focus` holds presets (seed: `under_the_hood`, low level + AI + some programming);
+a profile points at one with `perfis.content_focus_id`. Topics in the focus win over other topics; tips with more focus
+terms win ties. The owner's profile is not set by the migration (it would need personal data); run once:
+`update public.perfis set content_focus_id = 'under_the_hood' where id = '<owner profile id>';`
+
+Optional profile field read by the robot: `perfil_estruturado.trabalho_manual` (list of strings, what the person
+still does by hand). The site's editor does not have it yet; without it, only the achievements are scanned.
+
+Adding a tip, a documentation source, a phrase or changing wording or a limit is a row change, no deploy.
 
 ## Storage and cache
 
