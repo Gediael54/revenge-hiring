@@ -38,7 +38,7 @@ TODAS_AS_FONTES = (
 SEM_CLAUDE = set(TODAS_AS_FONTES) - {"carreiras", "web"}
 
 # Where Claude is used (config/fontes.yaml, block "ai"). Missing keys keep the AI path.
-AI_DEFAULTS = {"triage": True, "enrichment": True, "about_me": True, "resume": True}
+AI_DEFAULTS = {"decision": True, "triage": True, "enrichment": True, "about_me": True, "resume": True}
 # "ai" part names -> keys of enriquecer.SCHEMA
 _PART_KEYS = {"about_me": "sobre_mim", "resume": "curriculo"}
 
@@ -57,10 +57,20 @@ def enrich_job(p: Perfil, v: Vaga, ai: dict | None = None, match: engines.MatchS
                manual: bool = False) -> VagaEnriquecida:
     """One job for one profile, with Claude or the deterministic engines per step (see docs/engines.md), plus the
     deterministic 'competencias_vaga' (asked skills, have/missing) on every path."""
-    e = _enrich_job(p, v, ai or AI_DEFAULTS, match or engines.MatchSettings(), manual)
+    ai, match = ai or AI_DEFAULTS, match or engines.MatchSettings()
+    e = _enrich_job(p, v, ai, match, manual)
+    if not ai.get("decision", True):
+        _engine_decides(e, p, match)
     if e.dados.get("competencias_vaga") is None:
         e.dados["competencias_vaga"] = engines.job_skills_for(v, p)
     return e
+
+
+def _engine_decides(e: VagaEnriquecida, p: Perfil, match: engines.MatchSettings) -> None:
+    """With ai.decision false the engine's verdict is final, whoever wrote the fields: Claude's opinion on the
+    match is replaced by the engine's rule, reason and score. A job Claude found closed stays closed."""
+    d = engines.decide(e.vaga, p, threshold=match.threshold, tracks=match.tracks)
+    e.dados.update(aderente=d.is_match, motivo=d.reason, match_rule=d.rule, match_score=d.score)
 
 
 def _enrich_job(p: Perfil, v: Vaga, ai: dict, match: engines.MatchSettings, manual: bool) -> VagaEnriquecida:
@@ -276,7 +286,7 @@ def triar_selecao(selecao: dict[str, list[Vaga]], perfis: list[Perfil], resultad
         vagas = selecao[p.id]
         if not vagas:
             continue
-        if ai is None or ai["triage"]:
+        if ai is None or (ai.get("decision", True) and ai["triage"]):
             veredito = {i: engines.MatchDecision(ok, None, "", motivo)
                         for i, (ok, motivo) in triagem.triar(vagas, p.preferencias).items()}
         else:
