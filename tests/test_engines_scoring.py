@@ -1,4 +1,5 @@
 """Deterministic match score (vagas.engines.scoring) and the structured-profile helpers it relies on."""
+import dataclasses
 from datetime import date
 from pathlib import Path
 
@@ -199,6 +200,51 @@ def test_what_the_profile_does_not_want_blocks_by_the_main_track():
     no_front = perfil_engines(cargos="Backend Developer", nao_quero="front-end, AI")
     ok, _, reason = sc.score_job(_job("React Developer", "Requisitos:\n- React"), no_front, tracks=rules)
     assert not ok and reason == "Frente Front, que o perfil não quer."
-    # "(Analytics)" is a note in the title of a back-end job, not its main track
-    assert sc.score_job(_job("Backend Developer (Analytics)", "Requisitos:\n- Python"),
-                        perfil_engines(cargos="Backend Developer", nao_quero="BI"), tracks=rules)[0]
+    # a note in the title names the specialty: "(Analytics)" makes it BI work for someone who does not want BI
+    no_bi = perfil_engines(cargos="Backend Developer", nao_quero="BI")
+    assert not sc.score_job(_job("Backend Developer (Analytics)", "Requisitos:\n- Python"), no_bi, tracks=rules)[0]
+    assert sc.decide(_job("Software Engineer [react]", "Requisitos:\n- Python"), no_front, tracks=rules).rule == "unwanted_track"
+    # a note that names no track, or "(a)", changes nothing
+    assert sc.decide(_job("Software Engineer (Remoto)", "Requisitos:\n- Python"), no_front, tracks=rules).is_match
+    assert sc.decide(_job("Desenvolvedor(a) Backend", "Requisitos:\n- Python"), no_bi, tracks=rules).is_match
+
+
+# ---------------- named rules ----------------
+
+def test_each_decision_names_the_rule_that_made_it():
+    p = perfil_engines()
+    assert sc.decide(_job("Engenheiro de Dados", PT_JOB), p).rule == "match"
+    assert sc.decide(_job("Engenheiro de Dados", "Esta vaga foi encerrada. Requisitos: Python"), p).rule == "closed"
+    abroad = _job("Data Engineer", "Requirements\n- Python\nCandidates must be located in the US.")
+    assert sc.decide(abroad, p).rule == "abroad"
+    low = _job("Engenheiro de Dados", "Requisitos:\n- Python\nSalário: R$ 3.000 a R$ 4.500 por mês")
+    assert sc.decide(low, p).rule == "salary"
+    assert sc.decide(_job("Desenvolvedor Front-end", "Requisitos:\n- React"), p).rule == "unwanted_title"
+    assert sc.decide(_job("Vaga de tecnologia", ""), p, threshold=100).rule == "score"
+    assert set(sc.RULE_LABELS) >= {name for name, _ in sc.RULES} | {"score", "match", "related_track"}
+
+
+def test_the_first_rule_the_job_fails_is_the_reason():
+    closed_and_abroad = _job("Data Engineer", "This position is closed. Candidates must be located in the US.")
+    assert sc.decide(closed_and_abroad, perfil_engines()).rule == "closed"
+
+
+def test_a_job_only_near_the_wanted_tracks_matches_with_fewer_points():
+    rules = track_rules()
+    data = perfil_engines(cargos="Data Engineer", nao_quero="")
+    ai_job = _job("Senior AI Specialist", "Requisitos:\n- Python\n- SQL")
+    with_rules = sc.decide(ai_job, data, tracks=rules)
+    no_penalty = sc.decide(ai_job, data, tracks=dataclasses.replace(rules, related_penalty=0))
+    assert with_rules.is_match and with_rules.rule == "related_track"
+    assert with_rules.score == max(0, no_penalty.score - 15)
+    assert "título em área próxima" not in sc.decide(ai_job, data).reason   # without rules nothing is near
+    # the penalty only ranks: a job right at the threshold before it still matches
+    assert sc.decide(ai_job, data, threshold=no_penalty.score, tracks=rules).is_match
+    assert "função próxima de Data" in with_rules.reason
+
+
+def test_without_a_structured_profile_the_score_alone_rules_nothing_out():
+    text_only = perfil_engines(structured=None, texto="Engenheira de dados: Python, SQL.")
+    d = sc.decide(_job("Engenheiro de Dados", "Requisitos:\n- Scala\n- Spark"), text_only, threshold=100)
+    assert d.is_match and d.rule == "match" and d.score < 100
+    assert sc.decide(_job("Engenheiro de Dados", "Requisitos:\n- Scala\n- Spark"), perfil_engines(), threshold=100).rule == "score"

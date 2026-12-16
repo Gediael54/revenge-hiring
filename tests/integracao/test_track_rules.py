@@ -18,7 +18,7 @@ import requests
 
 from vagas.banco import Banco
 from vagas.engines.catalog import default_catalog
-from vagas.engines.tracks import TrackRules, job_track, job_tracks, profile_tracks, serves, title_track
+from vagas.engines.tracks import TrackRules, job_track, job_tracks, near, profile_tracks, serves, title_track
 
 URL = os.environ.get("SUPABASE_URL", "")
 ANON = os.environ.get("SUPABASE_ANON_KEY", "")
@@ -57,7 +57,9 @@ def rules() -> TrackRules:
     ("Consultor Salesforce Marketing Cloud", "Outras áreas"),
     ("Desenvolvedor ServiceNow Sênior", "ERP e Plataformas (SAP, ServiceNow…)"),
     ("AI Marketing Specialist", "Outras áreas"),
-    ("Analista Financeiro - Power BI", "Análise de Dados e BI"),
+    ("Analista Financeiro - Power BI", "Outras áreas"),       # finance; Power BI alone is not a tech role
+    ("Data Center Engineer", "DevOps, SRE e Cloud"),
+    ("Engenheiro de Pré-Vendas", "Outras áreas"),
     ("Analytics Engineer Sênior", "Analytics Engineering"),
     ("Cientista de Dados Pleno", "Ciência de Dados e ML"),
     ("Engenheiro(a) de Dados AWS – Sênior", "Engenharia de Dados"),
@@ -100,6 +102,22 @@ def test_profile_tracks_and_neighbors(rules):
     assert serves({"Full Stack"}, {"Backend"}, rules)
     assert serves({"Analytics Engineering"}, {"Engenharia de Dados"}, rules)
     assert not serves({"Full Stack"}, {"Engenharia de Dados"}, rules)
+
+
+def test_related_tracks_are_near_but_do_not_serve(rules):
+    """"Funções correlatas": an AI or data science job is near a data profile; it matches with fewer points."""
+    data = {"Engenharia de Dados", "Análise de Dados e BI"}
+    assert near({"IA e Agentes"}, data, rules) == data
+    assert near({"Ciência de Dados e ML"}, {"Engenharia de Dados"}, rules) == {"Engenharia de Dados"}
+    assert not serves({"IA e Agentes"}, data, rules)
+    assert near({"Front-end"}, data, rules) == set()
+    assert rules.related_penalty == 15
+    assert not serves({"DevOps, SRE e Cloud"}, {"Backend"}, rules) and near({"DevOps, SRE e Cloud"}, {"Backend"}, rules) == set()
+
+
+def test_a_platform_developer_is_platform_work_only(rules):
+    cat = default_catalog()
+    assert job_tracks("Desenvolvedor/Desenvolvedora ServiceNow (ITOM)", "", cat, rules) == {"ERP e Plataformas (SAP, ServiceNow…)"}
 
 
 def test_the_seed_has_one_fallback_track_and_every_rule():

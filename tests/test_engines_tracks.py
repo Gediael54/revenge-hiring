@@ -57,3 +57,22 @@ def test_rules_without_settings_never_treat_a_title_as_a_tech_role():
         [{"track_id": "other", "position": 1, "exclusive": True, "pattern": "sales"}], [], [], [])
     assert tr.title_track("Sales Developer", rules) == "Other"
     assert rules.generic_rules == [] and rules.neighbors == {} and rules.area_track == {}
+
+
+def test_a_related_pair_is_near_but_does_not_serve():
+    assert R.related == {"AI": frozenset({"Data"})} and R.related_penalty == 15
+    assert not tr.serves({"AI"}, {"Data"}, R)
+    assert tr.near({"AI"}, {"Data"}, R) == {"Data"}
+    assert tr.near({"AI", "Data"}, {"Data"}, R) == set()     # it serves: not just near
+    assert tr.near({"Front"}, {"Data"}, R) == set()
+
+
+def test_rules_without_the_penalty_setting_take_nothing_from_a_related_job():
+    rules = tr.TrackRules.from_rows(
+        [{"id": "a", "label": "A", "is_fallback": True}, {"id": "b", "label": "B", "is_fallback": False}], [],
+        [{"track_id": "a", "neighbor_id": "b", "closeness": "related"}], [], [])
+    assert rules.related_penalty == 0 and rules.related == {"A": frozenset({"B"})} and rules.neighbors == {}
+
+
+def test_one_stack_term_is_not_enough_to_vote_for_a_track():
+    assert tr.job_track("Especialista I", "Airflow", CAT, R) == "Other"
