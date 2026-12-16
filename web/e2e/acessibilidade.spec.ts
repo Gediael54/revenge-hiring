@@ -4,6 +4,9 @@ import { expect, test, type Page } from "@playwright/test";
 // Contrast and other WCAG checks on every screen. Logs in with a session made by the local Supabase admin API.
 const SUPABASE = "http://127.0.0.1:54321";
 
+// a link prefetch that never settles (/publicacoes is built on another branch) must not hang the checks
+const settled = (page: Page) => page.waitForLoadState("networkidle", { timeout: 10_000 }).catch(() => undefined);
+
 async function loggedIn(page: Page) {
   const service = process.env.SUPABASE_SERVICE_ROLE_KEY!;
   const anon = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!;
@@ -28,7 +31,7 @@ async function loggedIn(page: Page) {
 
 async function check(page: Page, path: string) {
   await page.goto(path);
-  await page.waitForLoadState("networkidle");
+  await settled(page);
   const result = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).disableRules(["region"]).analyze();
   const problems = result.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).slice(0, 3).join(" | ")}`);
   expect(problems, `${path}\n${problems.join("\n")}`).toEqual([]);
@@ -53,7 +56,7 @@ async function noOverlap(page: Page, path: string) {
   for (const [width, height] of [[1440, 900], [1280, 680], [1024, 560]]) {
     await page.setViewportSize({ width, height });
     await page.goto(path);
-    await page.waitForLoadState("networkidle");
+    await settled(page);
     const hits = await page.evaluate(() => {
       const decor = [...document.querySelectorAll("[data-decoracao]")].map((d) => d.getBoundingClientRect());
       const content = [...document.querySelectorAll("a, button, input, select, textarea, h1, h2, p, label, nav, form")].filter(
@@ -78,7 +81,7 @@ test("login illustration never covers the text", async ({ page }) => {
   await noOverlap(page, "/login");
 });
 
-test("sidebar forest never covers the menu or the account footer", async ({ page }) => {
+test("decorations never cover the menu square or the page", async ({ page }) => {
   test.skip(!process.env.SUPABASE_SERVICE_ROLE_KEY || !process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY, "needs local Supabase keys");
   await loggedIn(page);
   await noOverlap(page, "/");
