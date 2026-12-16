@@ -29,6 +29,10 @@ const POST: Post = {
   image_width: null,
   image_height: null,
   image_claimed_at: null,
+  format: "single",
+  carousel: null,
+  slide_paths: null,
+  pdf_path: null,
 };
 const MODEL: ImageModel = { id: "bytedance/seedream-5.5", provider: "vercel_ai_gateway", price_usd: 0.02, request_params: {} };
 const SETTINGS: ImageSettings = {
@@ -39,6 +43,7 @@ const SETTINGS: ImageSettings = {
   price_cap_usd: 0.05,
   prompt_template: "about {topic}",
   code_style: "shapes",
+  carousel_style: "cartoon: {scene}",
 };
 
 function store(over: Partial<PostStore> = {}, settings: Partial<ImageSettings> = {}) {

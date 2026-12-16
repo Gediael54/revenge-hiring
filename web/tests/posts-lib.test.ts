@@ -3,7 +3,7 @@ import { chartLayout, chartSvg, codeBackground, random, seedOf, shapesSvg } from
 import { GATEWAY_URL, generateBackground, imagePrompt, sniff } from "@/lib/posts/gateway";
 import { supabaseStore, CACHE_SECONDS } from "@/lib/posts/store";
 import type { ImageModel } from "@/lib/posts/types";
-import { downloadName, firstLine, gatewayToken, imageUrl, postDate, rejectedNote } from "@/lib/posts/view";
+import { carouselChip, downloadName, firstLine, gatewayToken, imageUrl, postDate, rejectedNote } from "@/lib/posts/view";
 
 const PNG = Uint8Array.from([0x89, 0x50, 0x4e, 0x47, 0, 0, 0, 0]);
 const STATS = [
@@ -128,6 +128,8 @@ describe("view helpers", () => {
     expect(postDate("2026-12-16")).toBe("16/12/2026");
     expect(downloadName("2026-12-16T10:00", "Migração de Dados!")).toBe("publicacao-2026-12-16-migracao-de-dados.png");
     expect(downloadName("2026-12-16", "!!!")).toBe("publicacao-2026-12-16.png");
+    expect(downloadName("2026-12-16", "Airflow", "pdf")).toBe("publicacao-2026-12-16-airflow.pdf");
+    expect(carouselChip(6)).toBe("carrossel · 6");
     expect(rejectedNote(1)).toBe("1 rascunho não passou nas regras de boas práticas e ficou de fora.");
     expect(rejectedNote(3)).toBe("3 rascunhos não passaram nas regras de boas práticas e ficaram de fora.");
   });
@@ -182,6 +184,8 @@ describe("supabase store", () => {
     await store.upload("p/1.png", PNG);
     expect(upload).toHaveBeenCalledWith("p/1.png", PNG, { contentType: "image/png", cacheControl: CACHE_SECONDS, upsert: false });
     expect(calls).toContainEqual(["storage", "post-images"]);
+    await store.upload("p/1.pdf", PNG, "application/pdf");
+    expect(upload).toHaveBeenLastCalledWith("p/1.pdf", PNG, { contentType: "application/pdf", cacheControl: CACHE_SECONDS, upsert: false });
     await store.save(7, { image_error: "" });
     expect(calls).toContainEqual(["posts", "update", { image_error: "" }]);
   });
