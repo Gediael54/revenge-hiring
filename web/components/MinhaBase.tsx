@@ -73,6 +73,11 @@ export default function MinhaBase({
     }
   }, [estado.em, estado.erro]);
 
+  // after a failed send: React has already cleared the form, so the typed text goes back into the box
+  useEffect(() => {
+    if (estado.erro && estado.texto && caixa.current) caixa.current.value = estado.texto;
+  }, [estado]);
+
   const historias = base.experiencias.flatMap((e) => e.conquistas.filter(ehHistoria));
   const semNumero = historias.filter((h) => !/\d/.test(`${h.resultado} ${h.metrica} ${h.acao}`)).length;
   const abertas = estado.relatorio?.perguntas ?? perguntas;

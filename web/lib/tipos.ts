@@ -40,6 +40,13 @@ export type Curriculo = {
   idiomas?: string[];
 };
 
+/** A resume after `normalizar`: every optional field filled in, so editors never need a fallback. */
+export type CompleteResume = Required<Omit<Curriculo, "contatos" | "experiencias" | "formacao">> & {
+  contatos: Required<Contato>[];
+  experiencias: Required<Experiencia>[];
+  formacao: Required<Formacao>[];
+};
+
 export type Vaga = {
   id: number;
   perfil_id: string;
