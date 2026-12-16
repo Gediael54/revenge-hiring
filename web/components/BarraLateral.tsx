@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
-import { sair } from "@/app/acoes";
+import AccountMenu from "@/components/AccountMenu";
 import { Folha, SidebarForest } from "@/components/Floresta";
 import Menu from "@/components/Menu";
 
@@ -10,7 +10,7 @@ import Menu from "@/components/Menu";
  * Sidebar with the menu, the forest and the account. From 768 px up it is a fixed column; below that it becomes
  * a top bar with a "Menu" button that slides the same sidebar in as a drawer.
  */
-export default function BarraLateral({ email }: { email: string }) {
+export default function BarraLateral({ email, profileHref }: { email: string; profileHref: string }) {
   const [aberta, setAberta] = useState(false);
   const caminho = usePathname();
   useEffect(() => setAberta(false), [caminho]);
@@ -32,6 +32,8 @@ export default function BarraLateral({ email }: { email: string }) {
       {/* top bar, phones and small tablets only */}
       <header className="barra-lateral sticky top-0 z-30 flex items-center justify-between px-4 py-2.5 md:hidden">
         {marca}
+        <div className="flex items-center gap-2">
+          <AccountMenu email={email} profileHref={profileHref} />
         <button
           type="button"
           className="botao-menu"
@@ -41,6 +43,7 @@ export default function BarraLateral({ email }: { email: string }) {
         >
           ☰ Menu
         </button>
+        </div>
       </header>
       {aberta && <div className="fixed inset-0 z-40 bg-black/50 md:hidden" onClick={() => setAberta(false)} aria-hidden="true" />}
 
@@ -67,19 +70,10 @@ export default function BarraLateral({ email }: { email: string }) {
           <SidebarForest />
         </div>
         <div className="rodape-lateral">
-          {/* account on a light card: readable whatever the forest behind it */}
-          <div className="conta" title={email}>
-            <span className="conta-inicial" aria-hidden="true">
-              {(email[0] ?? "?").toUpperCase()}
-            </span>
-            <span className="min-w-0">
-              <span className="block text-[10px] font-semibold uppercase tracking-wider opacity-70">Conectado como</span>
-              <span className="block truncate text-[13px] font-semibold">{email}</span>
-            </span>
+          {/* the account as a profile icon: "Meu perfil" and "Sair" in its menu */}
+          <div className="hidden px-3 pb-3 md:block">
+            <AccountMenu email={email} profileHref={profileHref} opensUp />
           </div>
-          <form action={sair}>
-            <button className="sair w-full">Sair</button>
-          </form>
         </div>
       </aside>
     </>
