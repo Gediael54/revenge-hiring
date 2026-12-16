@@ -1,5 +1,6 @@
 import Link from "next/link";
 import HelpTip from "@/components/HelpTip";
+import PageHeader from "@/components/PageHeader";
 import { supabaseServidor } from "@/lib/supabase/server";
 
 export default async function Perfis() {
@@ -10,12 +11,16 @@ export default async function Perfis() {
     .order("criado_em");
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between">
-        <h1 className="titulo-pagina flex items-center gap-2">Perfis <HelpTip label="Perfis">O robô busca vagas para todos os perfis ativos, todo dia às 8h. Clique num perfil para editar.</HelpTip></h1>
-        <Link href="/perfis/novo" className="botao botao-primario">
-          + Novo perfil
-        </Link>
-      </div>
+      <PageHeader
+        title="Perfis"
+        context="O robô busca vagas para todos os perfis ativos, todo dia às 8h."
+        help={<HelpTip label="Perfis">Clique num perfil para editar o que ele procura e o Meu Perfil.</HelpTip>}
+        action={
+          <Link href="/perfis/novo" className="botao botao-primario">
+            + Novo perfil
+          </Link>
+        }
+      />
       <ul className="space-y-3.5">
         {(perfis ?? []).map((p) => (
           <li key={p.id} className="painel cartao-vaga relative flex flex-wrap items-center gap-4 p-4">

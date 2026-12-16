@@ -20,7 +20,7 @@ values ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', '11111111-1111-1111-1111-1111111
        ('bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb', '22222222-2222-2222-2222-222222222222', 'Outro',
         'Nome | Outra Pessoa', 'Backend', '{Remoto}');
 
-insert into public.vagas (perfil_id, chave_url, url, titulo, empresa, tipo, frente, requisitos, sobre_mim, idioma, curriculo, status, aderente, motivo)
+insert into public.vagas (perfil_id, chave_url, url, titulo, empresa, tipo, frente, requisitos, sobre_mim, idioma, curriculo, status, aderente, motivo, match_rule)
 values
   ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'exemplo.com/1', 'https://exemplo.com/1', 'Engenheiro de Dados Pleno',
    'Empresa Teste', 'Remoto', 'Engenharia de Dados', 'Python, SQL, Airflow', 'Sou engenheiro de dados com Airflow.', 'pt',
@@ -28,11 +28,11 @@ values
      "resumo":"Engenheiro de dados.","competencias":[{"categoria":"Linguagens","itens":"Python, SQL"}],
      "experiencias":[{"cargo":"Engenheiro de Dados","empresa":"Empresa A","periodo":"2024 - atual","topicos":["Reduzi o SLA de 12h para 11 min"]}],
      "formacao":[{"curso":"Ciência da Computação","instituicao":"Universidade"}],"idiomas":["Inglês intermediário"]}',
-   'Nova', true, ''),
+   'Nova', true, '', 'match'),
   ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'exemplo.com/2', 'https://exemplo.com/2', 'Vaga Não Aderente',
-   'Outra', 'Presencial', 'Backend', 'Cobol', '', 'pt', null, 'Não aderente', false, 'presencial em outra cidade'),
+   'Outra', 'Presencial', 'Backend', 'Cobol', '', 'pt', null, 'Não aderente', false, 'presencial em outra cidade', 'work_mode'),
   ('bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb', 'exemplo.com/3', 'https://exemplo.com/3', 'Vaga do Outro',
-   'Segredo', 'Remoto', 'Backend', '', '', 'pt', null, 'Nova', true, '');
+   'Segredo', 'Remoto', 'Backend', '', '', 'pt', null, 'Nova', true, '', '');
 
 insert into public.sites_carreira (empresa, url, criado_por) values ('Empresa Teste', 'https://exemplo.com/carreiras', '11111111-1111-1111-1111-111111111111');
 

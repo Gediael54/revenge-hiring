@@ -1,37 +1,49 @@
 import { beneficiosDaVaga, type TipoBeneficio } from "./beneficios";
 import { analisar, casa } from "./busca";
+import { contractTypes, salaryBand, workMode } from "./jobFields";
 import { tecnologiasEm, termosDoDicionario } from "./organizar";
 import type { Curriculo, Status, Vaga } from "./tipos";
 
 export type Filtros = {
   texto: string;
   status: Status | "Ativas" | "Todas";
-  tipo: string; // "" = qualquer
-  track: string;
-  /** benefícios que a vaga precisa ter, todos (ids de lib/beneficios) */
-  quero: TipoBeneficio[];
-  /** hiring platform ("Gupy", "LinkedIn"…), from plataforma() */
-  plataforma: string;
-  /** seniority level, from niveis() */
-  nivel: string;
+  /** each list below is "any of the marked", except stack and quero, which the job must have all of */
+  frente: string[];
   /** technologies the job must ask for, all of them (from stackDaVaga) */
   stack: string[];
+  /** seniority levels, from niveis() */
+  nivel: string[];
+  /** work modes, from workMode() (lib/jobFields) */
+  modalidade: string[];
+  /** salary bands, from salaryBand() */
+  salario: string[];
+  /** contract types, from contractTypes() */
+  contrato: string[];
+  /** benefits the job must have, all of them (ids of lib/beneficios) */
+  quero: TipoBeneficio[];
   /** companies picked in the filter; empresasModo says whether to show only them or hide them */
   empresas: string[];
   empresasModo: "so" | "sem";
+  /** hiring platforms ("Gupy", "LinkedIn"…), from plataforma() */
+  plataforma: string[];
+  /** collected in the last N days ("" = any date); one of PUBLISHED */
+  publicada: string;
 };
 
 export const FILTROS_PADRAO: Filtros = {
   texto: "",
   status: "Ativas",
-  tipo: "",
-  track: "",
-  quero: [],
-  plataforma: "",
-  nivel: "",
+  frente: [],
   stack: [],
+  nivel: [],
+  modalidade: [],
+  salario: [],
+  contrato: [],
+  quero: [],
   empresas: [],
   empresasModo: "so",
+  plataforma: [],
+  publicada: "",
 };
 
 /** Hiring platform of a job: "Gupy (Itaú Unibanco)" -> "Gupy"; a company's own site or portal grouped as one. */
@@ -89,29 +101,70 @@ export function contagem(vagas: Vaga[], valores: (v: Vaga) => string[]): { valor
 /** "Ativas" = tudo que ainda pede ação: esconde descartadas, encerradas e não aderentes. */
 const INATIVAS: Status[] = ["Encerrada", "Descartada", "Não aderente", "Arquivada"];
 
-export function filtrarVagas(vagas: Vaga[], f: Filtros): Vaga[] {
+/** The list filters of the jobs screen, in the order of the filter bar. */
+export const FACETS = [
+  { key: "frente", label: "Frente", values: (v: Vaga) => [v.track || "Não informada"] },
+  { key: "stack", label: "Stack", values: (v: Vaga) => stackDaVaga(v), all: true },
+  { key: "nivel", label: "Senioridade", values: niveis },
+  { key: "modalidade", label: "Modalidade", values: (v: Vaga) => [workMode(v.tipo)] },
+  { key: "salario", label: "Salário", values: (v: Vaga) => [salaryBand(v.salario)] },
+  { key: "contrato", label: "Contrato", values: (v: Vaga) => contractTypes(v.contrato) },
+  { key: "quero", label: "Benefícios", values: (v: Vaga) => beneficiosDaVaga(v), all: true },
+  { key: "empresas", label: "Empresa", values: (v: Vaga) => [empresaDe(v)] },
+  { key: "plataforma", label: "Plataforma", values: (v: Vaga) => [plataforma(v)] },
+] as const;
+export type FacetKey = (typeof FACETS)[number]["key"];
+
+/** "Publicada": collected within the last N days. */
+export const PUBLISHED = [
+  { value: "", label: "Qualquer data" },
+  { value: "1", label: "Últimas 24 horas" },
+  { value: "3", label: "Últimos 3 dias" },
+  { value: "7", label: "Última semana" },
+  { value: "30", label: "Último mês" },
+] as const;
+const DAY = 86_400_000;
+
+/**
+ * Jobs that pass every filter. `skip` leaves one filter out: the count next to each option of a filter is taken
+ * over the jobs that pass all the others.
+ */
+export function filtrarVagas(vagas: Vaga[], f: Filtros, { skip, now = Date.now() }: { skip?: FacetKey | "publicada"; now?: number } = {}): Vaga[] {
   const consulta = analisar(f.texto); // busca com operadores: AND, OR, -termo, "frase", campo:valor
+  const facets = FACETS.filter((x) => x.key !== skip && f[x.key].length).map((x) => ({
+    ...x,
+    wanted: (f[x.key] as string[]).map(chaveStack),
+  }));
+  const since = f.publicada && skip !== "publicada" ? now - Number(f.publicada) * DAY : null;
   return vagas.filter((v) => {
     if (f.status === "Ativas" && INATIVAS.includes(v.status)) return false;
     if (f.status !== "Ativas" && f.status !== "Todas" && v.status !== f.status) return false;
-    if (f.tipo && v.tipo !== f.tipo) return false;
-    if (f.track && v.track !== f.track) return false;
-    if (f.empresas.length) {
-      const marcada = f.empresas.includes(empresaDe(v));
-      if (f.empresasModo === "so" ? !marcada : marcada) return false;
+    for (const x of facets) {
+      const has = new Set(x.values(v).map(chaveStack));
+      const hit = "all" in x ? x.wanted.every((w) => has.has(w)) : x.wanted.some((w) => has.has(w));
+      // companies can be a list to hide instead of a list to keep
+      if (x.key === "empresas" && f.empresasModo === "sem" ? hit : !hit) return false;
     }
-    if (f.plataforma && plataforma(v) !== f.plataforma) return false;
-    if (f.nivel && !niveis(v).includes(f.nivel)) return false;
-    if (f.stack.length) {
-      const tem = new Set(stackDaVaga(v).map(chaveStack));
-      if (!f.stack.every((t) => tem.has(chaveStack(t)))) return false;
-    }
-    if (f.quero.length) {
-      const tem = beneficiosDaVaga(v);
-      if (!f.quero.every((b) => tem.includes(b))) return false;
-    }
+    if (since !== null && Date.parse(v.coletada_em) < since) return false;
     return casa(consulta, v);
   });
+}
+
+/** How many jobs each option of a filter would show, with the other filters as they are. */
+export function facetCounts(vagas: Vaga[], f: Filtros, key: FacetKey | "publicada", now = Date.now()): Map<string, number> {
+  const rest = filtrarVagas(vagas, f, { skip: key, now });
+  if (key === "publicada")
+    return new Map(PUBLISHED.map((p) => [p.value, filtrarVagas(rest, { ...FILTROS_PADRAO, status: "Todas", publicada: p.value }, { now }).length]));
+  const facet = FACETS.find((x) => x.key === key)!;
+  return new Map(contagem(rest, facet.values).map((x) => [chaveStack(x.valor), x.n]));
+}
+
+/** Key under which facetCounts counts an option ("Python" and "python" are one). */
+export const optionKey = chaveStack;
+
+/** How many filter choices are on, for "Todos os filtros · N". */
+export function activeCount(f: Filtros): number {
+  return FACETS.reduce((n, x) => n + f[x.key].length, 0) + (f.publicada ? 1 : 0) + (f.texto ? 1 : 0) + (f.status !== "Ativas" ? 1 : 0);
 }
 
 export const ORDENS = {
@@ -138,13 +191,6 @@ export function sortJobs(vagas: Vaga[], ordem: Ordem): Vaga[] {
     salario: (a, b) => hasSalary(b) - hasSalary(a) || recent(a, b),
   };
   return [...vagas].sort(comparators[ordem]);
-}
-
-/** Valores distintos de um campo, para montar os seletores de filtro. */
-export function opcoes(vagas: Vaga[], campo: "tipo"): string[] {
-  return [...new Set(vagas.map((v) => v[campo]).filter(Boolean))].sort((a, b) =>
-    a.localeCompare(b, "pt-BR"),
-  );
 }
 
 export function contarPorStatus(vagas: Vaga[]): Record<string, number> {
