@@ -4,9 +4,10 @@
  * opens the post; see docs/posts.md for why there.
  */
 import { chartLayout, codeBackground } from "./background";
-import { carouselPdf, COVER_HINT, LABELS, slideBackgrounds } from "./carousel";
+import { carouselPdf, COVER_HINT, LABELS, slideBackgrounds, slideCards } from "./carousel";
 import { composePostImage, composeSlide, type Overlay } from "./compose";
 import { generateBackground, imagePrompt } from "./gateway";
+import { themeOf } from "./theme";
 import type { ImageModel, ImageSettings, Picture, Post } from "./types";
 
 export const BUCKET = "post-images";
@@ -104,6 +105,7 @@ async function makeCarousel(post: Post, settings: ImageSettings, model: ImageMod
   const { width, height } = settings;
   const bg = await slideBackgrounds(post.topic_key, slides, settings, model, deps.token, deps.fetcher ?? fetch);
   const compose = deps.composeSlide ?? composeSlide;
+  const cards = slideCards(slides, themeOf(settings.carousel_theme));
   const pngs = await Promise.all(
     slides.map((s, i) =>
       compose(
@@ -111,6 +113,7 @@ async function makeCarousel(post: Post, settings: ImageSettings, model: ImageMod
         { caption: s.caption, topic: post.topic_label, label: LABELS[s.kind], index: i + 1, total: slides.length, cover: i === 0, hint: i === 0 ? COVER_HINT : "" },
         width,
         height,
+        cards[i],
       ),
     ),
   );

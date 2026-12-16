@@ -6,6 +6,7 @@
 import { PDFDocument } from "pdf-lib";
 import { generateBackground } from "./gateway";
 import { howSteps, sceneSvg } from "./scenes";
+import { cardColors, DEFAULT_THEME, sceneName, themeOf, type CardColors, type CarouselTheme } from "./theme";
 import type { ImageModel, ImageSettings, Picture, Slide, SlideKind } from "./types";
 
 /** The beat's name on the card; the cover has none (its caption is the title). */
@@ -34,9 +35,15 @@ export function scenePrompt(style: string, scene: string): string {
 const svgPicture = (svg: string): Picture => ({ bytes: new TextEncoder().encode(svg), mediaType: "image/svg+xml" });
 
 /** Every slide drawn by code, from its kind (and its place among the "how" slides). */
-export function codeScenes(topicKey: string, slides: Slide[], width: number, height: number): Picture[] {
+export function codeScenes(topicKey: string, slides: Slide[], width: number, height: number, theme: CarouselTheme = DEFAULT_THEME): Picture[] {
   const steps = howSteps(slides.map((s) => s.kind));
-  return slides.map((s, i) => svgPicture(sceneSvg(s.kind, steps[i], topicKey, width, height)));
+  return slides.map((s, i) => svgPicture(sceneSvg(s.kind, steps[i], topicKey, width, height, theme)));
+}
+
+/** The card colors of every slide: the accent follows the slide's scene, the same with AI or code backgrounds. */
+export function slideCards(slides: Slide[], theme: CarouselTheme = DEFAULT_THEME): CardColors[] {
+  const steps = howSteps(slides.map((s) => s.kind));
+  return slides.map((s, i) => cardColors(theme, sceneName(s.kind, steps[i])));
 }
 
 export type SlideBackgrounds = { pictures: Picture[]; source: "ai" | "code"; model: string; cost: number; note: string };
@@ -56,7 +63,7 @@ export async function slideBackgrounds(
   fetcher: typeof fetch,
 ): Promise<SlideBackgrounds> {
   const code = (note: string, cost = 0): SlideBackgrounds => ({
-    pictures: codeScenes(topicKey, slides, settings.width, settings.height),
+    pictures: codeScenes(topicKey, slides, settings.width, settings.height, themeOf(settings.carousel_theme)),
     source: "code",
     model: "",
     cost,

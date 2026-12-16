@@ -6,6 +6,7 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { ImageResponse } from "next/og";
 import { PALETTE, type Bar } from "./background";
+import { cardColors, DEFAULT_THEME, type CardColors } from "./theme";
 import type { Picture } from "./types";
 
 type Font = { name: string; data: ArrayBuffer; weight: 500 | 700; style: "normal" };
@@ -115,25 +116,32 @@ export type SlideOverlay = { caption: string; topic: string; label: string; inde
 
 /** Caption size: the cover is a title; the other slides a shorter line of story. Fewer characters, bigger letters. */
 export function captionSize(caption: string, cover: boolean, scale: number): number {
-  const base = cover ? (caption.length <= 40 ? 84 : caption.length <= 60 ? 72 : 58) : caption.length <= 50 ? 60 : caption.length <= 75 ? 52 : 46;
+  const base = cover ? (caption.length <= 40 ? 84 : caption.length <= 60 ? 72 : caption.length <= 75 ? 64 : 56) : caption.length <= 50 ? 60 : caption.length <= 75 ? 52 : 46;
   return Math.round(base * scale);
 }
 
+/** "#rrggbb" with an alpha, as rgba() (the card's soft shadow and muted text). */
+export function rgba(hex: string, alpha: number): string {
+  const v = (i: number) => parseInt(hex.slice(i, i + 2), 16);
+  return `rgba(${v(1)}, ${v(3)}, ${v(5)}, ${alpha})`;
+}
+
 /**
- * One carousel slide: the scene with the same cream card as the single image (topic chip, Fraunces caption) and
- * the slide counter "2/7". The card sits at the bottom with the same margins on every slide.
+ * One carousel slide: the scene with the carousel's own card on top: a light card with a soft shadow and a strip in
+ * the slide's accent, the topic chip, the story beat, a big counter "2/8" and the caption in Fraunces. The card sits
+ * at the bottom with the same margins on every slide.
  */
-export async function composeSlide(background: Picture, overlay: SlideOverlay, width: number, height: number): Promise<Uint8Array> {
+export async function composeSlide(
+  background: Picture,
+  overlay: SlideOverlay,
+  width: number,
+  height: number,
+  colors: CardColors = cardColors(DEFAULT_THEME, "cover"),
+): Promise<Uint8Array> {
   const s = Math.min(width, height) / 1080;
-  const m = Math.round(56 * s);
-  const border = Math.max(3, Math.round(6 * s));
-  const chip = {
-    fontSize: Math.round(26 * s),
-    fontWeight: 700,
-    padding: `${Math.round(6 * s)}px ${Math.round(18 * s)}px`,
-    borderRadius: 999,
-    border: `${Math.max(2, Math.round(4 * s))}px solid ${PALETTE.ink}`,
-  } as const;
+  // 60 px safe margin on a 1080 px slide: LinkedIn's document viewer crops nothing inside it
+  const m = Math.round(60 * s);
+  const { ink, paper, accent } = colors;
   const element = (
     <div style={{ display: "flex", width: "100%", height: "100%", position: "relative", fontFamily: "Inter" }}>
       {/* eslint-disable-next-line @next/next/no-img-element -- Satori draws <img>, not next/image */}
@@ -146,26 +154,55 @@ export async function composeSlide(background: Picture, overlay: SlideOverlay, w
           bottom: m,
           display: "flex",
           flexDirection: "column",
-          gap: Math.round(20 * s),
-          padding: Math.round(40 * s),
-          background: PALETTE.paper,
-          border: `${border}px solid ${PALETTE.ink}`,
-          borderRadius: Math.round(28 * s),
-          boxShadow: `${Math.round(10 * s)}px ${Math.round(10 * s)}px 0 ${PALETTE.ink}`,
-          color: PALETTE.ink,
+          gap: Math.round(18 * s),
+          padding: `${Math.round(34 * s)}px ${Math.round(42 * s)}px ${Math.round(40 * s)}px`,
+          background: paper,
+          borderTop: `${Math.max(4, Math.round(14 * s))}px solid ${accent}`,
+          borderRadius: Math.round(36 * s),
+          boxShadow: `0 ${Math.round(18 * s)}px ${Math.round(44 * s)}px ${rgba(ink, 0.22)}`,
+          color: ink,
         }}
       >
-        <div style={{ display: "flex", alignItems: "center", gap: Math.round(14 * s) }}>
-          <span style={{ ...chip, background: PALETTE.sun }}>{overlay.topic}</span>
+        <div style={{ display: "flex", alignItems: "center", gap: Math.round(16 * s) }}>
+          <span
+            style={{
+              fontSize: Math.round(26 * s),
+              fontWeight: 700,
+              padding: `${Math.round(7 * s)}px ${Math.round(20 * s)}px`,
+              borderRadius: 999,
+              background: ink,
+              color: paper,
+            }}
+          >
+            {overlay.topic}
+          </span>
           {overlay.label ? (
-            <span style={{ fontSize: Math.round(24 * s), fontWeight: 700, letterSpacing: 1.5 * s, textTransform: "uppercase", color: PALETTE.leaf }}>{overlay.label}</span>
+            <span style={{ fontSize: Math.round(25 * s), fontWeight: 700, letterSpacing: 1.6 * s, textTransform: "uppercase", color: accent }}>{overlay.label}</span>
           ) : null}
-          <span style={{ ...chip, marginLeft: "auto", background: PALETTE.paper }}>{`${overlay.index}/${overlay.total}`}</span>
+          <span style={{ display: "flex", alignItems: "baseline", marginLeft: "auto", gap: Math.round(4 * s) }}>
+            <span style={{ fontFamily: "Fraunces", fontWeight: 700, fontSize: Math.round(54 * s), lineHeight: 1, color: accent }}>{String(overlay.index)}</span>
+            <span style={{ fontSize: Math.round(28 * s), fontWeight: 700, color: rgba(ink, 0.5) }}>{`/${overlay.total}`}</span>
+          </span>
         </div>
         <div style={{ display: "flex", fontFamily: "Fraunces", fontWeight: 700, fontSize: captionSize(overlay.caption, overlay.cover, s), lineHeight: 1.1 }}>
           {overlay.caption}
         </div>
-        {overlay.hint ? <div style={{ display: "flex", fontSize: Math.round(28 * s), fontWeight: 500, color: PALETTE.leaf }}>{overlay.hint}</div> : null}
+        {overlay.hint ? (
+          <div style={{ display: "flex" }}>
+            <span
+              style={{
+                fontSize: Math.round(28 * s),
+                fontWeight: 700,
+                padding: `${Math.round(10 * s)}px ${Math.round(24 * s)}px`,
+                borderRadius: 999,
+                background: accent,
+                color: paper,
+              }}
+            >
+              {overlay.hint}
+            </span>
+          </div>
+        ) : null}
       </div>
     </div>
   );

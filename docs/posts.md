@@ -29,6 +29,7 @@ python -m vagas.content                                     /publicacoes/[id] ->
 | Screens | site | `web/app/publicacoes`, `web/components/Post*.tsx` |
 | Carousel script and its checks | robot | `src/vagas/content/carousel.py`, table `carousel_rules` |
 | Carousel scenes drawn by code | site | `web/lib/posts/scenes.ts` |
+| Carousel art direction (palette) | site | `image_settings.carousel_theme`, defaults in `web/lib/posts/theme.ts` |
 | Carousel slides, PDF | site | `web/lib/posts/carousel.ts`, `composeSlide` in `compose.tsx`, `pdf-lib` |
 
 ## Topic (deterministic)
@@ -120,17 +121,32 @@ lesson), `kind_count` (2-3 how), `caption_max_words` (14), `caption_max_chars` (
 **Slides (site, first open).** Same make-once flow as the single image (claim, make, upload, record):
 
 1. Background of each slide: AI when `image_settings.source = 'ai'`, the model is under the price cap and there is a
-   credential. The prompt is `image_settings.carousel_style` (flat cartoon, the same character described in it, the
-   site palette, "no text, no logos, no real people") with `{scene}` replaced by the slide's scene. The calls run
+   credential. The prompt is `image_settings.carousel_style` (the same light editorial look as the code drawing, the
+   character and the data-block creatures described in it, "no text, no logos, no real people") with `{scene}`
+   replaced by the slide's scene. The calls run
    side by side. **If any slide fails, every slide is drawn by code**, so the story keeps one style.
-2. Code drawing (`scenes.ts`): one flat scene per kind with the same character (curly hair, round glasses, yellow
-   scarf, teal jacket): cover = conducting floating data blocks under a spotlight; problem = tumbling blocks,
-   tangled arrows, storm cloud, hands on the head; turn = a lit bulb, blocks lining up; how = a flow of blocks and
-   arrows, then a clock over ticked days, then a dashboard with ticks and one retry; lesson = on top of a staircase
-   with a flag; question = waving next to an empty speech bubble. Only small sparkles change with the topic.
-3. Each slide gets the cream card of the single image (topic chip in yellow, caption in Fraunces, the beat's name in
-   Inter: "O problema", "A virada", "Como funciona", "A lição", "E você?"), the counter "2/7" and, on the cover,
-   "Deslize para ver a história →".
+2. Code drawing (`scenes.ts`). The carousel has its own art direction, not the site's dark green: a friendly
+   editorial illustration on a light, warm sky that changes per slide (apricot, lilac, butter, sky, peach, mint, aqua,
+   lilac), a ground plane with a hatch texture, soft shadows, dot textures and clouds. Two recurring casts: the
+   character (curly hair, round glasses, yellow scarf, teal jacket) and little data-block creatures (cubes with
+   faces) that carry the story. Scenes: cover = conducting the blocks on a stage under a spotlight; problem = storm,
+   alarm clocks at different times, a tangle, dizzy blocks falling, hands on the head; turn = a lit bulb over a
+   sunburst, the blocks marching in two neat lines; how 1 (flow) = numbered stations on posts joined by conveyor
+   belts, 1 splits into two 2s that meet at 3, then 4 with a check, blocks riding the belts, the character pointing
+   the baton at 1; how 2 (schedule) = the sun rising as a clock whose hand points at today's block jumping onto its
+   calendar page, past days ticked; how 3 (watch) = a block trips on a hurdle (red x), a loop arrow marked 2 sends it
+   back, it clears the hurdle, reaches the finish flag with a green check, and the character's phone shows the bell;
+   lesson = the blocks stacked into a staircase, the character on top with a flag and confetti; question = waving
+   next to a bubble with a big question mark, blocks looking up. Step numbers are drawn strokes (no `<text>`). The
+   block colors are shuffled per topic and the small sparkles are seeded by it, so two topics do not look the same.
+   **Palette as data:** `image_settings.carousel_theme` (jsonb) holds the character colors, the block colors and,
+   per drawing (`cover`, `problem`, `turn`, `flow`, `schedule`, `watch`, `lesson`, `question`), `sky`, `glow`,
+   `ground` and the card `accent`. A missing or invalid color falls back to the same default in `theme.ts`.
+   Example: `update image_settings set carousel_theme = jsonb_set(carousel_theme, '{scenes,flow,sky}', '"#d8f0ff"');`
+3. Each slide gets the carousel card: a light card with a soft shadow and a strip in the slide's accent, the topic
+   chip, the beat's name in the accent ("O problema", "A virada", "Como funciona", "A lição", "E você?"), a big
+   counter "2/8" in the corner, the caption in Fraunces (60/52/46 px; the cover 84/72/64/56 px by length), 60 px
+   margins and, on the cover, the pill "Deslize para ver a história →".
 4. PDF with `pdf-lib` (pure JavaScript): one page per slide, the page the size of the slide, title = the metaphor,
    no producer or date metadata.
 5. Stored as `<profile>/<post>-<uuid>-1.png` ... `-N.png` and `<profile>/<post>-<uuid>.pdf` (same immutable cache);
@@ -141,7 +157,9 @@ lesson), `kind_count` (2-3 how), `caption_max_words` (14), `caption_max_chars` (
 cover with a "carrossel · N" chip.
 
 **Sample.** `cd web && npm run carousel-sample` renders the hand-written Airflow script
-(`web/tests/fixtures/carousel-airflow.json`) with the code drawing into `web/.carousel-sample/` (gitignored).
+(`web/tests/fixtures/carousel-airflow.json`) with the code drawing into `web/.carousel-sample/airflow/` (gitignored).
+`npm run carousel-sample -- dbt` renders `carousel-dbt.json`; `-- airflow --stress` puts the longest caption the
+rules allow on every slide, to check the card never covers the scene's key element.
 
 **Cost per carousel at list price** (image only; the code drawing is free):
 
