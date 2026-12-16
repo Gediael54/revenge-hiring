@@ -9,7 +9,7 @@ import HelpTip from "@/components/HelpTip";
 export default function FormSite({ empresas = [] }: { empresas?: string[] }) {
   const [estado, acao, pendente] = useActionState<Retorno, FormData>(adicionarSite, {});
   return (
-    <form action={acao} className="painel flex flex-wrap items-end gap-3 p-4">
+    <form action={acao} className="painel formulario flex flex-wrap items-end gap-3 p-4">
 
       <label className="text-sm">
         Empresa

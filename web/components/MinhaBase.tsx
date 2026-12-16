@@ -132,7 +132,7 @@ export default function MinhaBase({
         ))}
       </div>
 
-      <form ref={form} action={enviar} className="painel space-y-3 p-4">
+      <form ref={form} action={enviar} className="painel formulario space-y-3 p-4">
         <input type="hidden" name="perfil_id" value={perfilId} />
         <input type="hidden" name="resposta" value={respondendo ? marcaResposta(respondendo) : ""} />
         {respondendo ? (

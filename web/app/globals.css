@@ -210,12 +210,12 @@ dialog.dialogo[open] { animation: surge 0.2s ease-out; }
 .opcao:focus-within { outline: 3px solid var(--sol); outline-offset: 1px; }
 .opcao-marcada, .opcao-marcada:hover { background: #fbf0cf; border-color: var(--borda); font-weight: 600; }
 .opcao-vazia { opacity: 0.55; }
-.marca {
+.marca-opcao {
   flex: none; display: grid; place-items: center; width: 22px; height: 22px; border: 2.5px solid var(--borda); border-radius: 6px;
   background: #fff; color: transparent;
 }
 .marca-redonda { border-radius: 999px; }
-.opcao-marcada .marca { background: var(--destaque); color: var(--destaque-texto); }
+.opcao-marcada .marca-opcao { background: var(--destaque); color: var(--destaque-texto); }
 .contador {
   flex: none; min-width: 28px; text-align: center; font-size: 12px; font-weight: 600; border: 2px solid var(--borda);
   border-radius: 999px; padding: 0 7px; background: #fff; font-variant-numeric: tabular-nums;
@@ -254,6 +254,8 @@ dialog.dialogo[open] { animation: surge 0.2s ease-out; }
 /* width limits (rule 7): running text 75 characters, forms 900 px */
 .pagina p { max-width: 75ch; }
 .formulario { max-width: 900px; }
+/* ultrawide: a step up in the base size, so the 2000 px column does not read as small print */
+@media (min-width: 2200px) { body { font-size: 16px; } }
 /* phones: touch targets of 40 px and inputs that do not zoom (rules 8 and 9) */
 @media (max-width: 767px) {
   .botao, .pilula, .chip-filtro, select.campo { min-height: 40px; }

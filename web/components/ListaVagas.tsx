@@ -255,7 +255,7 @@ export default function ListaVagas({
 
       <div className="barra-filtros" role="region" aria-label="Filtros">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex min-w-0 flex-[1_1_36rem] flex-wrap items-center gap-2">
+          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
             <button type="button" className="pilula pilula-principal" aria-expanded={todos} aria-controls="todos-filtros" onClick={() => setTodos((x) => !x)}>
               <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
                 <path d="M3 6h18M6 12h12M10 18h4" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" />
