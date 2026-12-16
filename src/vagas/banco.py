@@ -168,6 +168,9 @@ class Banco:
     def post_rules(self) -> list[dict]:
         return self._get_tudo("post_rules", {"select": "*", "order": "position"})
 
+    def carousel_rules(self) -> list[dict]:
+        return self._get_tudo("carousel_rules", {"select": "*", "order": "position"})
+
     def has_post(self, perfil_id: str, day) -> bool:
         return bool(self._get_tudo("posts", {"perfil_id": f"eq.{perfil_id}", "created_on": f"eq.{day.isoformat()}",
                                              "select": "id"}))

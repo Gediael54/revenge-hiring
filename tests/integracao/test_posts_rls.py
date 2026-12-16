@@ -29,3 +29,15 @@ def test_people_do_not_create_posts_or_change_settings():
     assert dono.get("image_settings", select="source").json() == [{"source": "code"}]
     assert dono.patch("image_settings", {"id": "eq.true"}, {"source": "ai"}).status_code in (401, 403)
     assert dono.patch("post_settings", {"id": "eq.true"}, {"daily_drafts_enabled": True}).status_code in (401, 403)
+
+
+def test_owner_fills_the_carousel_files_and_reads_its_rules():
+    dono = Cliente(DONO)
+    r = dono.patch("posts", {"title": "eq.Carga de 12 h para 11 min"},
+                   {"slide_paths": [f"{PERFIL_DONO}/1-a-1.png"], "pdf_path": f"{PERFIL_DONO}/1-a.pdf"})
+    assert r.status_code == 200 and len(r.json()) == 1
+    # the script is the robot's: people do not change it
+    assert dono.patch("posts", {"title": "eq.Carga de 12 h para 11 min"},
+                      {"carousel": {"metaphor": "x", "slides": []}}).status_code in (401, 403)
+    assert len(dono.get("carousel_rules", select="id").json()) == 9
+    assert dono.patch("post_settings", {"id": "eq.true"}, {"carousel_weekdays": [1]}).status_code in (401, 403)
