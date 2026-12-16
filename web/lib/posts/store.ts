@@ -33,10 +33,10 @@ export function supabaseStore(db: SupabaseClient): PostStore {
       const { model, ...settings } = data as ImageSettings & { model: ImageModel };
       return { settings, model };
     },
-    async upload(path, png) {
+    async upload(path, bytes, contentType = "image/png") {
       const { error } = await db.storage
         .from(BUCKET)
-        .upload(path, png, { contentType: "image/png", cacheControl: CACHE_SECONDS, upsert: false });
+        .upload(path, bytes, { contentType, cacheControl: CACHE_SECONDS, upsert: false });
       fail("upload", error);
     },
     async save(id, fields) {

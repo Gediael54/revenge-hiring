@@ -12,7 +12,8 @@
     "e2e": "playwright test",
     "tipos": "tsc --noEmit",
     "visual": "SCREENSHOTS=1 playwright test e2e/layout.spec.ts; node scripts/screens-index.mjs",
-    "image-cost-test": "npx --yes tsx --tsconfig scripts/tsconfig.json scripts/image-cost-test.ts"
+    "image-cost-test": "npx --yes tsx --tsconfig scripts/tsconfig.json scripts/image-cost-test.ts",
+    "carousel-sample": "npx --yes tsx --tsconfig scripts/tsconfig.json scripts/carousel-sample.ts"
   },
   "dependencies": {
     "@react-pdf/renderer": "^4.9.2",
@@ -20,6 +21,7 @@
     "@supabase/supabase-js": "^2.120.1",
     "fflate": "^0.8.4",
     "next": "15.5.29",
+    "pdf-lib": "^1.17.1",
     "react": "19.1.0",
     "react-dom": "19.1.0"
   },

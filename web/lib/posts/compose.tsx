@@ -109,3 +109,66 @@ export async function composePostImage(background: Picture, overlay: Overlay, wi
   const res = new ImageResponse(element, { width, height, fonts: await loadFonts() });
   return new Uint8Array(await res.arrayBuffer());
 }
+
+/** What the card of a carousel slide says. `label` names the story beat ("O problema"); empty on the cover. */
+export type SlideOverlay = { caption: string; topic: string; label: string; index: number; total: number; cover: boolean; hint: string };
+
+/** Caption size: the cover is a title; the other slides a shorter line of story. Fewer characters, bigger letters. */
+export function captionSize(caption: string, cover: boolean, scale: number): number {
+  const base = cover ? (caption.length <= 40 ? 84 : caption.length <= 60 ? 72 : 62) : caption.length <= 50 ? 60 : caption.length <= 75 ? 52 : 46;
+  return Math.round(base * scale);
+}
+
+/**
+ * One carousel slide: the scene with the same cream card as the single image (topic chip, Fraunces caption) and
+ * the slide counter "2/7". The card sits at the bottom with the same margins on every slide.
+ */
+export async function composeSlide(background: Picture, overlay: SlideOverlay, width: number, height: number): Promise<Uint8Array> {
+  const s = Math.min(width, height) / 1080;
+  const m = Math.round(56 * s);
+  const border = Math.max(3, Math.round(6 * s));
+  const chip = {
+    fontSize: Math.round(26 * s),
+    fontWeight: 700,
+    padding: `${Math.round(6 * s)}px ${Math.round(18 * s)}px`,
+    borderRadius: 999,
+    border: `${Math.max(2, Math.round(4 * s))}px solid ${PALETTE.ink}`,
+  } as const;
+  const element = (
+    <div style={{ display: "flex", width: "100%", height: "100%", position: "relative", fontFamily: "Inter" }}>
+      {/* eslint-disable-next-line @next/next/no-img-element -- Satori draws <img>, not next/image */}
+      <img src={dataUri(background)} width={width} height={height} style={{ position: "absolute", top: 0, left: 0, width, height, objectFit: "cover" }} alt="" />
+      <div
+        style={{
+          position: "absolute",
+          left: m,
+          right: m,
+          bottom: m,
+          display: "flex",
+          flexDirection: "column",
+          gap: Math.round(20 * s),
+          padding: Math.round(40 * s),
+          background: PALETTE.paper,
+          border: `${border}px solid ${PALETTE.ink}`,
+          borderRadius: Math.round(28 * s),
+          boxShadow: `${Math.round(10 * s)}px ${Math.round(10 * s)}px 0 ${PALETTE.ink}`,
+          color: PALETTE.ink,
+        }}
+      >
+        <div style={{ display: "flex", alignItems: "center", gap: Math.round(14 * s) }}>
+          <span style={{ ...chip, background: PALETTE.sun }}>{overlay.topic}</span>
+          {overlay.label ? (
+            <span style={{ fontSize: Math.round(24 * s), fontWeight: 700, letterSpacing: 1.5 * s, textTransform: "uppercase", color: PALETTE.leaf }}>{overlay.label}</span>
+          ) : null}
+          <span style={{ ...chip, marginLeft: "auto", background: PALETTE.paper }}>{`${overlay.index}/${overlay.total}`}</span>
+        </div>
+        <div style={{ display: "flex", fontFamily: "Fraunces", fontWeight: 700, fontSize: captionSize(overlay.caption, overlay.cover, s), lineHeight: 1.1 }}>
+          {overlay.caption}
+        </div>
+        {overlay.hint ? <div style={{ display: "flex", fontSize: Math.round(28 * s), fontWeight: 500, color: PALETTE.leaf }}>{overlay.hint}</div> : null}
+      </div>
+    </div>
+  );
+  const res = new ImageResponse(element, { width, height, fonts: await loadFonts() });
+  return new Uint8Array(await res.arrayBuffer());
+}

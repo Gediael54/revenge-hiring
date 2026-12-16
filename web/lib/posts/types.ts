@@ -3,6 +3,12 @@
 export type RuleResult = { id: string; label: string; passed: boolean };
 export type Stat = { label: string; share: number };
 
+/** The story beats of a carousel, in the order the script tells them (src/vagas/content/carousel.py, KINDS). */
+export type SlideKind = "cover" | "problem" | "turn" | "how" | "lesson" | "question";
+export type Slide = { kind: SlideKind; caption: string; scene: string };
+/** posts.carousel: the script Claude wrote for a carousel post. */
+export type CarouselScript = { metaphor: string; slides: Slide[] };
+
 export type Post = {
   id: number;
   perfil_id: string;
@@ -23,6 +29,10 @@ export type Post = {
   image_width: number | null;
   image_height: number | null;
   image_claimed_at: string | null;
+  format: "single" | "carousel";
+  carousel: CarouselScript | null;
+  slide_paths: string[] | null;
+  pdf_path: string | null;
 };
 
 export type ImageModel = { id: string; provider: "vercel_ai_gateway"; price_usd: number; request_params: Record<string, unknown> };
@@ -35,6 +45,8 @@ export type ImageSettings = {
   price_cap_usd: number;
   prompt_template: string;
   code_style: "shapes" | "chart";
+  /** the fixed style of every carousel illustration; {scene} is replaced by the slide's scene */
+  carousel_style: string;
 };
 
 /** An image as bytes with its type, the way the composer takes a background. */
