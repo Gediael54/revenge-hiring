@@ -11,6 +11,11 @@ from datetime import datetime, timedelta, timezone
 
 import requests
 
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from .engines.tracks import TrackRules
+
 log = logging.getLogger(__name__)
 
 LOTE = 1000
@@ -38,6 +43,13 @@ class Banco:
             if len(lote) < LOTE:
                 return linhas
             inicio += LOTE
+
+    def track_rules(self) -> "TrackRules":
+        """The job track rules (tables tracks, track_rules, track_neighbors, track_promotions, track_settings)."""
+        from .engines.tracks import TrackRules
+
+        tables = ("tracks", "track_rules", "track_neighbors", "track_promotions", "track_settings")
+        return TrackRules.from_rows(*(self._get_tudo(t, {"select": "*"}) for t in tables))
 
     def perfis_ativos(self) -> list[dict]:
         return self._get_tudo("perfis", {"ativo": "eq.true", "select": "*", "order": "criado_em"})

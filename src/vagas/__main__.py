@@ -53,17 +53,17 @@ def match_threshold(cfg: dict) -> int:
     return int((cfg.get("engines") or {}).get("match_threshold", engines.DEFAULT_THRESHOLD))
 
 
-def enrich_job(p: Perfil, v: Vaga, ai: dict | None = None, threshold: int = engines.DEFAULT_THRESHOLD,
+def enrich_job(p: Perfil, v: Vaga, ai: dict | None = None, match: engines.MatchSettings | None = None,
                manual: bool = False) -> VagaEnriquecida:
     """One job for one profile, with Claude or the deterministic engines per step (see docs/engines.md), plus the
     deterministic 'competencias_vaga' (asked skills, have/missing) on every path."""
-    e = _enrich_job(p, v, ai or AI_DEFAULTS, threshold, manual)
+    e = _enrich_job(p, v, ai or AI_DEFAULTS, match or engines.MatchSettings(), manual)
     if e.dados.get("competencias_vaga") is None:
         e.dados["competencias_vaga"] = engines.job_skills_for(v, p)
     return e
 
 
-def _enrich_job(p: Perfil, v: Vaga, ai: dict, threshold: int, manual: bool) -> VagaEnriquecida:
+def _enrich_job(p: Perfil, v: Vaga, ai: dict, match: engines.MatchSettings, manual: bool) -> VagaEnriquecida:
     """Profiles without a structured "Meu Perfil" always take the full Claude path."""
     deterministic = {key for part, key in _PART_KEYS.items() if not ai[part]}
     if ai["enrichment"] and not deterministic:
@@ -78,7 +78,7 @@ def _enrich_job(p: Perfil, v: Vaga, ai: dict, threshold: int, manual: bool) -> V
         if "sobre_mim" in deterministic:
             e.dados["sobre_mim"] = engines.write_about_me(p.structured, v, e.dados)
         return e
-    e = engines.enrich_without_ai(v, p, threshold=threshold)
+    e = engines.enrich_without_ai(v, p, match=match)
     ai_parts = set(_PART_KEYS.values()) - deterministic
     d = e.dados
     # Claude only writes for jobs that will be shown (or that the person added by hand)
@@ -210,6 +210,9 @@ def linha_banco(perfil_id: str, e: VagaEnriquecida, manual: bool = False) -> dic
         "idioma": d["idioma"],
         "aderente": aderente,
         "motivo": d["motivo"],
+        # the engine rule that decided and its score (empty / null when Claude decided)
+        "match_rule": d.get("match_rule", ""),
+        "match_score": d.get("match_score"),
         "sobre_mim": d["sobre_mim"] if completa else "",
         "curriculo": d["curriculo"] if completa else None,
         # [{"nome": str, "tem": bool}]: skills the job asks and whether the profile has each (jsonb column)
@@ -251,7 +254,7 @@ def resumo_markdown(r: Resultado, hoje: str) -> str:
     return "\n".join(md) + "\n"
 
 
-def dados_minimos(v: Vaga, motivo: str) -> dict:
+def dados_minimos(v: Vaga, motivo: str, rule: str = "", score: int | None = None) -> dict:
     """Vaga descartada na triagem: só o necessário para gravar como "Não aderente" (sem currículo)."""
     from .filtros import modalidade_normalizada
 
@@ -260,11 +263,12 @@ def dados_minimos(v: Vaga, motivo: str) -> dict:
         "plano_saude": "Não informado", "contrato": "", "titulo": v.titulo, "empresa": v.empresa,
         "tipo": modalidade_normalizada(v.modalidade), "localizacao": v.localizacao, "senioridade": "",
         "atividades": "", "requisitos": "", "beneficios": "", "sobre_mim": "", "curriculo": None,
+        "match_rule": rule, "match_score": score,
     }
 
 
 def triar_selecao(selecao: dict[str, list[Vaga]], perfis: list[Perfil], resultados: dict[str, Resultado],
-                  ai: dict | None = None, threshold: int = engines.DEFAULT_THRESHOLD) -> None:
+                  ai: dict | None = None, match: engines.MatchSettings | None = None) -> None:
     """Triagem barata (Haiku, em lote) antes da análise completa; o que cai aqui vira "Não aderente".
 
     With ai.triage false, the deterministic scorer decides (no Claude call)."""
@@ -273,27 +277,28 @@ def triar_selecao(selecao: dict[str, list[Vaga]], perfis: list[Perfil], resultad
         if not vagas:
             continue
         if ai is None or ai["triage"]:
-            veredito = triagem.triar(vagas, p.preferencias)
+            veredito = {i: engines.MatchDecision(ok, None, "", motivo)
+                        for i, (ok, motivo) in triagem.triar(vagas, p.preferencias).items()}
         else:
-            veredito = {}
-            for i, v in enumerate(vagas):
-                is_match, _score, reason = engines.score_job(v, p, threshold=threshold)
-                veredito[i] = (is_match, reason)
+            match = match or engines.MatchSettings()
+            veredito = {i: engines.decide(v, p, threshold=match.threshold, tracks=match.tracks)
+                        for i, v in enumerate(vagas)}
         ficam = []
         for i, v in enumerate(vagas):
-            aderente, motivo = veredito[i]
-            if aderente:
+            d = veredito[i]
+            if d.is_match:
                 ficam.append(v)
             else:
-                resultados[p.id].descartadas.append(VagaEnriquecida(v, dados_minimos(v, motivo or "descartada na triagem")))
+                dados = dados_minimos(v, d.reason or "descartada na triagem", d.rule, d.score)
+                resultados[p.id].descartadas.append(VagaEnriquecida(v, dados))
         log.info("[%s] triagem: %d de %d seguem para a análise completa", p.nome, len(ficam), len(vagas))
         selecao[p.id] = ficam
 
 
 def processar(pares: list[tuple[Perfil, Vaga]], resultados: dict[str, Resultado], ai: dict | None = None,
-              threshold: int = engines.DEFAULT_THRESHOLD) -> None:
+              match: engines.MatchSettings | None = None) -> None:
     with ThreadPoolExecutor(max_workers=int(os.environ.get("LLM_PARALELO", "3"))) as pool:
-        futuros = {pool.submit(enrich_job, p, v, ai, threshold): (p, v) for p, v in pares}
+        futuros = {pool.submit(enrich_job, p, v, ai, match): (p, v) for p, v in pares}
         for fut in as_completed(futuros):
             p, v = futuros[fut]
             r = resultados[p.id]
@@ -315,7 +320,7 @@ def processar(pares: list[tuple[Perfil, Vaga]], resultados: dict[str, Resultado]
 
 
 def processar_pedidos(banco, perfis_por_id: dict[str, Perfil], ai: dict | None = None,
-                      threshold: int = engines.DEFAULT_THRESHOLD) -> int:
+                      match: engines.MatchSettings | None = None) -> int:
     """Vagas adicionadas à mão na página: uma chamada ao Claude por pedido, gravada como Nova."""
     from .modelos import PLATAFORMA
 
@@ -334,7 +339,7 @@ def processar_pedidos(banco, perfis_por_id: dict[str, Perfil], ai: dict | None =
             descricao="\n".join(x for x in (p["descricao"], p["observacoes"] and f"Observações: {p['observacoes']}") if x),
         )
         try:
-            e = enrich_job(perfil, vaga, ai, threshold, manual=True)
+            e = enrich_job(perfil, vaga, ai, match, manual=True)
             vaga_id = banco.inserir_vaga(linha_banco(perfil.id, e, manual=True))
             banco.concluir_pedido(p["id"], vaga_id=vaga_id)
             feitos += 1
@@ -359,7 +364,8 @@ def main(argv: list[str] | None = None) -> int:
 
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
     cfg = yaml.safe_load(Path(args.config).read_text(encoding="utf-8"))
-    ai, threshold = ai_settings(cfg), match_threshold(cfg)
+    ai = ai_settings(cfg)
+    match = engines.MatchSettings(threshold=match_threshold(cfg))
     hoje = date.today().strftime("%d/%m/%Y")
     iniciada = datetime.now(timezone.utc).isoformat()
     saida = Path(args.saida)
@@ -379,13 +385,15 @@ def main(argv: list[str] | None = None) -> int:
         from .banco import Banco
 
         banco = Banco()
+        # the track rules come from the database (editable without a deploy), once per run
+        match = engines.MatchSettings(threshold=match.threshold, tracks=banco.track_rules())
         perfis = [Perfil.do_banco(l, cfg["filtro"]) for l in banco.perfis_ativos()]
         perfis = [p for p in perfis if p.texto.strip()]
         if not perfis:
             log.error("nenhum perfil ativo com o Meu Perfil preenchido")
             return 2
         log.info("perfis ativos: %s", ", ".join(p.nome for p in perfis))
-        processar_pedidos(banco, {p.id: p for p in perfis}, ai, threshold)
+        processar_pedidos(banco, {p.id: p for p in perfis}, ai, match)
         if args.so_pedidos:
             return 0
         ja = {p.id: banco.chaves(p.id) for p in perfis}
@@ -418,9 +426,9 @@ def main(argv: list[str] | None = None) -> int:
 
     resultados = {p.id: Resultado(p) for p in perfis}
     # triagem antes de buscar descrições: o que for descartado nem gasta requisição ao LinkedIn/portais
-    triar_selecao(selecao, perfis, resultados, ai, threshold)
+    triar_selecao(selecao, perfis, resultados, ai, match)
     completar_descricoes([v for vs in selecao.values() for v in vs], cfg)
-    processar([(p, v) for p in perfis for v in selecao[p.id]], resultados, ai, threshold)
+    processar([(p, v) for p in perfis for v in selecao[p.id]], resultados, ai, match)
     log.info("uso do Claude: %d chamadas, %d tokens de entrada, %d de saída", llm.USO["chamadas"], llm.USO["entrada"], llm.USO["saida"])
 
     md_total = []

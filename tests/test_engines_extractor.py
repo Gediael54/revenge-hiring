@@ -61,6 +61,9 @@ def test_en_job_every_field():
 @pytest.mark.parametrize("modalidade, text, expected", [
     ("remote", "", ("Remoto", True)),
     ("remote", "Modelo híbrido: 2x por semana no escritório.", ("Híbrido", True)),
+    ("remote", "Opções flexíveis de trabalho (remoto ou híbrido).", ("Remoto", True)),   # the person chooses
+    ("remote", "Hybrid or remote, your call.", ("Remoto", True)),
+    ("", "Modelo: remoto/híbrido.", ("Remoto", True)),
     ("on-site", "100% remoto", ("Presencial", True)),  # the source's field wins
     ("", "Trabalho 100% remoto, de qualquer lugar do Brasil.", ("Remoto", True)),
     ("", "Vaga home office com auxílio internet.", ("Remoto", True)),
