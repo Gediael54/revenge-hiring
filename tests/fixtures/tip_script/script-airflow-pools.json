@@ -49,7 +49,7 @@
     },
     {
       "kind": "doc",
-      "caption": "pools do Airflow na documentação oficial: seção Pools.",
+      "caption": "Documentação oficial de pools do Airflow: seção Pools.",
       "scene_id": "doc",
       "terms": []
     },
