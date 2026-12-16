@@ -28,7 +28,10 @@ image styles are the prototype board "Estilos de arte" and the study code in `we
      pressed. Pressing again with another style makes a new set (each set stored under its own name).
 4. **Re-check of every image** (automatic, before anything is offered for download), see "Image re-check" below;
    the person can also ask to redo one slide ("Refazer este quadro").
-5. **Downloads:** "Baixar carrossel (PDF)", "Baixar imagens" (ZIP) and "Copiar texto" (built).
+5. **Publication title:** a title for the post, made with the script (template or Claude, checked by rules: length,
+   names the feature) and **editable by the person** on the screen. It is the title LinkedIn asks for a document
+   post, the PDF's title metadata and the download file name (`<titulo>.pdf`).
+6. **Downloads:** "Baixar carrossel (PDF)", "Baixar imagens" (ZIP) and "Copiar texto" (built).
 
 ## Image re-check (stage 7)
 
@@ -47,6 +50,19 @@ geometry, not image guessing. Limits are rows in a table (`image_checks`), like 
 | No text in AI scene | the scene area has no text-like blobs (optional OCR check, off by default) | redo with AI, then the code drawing |
 | Consistency | all slides of a set have the same style id and palette version | redo the odd slide |
 
+**The whole carousel must make sense** (story checks, on the script, before and after drawing):
+
+| Check | How (deterministic) |
+|---|---|
+| Arc | kinds in the allowed order: cover first, problem before fix, fix before doc, question last |
+| One subject | the feature named on the fix slide is the one in the cover title and on the doc slide; the doc URL belongs to the topic's technology (allow-list) |
+| Terms | every term shown on a chip is introduced on or before the slide that uses it; no chip without its term |
+| Before / after | `before` and `after` are both present, differ, and the `after` uses the feature named |
+| No repeats | no two captions say the same thing (normalised text similarity under a limit) |
+| Images follow the story | each slide's drawn `scene_id` is the one its kind allows; the set has the length of the script |
+
+A failure sends the script back (Claude with the rule named, or the template), never to the person.
+
 Order of fallbacks: AI scene -> AI again (up to `max_ai_attempts`) -> code drawing of the same `scene_id`. A code
 drawing that fails a check is a bug (the tests below must catch it before deploy), so it is logged and the set is
 not offered.
@@ -63,7 +79,7 @@ score is the vote count. Ties break by question id, so the pick is stable.
 **Tip** (new): `{problem, feature, doc_url, doc_section, before, after, why}` where `before` / `after` are short
 code or step lists and `doc_url` is an official documentation page (allow-list per technology in a table).
 
-**Script** (exists as `posts.carousel`, extended): `{version, style_hint, slides: [{kind, caption, scene_id, terms[], code?}]}`.
+**Script** (exists as `posts.carousel`, extended): `{version, publication_title, style_hint, slides: [{kind, caption, scene_id, terms[], code?}]}`.
 - `kind`: `cover | problem | why | fix | before_after | doc | question` for tips (the story kinds stay valid).
 - `scene_id`: a closed vocabulary (`flow`, `repeat`, `manual`, `fix`, `code`, `doc`, `checklist`, ...), not free text;
   each style draws every `scene_id`. Free text for AI goes in an optional `scene_prompt`.
