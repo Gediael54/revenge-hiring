@@ -1,0 +1,33 @@
+[
+  {
+    "id": "under_the_hood",
+    "label": "Por baixo do capô: baixo nível, IA e um pouco de programação",
+    "areas": [
+      "low_level",
+      "ai",
+      "programming"
+    ],
+    "terms": [
+      "linux",
+      "bash",
+      "c",
+      "git",
+      "docker",
+      "postgresql",
+      "python",
+      "cpython",
+      "python-internals",
+      "performance",
+      "memory",
+      "concurrency",
+      "lock",
+      "cron",
+      "llm",
+      "claude",
+      "anthropic claude",
+      "ia",
+      "ai",
+      "cache"
+    ]
+  }
+]
