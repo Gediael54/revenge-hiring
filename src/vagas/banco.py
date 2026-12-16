@@ -152,3 +152,28 @@ class Banco:
         )
         r.raise_for_status()
         log.info("arquivadas as Novas de antes de %s; apagadas as Não aderentes de antes de %s", limite_nova, limite_fora)
+
+    # ---------------------------------------------------------------- LinkedIn posts (src/vagas/content)
+    def post_settings(self) -> dict:
+        return self._get_tudo("post_settings", {"select": "*"})[0]
+
+    def post_rules(self) -> list[dict]:
+        return self._get_tudo("post_rules", {"select": "*", "order": "position"})
+
+    def has_post(self, perfil_id: str, day) -> bool:
+        return bool(self._get_tudo("posts", {"perfil_id": f"eq.{perfil_id}", "created_on": f"eq.{day.isoformat()}",
+                                             "select": "id"}))
+
+    def recent_matching_jobs(self, perfil_id: str, since) -> list[dict]:
+        """The profile's matching jobs collected since `since`, with their asked skills."""
+        return self._get_tudo("vagas", {"perfil_id": f"eq.{perfil_id}", "aderente": "eq.true",
+                                        "coletada_em": f"gte.{since.isoformat()}", "select": "competencias_vaga"})
+
+    def recent_topics(self, perfil_id: str, since) -> set[str]:
+        rows = self._get_tudo("posts", {"perfil_id": f"eq.{perfil_id}", "created_on": f"gte.{since.isoformat()}",
+                                        "select": "topic_key"})
+        return {r["topic_key"] for r in rows}
+
+    def insert_post(self, row: dict) -> None:
+        r = self.http.post(f"{self.url}/posts", json=row, headers={"Prefer": "return=minimal"}, timeout=60)
+        r.raise_for_status()
