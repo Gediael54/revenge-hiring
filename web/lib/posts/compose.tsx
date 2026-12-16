@@ -115,7 +115,7 @@ export type SlideOverlay = { caption: string; topic: string; label: string; inde
 
 /** Caption size: the cover is a title; the other slides a shorter line of story. Fewer characters, bigger letters. */
 export function captionSize(caption: string, cover: boolean, scale: number): number {
-  const base = cover ? (caption.length <= 40 ? 84 : caption.length <= 60 ? 72 : 62) : caption.length <= 50 ? 60 : caption.length <= 75 ? 52 : 46;
+  const base = cover ? (caption.length <= 40 ? 84 : caption.length <= 60 ? 72 : 58) : caption.length <= 50 ? 60 : caption.length <= 75 ? 52 : 46;
   return Math.round(base * scale);
 }
 

@@ -136,6 +136,9 @@ Built on branch `feature/posts-engine` (2026-12-16), details in `docs/posts.md`;
       list shows thumbnails, the full image only on the draft
 - [x] "Publicações" screen: list (history) and the post with copy/download and "Por que este tema" chips
 - [ ] Edit and approve on the screen; measure likes, comments and views
+- [x] Carousel format (branch `feature/posts-carousel`): a story in 6-8 slides with a metaphor, script by Claude
+      checked by `carousel_rules`, slides drawn by code (or AI with a fixed style), PDF for LinkedIn's document post;
+      off until `post_settings.carousel_weekdays` lists a day
 
 ## Steps 7-11 - Architecture phases [#24-#28]
 
