@@ -14,7 +14,8 @@ image styles are the prototype board "Estilos de arte" and the study code in `we
 4 script       Tip                             -> Script           (template; Claude optional)
 5 checks       Script + rules tables           -> RuleResult[]     (built for the story script; extend)
 6 render       Script + Style (picked by the person) -> Slide PNG[] + PDF (styles to port)
-7 store        PNGs + PDF                      -> post-images bucket, immutable names (built)
+7 recheck      each slide + its layout         -> CheckResult[]    (to build; redo or fall back on failure)
+8 store        PNGs + PDF                      -> post-images bucket, immutable names (built)
 ```
 
 ## The flow the person sees (decided 2026-12-16)
@@ -25,7 +26,30 @@ image styles are the prototype board "Estilos de arte" and the study code in `we
    - a **design selector** with the four styles (`sistema`, `isometrico`, `rabisco`, `diagrama`);
    - a **"Gerar imagens"** button that starts making the slides in the chosen style. Nothing is drawn before it is
      pressed. Pressing again with another style makes a new set (each set stored under its own name).
-4. **Downloads:** "Baixar carrossel (PDF)", "Baixar imagens" (ZIP) and "Copiar texto" (built).
+4. **Re-check of every image** (automatic, before anything is offered for download), see "Image re-check" below;
+   the person can also ask to redo one slide ("Refazer este quadro").
+5. **Downloads:** "Baixar carrossel (PDF)", "Baixar imagens" (ZIP) and "Copiar texto" (built).
+
+## Image re-check (stage 7)
+
+Every slide is checked after it is drawn; downloads appear only when all slides pass. The renderer returns, with the
+PNG, the layout it used (boxes of the title, captions, chips and the scene's key element), so most checks are exact
+geometry, not image guessing. Limits are rows in a table (`image_checks`), like the text rules.
+
+| Check | How (deterministic) | On failure |
+|---|---|---|
+| Size | PNG is 1080x1350; PDF pages match; PDF under the LinkedIn limit | redo |
+| Text fits | every text box inside the 60 px safe margin; no line wider than its box; the font shrink floor not passed | shorter template wording, then redo |
+| No overlap | text boxes and chips do not intersect the scene's key element or each other | move to the layout's alternate slot, redo |
+| Legibility | contrast of each text colour against the pixels under its box (WCAG ratio >= 4.5 body, >= 3 large) | switch to the style's dark/light variant, redo |
+| Accents | the text drawn is exactly the script's text (rendered from our strings with embedded fonts; checked by comparing the layout's strings) | redo |
+| Palette (AI scene) | share of pixels within the style's palette after quantisation above the limit | redo with AI up to N times, then the code drawing |
+| No text in AI scene | the scene area has no text-like blobs (optional OCR check, off by default) | redo with AI, then the code drawing |
+| Consistency | all slides of a set have the same style id and palette version | redo the odd slide |
+
+Order of fallbacks: AI scene -> AI again (up to `max_ai_attempts`) -> code drawing of the same `scene_id`. A code
+drawing that fails a check is a bug (the tests below must catch it before deploy), so it is logged and the set is
+not offered.
 
 ## Contracts (versioned; a change of shape bumps `version`)
 
@@ -78,6 +102,8 @@ Site (vitest, 100% coverage):
 - determinism: rendering the same Script + style twice gives identical PNG bytes; a golden hash per style and
   fixture catches unintended visual changes (update the hash on purpose when the art changes);
 - text: longest captions allowed by the rules fit (no overflow) in every style;
+- re-check: each check passes and fails on fixture layouts; a failing AI scene goes through retries to the code
+  drawing; every code drawing of every style and `scene_id` passes all checks with the longest captions;
 - AI path: the model's image is quantised to the palette and the code-drawn text is laid over it (fake gateway).
 
 ## Order of work
