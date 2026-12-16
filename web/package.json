@@ -13,13 +13,16 @@
     "tipos": "tsc --noEmit",
     "visual": "SCREENSHOTS=1 playwright test e2e/layout.spec.ts; node scripts/screens-index.mjs",
     "image-cost-test": "npx --yes tsx --tsconfig scripts/tsconfig.json scripts/image-cost-test.ts",
-    "carousel-sample": "npx --yes tsx --tsconfig scripts/tsconfig.json scripts/carousel-sample.ts"
+    "carousel-sample": "npx --yes tsx --tsconfig scripts/tsconfig.json scripts/carousel-sample.ts",
+    "style-sample": "npx --yes tsx --tsconfig scripts/tsconfig.json scripts/style-sample.ts"
   },
   "dependencies": {
     "@react-pdf/renderer": "^4.9.2",
+    "@resvg/resvg-js": "^2.6.2",
     "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.120.1",
     "fflate": "^0.8.4",
+    "fontkit": "^3.1.1",
     "next": "15.5.29",
     "pdf-lib": "^1.17.1",
     "react": "19.1.0",
