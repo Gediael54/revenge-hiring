@@ -15,10 +15,10 @@ export const SAFE_RECT: Rect = { x: SAFE, y: SAFE, w: W - 2 * SAFE, h: H - 2 * S
 
 /**
  * title / caption: the slide's caption; chip: a term; note: a term's explanation; node: the name of a scene object;
- * code: a line of code; url: a line of the doc address; section: the doc section's name; badge: a step number; chrome: topic, counter, beat name, hint, panel
+ * code: a line of code; url: a line of the doc address; section: the doc section's name; heading: a panel's title ("Antes"); badge: a step number; chrome: topic, counter, beat name, hint, panel
  * headings (our fixed strings).
  */
-export type Role = "title" | "caption" | "chip" | "note" | "node" | "code" | "url" | "section" | "badge" | "chrome";
+export type Role = "title" | "caption" | "chip" | "note" | "node" | "code" | "url" | "section" | "heading" | "badge" | "chrome";
 
 export type TextItem = {
   role: Role;
@@ -31,6 +31,7 @@ export type TextItem = {
   color: string;
   box: Rect;
   maxWidth: number;
+  maxLines: number;
   missing: string[];
 };
 
@@ -52,6 +53,8 @@ export type TextSpec = {
   align?: "left" | "center" | "right";
   tracking?: number;
   skew?: number;
+  /** a stroke of this colour around the glyphs, under them: keeps text clear of lines that pass behind it */
+  halo?: string;
   /** words drawn in another colour and / or over a marker stroke */
   highlight?: { words: string[]; color?: string; marker?: Marker };
 };
@@ -105,6 +108,7 @@ export class Canvas {
           }
         } else plain += run.d;
       });
+      if (o.halo) this.add(`<path d="${plain}${hot}" fill="${o.halo}" stroke="${o.halo}" stroke-width="${Math.max(6, size * 0.28)}" stroke-linejoin="round"/>`);
       if (plain) this.glyphs.push(`<path d="${plain}" fill="${o.color}"/>`);
       if (hot) this.glyphs.push(`<path d="${hot}" fill="${o.highlight?.color ?? o.color}"/>`);
     });
@@ -119,6 +123,7 @@ export class Canvas {
       color: o.color,
       box: { x: left, y: o.y, w: boxW, h: lines.length * lh },
       maxWidth,
+      maxLines: o.maxLines ?? 1,
       missing,
     };
     this.texts.push(item);

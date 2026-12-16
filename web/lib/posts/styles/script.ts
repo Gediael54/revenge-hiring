@@ -69,7 +69,7 @@ export const LIMITS = {
   termMax: 24,
   termLabelMax: 40,
   labelsMax: 5,
-  labelMax: 16,
+  labelMax: 12,
   codeLinesMax: 9,
   codeLineMax: 56,
   urlMax: 160,

@@ -35,9 +35,14 @@ function nodeBox(c: Ctx, r: Rect, col: string, ic: string, label: string | undef
   const t = r.h - 2 * Math.max(12, r.h * 0.16);
   const tx = label ? r.x + (r.h - t) / 2 : r.x + (r.w - t) / 2;
   const ty = r.y + (r.h - t) / 2;
-  c.cv.add(`<rect x="${f(tx)}" y="${f(ty)}" width="${f(t)}" height="${f(t)}" rx="${f(t * 0.22)}" fill="${dark ? "#ffffff" : col}" opacity="${dark ? 0.12 : 0.12}"/>`);
-  c.cv.add(icon(ic, tx + t * 0.17, ty + t * 0.17, t * 0.66, dark ? "#fbbf24" : col, 2.3));
-  if (label) c.cv.text({ text: label, font: "mono", size, floor: 22, x: tx + t + 18, y: r.y + r.h / 2 - size * 0.62, color: dark ? C.white : C.ink, role: "node" });
+  // a name that does not fit next to the icon takes the whole node
+  const tile = !label || measure("mono", label, 22) <= r.x + r.w - (tx + t + 18) - 12;
+  if (tile) {
+    c.cv.add(`<rect x="${f(tx)}" y="${f(ty)}" width="${f(t)}" height="${f(t)}" rx="${f(t * 0.22)}" fill="${dark ? "#ffffff" : col}" opacity="0.12"/>`);
+    c.cv.add(icon(ic, tx + t * 0.17, ty + t * 0.17, t * 0.66, dark ? "#fbbf24" : col, 2.3));
+  }
+  const lx = tile ? tx + t + 18 : r.x + 16;
+  if (label) c.cv.text({ text: label, font: "mono", size, floor: 22, x: lx, y: r.y + r.h / 2 - size * 0.62, maxWidth: r.x + r.w - lx - 12, color: dark ? C.white : C.ink, role: "node" });
 }
 
 /** The step number on a node's top-left corner. */
@@ -137,7 +142,7 @@ export const diagrama: Style = {
     const k = n.size / 104;
     const size = Math.round(34 * Math.max(k, 0.75));
     const h = 112 * k;
-    const w = n.label ? h + measure("mono", n.label, size) + 34 : h * 1.5;
+    const w = n.label ? Math.min(Math.max(n.maxW, h * 1.5), h + measure("mono", n.label, size) + 34) : h * 1.5;
     const box = { x: n.c[0] - w / 2, y: n.c[1] - h / 2, w, h };
     nodeBox(c, box, TONE[n.state], n.icon, n.label, size);
     if (n.n) step(c, box.x - 22, box.y - 26, n.n);
@@ -195,7 +200,7 @@ export const diagrama: Style = {
     if (title) {
       const col = tone === "bad" ? C.red : tone === "good" ? C.teal : C.blue;
       c.cv.add(`<circle cx="${f(r.x + 36)}" cy="${f(r.y + 34)}" r="7" fill="${col}"/>`);
-      c.cv.text({ text: title.toLocaleUpperCase("pt-BR"), font: "sans", size: 24, x: r.x + 52, y: r.y + 20, tracking: 0.06, color: col, role: "chrome" });
+      c.cv.text({ text: title.toLocaleUpperCase("pt-BR"), font: "sans", size: 24, x: r.x + 52, y: r.y + 20, tracking: 0.06, color: col, role: "heading" });
       top = r.y + 62;
     }
     return { x: r.x + 30, y: top, w: r.w - 60, h: r.y + r.h - top - 22 };
@@ -212,16 +217,16 @@ export const diagrama: Style = {
   termSize(t, maxWidth) {
     const chip = measure("mono", t.term, 26) + 28;
     const label = textBlock("sansMedium", t.label, 26, 22, maxWidth, 2, 1.25);
-    return { w: Math.min(maxWidth, Math.max(chip, label.w)), h: 46 + 10 + label.h };
+    return { w: Math.max(chip, label.w), h: 46 + 10 + label.h };
   },
 
   term(c, t, box, anchor) {
     const cw = measure("mono", t.term, 26) + 28;
     const chip = { x: box.x, y: box.y, w: cw, h: 46 };
-    c.cv.add(`<polyline points="${pts(leader(anchor, chip))}" fill="none" stroke="${C.blue}" stroke-width="3"/><circle cx="${f(anchor[0])}" cy="${f(anchor[1])}" r="6" fill="${C.blue}"/>`);
     c.cv.add(`<rect x="${f(chip.x)}" y="${f(chip.y)}" width="${f(cw)}" height="46" rx="10" fill="${C.tint}"/>`);
     c.cv.text({ text: t.term, font: "mono", size: 26, x: chip.x + 14, y: chip.y + 7, color: C.blue, role: "chip" });
-    c.cv.text({ text: t.label, font: "sansMedium", size: 26, floor: 22, x: box.x, y: box.y + 56, maxWidth: box.w, maxLines: 2, lineHeight: 1.25, color: C.sub, role: "note" });
+    c.cv.text({ text: t.label, font: "sansMedium", size: 26, floor: 22, x: box.x, y: box.y + 56, maxWidth: box.w, maxLines: 2, lineHeight: 1.25, color: C.sub, role: "note", halo: C.bg });
+    return `<polyline points="${pts(leader(anchor, chip))}" fill="none" stroke="${C.blue}" stroke-width="3"/><circle cx="${f(anchor[0])}" cy="${f(anchor[1])}" r="6" fill="${C.blue}"/>`;
   },
 
   bubble(c, r) {

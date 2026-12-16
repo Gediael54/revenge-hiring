@@ -86,6 +86,8 @@ function dims(n: NodeSpec): { w: number; h: number; ground: Pt } {
 }
 
 const soft = `filter="url(#soft)"`;
+/** about the background behind a note */
+const HALO = "#e4e9f0";
 const SOFT_DEF = `<filter id="soft" x="-20%" y="-30%" width="140%" height="190%"><feDropShadow dx="0" dy="6" stdDeviation="8" flood-color="#1c2436" flood-opacity=".28"/></filter>`;
 
 function pill(c: Ctx, x: number, y: number, w: number, h: number, fill: string): void {
@@ -201,10 +203,11 @@ export const isometrico: Style = {
     const top = P(gx, gy, h);
     if (n.label || n.n) {
       const k = n.size / 104;
-      const size = Math.round(30 * Math.max(k, 0.8));
       const label = n.label ?? "";
+      const fitted = textBlock("mono", label || "0", Math.round(30 * Math.max(k, 0.8)), 22, 300, 1, 1.2);
+      const size = fitted.size;
       const bw = n.n ? size * 1.4 : 0;
-      const lw = label ? measure("mono", label, size) : 0;
+      const lw = label ? fitted.w : 0;
       const chip = { w: bw + lw + (label ? (n.n ? 30 : 32) : 10), h: size * 1.6 };
       const spot = placeNear(chip, [top[0], top[1] - 40], c.area, [...avoidOf(c.cv), box], c.cv.lines) ?? { x: top[0] - chip.w / 2, y: box.y - chip.h - 30, ...chip };
       const way = leader(top, spot);
@@ -266,7 +269,7 @@ export const isometrico: Style = {
       const fill = tone === "bad" ? C.red : tone === "good" ? C.green : C.ink;
       const w = measure("sans", title, 24) + 36;
       c.cv.add(`<rect x="${f(r.x + 22)}" y="${f(r.y + 16)}" width="${f(w)}" height="40" rx="20" fill="${fill}"/>`);
-      c.cv.text({ text: title, font: "sans", size: 24, x: r.x + 40, y: r.y + 22, color: C.white, role: "chrome" });
+      c.cv.text({ text: title, font: "sans", size: 24, x: r.x + 40, y: r.y + 22, color: C.white, role: "heading" });
       top = r.y + 60;
     }
     return { x: r.x + 30, y: top, w: r.w - 60, h: r.y + r.h - top - 22 };
@@ -283,16 +286,16 @@ export const isometrico: Style = {
   termSize(t, maxWidth) {
     const chip = measure("mono", t.term, 26) + 28;
     const label = textBlock("sansMedium", t.label, 26, 22, maxWidth, 2, 1.2);
-    return { w: Math.min(maxWidth, Math.max(chip, label.w)), h: 44 + 10 + label.h };
+    return { w: Math.max(chip, label.w), h: 44 + 10 + label.h };
   },
 
   term(c, t, box, anchor) {
     const cw = measure("mono", t.term, 26) + 28;
     const chip = { x: box.x, y: box.y, w: cw, h: 44 };
-    c.cv.add(`<polyline points="${pts(leader(anchor, chip))}" fill="none" stroke="${C.blue}" stroke-width="3"/><circle cx="${f(anchor[0])}" cy="${f(anchor[1])}" r="6" fill="${C.blue}"/>`);
     c.cv.add(`<rect x="${f(chip.x)}" y="${f(chip.y)}" width="${f(cw)}" height="44" rx="8" fill="${C.blue}"/>`);
     c.cv.text({ text: t.term, font: "mono", size: 26, x: chip.x + 14, y: chip.y + 6, color: C.white, role: "chip" });
-    c.cv.text({ text: t.label, font: "sansMedium", size: 26, floor: 22, x: box.x, y: box.y + 54, maxWidth: box.w, maxLines: 2, color: C.sub, role: "note" });
+    c.cv.text({ text: t.label, font: "sansMedium", size: 26, floor: 22, x: box.x, y: box.y + 54, maxWidth: box.w, maxLines: 2, color: C.sub, role: "note", halo: HALO });
+    return `<polyline points="${pts(leader(anchor, chip))}" fill="none" stroke="${C.blue}" stroke-width="3"/><circle cx="${f(anchor[0])}" cy="${f(anchor[1])}" r="6" fill="${C.blue}"/>`;
   },
 
   bubble(c, r) {

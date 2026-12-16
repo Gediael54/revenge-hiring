@@ -109,14 +109,14 @@ export const rabisco: Style = {
     const k = n.size / 104;
     const lsize = Math.round(34 * Math.max(k, 0.8));
     const lw = n.label ? measure("mono", n.label, lsize) : 0;
-    const w = Math.max(150 * k, lw + 60 * k);
+    const w = Math.min(Math.max(n.maxW, 120 * k), Math.max(150 * k, lw + 60 * k));
     const h = 112 * k;
     const box = { x: n.c[0] - w / 2, y: n.c[1] - h / 2, w, h };
     const seed = Math.round(n.c[0] + n.c[1]) + c.seed;
     const fill = FILL[n.state];
     if (fill) c.cv.add(`<path d="${sketchRect(box.x + 8, box.y + 8, w, h, seed, 1)}" fill="${fill}" opacity=".9"/>`);
     c.cv.add(stroke(sketchRect(box.x, box.y, w, h, seed + 1, 1.6), 4.5));
-    if (n.label) c.cv.text({ text: n.label, font: "mono", size: lsize, floor: 22, x: n.c[0], y: n.c[1] - lsize * 0.62, maxWidth: w - 24, align: "center", color: C.ink, role: "node" });
+    if (n.label) c.cv.text({ text: n.label, font: "mono", size: lsize, floor: 22, x: n.c[0], y: n.c[1] - lsize * 0.62, maxWidth: w - 30 * k, align: "center", color: C.ink, role: "node" });
     else c.cv.add(icon(n.icon, n.c[0] - 26 * k, n.c[1] - 26 * k, 52 * k, C.ink, 2.6));
     if (n.n) {
       const [bx, by] = [box.x - 4, box.y - 2];
@@ -163,7 +163,7 @@ export const rabisco: Style = {
     if (title) {
       const w = measure("sans", title, 28);
       c.cv.add(`<path d="${markerBand(r.x + 26, r.x + 26 + w, r.y + 34, 34, seed)}" fill="${tone === "bad" ? C.red : C.blue}"/>`);
-      c.cv.text({ text: title, font: "sans", size: 28, x: r.x + 26, y: r.y + 16, color: C.ink, role: "chrome" });
+      c.cv.text({ text: title, font: "sans", size: 28, x: r.x + 26, y: r.y + 16, color: C.ink, role: "heading" });
       top = r.y + 64;
     }
     return { x: r.x + 28, y: top, w: r.w - 56, h: r.y + r.h - top - 22 };
@@ -179,16 +179,16 @@ export const rabisco: Style = {
 
   termSize(t, maxWidth) {
     const note = textBlock("hand", t.label, 40, 30, maxWidth, 2, 1.05);
-    return { w: Math.min(maxWidth, Math.max(note.w, measure("mono", t.term, 30))), h: note.h + 6 + 38 };
+    return { w: Math.max(note.w, measure("mono", t.term, 30)), h: note.h + 6 + 38 };
   },
 
   term(c, t, box, anchor) {
-    const note = c.cv.text({ text: t.label, font: "hand", size: 40, floor: 30, x: box.x, y: box.y, maxWidth: box.w, maxLines: 2, lineHeight: 1.05, color: C.ink, role: "note" });
-    const term = c.cv.text({ text: t.term, font: "mono", size: 30, x: box.x, y: note.box.y + note.box.h + 6, color: C.ink, role: "chip" });
+    const note = c.cv.text({ text: t.label, font: "hand", size: 40, floor: 30, x: box.x, y: box.y, maxWidth: box.w, maxLines: 2, lineHeight: 1.05, color: C.ink, role: "note", halo: C.paper });
+    const term = c.cv.text({ text: t.term, font: "mono", size: 30, x: box.x, y: note.box.y + note.box.h + 6, color: C.ink, role: "chip", halo: C.paper });
     c.cv.add(`<path d="${markerBand(term.box.x, term.box.x + term.box.w, term.box.y + term.box.h * 0.62, 18, Math.round(box.x))}" fill="${C.blue}" opacity=".8"/>`);
     const from = edgePoint(box, anchor, 8);
     const to = edgePoint({ x: anchor[0] - 6, y: anchor[1] - 6, w: 12, h: 12 }, from, 4);
-    c.cv.add(stroke(sketchArrow(from[0], from[1], to[0], to[1], from[0] < to[0] ? 0.2 : -0.2, Math.round(box.x + box.y), 1.4, 20), 4));
+    return stroke(sketchArrow(from[0], from[1], to[0], to[1], from[0] < to[0] ? 0.2 : -0.2, Math.round(box.x + box.y), 1.4, 20), 4);
   },
 
   bubble(c, r) {

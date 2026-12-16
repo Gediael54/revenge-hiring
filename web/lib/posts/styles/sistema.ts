@@ -213,7 +213,7 @@ export const sistema: Style = {
       c.cv.add(`<circle cx="${f(bx + 4)}" cy="${f(by + 4)}" r="${f(r)}" fill="${K.ink}"/><circle cx="${f(bx)}" cy="${f(by)}" r="${f(r)}" fill="${n.state === "idle" ? K.panel : K.sun}" stroke="${K.ink}" stroke-width="3"/>`);
       c.cv.text({ text: n.n, font: "sans", size: Math.round(r * 1.1), x: bx, y: by - r * 0.66, align: "center", color: K.ink, role: "badge" });
     }
-    if (n.label) c.cv.text({ text: n.label, font: "mono", size: Math.round(34 * Math.max(k, 0.75)), floor: 22, x: cx, y: cy + s + 8, maxWidth: 260, align: "center", color: c.dark ? K.paper : K.ink, role: "node" });
+    if (n.label) c.cv.text({ text: n.label, font: "mono", size: Math.round(34 * Math.max(k, 0.75)), floor: 22, x: cx, y: cy + s + 8, maxWidth: Math.max(80, n.maxW), align: "center", color: c.dark ? K.paper : K.ink, role: "node", halo: c.dark ? K.forest : K.paper });
     return { ...n, box, anchor: [cx + 0.43 * s, cy + 0.2 * s] };
   },
 
@@ -261,7 +261,7 @@ export const sistema: Style = {
       const fill = tone === "bad" ? K.rust : tone === "good" ? K.leaf : K.ink;
       const w = measure("sans", title, 26) + 36;
       c.cv.add(`<rect x="${f(r.x + 20)}" y="${f(r.y - 18)}" width="${f(w)}" height="44" rx="5" fill="${fill}" stroke="${K.ink}" stroke-width="2.5"/>`);
-      c.cv.text({ text: title, font: "sans", size: 26, x: r.x + 38, y: r.y - 14, color: K.panel, role: "chrome" });
+      c.cv.text({ text: title, font: "sans", size: 26, x: r.x + 38, y: r.y - 14, color: K.panel, role: "heading" });
       top = r.y + 38;
     }
     return { x: r.x + 28, y: top, w: r.w - 56, h: r.y + r.h - top - 22 };
@@ -278,19 +278,18 @@ export const sistema: Style = {
   termSize(t, maxWidth) {
     const chip = measure("mono", t.term, 28) + 28;
     const label = textBlock("sansMedium", t.label, 26, 22, maxWidth, 2, 1.2);
-    return { w: Math.min(maxWidth, Math.max(chip, label.w)), h: 46 + 10 + label.h };
+    return { w: Math.max(chip, label.w), h: 46 + 10 + label.h };
   },
 
   term(c, t, box, anchor) {
     const fg = c.dark ? K.paper : K.ink;
     const cw = measure("mono", t.term, 28) + 28;
     const chip = { x: box.x, y: box.y, w: cw, h: 46 };
-    const way = leader(anchor, chip);
-    c.cv.add(`<polyline points="${pts(way)}" fill="none" stroke="${fg}" stroke-width="3"/><circle cx="${f(anchor[0])}" cy="${f(anchor[1])}" r="7" fill="${fg}" stroke="${K.ink}" stroke-width="2"/>`);
     c.cv.add(`<rect x="${f(chip.x + 4)}" y="${f(chip.y + 4)}" width="${f(cw)}" height="46" rx="5" fill="${K.ink}"/>`);
     c.cv.add(`<rect x="${f(chip.x)}" y="${f(chip.y)}" width="${f(cw)}" height="46" rx="5" fill="${K.panel}" stroke="${K.ink}" stroke-width="2.5"/>`);
     c.cv.text({ text: t.term, font: "mono", size: 28, x: chip.x + 14, y: chip.y + 6, color: K.ink, role: "chip" });
-    c.cv.text({ text: t.label, font: "sansMedium", size: 26, floor: 22, x: box.x, y: box.y + 56, maxWidth: box.w, maxLines: 2, color: fg, role: "note", skew: 0.2 });
+    c.cv.text({ text: t.label, font: "sansMedium", size: 26, floor: 22, x: box.x, y: box.y + 56, maxWidth: box.w, maxLines: 2, color: fg, role: "note", skew: 0.2, halo: c.dark ? K.forest : K.paper });
+    return `<polyline points="${pts(leader(anchor, chip))}" fill="none" stroke="${fg}" stroke-width="3"/><circle cx="${f(anchor[0])}" cy="${f(anchor[1])}" r="7" fill="${fg}" stroke="${K.ink}" stroke-width="2"/>`;
   },
 
   bubble(c, r) {
