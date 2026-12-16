@@ -418,8 +418,8 @@ export function deTexto(texto: string): PerfilEstruturado {
         } else if (cheios.length === 1) {
           p.formacao.push(...porPontoEVirgula(cheios[0]).map(formacaoDeTexto));
         } else if (cheios.length > 1) {
-          const f = formacaoDeTexto(valores[0] ?? "");
-          f.instituicao = valores[1] ?? "";
+          const f = formacaoDeTexto(valores[0]);
+          f.instituicao = valores[1];
           f.periodo = valores[2] ?? "";
           if (valores[3]) f.status = f.status ? `${f.status}; ${valores.slice(3).join(" | ")}` : valores.slice(3).filter(Boolean).join(" | ");
           p.formacao.push(f);
