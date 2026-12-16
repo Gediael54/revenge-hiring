@@ -96,7 +96,7 @@ export default function OptionPicker({
               checked={isOn(o)}
               onChange={() => onToggle(o.value)}
             />
-            <span className={`marca ${single ? "marca-redonda" : ""}`} aria-hidden="true">
+            <span className={`marca-opcao ${single ? "marca-redonda" : ""}`} aria-hidden="true">
               <svg width="14" height="14" viewBox="0 0 16 16">
                 <path d="M3 8.5l3.2 3L13 4.5" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" />
               </svg>
