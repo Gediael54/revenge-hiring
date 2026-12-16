@@ -114,4 +114,12 @@ describe("EditorMeuPerfil", () => {
     const avancado = screen.getByText("Avançado: ver o texto que o robô lê").closest("details")!;
     expect(within(avancado).getByLabelText("Texto que o robô lê").textContent).toContain("Hobbies | xadrez");
   });
+
+  it("saves the period and place of an experience", () => {
+    const f = montar();
+    fireEvent.click(screen.getByRole("button", { name: "+ Adicionar experiência" }));
+    digitar(screen.getByPlaceholderText("Ex.: jan/2024 – atual"), "mai/2026 – atual");
+    digitar(screen.getByPlaceholderText("Ex.: Caruaru, PE · remoto"), "Caruaru, PE");
+    expect(f.json().experiencias[0]).toMatchObject({ periodo: "mai/2026 – atual", local: "Caruaru, PE" });
+  });
 });
