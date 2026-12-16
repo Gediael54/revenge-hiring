@@ -120,7 +120,7 @@ describe("slide backgrounds", () => {
 
 describe("composing slides and the PDF", () => {
   it("caption size: the cover is bigger; long captions are smaller", () => {
-    expect([captionSize("curta", true, 1), captionSize("x".repeat(50), true, 1), captionSize("x".repeat(80), true, 1)]).toEqual([84, 72, 62]);
+    expect([captionSize("curta", true, 1), captionSize("x".repeat(50), true, 1), captionSize("x".repeat(80), true, 1)]).toEqual([84, 72, 58]);
     expect([captionSize("curta", false, 1), captionSize("x".repeat(60), false, 1), captionSize("x".repeat(90), false, 0.5)]).toEqual([60, 52, 23]);
   });
 

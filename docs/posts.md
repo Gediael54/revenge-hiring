@@ -27,6 +27,9 @@ python -m vagas.content                                     /publicacoes/[id] ->
 | Title on the image | site | `web/lib/posts/compose.tsx` (Fraunces and Inter files in `web/lib/posts/fonts`, OFL) |
 | Make once, store, record | site | `web/lib/posts/image.ts`, `web/lib/posts/store.ts` |
 | Screens | site | `web/app/publicacoes`, `web/components/Post*.tsx` |
+| Carousel script and its checks | robot | `src/vagas/content/carousel.py`, table `carousel_rules` |
+| Carousel scenes drawn by code | site | `web/lib/posts/scenes.ts` |
+| Carousel slides, PDF | site | `web/lib/posts/carousel.ts`, `composeSlide` in `compose.tsx`, `pdf-lib` |
 
 ## Topic (deterministic)
 
@@ -93,10 +96,68 @@ watermark whose removal its policy forbids). Seedream is called with `watermark:
 optional); the gateway passing that field through is not verified yet. Composition re-encodes the image, so C2PA
 metadata from a provider does not survive; invisible watermarks in the pixels (if any) may.
 
+## Carousel ("imagens estilo animação, contando uma história")
+
+On some days the draft is a carousel: 6 to 8 slides that tell what the topic's technology is as a short story built
+on one metaphor ("O Airflow é o maestro da orquestra de dados"). LinkedIn publishes a carousel as a **document post**,
+so the deliverable is a PDF (one 1080x1350 page per slide) plus the slide PNGs.
+
+**Which days.** `post_settings.carousel_weekdays` lists ISO weekdays (1 = Monday ... 7 = Sunday); empty (the default)
+means never. Example: `update post_settings set carousel_weekdays = '{3}';` makes Wednesday drafts carousels.
+
+**Script (robot, Claude).** On a carousel day the same Claude call that writes the text also returns, in the same
+schema-checked JSON, `metaphor` and `slides: [{kind, caption, scene}]`. Kinds, in order: `cover` (the metaphor as a
+title), `problem`, `turn`, `how` (2 or 3), `lesson`, `question`. Captions are Portuguese and go on the slide; scenes
+are English and say what the cartoon shows (the recurring character, objects, arrows), never text, logos, real
+people or anything from the profile. The script is stored in `posts.carousel` with `posts.format = 'carousel'`.
+
+**Checks (table `carousel_rules`).** Run with the text rules; a broken rule sends the draft back to Claude with the
+rule named, like the text rules, and the results are listed with them ("Boas práticas"). Kinds: `slide_count` (6-8),
+`first_kind` (cover), `last_asks_question` (last slide is a question ending in "?"), `has_kinds` (problem, turn,
+lesson), `kind_count` (2-3 how), `caption_max_words` (14), `caption_max_chars` (95, fits the card),
+`metaphor_max_chars` (120), `scene_forbidden_words` (text, logo, brand...). Limits are row changes, no deploy.
+
+**Slides (site, first open).** Same make-once flow as the single image (claim, make, upload, record):
+
+1. Background of each slide: AI when `image_settings.source = 'ai'`, the model is under the price cap and there is a
+   credential. The prompt is `image_settings.carousel_style` (flat cartoon, the same character described in it, the
+   site palette, "no text, no logos, no real people") with `{scene}` replaced by the slide's scene. The calls run
+   side by side. **If any slide fails, every slide is drawn by code**, so the story keeps one style.
+2. Code drawing (`scenes.ts`): one flat scene per kind with the same character (curly hair, round glasses, yellow
+   scarf, teal jacket): cover = conducting floating data blocks under a spotlight; problem = tumbling blocks,
+   tangled arrows, storm cloud, hands on the head; turn = a lit bulb, blocks lining up; how = a flow of blocks and
+   arrows, then a clock over ticked days, then a dashboard with ticks and one retry; lesson = on top of a staircase
+   with a flag; question = waving next to an empty speech bubble. Only small sparkles change with the topic.
+3. Each slide gets the cream card of the single image (topic chip in yellow, caption in Fraunces, the beat's name in
+   Inter: "O problema", "A virada", "Como funciona", "A lição", "E você?"), the counter "2/7" and, on the cover,
+   "Deslize para ver a história →".
+4. PDF with `pdf-lib` (pure JavaScript): one page per slide, the page the size of the slide, title = the metaphor,
+   no producer or date metadata.
+5. Stored as `<profile>/<post>-<uuid>-1.png` ... `-N.png` and `<profile>/<post>-<uuid>.pdf` (same immutable cache);
+   `image_path` is slide 1 (the list thumbnail), `slide_paths` and `pdf_path` hold the rest.
+
+**Screen.** `/publicacoes/[id]` shows the slides in a grid that wraps (no inner scrollbar), then "Copiar texto",
+"Baixar carrossel (PDF)" and "Baixar imagens" (the browser fetches the slides and saves one ZIP). The list shows the
+cover with a "carrossel · N" chip.
+
+**Sample.** `cd web && npm run carousel-sample` renders the hand-written Airflow script
+(`web/tests/fixtures/carousel-airflow.json`) with the code drawing into `web/.carousel-sample/` (gitignored).
+
+**Cost per carousel at list price** (image only; the code drawing is free):
+
+| Model | Per image | 6 slides | 8 slides | 4 carousels a month (one weekday) |
+|---|---|---|---|---|
+| `recraft/recraft-v4.1-flash-v2` | US$ 0.007 | US$ 0.042 | US$ 0.056 | ~US$ 0.17-0.22 |
+| `meta/muse-image-1.0` | US$ 0.01 | US$ 0.06 | US$ 0.08 | ~US$ 0.24-0.32 |
+| `bytedance/seedream-5.5` | US$ 0.02 | US$ 0.12 | US$ 0.16 | ~US$ 0.48-0.64 |
+| code drawing | 0 | 0 | 0 | 0 |
+
+`price_cap_usd` is per image; a carousel pays it up to 8 times.
+
 ## Storage and cache
 
 Bucket `post-images`, public read (the URL has a random part and the image carries only the topic title, no contact
-data), PNG only, 5 MB. Each image is written once (`upsert: false`) under
+data), PNG and PDF (carousels), 20 MB. Each image is written once (`upsert: false`) under
 `<profile id>/<post id>-<uuid>.png` with `Cache-Control: max-age=31536000`; a new image gets a new name. The site
 shows it with `next/image` (resized to WebP/AVIF, `minimumCacheTTL` one year, fixed aspect ratio, lazy in the list).
 "Baixar imagem" uses Supabase's `?download=<name>` so the browser saves the file.
