@@ -1,0 +1,153 @@
+# Plan: everything requested, in order
+
+Status: proposed (2026-12-16). This is the single queue of the project. Each step becomes a GitHub issue (existing
+issue numbers in brackets); the architecture behind steps 5-11 is in `docs/architecture.md`.
+
+Owner of every step: Claude, with the decisions marked **Decision** taken by Gediael first.
+
+## What was asked (sources: sessions of 2026-12-15 and 2026-12-16, issues #1-#28)
+
+| Request | Where it lands |
+|---|---|
+| Deterministic match: "if the job meets the rules it comes in, otherwise it does not"; AI out of the decision | Step 2 |
+| Rules in the database, editable without a deploy; tests as the specification; 100% coverage | Steps 1, 2, 5 |
+| Code entirely in English ("frente" too) | Steps 1, 11 |
+| Broader frentes | Step 1 (done: 18 tracks) |
+| Profile mapping engine: an interview chat, a raw-data box that organizes and keeps adding, and the job page using it to build the resume | Step 4 |
+| Only one profile | Step 3 |
+| LinkedIn posts about topics of the profile's area, with AI-generated images, following LinkedIn's best practices, one a day | Step 6 |
+| Modular monolith, Python backend, Next.js as BFF | Steps 5, 7-11 |
+| Captured jobs: only the previous day, sources returning 0, sample check | Step 12 (#19, #20, #21) |
+| Old jobs must not pile up; sidebar layout | Done on 2026-12-15 (archiving after 21/90 days) |
+| Tokens, login and environments | Step 13 (#1, #3, #4, #5, #6, #9) |
+
+## Step 1 - Finish phase 1: track rules in the database [#22]
+
+Branch `phase-1-track-rules`. Done: tables and seed, robot engine and site reading them, integration tests on both
+sides with the same cases, YAML/JSON removed.
+
+- [ ] Web branch coverage back to the threshold (83.75% -> 85%, then 100% as the principle says)
+- [ ] Admin screen to edit tracks, rules, neighbors and promotions (admins only; RLS write policy)
+- [ ] Technologies and areas as tables, the same way (today `config/nomenclaturas.yaml`, `web/lib/tecnologias.json`)
+- [ ] Pull request, CI green, merge, deploy (main is still at 1b8b236 in production)
+
+## Step 2 - Match decision without AI (aderente / não aderente) [#18, #24]
+
+Measured on 2026-12-16 over 1,744 jobs already decided by Claude, using only the track rule:
+
+| Profile | Agreement | Engine says yes, Claude no | Engine says no, Claude yes |
+|---|---|---|---|
+| Luiz | 91% | 12 | 62 |
+| Thiago | 80% | 10 | 101 |
+| Gediael | 77% | 84 | 6 |
+
+Why they differ:
+1. **"Funções correlatas".** Thiago asks for data analysis/engineering/BI "and related roles"; Claude accepted
+   101 AI, ML and data science jobs that the track rule refuses. **Decision:** which tracks are related to which
+   (stored as `track_neighbors`, so it is data, not code).
+2. **Eliminatory rules the engine skips without a structured profile.** Most of Gediael's 84: hybrid outside the
+   accepted city, must live abroad, affirmative job for another group, pre-sales, BI area the person does not want.
+   Thiago has no structured profile, so every job went to Claude.
+3. **Rule gaps.** "Data Center Engineer" falls into BI through the generic "data" rule; "Analista Financeiro -
+   Power BI" counts as a tech role.
+
+Tasks:
+- [ ] Decide the neighbors (1) and seed them
+- [ ] The engine decides for every profile, with or without a structured profile: track rule + eliminatory rules
+      (work mode and city, salary, abroad, affirmative for another group, closed, unwanted titles); skill overlap
+      only adds score when there is a structured profile
+- [ ] Each rule named; the reason shown is the first rule the job fails ("Frente: Backend não está nas suas")
+- [ ] `scripts/compare_with_claude.py`: agreement per profile and the list of disagreements, run in CI as a report
+- [ ] Review the disagreements with Gediael; each accepted case becomes a unit test
+- [ ] Target: every disagreement either fixed or accepted as the engine being right; then `ai.triage: false` and
+      `ai.enrichment: false`, and re-decide the stored jobs with the engine (status and reason)
+
+## Step 3 - Only one profile
+
+**Decision:** "one profile" means (a) the site serves only Gediael: the Luiz and Thiago profiles and their jobs are
+exported and removed, profile selector and "new profile" removed; or (b) one profile per account: each user
+keeps exactly one, created at sign-up. (a) simplifies everything below; (b) keeps Thiago and Luiz using it.
+
+- [ ] Export the other profiles' data before any removal (a file per profile)
+- [ ] Migration: `profiles.owner` unique (b) or the extra rows removed (a); robot loops over one profile
+- [ ] Site: no profile selector; "Meu perfil" instead of "Perfis"
+
+## Step 4 - Profile mapping engine (interview, raw data, resume per job) [#14, #15, #16, #17]
+
+Today: raw text is organized into stories without AI (`web/lib/organizar.ts`, #14) and incomplete stories become
+questions in Minha base (#15). Missing: a conversation that maps the whole profile, and the job page using it.
+
+How it works (deterministic, the same principle as the match):
+1. **Profile map**: what the engine needs to know: roles wanted, work mode, salary, city; for each experience:
+   company, period, stack; for each story: context, action, result, number, technologies.
+2. **Question engine**: walks the map and the gaps, and asks one question at a time, most valuable first
+   (missing roles > experience without stories > story without number > technology the jobs ask for that the base
+   lacks, from the collected jobs).
+3. **Interview chat** (Minha base): shows the question, takes the answer, sends it through the organizer, shows
+   what was added; "paste anything" stays as the raw-data box; everything is added, never overwritten, and the
+   original text is kept (`entradas_perfil`).
+4. **Job page**: "Você tem história com Kafka?" for the job's missing terms (#16), and the resume assembled from
+   the stories in XYZ form with the job's words (#17).
+
+**Decision:** keep the interview without AI (fixed questions per gap, answers parsed by rules) or let Claude
+phrase follow-up questions and parse free answers (outside the match decision, like the resume text).
+
+- [ ] Profile map and question engine with unit tests (each gap -> question)
+- [ ] Interview chat screen + e2e test
+- [ ] Job page questions (#16) and resume from stories (#17)
+- [ ] Moves into the Python `profiles` module in step 8
+
+## Step 5 - Backend skeleton [#23]
+
+FastAPI in `api/`, auth with the Supabase JWT, health check, CI with ruff, mypy strict and 100% coverage, deploy.
+
+## Step 6 - LinkedIn posts, one a day, with AI images (new `content` module)
+
+Analysis:
+- **Topics from data we already have.** The collected jobs say which technologies and themes the market asks for in
+  the profile's tracks this week; the profile says what the person has done. Topic = something in demand that the
+  person has a story about (deterministic pick, no repeats within 30 days).
+- **Text by Claude, in the person's voice,** from the chosen story; this is content, not a match decision, so AI is
+  acceptable here. **Decision:** confirm.
+- **Image by an image model.** Claude does not generate images, so this needs another provider (for example through
+  the Vercel AI Gateway). **Decision:** provider and monthly budget (30 images a month).
+- **Best practices as rules in a table** (`post_rules`), checked before a draft is shown, so they can be tuned
+  without a deploy. Starting set, to be confirmed against LinkedIn's own guidance and the person's results: a hook
+  in the first two lines (before "ver mais"); one idea per post; short paragraphs; a concrete number or lesson;
+  ending with a question; 3-5 hashtags; no external link in the body; square or portrait image; publish on
+  weekdays in the morning.
+- **One a day** by the same scheduler as the robot: each morning a draft is created and shown in a "Publicações"
+  screen. **Decision:** publish by hand (copy text, download image: no LinkedIn app approval needed) or
+  automatically through the LinkedIn API (needs a LinkedIn developer app with the "Share on LinkedIn" product and a
+  token that expires; first version: by hand).
+- Measure: likes, comments and views typed in or imported, to adjust topics and rules.
+
+- [ ] `posts` and `post_rules` tables, topic picker with tests
+- [ ] Draft generation (text + image), daily schedule
+- [ ] "Publicações" screen: today's draft, edit, approve, copy/download, history
+- [ ] (later) LinkedIn API publishing
+
+## Steps 7-11 - Architecture phases [#24-#28]
+
+7. matching + rules modules (step 2's engine moves here) [#24]
+8. profiles module (step 4's engine in Python; TypeScript engines deleted) [#25]
+9. jobs module + site as BFF [#26]
+10. collection, resumes and content modules [#27]
+11. English everywhere: tables and columns renamed by migrations (`vagas.frente`, `perfis`, ...) [#28]
+
+## Step 12 - Reliable collection [#19, #20, #21, #11, #13]
+
+Only the previous day's jobs; sources returning 0 without an error raise an alert; sample check of what the source
+shows against what arrived; slow layout sweep; React key warning.
+
+## Step 13 - Configuration and security [#1, #3, #4, #5, #6, #9, #7]
+
+VERCEL_TOKEN so CI deploys by itself; Google login; own SMTP; dedicated GitHub and Supabase tokens; preview
+environment per pull request; complete the production profile (resume uploaded in Minha base).
+
+## Decisions needed before starting
+
+1. Related tracks for "funções correlatas" (step 2)
+2. One profile: only Gediael, or one per account (step 3)
+3. Interview with or without Claude phrasing questions (step 4)
+4. Posts: AI text confirmed, image provider and budget, manual or API publishing (step 6)
