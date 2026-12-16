@@ -45,7 +45,6 @@ beforeEach(() => {
 afterEach(() => {
   vi.useRealTimers();
   vi.restoreAllMocks();
-  delete (window as { matchMedia?: unknown }).matchMedia;
 });
 
 describe("ListaVagas search in the URL", () => {
@@ -77,9 +76,18 @@ describe("ListaVagas search in the URL", () => {
   it("starts with the search it was opened with", () => {
     render(<ListaVagas vagas={jobs} buscaInicial="kafka" />);
     expect((screen.getByLabelText("Buscar") as HTMLInputElement).value).toBe("kafka");
-    expect(screen.getByText("1 ativo")).toBeTruthy();
+    expect(screen.getByRole("button", { name: /Todos os filtros/ }).textContent).toBe("Todos os filtros · 1");
+    expect(screen.getByRole("button", { name: "Tirar Busca: kafka" })).toBeTruthy();
   });
 });
+
+const pill = (name: string) => screen.getByRole("button", { name: new RegExp(`^${name}`) });
+const list = (name: string) => screen.getByRole("dialog", { name });
+const openList = (name: string) => {
+  fireEvent.click(pill(name));
+  return list(name);
+};
+const chips = () => screen.queryAllByRole("button", { name: /^Tirar / }).map((b) => b.textContent);
 
 describe("ListaVagas preferences kept in the browser", () => {
   it("restores the order, the benefits and the hidden companies", () => {
@@ -87,10 +95,9 @@ describe("ListaVagas preferences kept in the browser", () => {
     localStorage.setItem("beneficios-quero", JSON.stringify(["odonto"]));
     localStorage.setItem("empresas-filtro", JSON.stringify({ lista: ["Nubank"], modo: "sem" }));
     render(<ListaVagas vagas={[...jobs, job(104, { empresa: "Ambev", beneficios: "odontológico" })]} />);
-    expect((screen.getByLabelText("Ordenar por") as HTMLSelectElement).value).toBe("empresa");
-    expect(screen.getByText("Benefícios escolhidos (1)")).toBeTruthy();
-    expect(screen.getByText("Sem 1 empresa")).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Tirar Nubank" }).textContent).toBe("sem Nubank ✕");
+    expect((within(openList("Ordenar")).getByRole("radio", { name: "Empresa (A–Z)" }) as HTMLInputElement).checked).toBe(true);
+    expect(chips()).toEqual(["Benefícios: Odontológico ✕", "Empresa: sem Nubank ✕"]);
+    expect(pill("Benefícios").textContent).toBe("Benefícios · 1");
     expect(titles()).toEqual(["Vaga 104"]);
   });
 
@@ -99,27 +106,41 @@ describe("ListaVagas preferences kept in the browser", () => {
     localStorage.setItem("beneficios-quero", "[]");
     localStorage.setItem("empresas-filtro", JSON.stringify({ lista: ["Nubank", "Itaú"], modo: "outro" }));
     render(<ListaVagas vagas={jobs} />);
-    expect((screen.getByLabelText("Ordenar por") as HTMLSelectElement).value).toBe("recentes");
-    expect(screen.getByText("Escolher benefícios…")).toBeTruthy();
-    expect(screen.getByText("Só 2 empresas")).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Tirar Itaú" }).textContent).toBe("Itaú ✕");
+    expect((within(openList("Ordenar")).getByRole("radio", { name: "Mais recentes" }) as HTMLInputElement).checked).toBe(true);
+    expect(chips()).toEqual(["Empresa: Nubank ✕", "Empresa: Itaú ✕"]);
+  });
+
+  it("keeps a saved company that no job has any more, by its name", () => {
+    localStorage.setItem("empresas-filtro", JSON.stringify({ lista: ["Ambev"], modo: "so" }));
+    render(<ListaVagas vagas={jobs} />);
+    expect(chips()).toEqual(["Empresa: Ambev ✕"]);
   });
 
   it("ignores a company filter without a list", () => {
     localStorage.setItem("empresas-filtro", JSON.stringify({ lista: [], modo: "sem" }));
     const { unmount } = render(<ListaVagas vagas={jobs} />);
-    expect(screen.getByText("Escolher empresas…")).toBeTruthy();
+    expect(chips()).toEqual([]);
     unmount();
     localStorage.setItem("empresas-filtro", JSON.stringify({ modo: "sem" }));
     render(<ListaVagas vagas={jobs} />);
-    expect(screen.getByText("Escolher empresas…")).toBeTruthy();
+    expect(chips()).toEqual([]);
   });
 
-  it("saves the chosen order", () => {
+  it("saves the chosen order, and Limpar goes back to the most recent", () => {
     render(<ListaVagas vagas={jobs} />);
-    fireEvent.change(screen.getByLabelText("Ordenar por"), { target: { value: "titulo" } });
+    fireEvent.click(within(openList("Ordenar")).getByRole("radio", { name: "Cargo (A–Z)" }));
     expect(localStorage.getItem("ordem-vagas")).toBe("titulo");
     expect(titles()).toEqual(["Analista BI", "Backend Go", "Engenheiro de Dados"]);
+    fireEvent.click(within(list("Ordenar")).getByRole("button", { name: "Limpar" }));
+    expect(localStorage.getItem("ordem-vagas")).toBe("recentes");
+    fireEvent.click(within(list("Ordenar")).getByRole("button", { name: "Ver 3 vagas" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    fireEvent.click(pill("Ordenar"));
+    fireEvent.click(within(list("Ordenar")).getByRole("button", { name: "Fechar Ordenar por" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    fireEvent.click(pill("Ordenar"));
+    fireEvent.mouseDown(document.body);
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 
   it("keeps working when the browser blocks storage", () => {
@@ -130,118 +151,180 @@ describe("ListaVagas preferences kept in the browser", () => {
       throw new Error("blocked");
     });
     render(<ListaVagas vagas={jobs} />);
-    fireEvent.change(screen.getByLabelText("Ordenar por"), { target: { value: "titulo" } });
+    fireEvent.click(within(openList("Ordenar")).getByRole("radio", { name: "Cargo (A–Z)" }));
     expect(titles()).toEqual(["Analista BI", "Backend Go", "Engenheiro de Dados"]);
-    fireEvent.click(screen.getByRole("checkbox", { name: "Odontológico" }));
-    expect(screen.getByText("0 vagas")).toBeTruthy();
+    fireEvent.click(within(openList("Benefícios")).getByRole("checkbox", { name: /Odontológico/ }));
+    expect(count()).toBe("0 vagas");
   });
 });
 
-describe("ListaVagas filters", () => {
-  it("open and close below the sidebar width", () => {
+describe("ListaVagas filter pills", () => {
+  it("pick companies to show or to hide, with the count of each and the chips under the bar", () => {
     render(<ListaVagas vagas={jobs} />);
-    const toggle = screen.getByRole("button", { name: /^Filtros/ });
-    expect(toggle.getAttribute("aria-expanded")).toBe("false");
-    expect(toggle.textContent).toContain("Abrir ▼");
-    expect(document.getElementById("filtros-campos")!.className).toContain("hidden");
-    fireEvent.click(toggle);
-    expect(toggle.getAttribute("aria-expanded")).toBe("true");
-    expect(toggle.textContent).toContain("Fechar ▲");
-    expect(document.getElementById("filtros-campos")!.className).toContain("flex");
-  });
-
-  it("move into the site's sidebar on wide screens, and back when the screen narrows", () => {
-    const listeners: (() => void)[] = [];
-    const mq = {
-      matches: true,
-      addEventListener: (_: string, fn: () => void) => listeners.push(fn),
-      removeEventListener: vi.fn(),
-    };
-    window.matchMedia = vi.fn(() => mq as unknown as MediaQueryList);
-    const sidebar = document.createElement("div");
-    sidebar.id = "filtros-lateral";
-    document.body.appendChild(sidebar);
-
-    const { container, unmount } = render(<ListaVagas vagas={jobs} />);
-    expect(window.matchMedia).toHaveBeenCalledWith("(min-width: 768px)");
-    const filters = within(sidebar).getByRole("region", { name: "Filtros" });
-    expect(filters.className).toContain("filtros-lateral");
-    // always open in the sidebar: a heading, no toggle that does nothing
-    expect(within(filters).getByRole("heading", { name: /^Filtros/ })).toBeTruthy();
-    expect(within(filters).queryByRole("button", { name: /^Filtros/ })).toBeNull();
-    expect(document.getElementById("filtros-campos")!.className).toContain("flex");
-    expect(container.querySelector("[aria-label=Filtros]")).toBeNull();
-
-    mq.matches = false;
-    act(() => listeners.forEach((fn) => fn()));
-    expect(sidebar.children).toHaveLength(0);
-    expect(container.querySelector("[aria-label=Filtros]")!.className).toContain("painel");
-
-    unmount();
-    expect(mq.removeEventListener).toHaveBeenCalledWith("change", listeners[0]);
-    sidebar.remove();
-  });
-
-  it("pick companies to show or to hide, searched by name", () => {
-    render(<ListaVagas vagas={jobs} />);
-    const companies = screen.getByRole("group", { name: "Empresas" });
-    expect(within(companies).getAllByRole("checkbox").map((c) => c.parentElement!.textContent)).toEqual(["Nubank2", "Itaú1"]);
-    fireEvent.change(screen.getByLabelText("Procurar empresa"), { target: { value: " ITA " } });
-    expect(within(companies).getAllByRole("checkbox")).toHaveLength(1);
+    const companies = openList("Empresa");
+    expect(within(companies).getAllByRole("checkbox").map((c) => c.closest("label")!.textContent)).toEqual(["Nubank2", "Itaú1"]);
     fireEvent.click(within(companies).getByRole("checkbox", { name: /Itaú/ }));
-    expect(screen.getByText("Só 1 empresa")).toBeTruthy();
+    expect(pill("Empresa").textContent).toBe("Empresa · 1");
+    expect(within(companies).getByText("1 marcada")).toBeTruthy();
     expect(titles()).toEqual(["Engenheiro de Dados"]);
-
-    // a checked company stays listed even when the search does not match it
-    fireEvent.change(screen.getByLabelText("Procurar empresa"), { target: { value: "nub" } });
-    expect(within(companies).getAllByRole("checkbox")).toHaveLength(2);
+    // the marked come first; counts are taken with the other filters on, this one left out
     fireEvent.click(within(companies).getByRole("checkbox", { name: /Nubank/ }));
-    expect(screen.getByText("Só 2 empresas")).toBeTruthy();
+    expect(within(companies).getAllByRole("checkbox").map((c) => c.closest("label")!.textContent)).toEqual(["Nubank2", "Itaú1"]);
+    expect(within(companies).getByText("2 marcadas")).toBeTruthy();
     expect(localStorage.getItem("empresas-filtro")).toBe(JSON.stringify({ lista: ["Itaú", "Nubank"], modo: "so" }));
+    expect(screen.getByText("3 vagas com:")).toBeTruthy();
 
-    fireEvent.click(screen.getByRole("radio", { name: "Esconder as marcadas" }));
-    expect(screen.getByText("Sem 2 empresas")).toBeTruthy();
-    expect(screen.getByText("0 vagas")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Tirar Nubank" }));
-    expect(screen.getByText("Sem 1 empresa")).toBeTruthy();
+    fireEvent.click(within(companies).getByRole("radio", { name: "Esconder as marcadas" }));
+    expect(count()).toBe("0 vagas");
+    expect(screen.getByRole("heading", { name: "Nenhuma vaga com todos esses filtros" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Tirar Empresa: sem Nubank" }));
     expect(titles()).toEqual(["Analista BI", "Backend Go"]);
-    fireEvent.click(screen.getByRole("radio", { name: "Só as marcadas" }));
+    fireEvent.click(within(companies).getByRole("radio", { name: "Só as marcadas" }));
     expect(titles()).toEqual(["Engenheiro de Dados"]);
-    fireEvent.click(within(companies).getByRole("checkbox", { name: /Itaú/ }));
-    expect(screen.getByText("Escolher empresas…")).toBeTruthy();
-  });
-
-  it("filter by hiring platform and seniority", () => {
-    render(<ListaVagas vagas={jobs} />);
-    const platform = screen.getByLabelText("Plataforma de contratação") as HTMLSelectElement;
-    expect([...platform.options].map((o) => o.textContent)).toEqual(["Qualquer plataforma", "Gupy (2)", "LinkedIn (1)"]);
-    fireEvent.change(platform, { target: { value: "LinkedIn" } });
-    expect(titles()).toEqual(["Engenheiro de Dados"]);
-    fireEvent.change(platform, { target: { value: "" } });
-
-    const level = screen.getByLabelText("Senioridade") as HTMLSelectElement;
-    expect([...level.options].map((o) => o.textContent)).toEqual(["Qualquer senioridade", "Pleno (2)", "Sênior (1)"]);
-    fireEvent.change(level, { target: { value: "Pleno" } });
-    expect(titles()).toEqual(["Analista BI", "Backend Go"]);
-  });
-
-  it("filter by the stack read from the requirements", () => {
-    render(<ListaVagas vagas={jobs} />);
-    const stack = screen.getByRole("group", { name: /Tecnologias que a vaga pede/ });
-    fireEvent.change(screen.getByLabelText("Procurar tecnologia"), { target: { value: "air" } });
-    const options = within(stack).getAllByRole("checkbox");
-    expect(options.map((c) => c.parentElement!.textContent)).toEqual(["Airflow1"]);
-    fireEvent.click(options[0]);
-    expect(screen.getByText("Stack escolhida (1)")).toBeTruthy();
-    expect(titles()).toEqual(["Engenheiro de Dados"]);
-    fireEvent.change(screen.getByLabelText("Procurar tecnologia"), { target: { value: "" } });
-    fireEvent.click(within(stack).getByRole("checkbox", { name: /Go/ }));
-    expect(screen.getByText("0 vagas")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Tirar Airflow" }));
-    expect(titles()).toEqual(["Backend Go"]);
-    fireEvent.click(screen.getByRole("button", { name: "Limpar filtros" }));
-    expect(screen.getByText("Escolher tecnologias…")).toBeTruthy();
+    fireEvent.click(within(companies).getByRole("button", { name: "Limpar" }));
     expect(count()).toBe("3 vagas");
+  });
+
+  it("one list open at a time; it closes on a click outside, Esc, ✕ and 'Ver N vagas'", () => {
+    render(<ListaVagas vagas={jobs} />);
+    openList("Senioridade");
+    fireEvent.click(pill("Plataforma"));
+    expect(screen.getAllByRole("dialog").map((d) => d.getAttribute("aria-label"))).toEqual(["Plataforma"]);
+    fireEvent.mouseDown(list("Plataforma"));
+    expect(list("Plataforma")).toBeTruthy();
+    fireEvent.mouseDown(document.body);
+    expect(screen.queryByRole("dialog")).toBeNull();
+    openList("Plataforma");
+    fireEvent.keyDown(document, { key: "Enter" });
+    expect(list("Plataforma")).toBeTruthy();
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(document.activeElement).toBe(pill("Plataforma"));
+    fireEvent.click(within(openList("Plataforma")).getByRole("button", { name: "Fechar Plataforma" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    fireEvent.click(within(openList("Plataforma")).getByRole("button", { name: "Ver 3 vagas" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    fireEvent.click(pill("Plataforma"));
+    fireEvent.click(pill("Plataforma")); // the pill toggles
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("filter by platform, seniority, work mode, contract, salary and track", () => {
+    render(
+      <ListaVagas
+        vagas={[...jobs, job(104, { titulo: "Vaga Híbrida", tipo: "Híbrido (3x)", contrato: "PJ", salario: "R$ 18.000", track: "Backend" })]}
+        tracks={["Backend", "Dados"]}
+      />,
+    );
+    const platform = openList("Plataforma");
+    expect(within(platform).getAllByRole("checkbox").map((c) => c.closest("label")!.textContent)).toEqual(["Gupy3", "LinkedIn1"]);
+    fireEvent.click(within(platform).getByRole("checkbox", { name: /LinkedIn/ }));
+    expect(titles()).toEqual(["Engenheiro de Dados"]);
+    fireEvent.click(within(platform).getByRole("checkbox", { name: /LinkedIn/ }));
+
+    const level = openList("Senioridade");
+    // fixed options; one with no job is dimmed
+    expect(within(level).getByRole("checkbox", { name: /Estágio/ }).closest("label")!.className).toContain("opcao-vazia");
+    fireEvent.click(within(level).getByRole("checkbox", { name: /Sênior/ }));
+    expect(titles()).toEqual(["Engenheiro de Dados"]);
+    fireEvent.click(within(level).getByRole("button", { name: "Limpar" }));
+
+    const mode = openList("Modalidade");
+    expect(within(mode).getAllByRole("checkbox").map((c) => c.closest("label")!.textContent)).toEqual(["Remoto3", "Híbrido1", "Presencial0", "Não informado0"]);
+    fireEvent.click(within(mode).getByRole("checkbox", { name: /Híbrido/ }));
+    expect(titles()).toEqual(["Vaga Híbrida"]);
+    fireEvent.click(within(mode).getByRole("button", { name: "Limpar" }));
+
+    fireEvent.click(within(openList("Contrato")).getByRole("checkbox", { name: /^PJ/ }));
+    expect(titles()).toEqual(["Vaga Híbrida"]);
+    fireEvent.click(within(list("Contrato")).getByRole("button", { name: "Limpar" }));
+
+    fireEvent.click(within(openList("Salário")).getByRole("checkbox", { name: /15 a 20 mil/ }));
+    expect(titles()).toEqual(["Vaga Híbrida"]);
+    fireEvent.click(within(list("Salário")).getByRole("button", { name: "Limpar" }));
+
+    // only the tracks some job has; a job without track is "Não informada"
+    const track = openList("Frente");
+    expect(within(track).getAllByRole("checkbox").map((c) => c.closest("label")!.textContent)).toEqual(["Backend1", "Não informada3"]);
+    fireEvent.click(within(track).getByRole("checkbox", { name: /Backend/ }));
+    expect(chips()).toEqual(["Frente: Backend ✕"]);
+  });
+
+  it("filter by the stack read from the requirements, searched by name, with 6 shown and 'Mostrar mais'", () => {
+    const techs = ["Python", "Airflow", "Kafka", "Spark", "Docker", "Terraform", "Rust", "Elixir"];
+    render(<ListaVagas vagas={[...jobs, job(105, { titulo: "Vaga Plataforma", requisitos: techs.join(", ") })]} />);
+    const stack = openList("Stack");
+    expect(within(stack).getByText(/A vaga precisa pedir todas as marcadas/)).toBeTruthy();
+    expect(within(stack).getAllByRole("checkbox")).toHaveLength(6);
+    fireEvent.click(within(stack).getByRole("button", { name: /^Mostrar mais \d+$/ }));
+    expect(within(stack).getAllByRole("checkbox").length).toBeGreaterThan(6);
+    fireEvent.click(within(stack).getByRole("button", { name: "Mostrar menos" }));
+    expect(within(stack).getAllByRole("checkbox")).toHaveLength(6);
+
+    fireEvent.change(within(stack).getByLabelText("Procurar em Stack"), { target: { value: "air" } });
+    const options = within(stack).getAllByRole("checkbox");
+    expect(options.map((c) => c.closest("label")!.textContent)).toEqual(["Airflow2"]);
+    fireEvent.click(options[0]);
+    expect(titles()).toEqual(["Vaga Plataforma", "Engenheiro de Dados"]);
+    fireEvent.change(within(stack).getByLabelText("Procurar em Stack"), { target: { value: "zzz" } });
+    // the marked stay listed whatever the search
+    expect(within(stack).getAllByRole("checkbox")).toHaveLength(1);
+    fireEvent.change(within(stack).getByLabelText("Procurar em Stack"), { target: { value: "" } });
+    fireEvent.click(within(stack).getByRole("checkbox", { name: /^Go/ }));
+    expect(count()).toBe("0 vagas");
+    fireEvent.click(screen.getByRole("button", { name: "Tirar Stack: Airflow" }));
+    expect(titles()).toEqual(["Backend Go"]);
+    fireEvent.click(screen.getAllByRole("button", { name: "Limpar tudo" })[0]);
+    expect(count()).toBe("4 vagas");
+    fireEvent.change(within(stack).getByLabelText("Procurar em Stack"), { target: { value: "cobol" } });
+    expect(within(stack).getByText("Nenhuma opção com “cobol”.")).toBeTruthy();
+  });
+
+  it("filter by the date it was published, one choice", () => {
+    const today = new Date().toISOString();
+    render(<ListaVagas vagas={[job(1, { titulo: "Vaga antiga", coletada_em: "2020-01-01" }), job(2, { titulo: "Vaga de hoje", coletada_em: today })]} />);
+    const when = openList("Publicada");
+    expect(within(when).getAllByRole("radio").map((c) => c.closest("label")!.textContent)).toEqual([
+      "Qualquer data2",
+      "Últimas 24 horas1",
+      "Últimos 3 dias1",
+      "Última semana1",
+      "Último mês1",
+    ]);
+    expect(within(when).queryByText(/marcada/)).toBeNull();
+    fireEvent.click(within(when).getByRole("radio", { name: /Últimas 24 horas/ }));
+    expect(titles()).toEqual(["Vaga de hoje"]);
+    expect(pill("Publicada").textContent).toBe("Publicada · 1");
+    fireEvent.click(screen.getByRole("button", { name: "Tirar Publicada: Últimas 24 horas" }));
+    expect(count()).toBe("2 vagas");
+  });
+
+  it("'Todos os filtros' opens every list as cards in the page, not over it", () => {
+    render(<ListaVagas vagas={jobs} />);
+    const all = screen.getByRole("button", { name: /^Todos os filtros/ });
+    fireEvent.click(all);
+    expect(all.getAttribute("aria-expanded")).toBe("true");
+    const panel = screen.getByRole("region", { name: "Todos os filtros" });
+    expect(within(panel).getAllByRole("heading", { level: 3 }).map((h) => h.textContent)).toEqual([
+      "Frente", "Stack", "Senioridade", "Modalidade", "Salário", "Contrato", "Benefícios", "Empresa", "Plataforma", "Publicada",
+    ]);
+    expect(screen.queryByRole("dialog")).toBeNull();
+    fireEvent.click(within(panel).getByRole("checkbox", { name: /Nubank/ }));
+    expect(all.textContent).toBe("Todos os filtros · 1");
+    fireEvent.click(within(panel).getAllByRole("button", { name: "Ver 2 vagas" })[0]);
+    expect(screen.queryByRole("region", { name: "Todos os filtros" })).toBeNull();
+    fireEvent.click(all);
+    fireEvent.click(screen.getByRole("button", { name: "Fechar todos os filtros" }));
+    expect(screen.queryByRole("region", { name: "Todos os filtros" })).toBeNull();
+    fireEvent.click(all);
+    const again = screen.getByRole("region", { name: "Todos os filtros" });
+    fireEvent.click(within(again).getByRole("button", { name: "Limpar tudo" }));
+    expect(all.textContent).toBe("Todos os filtros · 0");
+    fireEvent.click(within(again).getAllByRole("button", { name: "Ver 3 vagas" }).at(-1)!);
+    expect(screen.queryByRole("region", { name: "Todos os filtros" })).toBeNull();
+    fireEvent.click(all);
+    fireEvent.click(all);
+    expect(screen.queryByRole("region", { name: "Todos os filtros" })).toBeNull();
   });
 
   it("filter by status from the summary tiles, and a second click goes back to the active jobs", () => {
@@ -252,26 +335,54 @@ describe("ListaVagas filters", () => {
     fireEvent.click(applied);
     expect(applied.getAttribute("aria-pressed")).toBe("true");
     expect(titles()).toEqual(["Analista BI"]);
+    expect(chips()).toEqual(["Status: Candidatei ✕"]);
     fireEvent.click(applied);
     expect(applied.getAttribute("aria-pressed")).toBe("false");
     expect(count()).toBe("3 vagas");
+    fireEvent.click(applied);
+    fireEvent.click(screen.getByRole("button", { name: "Tirar Status: Candidatei" }));
+    expect(count()).toBe("3 vagas");
+  });
+
+  it("the empty state offers to clear everything; the search chip clears the search", () => {
+    render(<ListaVagas vagas={jobs} buscaInicial="cobol" />);
+    expect(count()).toBe("0 vagas");
+    fireEvent.click(screen.getByRole("button", { name: "Tirar Busca: cobol" }));
+    expect(count()).toBe("3 vagas");
+    fireEvent.change(screen.getByLabelText("Buscar"), { target: { value: "cobol" } });
+    fireEvent.click(screen.getAllByRole("button", { name: "Limpar tudo" })[1]);
+    expect(count()).toBe("3 vagas");
+    render(<ListaVagas vagas={[]} />);
+    expect(screen.getAllByRole("heading", { name: "Nenhuma vaga com todos esses filtros" })).toHaveLength(1);
   });
 });
 
 describe("ListaVagas cards", () => {
-  it("show '?' for an unknown work mode, a short reason-less discard and at most three benefits", () => {
+  it("show the work mode as one of the fixed options, the match chips and at most three benefits", () => {
     render(
       <ListaVagas
         vagas={[
           job(201, { tipo: "", beneficios: "VR, odontológico, seguro de vida, gympass", plano_saude: "Sim" }),
-          job(202, { status: "Não aderente", motivo: "" }),
+          job(202, { tipo: "100% Remoto (CLT)", match_rule: "related_track" }),
+          job(203, { status: "Não aderente", match_rule: "work_mode", motivo: "Híbrido em outra cidade" }),
+          job(204, { status: "Não aderente", motivo: "" }),
         ]}
+        contexto="Última busca: hoje"
+        acao={<a href="/adicionar">+ Adicionar vaga</a>}
       />,
     );
-    expect(screen.getByText("Itaú · ? · SP · 15/12/2026 · Gupy")).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 1, name: "Vagas" })).toBeTruthy();
+    expect(screen.getByText("Última busca: hoje")).toBeTruthy();
+    expect(screen.getByText("Itaú · Não informado · SP · 15/12/2026 · Gupy")).toBeTruthy();
+    expect(screen.getByText("Itaú · Remoto · SP · 15/12/2026 · Gupy")).toBeTruthy();
+    expect(screen.getByText("função próxima")).toBeTruthy();
     expect(screen.getByText(/Benefícios:/).parentElement!.textContent).toBe("Benefícios: Plano de saúde, VR / VA, Odontológico +2");
-    fireEvent.change(screen.getByLabelText("Status"), { target: { value: "Não aderente" } });
-    expect(screen.getByText(/O robô descartou\./)).toBeTruthy();
+    fireEvent.click(within(screen.getByRole("group", { name: "Resumo por status" })).getByRole("button", { name: /Não aderente/ }));
+    expect(screen.getAllByText("Descartada por:")).toHaveLength(1);
+    expect(screen.getByText("modalidade").getAttribute("title")).toBe("Híbrido em outra cidade");
+    expect(within(screen.getAllByRole("listitem")[0]).getByText("Descartada", { selector: "span" })).toBeTruthy();
+    fireEvent.click(screen.getAllByRole("button", { name: "Trazer de volta" })[0]);
+    expect(mudarStatus).toHaveBeenCalledWith(204, "Nova");
   });
 
   it("show 50 jobs at a time", () => {

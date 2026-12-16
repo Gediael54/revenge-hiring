@@ -79,8 +79,8 @@ test("fluxo completo: vagas, currículo editado, PDF, status, perfil, pedido e s
   await expect(page.getByRole("combobox").first()).toHaveValue("Entrevista");
 
   // perfil
-  await page.getByRole("link", { name: "Perfis" }).click();
-  await page.getByRole("link", { name: "E2E" }).click();
+  // the account's own profile, from the account row of the menu square
+  await page.getByRole("link", { name: "Meu perfil" }).click();
   await expect(page.getByRole("heading", { name: "E2E" })).toBeVisible();
   await page.locator("textarea[name=cargos]").fill("Engenheiro de Dados, Backend Python");
   // Meu Perfil em seções: o perfil antigo ("Nome | Pessoa Teste") abre já lido

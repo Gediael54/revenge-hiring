@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Vaga } from "@/lib/tipos";
-import { contarPorStatus, curriculoEfetivo, dataBr, FILTROS_PADRAO, filtrarVagas, opcoes, sortJobs } from "@/lib/vagas";
+import { activeCount, contarPorStatus, curriculoEfetivo, dataBr, facetCounts, FILTROS_PADRAO, filtrarVagas, sortJobs } from "@/lib/vagas";
 
 function vaga(p: Partial<Vaga>): Vaga {
   return {
@@ -32,16 +32,57 @@ describe("filtrarVagas", () => {
     expect(filtrarVagas(vagas, { ...FILTROS_PADRAO, texto: "itaú cobol" })).toEqual([]);
   });
   it("work mode, track and health plan", () => {
-    expect(filtrarVagas(vagas, { ...FILTROS_PADRAO, tipo: "Híbrido" }).map((v) => v.id)).toEqual([2]);
-    expect(filtrarVagas(vagas, { ...FILTROS_PADRAO, track: "Backend" }).map((v) => v.id)).toEqual([2]);
+    expect(filtrarVagas(vagas, { ...FILTROS_PADRAO, modalidade: ["Híbrido"] }).map((v) => v.id)).toEqual([2]);
+    expect(filtrarVagas(vagas, { ...FILTROS_PADRAO, frente: ["Backend"] }).map((v) => v.id)).toEqual([2]);
     expect(filtrarVagas(vagas, { ...FILTROS_PADRAO, quero: ["saude"] }).map((v) => v.id)).toEqual([1]);
+  });
+  it("a list filter keeps the jobs with any of the marked options", () => {
+    expect(filtrarVagas(vagas, { ...FILTROS_PADRAO, modalidade: ["Híbrido", "Remoto"] }).map((v) => v.id)).toEqual([1, 2]);
+    expect(filtrarVagas(vagas, { ...FILTROS_PADRAO, status: "Todas", frente: ["Não informada"] }).map((v) => v.id)).toEqual([4]);
+  });
+  it("work mode from raw text, contract and salary band", () => {
+    const raw = [
+      vaga({ id: 1, tipo: "100% Remoto (CLT)", contrato: "CLT ou PJ", salario: "R$ 9.000 a R$ 12.000" }),
+      vaga({ id: 2, tipo: "", contrato: "", salario: "" }),
+    ];
+    const ids = (f: Partial<typeof FILTROS_PADRAO>) => filtrarVagas(raw, { ...FILTROS_PADRAO, ...f }).map((v) => v.id);
+    expect(ids({ modalidade: ["Remoto"] })).toEqual([1]);
+    expect(ids({ modalidade: ["Não informado"] })).toEqual([2]);
+    expect(ids({ contrato: ["PJ"] })).toEqual([1]);
+    expect(ids({ contrato: ["Não informado"] })).toEqual([2]);
+    expect(ids({ salario: ["R$ 10 a 15 mil"] })).toEqual([1]);
+    expect(ids({ salario: ["Não informado"] })).toEqual([2]);
+  });
+  it("published within the last N days", () => {
+    const now = Date.parse("2026-12-16T12:00:00Z");
+    const recent = [vaga({ id: 1, coletada_em: "2026-12-16T08:00:00Z" }), vaga({ id: 2, coletada_em: "2026-12-12T08:00:00Z" })];
+    expect(filtrarVagas(recent, { ...FILTROS_PADRAO, publicada: "1" }, { now }).map((v) => v.id)).toEqual([1]);
+    expect(filtrarVagas(recent, { ...FILTROS_PADRAO, publicada: "7" }, { now }).map((v) => v.id)).toEqual([1, 2]);
+    expect(filtrarVagas(recent, { ...FILTROS_PADRAO, publicada: "1" }, { now, skip: "publicada" })).toHaveLength(2);
+    expect(filtrarVagas([vaga({ coletada_em: "2020-01-01" })], { ...FILTROS_PADRAO, publicada: "30" })).toEqual([]); // "now" is today
+  });
+});
+
+describe("facetCounts and activeCount", () => {
+  it("counts each option over the jobs that pass the other filters", () => {
+    const f = { ...FILTROS_PADRAO, modalidade: ["Híbrido"], frente: ["Engenharia de Dados"] };
+    // the work mode list ignores its own choice: Remoto 1 (job 1), Híbrido 0 (job 2 is Backend)
+    expect([...facetCounts(vagas, f, "modalidade")]).toEqual([["remoto", 1]]);
+    expect([...facetCounts(vagas, f, "frente")]).toEqual([["backend", 1]]);
+  });
+  it("counts the dates", () => {
+    const now = Date.parse("2026-12-16T12:00:00Z");
+    const counts = facetCounts([vaga({ id: 1, coletada_em: "2026-12-16T08:00:00Z" }), vaga({ id: 2, coletada_em: "2026-11-01" })], { ...FILTROS_PADRAO, publicada: "1" }, "publicada", now);
+    expect([...counts]).toEqual([["", 2], ["1", 1], ["3", 1], ["7", 1], ["30", 1]]);
+    expect(facetCounts([], FILTROS_PADRAO, "publicada").get("")).toBe(0);
+  });
+  it("counts every choice that is on", () => {
+    expect(activeCount(FILTROS_PADRAO)).toBe(0);
+    expect(activeCount({ ...FILTROS_PADRAO, texto: "go", status: "Todas", stack: ["Go", "Kafka"], publicada: "3" })).toBe(5);
   });
 });
 
 describe("auxiliares", () => {
-  it("opcoes devolve valores distintos ordenados, sem vazios", () => {
-    expect(opcoes(vagas, "tipo")).toEqual(["Híbrido", "Remoto"]);
-  });
   it("contarPorStatus", () => {
     expect(contarPorStatus(vagas)).toEqual({ Nova: 1, Candidatei: 1, "Não aderente": 1, Descartada: 1 });
   });

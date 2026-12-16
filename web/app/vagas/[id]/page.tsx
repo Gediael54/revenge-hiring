@@ -3,6 +3,9 @@ import { notFound } from "next/navigation";
 import AcoesVaga from "@/components/AcoesVaga";
 import EditorCurriculo from "@/components/EditorCurriculo";
 import JobFacts from "@/components/JobFacts";
+import MatchChips from "@/components/MatchChips";
+import PageHeader from "@/components/PageHeader";
+import { workMode } from "@/lib/jobFields";
 import { supabaseServidor } from "@/lib/supabase/server";
 import type { Vaga } from "@/lib/tipos";
 import { beneficiosDaVaga, rotulo } from "@/lib/beneficios";
@@ -32,20 +35,20 @@ export default async function PaginaVaga({ params }: { params: Promise<{ id: str
 
   return (
     <div className="space-y-4">
-      <Link href={`/?perfil=${v.perfil_id}`} className="suave text-sm hover:underline">
-        ← Vagas
-      </Link>
-      <header className="space-y-1">
-        <h1 className="titulo-pagina">{v.titulo}</h1>
-        <p className="suave">
-          {v.empresa} · {v.tipo} {v.localizacao && `· ${v.localizacao}`} · coletada em {dataBr(v.coletada_em)} ·{" "}
-          {v.origem}
-        </p>
+      <PageHeader
+        title={v.titulo}
+        context={[v.empresa, workMode(v.tipo), v.localizacao, `coletada em ${dataBr(v.coletada_em)}`, v.origem].filter(Boolean).join(" · ")}
+        action={
+          <Link href={`/?perfil=${v.perfil_id}`} className="botao">
+            ← Vagas
+          </Link>
+        }
+      >
         <JobFacts
           facts={[
             { label: "Frente", value: jobTrack(v, rules), tone: "green" },
             { label: "Nível", value: v.senioridade || "—" },
-            { label: "Modalidade", value: v.tipo || "—" },
+            { label: "Modalidade", value: workMode(v.tipo) },
             { label: "Contrato", value: v.contrato || "Não informado" },
             { label: "Salário", value: v.salario || "Não informado" },
             {
@@ -55,8 +58,10 @@ export default async function PaginaVaga({ params }: { params: Promise<{ id: str
             },
           ]}
         />
-        {v.status === "Não aderente" && v.motivo && <p className="suave text-sm">Por que o robô descartou: {v.motivo}</p>}
-      </header>
+        <div className="flex flex-wrap gap-2">
+          <MatchChips vaga={v} />
+        </div>
+      </PageHeader>
 
       <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
         <div className="painel space-y-3 p-4">

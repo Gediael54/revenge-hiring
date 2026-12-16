@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Fraunces, Inter } from "next/font/google";
 import "./globals.css";
-import BarraLateral from "@/components/BarraLateral";
+import CornerMenu from "@/components/CornerMenu";
 import { supabaseServidor } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "Revenge Hiring", description: "Busca diária de vagas com currículo por vaga" };
@@ -21,9 +21,10 @@ export default async function Layout({ children }: { children: React.ReactNode }
     <html lang="pt-BR" className={`${titulo.variable} ${texto.variable}`} data-commit={process.env.NEXT_PUBLIC_COMMIT}>
       <body>
         {user ? (
-          <div className="min-h-screen md:grid md:grid-cols-[248px_minmax(0,1fr)]">
-            <BarraLateral email={user.email} profileHref={profile ? `/perfis/${profile.id}` : "/perfis/novo"} />
-            <main className="min-w-0 px-4 py-4 md:px-6 md:py-5">{children}</main>
+          // the menu square floats at the top-left corner; the page's header flows beside it, the rest under it
+          <div className="casca">
+            <CornerMenu email={user.email} profileHref={profile ? `/perfis/${profile.id}` : "/perfis/novo"} />
+            <main className="pagina">{children}</main>
           </div>
         ) : (
           <main>{children}</main>
