@@ -1,8 +1,12 @@
 """Match score (0-100) between a job and a profile, without an LLM. Lenient on purpose: when in doubt, it matches.
 
 score = keyword overlap (up to 60) + title family (up to 40) - 50 when the title is something the person said
-they do not want ("Não quero"), which also makes the job not matching. Eliminatory rules, applied only when the job itself states the fact: work mode outside the
-accepted ones, salary ceiling below the minimum, candidates must live outside Brazil, job closed.
+they do not want ("Não quero"), which also makes the job not matching, - the related_penalty setting when the job is
+only near the wanted tracks ("função próxima"). Eliminatory rules (RULES), applied only when the job itself states
+the fact: job closed, must live abroad, work mode outside the accepted ones, salary ceiling below the minimum, a
+title or a track the person does not want, a track the person does not look for. There is no city rule: a profile
+does not say which cities it accepts for hybrid or on-site work (the profile engine will ask, step 4). The score
+itself rules a job out (below the threshold) only for a profile with structured data.
 """
 from __future__ import annotations
 
@@ -11,10 +15,10 @@ from dataclasses import dataclass
 
 from ..modelos import Vaga
 from . import profile as prof
-from .tracks import TrackRules, job_track, job_tracks, profile_tracks, serves
+from .tracks import TrackRules, job_track, job_tracks, near, profile_tracks, serves, title_track
 from .catalog import TRACK_OF_AREA, Catalog, default_catalog, normalize_title
 from .extractor import NOT_INFORMED, ExtractedJob, extract_fields
-from .text import Doc, find_terms, key
+from .text import Doc, find_terms, key, plain
 
 DEFAULT_THRESHOLD = 25
 
@@ -94,16 +98,133 @@ def _is_rejected_work_mode(fields: ExtractedJob, accepted: list[str]) -> bool:
     return bool(accepted) and fields.work_mode_stated and fields.work_mode not in accepted
 
 
-def score_job(
+@dataclass(frozen=True)
+class MatchDecision:
+    """The engine's verdict on one job for one profile.
+
+    rule: the rule that decided, stored in vagas.match_rule so the site shows it as a chip. For a job that does not
+    match it is the first rule the job fails (RULE_LABELS); for a match it is "match", or "related_track" when the
+    job is only near the tracks the profile wants ("função próxima")."""
+
+    is_match: bool
+    score: int | None       # None when Claude decided (no engine score)
+    rule: str
+    reason: str
+
+
+# rule id -> how the site names it ("Descartada por: <label>")
+RULE_LABELS = {
+    "closed": "vaga encerrada",
+    "abroad": "exige morar fora",
+    "work_mode": "modalidade",
+    "salary": "salário",
+    "unwanted_title": "título que você não quer",
+    "unwanted_track": "frente que você não quer",
+    "track": "frente",
+    "score": "nota baixa",
+    "match": "aderente",
+    "related_track": "função próxima",
+}
+
+
+@dataclass(frozen=True)
+class _Job:
+    """What the rules look at, computed once per job and profile."""
+
+    job: Vaga
+    fields: ExtractedJob
+    pref: dict
+    perfil: object
+    structured: dict | None
+    catalog: Catalog
+    tracks: TrackRules | None
+    unwanted: str = ""      # the piece of "Não quero" the title matches
+    score: int = 0
+    detail: str = ""        # "2 de 5 termos da vaga no perfil (Python, SQL)"
+
+
+def _closed(j: _Job) -> str:
+    return "" if j.fields.is_open else "A vaga está encerrada."
+
+
+def _abroad(j: _Job) -> str:
+    return "A vaga exige morar ou ter autorização de trabalho fora do Brasil." if j.fields.abroad_only else ""
+
+
+def _work_mode(j: _Job) -> str:
+    accepted = list(j.pref.get("modalidades") or [])
+    if _is_rejected_work_mode(j.fields, accepted):
+        return f"Modalidade {j.fields.work_mode} fora das aceitas ({', '.join(accepted)})."
+    return ""
+
+
+def _salary(j: _Job) -> str:
+    minimum = float(j.pref.get("salario_minimo") or 0)
+    ceiling = j.fields.salary.monthly_brl_high()
+    if minimum and ceiling is not None and ceiling < minimum:
+        return f"Salário informado ({j.fields.salary.text}) abaixo do mínimo de R$ {minimum:,.0f}.".replace(",", ".")
+    return ""
+
+
+def _unwanted_title(j: _Job) -> str:
+    if not j.unwanted:
+        return ""
+    return f"Nota {j.score}/100: o título bate com o que o perfil não quer ({j.unwanted}); {j.detail}."
+
+
+def _unwanted_track(j: _Job) -> str:
+    """"O que não quero" names tracks too ("front-end, mobile"). The job's main track counts, and so does a note
+    in parentheses or brackets, which names the specialty ("Software Engineer (Mobile)", "Analytics Engineer
+    (Power BI & SAP)"). Other words of the title do not: "Analytics Engineer" alone is not blocked for analytics."""
+    if j.tracks is None:
+        return ""
+    unwanted = profile_tracks(str(j.pref.get("nao_quero", "")), None, j.tracks) - {j.tracks.fallback}
+    main = job_track(j.job.titulo, j.job.descricao or "", j.catalog, j.tracks)
+    notes = [a or b for a, b in re.findall(r"\(([^)]*)\)|\[([^\]]*)\]", j.job.titulo)]
+    note_tracks = sorted({t for n in notes if (t := title_track(n, j.tracks))})
+    hit = next((t for t in [main, *note_tracks] if t in unwanted), "")
+    return f"Frente {hit}, que o perfil não quer." if hit else ""
+
+
+def _wanted(pref: dict, perfil, tracks: TrackRules | None) -> set[str]:
+    terms = list(getattr(perfil, "termos_busca", None) or [])
+    return profile_tracks(str(pref.get("cargos", "")), terms, tracks) if tracks else set()
+
+
+def _track(j: _Job) -> str:
+    """One of the job's tracks must be wanted, neighbor a wanted one, or be near one (then the job passes with
+    fewer points, see decide)."""
+    wanted = _wanted(j.pref, j.perfil, j.tracks)
+    if not wanted:
+        return ""
+    found = job_tracks(j.job.titulo, j.job.descricao or "", j.catalog, j.tracks)
+    if serves(found, wanted, j.tracks) or near(found, wanted, j.tracks):
+        return ""
+    return f"Frente {', '.join(sorted(found))}, fora das que o perfil procura ({', '.join(sorted(wanted))})."
+
+
+# eliminatory rules, in the order they are checked; they only use facts the job itself states
+RULES = (
+    ("closed", _closed),
+    ("abroad", _abroad),
+    ("work_mode", _work_mode),
+    ("salary", _salary),
+    ("unwanted_title", _unwanted_title),
+    ("unwanted_track", _unwanted_track),
+    ("track", _track),
+)
+
+
+def decide(
     job: Vaga,
     perfil,
     fields: ExtractedJob | None = None,
     threshold: int = DEFAULT_THRESHOLD,
     catalog: Catalog | None = None,
     tracks: TrackRules | None = None,
-) -> tuple[bool, int, str]:
-    """(is_match, score 0-100, reason in Portuguese for the screen). Without track rules the track checks are
-    skipped (the score and the other rules still apply)."""
+) -> MatchDecision:
+    """The match decision, with the rule that made it. Without track rules the track checks are skipped (the
+    score and the other rules still apply)."""
     catalog = catalog or default_catalog()
     fields = fields or extract_fields(job, catalog)
     pref = perfil.preferencias or {}
@@ -123,11 +244,23 @@ def score_job(
         family, family_reason = "same_track", "título em área vizinha à do perfil"
     else:
         family, family_reason = "other", "título fora das áreas do perfil"
+    near_tracks: set[str] = set()
+    if tracks is not None:
+        found = job_tracks(job.titulo, job.descricao or "", catalog, tracks)
+        near_tracks = near(found, _wanted(pref, perfil, tracks), tracks)
+    if near_tracks and FAMILY_POINTS[family] < FAMILY_POINTS["same_track"]:
+        # a related track is a neighboring area by definition, whatever the catalog says about the title
+        family, family_reason = "same_track", "título em área próxima à do perfil"
     score = overlap + FAMILY_POINTS[family]
 
     unwanted = unwanted_hit(job.titulo, str(pref.get("nao_quero", "")), catalog)
     if unwanted:
         score -= UNWANTED_PENALTY
+    # the threshold looks at the score before the related penalty: the penalty only puts the job lower in the list
+    passes = score >= threshold
+
+    if near_tracks:
+        score -= tracks.related_penalty
     score = max(0, min(100, score))
 
     names = [jt.display[k] for k in jt.matched[:5]]
@@ -135,41 +268,28 @@ def score_job(
     if names:
         detail += f" ({', '.join(names)})"
 
-    # eliminatory rules: only facts the job itself states
-    accepted = list(pref.get("modalidades") or [])
-    if _is_rejected_work_mode(fields, accepted):
-        return False, score, f"Modalidade {fields.work_mode} fora das aceitas ({', '.join(accepted)})."
-    minimum = float(pref.get("salario_minimo") or 0)
-    ceiling = fields.salary.monthly_brl_high()
-    if minimum and ceiling is not None and ceiling < minimum:
-        return False, score, f"Salário informado ({fields.salary.text}) abaixo do mínimo de R$ {minimum:,.0f}.".replace(",", ".")
-    if fields.abroad_only:
-        return False, score, "A vaga exige morar ou ter autorização de trabalho fora do Brasil."
-    if not fields.is_open:
-        return False, score, "A vaga está encerrada."
-    if unwanted:
-        return False, score, f"Nota {score}/100: o título bate com o que o perfil não quer ({unwanted}); {detail}."
-    if tracks is not None:
-        reason = _track_rule(job, pref, perfil, catalog, tracks)
+    j = _Job(job, fields, pref, perfil, structured, catalog, tracks, unwanted, score, detail)
+    for rule, check in RULES:
+        reason = check(j)
         if reason:
-            return False, score, reason
-    if score < threshold:
-        return False, score, f"Nota {score}/100 (mínimo {threshold}): {family_reason}; {detail}."
-    return True, score, f"Nota {score}/100: {family_reason}; {detail}."
+            return MatchDecision(False, score, rule, reason)
+    # the score rules a job out only with a structured profile: from free text the skill overlap is too thin
+    if structured is not None and not passes:
+        return MatchDecision(False, score, "score", f"Nota {score}/100 (mínimo {threshold}): {family_reason}; {detail}.")
+    if near_tracks:
+        return MatchDecision(True, score, "related_track",
+                             f"Nota {score}/100: função próxima de {', '.join(sorted(near_tracks))}; {detail}.")
+    return MatchDecision(True, score, "match", f"Nota {score}/100: {family_reason}; {detail}.")
 
 
-def _track_rule(job: Vaga, pref: dict, perfil, catalog: Catalog, rules: TrackRules) -> str:
-    """Why the job's track rules it out for this profile, or "" when it passes.
-
-    The main track must not be one the profile does not want ("o que não quero" names tracks too: "front-end,
-    mobile"); only the main one counts, so "Analytics Engineer" is not blocked for mentioning analytics. Then one
-    of the job's tracks must be among, or neighbor, the tracks of the roles the profile wants."""
-    unwanted = profile_tracks(str(pref.get("nao_quero", "")), None, rules) - {rules.fallback}
-    main = job_track(job.titulo, job.descricao or "", catalog, rules)
-    if main in unwanted:
-        return f"Frente {main}, que o perfil não quer."
-    wanted = profile_tracks(str(pref.get("cargos", "")), list(getattr(perfil, "termos_busca", None) or []), rules)
-    found = job_tracks(job.titulo, job.descricao or "", catalog, rules)
-    if wanted and not serves(found, wanted, rules):
-        return f"Frente {', '.join(sorted(found))}, fora das que o perfil procura ({', '.join(sorted(wanted))})."
-    return ""
+def score_job(
+    job: Vaga,
+    perfil,
+    fields: ExtractedJob | None = None,
+    threshold: int = DEFAULT_THRESHOLD,
+    catalog: Catalog | None = None,
+    tracks: TrackRules | None = None,
+) -> tuple[bool, int, str]:
+    """(is_match, score 0-100, reason in Portuguese for the screen); see decide."""
+    d = decide(job, perfil, fields, threshold, catalog, tracks)
+    return d.is_match, d.score, d.reason

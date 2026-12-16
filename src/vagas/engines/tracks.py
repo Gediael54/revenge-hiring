@@ -34,7 +34,9 @@ class TrackRules:
     generic_rules: list[Rule]
     fallback: str
     tech_role: re.Pattern
-    neighbors: dict[str, frozenset[str]] = field(default_factory=dict)
+    neighbors: dict[str, frozenset[str]] = field(default_factory=dict)   # job track -> wanted tracks it serves
+    related: dict[str, frozenset[str]] = field(default_factory=dict)     # job track -> wanted tracks it is near
+    related_penalty: int = 0          # points a job only near the wanted tracks loses (setting related_penalty)
     promotions: list[Promotion] = field(default_factory=list)
     area_track: dict[str, str] = field(default_factory=dict)   # catalog area -> track label
 
@@ -48,16 +50,19 @@ class TrackRules:
         def rule(r: dict) -> Rule:
             return Rule(label[r["track_id"]], re.compile(r["pattern"]), bool(r.get("exclusive")))
 
-        near: dict[str, set[str]] = {}
+        by_closeness: dict[str, dict[str, set[str]]] = {"serves": {}, "related": {}}
         for n in neighbors:
-            near.setdefault(label[n["track_id"]], set()).add(label[n["neighbor_id"]])
+            pairs = by_closeness[n.get("closeness") or "serves"]
+            pairs.setdefault(label[n["track_id"]], set()).add(label[n["neighbor_id"]])
         values = {s["key"]: s["value"] for s in settings}
         return cls(
             title_rules=[rule(r) for r in ordered if r.get("kind", "title") == "title"],
             generic_rules=[rule(r) for r in ordered if r.get("kind") == "generic"],
             fallback=next(t["label"] for t in tracks if t.get("is_fallback")),
             tech_role=re.compile(values.get("tech_role_pattern") or r"(?!x)x"),
-            neighbors={k: frozenset(v) for k, v in near.items()},
+            neighbors={k: frozenset(v) for k, v in by_closeness["serves"].items()},
+            related={k: frozenset(v) for k, v in by_closeness["related"].items()},
+            related_penalty=int(values.get("related_penalty") or 0),
             promotions=[Promotion(label[p["from_track_id"]], label[p["to_track_id"]], re.compile(p["pattern"]))
                         for p in promotions],
             area_track={t["catalog_area"]: t["label"] for t in tracks if t.get("catalog_area")},
@@ -131,3 +136,11 @@ def profile_tracks(roles: str, search_terms: list[str] | None, rules: TrackRules
 def serves(job: set[str], wanted: set[str], rules: TrackRules) -> bool:
     """A job serves a profile when one of its tracks is wanted, or neighbors a wanted one."""
     return any(t in wanted or rules.neighbors.get(t, frozenset()) & wanted for t in job)
+
+
+def near(job: set[str], wanted: set[str], rules: TrackRules) -> set[str]:
+    """The wanted tracks the job is only near ("função próxima": an AI job for a data engineering profile).
+    Empty when the job serves the profile or is not near it."""
+    if serves(job, wanted, rules):
+        return set()
+    return {w for t in job for w in rules.related.get(t, frozenset()) & wanted}

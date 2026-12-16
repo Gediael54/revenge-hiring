@@ -107,7 +107,9 @@ def track_rules():
         {"track_id": "back", "position": 70, "kind": "title", "pattern": r"back[\s-]?end|developer|desenvolvedor|software engineer"},
         {"track_id": "bi", "position": 900, "kind": "generic", "pattern": r"dados|\bdata\b"},
     ]
-    neighbors = [{"track_id": "full", "neighbor_id": "back"}]
+    neighbors = [{"track_id": "full", "neighbor_id": "back"},
+                 {"track_id": "ai", "neighbor_id": "data", "closeness": "related"}]
     promotions = [{"from_track_id": "front", "to_track_id": "full", "pattern": r"\bjava\b|python"}]
-    settings = [{"key": "tech_role_pattern", "value": r"analista de dados|developer"}]
+    settings = [{"key": "tech_role_pattern", "value": r"analista de dados|developer"},
+                {"key": "related_penalty", "value": "15"}]
     return TrackRules.from_rows(tracks, rules, neighbors, promotions, settings)

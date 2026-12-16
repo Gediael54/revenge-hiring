@@ -119,6 +119,8 @@ _HYBRID = re.compile(
     r"hibrid|hybrid|\b[1-4]\s*(x|vezes|dias?)\s*(por|na|a|ao)?\s*semana|\b[1-4]\s*(days?|times)\s*(a|per)\s*week"
     r"|dias presenciais|in-office days"
 )
+# "remoto ou híbrido": the person chooses, so a remote job stays remote
+_EITHER = re.compile(r"remot\w*(\s+(ou|or)\s+|\s*/\s*)h[iy]brid\w*|h[iy]brid\w*(\s+(ou|or)\s+|\s*/\s*)remot\w*")
 _NOT_REMOTE = re.compile(r"(nao|not)\s+(e\s+|sera\s+|is\s+|a\s+)?(100%\s*)?remot")
 _REMOTE = re.compile(
     r"100\s*%\s*remot|totalmente remot|fully remote|remote[- ]first|trabalho remoto|modelo remoto|vaga remota"
@@ -130,7 +132,7 @@ _ONSITE = re.compile(r"presencial|on-?site|in-?office|no escritorio|in the offic
 def work_mode(job: Vaga, text: str) -> tuple[str, bool]:
     """(Remoto/Híbrido/Presencial, stated). The source's own field wins, except a 'remote' job whose text asks
     for office days, which is hybrid. Nothing stated -> ('Não informado', False)."""
-    p = plain(text)
+    p = _EITHER.sub("remoto", plain(text))
     source = modalidade_normalizada(job.modalidade)
     if source == REMOTE and _HYBRID.search(p):
         return HYBRID, True

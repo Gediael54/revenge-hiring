@@ -210,6 +210,9 @@ def linha_banco(perfil_id: str, e: VagaEnriquecida, manual: bool = False) -> dic
         "idioma": d["idioma"],
         "aderente": aderente,
         "motivo": d["motivo"],
+        # the engine rule that decided and its score (empty / null when Claude decided)
+        "match_rule": d.get("match_rule", ""),
+        "match_score": d.get("match_score"),
         "sobre_mim": d["sobre_mim"] if completa else "",
         "curriculo": d["curriculo"] if completa else None,
         # [{"nome": str, "tem": bool}]: skills the job asks and whether the profile has each (jsonb column)
@@ -251,7 +254,7 @@ def resumo_markdown(r: Resultado, hoje: str) -> str:
     return "\n".join(md) + "\n"
 
 
-def dados_minimos(v: Vaga, motivo: str) -> dict:
+def dados_minimos(v: Vaga, motivo: str, rule: str = "", score: int | None = None) -> dict:
     """Vaga descartada na triagem: só o necessário para gravar como "Não aderente" (sem currículo)."""
     from .filtros import modalidade_normalizada
 
@@ -260,6 +263,7 @@ def dados_minimos(v: Vaga, motivo: str) -> dict:
         "plano_saude": "Não informado", "contrato": "", "titulo": v.titulo, "empresa": v.empresa,
         "tipo": modalidade_normalizada(v.modalidade), "localizacao": v.localizacao, "senioridade": "",
         "atividades": "", "requisitos": "", "beneficios": "", "sobre_mim": "", "curriculo": None,
+        "match_rule": rule, "match_score": score,
     }
 
 
@@ -273,20 +277,20 @@ def triar_selecao(selecao: dict[str, list[Vaga]], perfis: list[Perfil], resultad
         if not vagas:
             continue
         if ai is None or ai["triage"]:
-            veredito = triagem.triar(vagas, p.preferencias)
+            veredito = {i: engines.MatchDecision(ok, None, "", motivo)
+                        for i, (ok, motivo) in triagem.triar(vagas, p.preferencias).items()}
         else:
-            veredito = {}
-            for i, v in enumerate(vagas):
-                match = match or engines.MatchSettings()
-                is_match, _score, reason = engines.score_job(v, p, threshold=match.threshold, tracks=match.tracks)
-                veredito[i] = (is_match, reason)
+            match = match or engines.MatchSettings()
+            veredito = {i: engines.decide(v, p, threshold=match.threshold, tracks=match.tracks)
+                        for i, v in enumerate(vagas)}
         ficam = []
         for i, v in enumerate(vagas):
-            aderente, motivo = veredito[i]
-            if aderente:
+            d = veredito[i]
+            if d.is_match:
                 ficam.append(v)
             else:
-                resultados[p.id].descartadas.append(VagaEnriquecida(v, dados_minimos(v, motivo or "descartada na triagem")))
+                dados = dados_minimos(v, d.reason or "descartada na triagem", d.rule, d.score)
+                resultados[p.id].descartadas.append(VagaEnriquecida(v, dados))
         log.info("[%s] triagem: %d de %d seguem para a análise completa", p.nome, len(ficam), len(vagas))
         selecao[p.id] = ficam
 
