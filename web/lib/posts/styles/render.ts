@@ -32,6 +32,8 @@ export type Layout = {
   texts: TextItem[];
   key: Rect;
   scene: Rect;
+  /** AI scene only: share of its pixels already within the style's palette before quantisation */
+  paletteShare?: number;
 };
 
 export type Rendered = {
@@ -53,12 +55,28 @@ export type SlideInput = {
   variant?: number;
   /** the image model's scene, already quantised to the style's palette (PNG) */
   ai?: Uint8Array | null;
+  /** what quantise() measured on the AI scene */
+  aiShare?: number;
 };
 
 const rasterise = (svg: string) => new Resvg(svg, { font: { loadSystemFonts: false } }).render();
 
-/** The SVG of the slide and its layout (no raster yet). */
+/** A chip row of the legend band reserved when the chips find no room next to the scene. */
+export const LEGEND_ROW = 150;
+
+/**
+ * The SVG of the slide and its layout (no raster yet). When a term chip finds no free spot, the slide is drawn
+ * again with the scene shortened by one legend row at the bottom, up to one row per term.
+ */
 export function buildSlide(input: SlideInput): { cv: Canvas; layout: Layout } {
+  const terms = input.script.slides[input.index].terms.length;
+  for (let rows = 0; ; rows++) {
+    const out = buildOnce(input, rows);
+    if (!out.lost || rows >= terms) return out;
+  }
+}
+
+function buildOnce(input: SlideInput, rows: number): { cv: Canvas; layout: Layout; lost: number } {
   const st = STYLE_IMPL[input.style];
   const slide = input.script.slides[input.index];
   const seed = slideSeed(input.postId, input.index, input.style, input.variant ?? 0);
@@ -88,7 +106,8 @@ export function buildSlide(input: SlideInput): { cv: Canvas; layout: Layout } {
     const top = cap.box.y + cap.box.h + 48;
     scene = { x: 64, y: top, w: W - 128, h: H - SAFE - 10 - top };
   }
-  c.area = scene;
+  const drawn = { ...scene, h: scene.h - rows * LEGEND_ROW };
+  c.area = drawn;
   const ai = input.ai && AI_SCENES.includes(slide.scene_id) ? input.ai : null;
   let anchors: Pt[];
   if (ai) {
@@ -101,11 +120,11 @@ export function buildSlide(input: SlideInput): { cv: Canvas; layout: Layout } {
     cv.key = img;
     anchors = [[img.x + img.w / 2, img.y + img.h]];
   } else {
-    const out = drawScene(st, c, slide.scene_id, scene);
+    const out = drawScene(st, c, slide.scene_id, drawn);
     cv.key = out.key;
     anchors = out.anchors;
   }
-  placeTerms(st, c, slide.terms, ai ? slide.terms.map(() => anchors[0]) : anchors, scene);
+  const lost = placeTerms(st, c, slide.terms, ai ? slide.terms.map(() => anchors[0]) : anchors, scene);
   const layout: Layout = {
     style: input.style,
     paletteVersion: st.paletteVersion,
@@ -118,8 +137,9 @@ export function buildSlide(input: SlideInput): { cv: Canvas; layout: Layout } {
     texts: cv.texts,
     key: cv.key,
     scene,
+    ...(ai ? { paletteShare: input.aiShare ?? 0 } : {}),
   };
-  return { cv, layout };
+  return { cv, layout, lost };
 }
 
 /** The slide as PNG, with its layout and the two pixel layers the legibility check reads. */

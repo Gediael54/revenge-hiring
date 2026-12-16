@@ -12,7 +12,8 @@ export type NodeState = "idle" | "run" | "done" | "bad";
 export type Icon = "extract" | "clean" | "validate" | "load" | "clock" | "baton" | "copy" | "gear" | "doc" | "code";
 export type Glyph = "check" | "cross" | "clock" | "hand" | "question";
 
-export type NodeSpec = { id: string; c: Pt; size: number; state: NodeState; icon: Icon; label?: string; n?: string };
+/** `maxW`: the widest the node (with its name) may be drawn, so it stays clear of its neighbours. */
+export type NodeSpec = { id: string; c: Pt; size: number; state: NodeState; icon: Icon; label?: string; n?: string; maxW: number };
 /** A drawn node: `box` is the object (its label is a text item of its own), `anchor` where a term's leader ends. */
 export type Placed = NodeSpec & { box: Rect; anchor: Pt };
 
@@ -72,8 +73,8 @@ export interface Style {
   fg(c: Ctx): string;
   /** the size of a term's chip and its explanation, laid out within `maxWidth` */
   termSize(t: Term, maxWidth: number): { w: number; h: number };
-  /** draws the term group in `box` and its leader to `anchor` */
-  term(c: Ctx, t: Term, box: Rect, anchor: Pt): void;
+  /** draws the term group in `box`; returns its leader to `anchor` as SVG (put under every chip) */
+  term(c: Ctx, t: Term, box: Rect, anchor: Pt): string;
   /** the question bubble (with its drawn question mark) */
   bubble(c: Ctx, r: Rect): void;
 }

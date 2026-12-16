@@ -17,8 +17,8 @@ export const scaleOf = (r: Rect) => Math.min(1.1, r.w / 952, r.h / 720);
 type N = [id: string, u: number, v: number, state: NodeState, icon: Icon, n?: string, size?: number];
 
 /** Draws the nodes (back to front), then puts the edges under them. */
-function graph(st: Style, c: Ctx, r: Rect, list: N[], edges: [string, string, "go" | "back" | "dashed"][], base = 104): Record<string, Placed> {
-  const labels = c.slide.labels ?? [];
+function graph(st: Style, c: Ctx, r: Rect, list: N[], edges: [string, string, "go" | "back" | "dashed"][], base = 104, named = true): Record<string, Placed> {
+  const labels = named ? (c.slide.labels ?? []) : [];
   const s = scaleOf(r);
   // the names under the objects need room at the bottom
   if (labels.length) r = { ...r, h: r.h - 46 * s };
@@ -30,7 +30,14 @@ function graph(st: Style, c: Ctx, r: Rect, list: N[], edges: [string, string, "g
     icon,
     n,
     label: labels[i],
+    maxW: 0,
   }));
+  // how wide a node may grow: up to its neighbours in the same row, and inside the area (badges included)
+  for (const a of specs) {
+    const row = specs.filter((b) => b !== a && Math.abs(b.c[1] - a.c[1]) < a.size);
+    const gap = Math.min(...row.map((b) => Math.abs(b.c[0] - a.c[0])), Infinity);
+    a.maxW = Math.min(gap - 28, 2 * Math.min(a.c[0] - r.x, r.x + r.w - a.c[0]) - 40, 420 * s);
+  }
   st.stage(c, specs, r);
   const mark = c.cv.art.length;
   const placed: Record<string, Placed> = {};
@@ -181,6 +188,8 @@ const SCENES: Record<Exclude<SceneId, "cover">, (st: Style, c: Ctx, r: Rect) => 
         ["c", "d", "dashed"],
         ["d", "e", "dashed"],
       ],
+      104,
+      false,
     );
     return { key: clock, anchors: [p.c.anchor, [clock.x + clock.w, clock.y + clock.h / 2], p.a.anchor] };
   },
@@ -199,7 +208,7 @@ const SCENES: Record<Exclude<SceneId, "cover">, (st: Style, c: Ctx, r: Rect) => 
       const g = glyph(st, c, "check", [inner.x + 34 * s, cy], 52 * s);
       const tx = g.x + g.w + 22 * s;
       if (labels) {
-        const size = Math.round(40 * s);
+        const size = Math.max(28, Math.round(40 * s));
         c.cv.text({ text: labels[i], font: "sansMedium", size, floor: 24, x: tx, y: cy - size * 0.6, maxWidth: inner.x + inner.w - tx - 10, color: st.ink("plain"), role: "node" });
       } else st.bar(c, tx, cy - 9 * s, (inner.w - (tx - inner.x)) * (0.9 - 0.15 * (i % 2)), 18 * s);
       anchors.push([panel.x + panel.w, cy]);
@@ -274,7 +283,7 @@ const SCENES: Record<Exclude<SceneId, "cover">, (st: Style, c: Ctx, r: Rect) => 
     const tip = c.tip;
     if (tip) {
       // the address broken after its slashes, so a long one wraps inside the page
-      const size = Math.round(22 * s);
+      const size = Math.max(18, Math.round(22 * s));
       for (const line of breakUrl(tip.doc_url, inner.w, size)) {
         const u = c.cv.text({ text: line, font: "monoMedium", size, x: inner.x, y, color: fg, role: "url" });
         y = u.box.y + u.box.h;
@@ -293,7 +302,7 @@ const SCENES: Record<Exclude<SceneId, "cover">, (st: Style, c: Ctx, r: Rect) => 
       }
       const head = i === 0 || i === hot;
       if (i === hot && tip?.doc_section) {
-        const size = Math.round(30 * s);
+        const size = Math.max(26, Math.round(30 * s));
         c.cv.text({ text: tip.doc_section, font: "sans", size, floor: 22, x: inner.x, y: ry - 2 * s, maxWidth: inner.w, color: fg, role: "section" });
       } else st.bar(c, inner.x, ry + (head ? 2 : 8) * s, inner.w * (head ? 0.55 : 0.98 - ((i * 37) % 30) / 100), (head ? 22 : 12) * s);
     }
@@ -313,6 +322,8 @@ const SCENES: Record<Exclude<SceneId, "cover">, (st: Style, c: Ctx, r: Rect) => 
         ["c", 0.7, 0.86, "idle", "load", undefined, 0.7],
       ],
       [],
+      104,
+      false,
     );
     return { key: bubble, anchors: [[bubble.x + bubble.w, bubble.y + bubble.h * 0.7], p.c.anchor, p.a.anchor] };
   },
@@ -398,15 +409,31 @@ export function placeNear(size: { w: number; h: number }, anchor: Pt, area: Rect
 /** Everything a new text box must keep away from. */
 export const avoidOf = (cv: Canvas): Rect[] => [...cv.obstacles, ...(cv.key ? [cv.key] : []), ...cv.texts.map((t) => t.box)];
 
-/** The term chips of the slide, each near its anchor; a term with no free spot goes where it collides (the check reports it). */
-export function placeTerms(st: Style, c: Ctx, terms: Term[], anchors: Pt[], area: Rect): void {
+/**
+ * The term chips of the slide, each near its anchor, their leaders under every chip. Returns how many found no free
+ * spot (those are put at the area's bottom, where they collide: the slide is drawn again with room reserved).
+ */
+export function placeTerms(st: Style, c: Ctx, terms: Term[], anchors: Pt[], area: Rect): number {
+  const mark = c.cv.art.length;
+  const leaders: string[] = [];
+  let lost = 0;
   terms.forEach((t, i) => {
     const anchor = anchors[i] ?? anchors[0] ?? center(area);
-    const size = st.termSize(t, Math.min(460, area.w));
-    const box = placeNear(size, anchor, area, avoidOf(c.cv), c.cv.lines) ?? { x: area.x, y: area.y + area.h - size.h, ...size };
-    st.term(c, t, box, anchor);
+    // a wide chip first; a narrower one (its explanation on two lines) when the wide one finds no room
+    let spot: Rect | null = null;
+    let size = st.termSize(t, 460);
+    for (const width of [460, 340, 260]) {
+      size = st.termSize(t, width);
+      spot = placeNear(size, anchor, area, avoidOf(c.cv), c.cv.lines);
+      if (spot) break;
+    }
+    if (!spot) lost++;
+    const box = spot ?? { x: area.x, y: area.y + area.h - size.h, ...size };
+    leaders.push(st.term(c, t, box, anchor));
     c.cv.lines.push(leader(anchor, box));
   });
+  c.cv.art.splice(mark, 0, ...leaders);
+  return lost;
 }
 
 /** Text that wraps within a width: how many lines and how tall, for sizing a chip before drawing it. */
