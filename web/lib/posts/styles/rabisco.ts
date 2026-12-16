@@ -6,7 +6,7 @@ import { captionBox, highlightWords } from "./common";
 import { block as textBlock } from "./scenes";
 import { center, edgePoint, f, icon, markerBand, sketchArrow, sketchCircle, sketchRect, wobble, type Pt, type Rect } from "./kit";
 import { fitInto } from "./sistema";
-import type { Ctx, NodeState, Placed, Style } from "./style";
+import type { NodeState, Placed, Style } from "./style";
 import { measure } from "./text";
 
 export const C = { paper: "#fbf8f1", ink: "#22201c", rule: "#dfe6ee", orange: "#ff7a3d", blue: "#8ec5ff", red: "#ff8f80", grey: "#8b857a" };

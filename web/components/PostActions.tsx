@@ -28,7 +28,8 @@ export default function PostActions({
   carousel,
 }: {
   text: string;
-  download: Download | null;
+  /** left out for a carousel post with its own downloads (CarouselStudio) */
+  download?: Download | null;
   carousel?: { pdf: Download | null; slides: string[] | null; zipName: string };
 }) {
   const [copied, setCopied] = useState<"" | "ok" | "fail">("");
@@ -68,9 +69,9 @@ export default function PostActions({
             {zipping === "busy" ? "Preparando imagens…" : "Baixar imagens"}
           </button>
         </>
-      ) : (
+      ) : download !== undefined ? (
         <DownloadLink file={download} label="Baixar imagem" />
-      )}
+      ) : null}
       {copied === "fail" && (
         <span role="alert" className="erro text-sm">
           Não consegui copiar. Selecione o texto e use Ctrl+C.
