@@ -71,6 +71,10 @@ export type Vaga = {
   idioma: "pt" | "en";
   aderente: boolean;
   motivo: string;
+  /** the match engine rule that decided (src/vagas/engines/scoring.py RULE_LABELS); "" when Claude decided */
+  match_rule?: string;
+  /** the engine's score, 0-100; null when Claude decided */
+  match_score?: number | null;
   sobre_mim: string;
   curriculo: Curriculo | null;
   curriculo_editado: Curriculo | null;

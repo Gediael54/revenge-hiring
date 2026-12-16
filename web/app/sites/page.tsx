@@ -1,5 +1,6 @@
 import FormSite from "@/components/FormSite";
 import HelpTip from "@/components/HelpTip";
+import PageHeader from "@/components/PageHeader";
 import { apagarSite } from "@/app/acoes";
 import { agruparSites, type Site } from "@/lib/sites";
 import { supabaseServidor } from "@/lib/supabase/server";
@@ -20,16 +21,19 @@ export default async function Sites() {
   return (
     <div>
       <div className="space-y-5">
-        <div>
-          <h1 className="titulo-pagina flex items-center gap-2">Sites de carreira <HelpTip label="Sites de carreira">{total} empresas e páginas visitadas todo dia. Falta alguma? Cadastre a página de vagas dela abaixo.</HelpTip></h1>
-        </div>
-        <FormSite empresas={[...new Set((sites ?? []).map((s) => s.empresa))].sort()} />
+        <PageHeader
+          title="Sites de carreira"
+          context={`${total} empresas e páginas visitadas todo dia pelo robô.`}
+          help={<HelpTip label="Sites de carreira">Falta alguma empresa? Cadastre a página de vagas dela aqui embaixo. O robô passa a visitá-la todo dia.</HelpTip>}
+        >
+          <FormSite empresas={[...new Set((sites ?? []).map((s) => s.empresa))].sort()} />
+        </PageHeader>
         {grupos.map((g) => (
           <details key={g.sistema} className="painel-leve p-3" open={g.sistema === "Página (Claude)"}>
             <summary className="flex cursor-pointer items-baseline gap-2 text-lg font-semibold" style={{ fontFamily: "var(--fonte-titulo)" }}>
               {g.sistema} <span className="etiqueta">{g.sites.length}</span>
             </summary>
-            <ul className="mt-3 grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
+            <ul className="grade mt-3 list-none p-0">
               {g.sites.map((s) => (
                 <li key={s.id} className="painel-leve flex items-center gap-3 p-3 text-sm">
                   <div className="min-w-0 flex-1">

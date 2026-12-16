@@ -113,6 +113,6 @@ describe("filters", () => {
   });
 
   it("filters by the computed track", () => {
-    expect(filtrarVagas(vagas, { ...FILTROS_PADRAO, track: "Data" }).map((x) => x.id)).toEqual([2]);
+    expect(filtrarVagas(vagas, { ...FILTROS_PADRAO, frente: ["Data"] }).map((x) => x.id)).toEqual([2]);
   });
 });

@@ -8,7 +8,7 @@ import { adicionarPedido, type Retorno } from "@/app/acoes";
 export default function FormPedido({ perfis }: { perfis: { id: string; nome: string }[] }) {
   const [estado, acao, pendente] = useActionState<Retorno, FormData>(adicionarPedido, {});
   return (
-    <form action={acao} className="painel grid gap-3.5 p-5 sm:grid-cols-2">
+    <form action={acao} className="painel formulario grid gap-3.5 p-5 sm:grid-cols-2">
       <label className="text-sm">
         Perfil
         <select name="perfil_id" className="campo mt-1" defaultValue={perfis[0].id}>

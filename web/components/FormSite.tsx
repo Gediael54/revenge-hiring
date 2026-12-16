@@ -21,7 +21,7 @@ export default function FormSite({ empresas = [] }: { empresas?: string[] }) {
         </datalist>
       </label>
       <label className="min-w-64 flex-1 text-sm">
-        <span className="inline-flex items-center gap-1.5">
+        <span className="flex flex-wrap items-center gap-1.5">
           Página de vagas
           <HelpTip label="Qual página informar">
             A <b>página onde a empresa lista as vagas</b>: <code>/carreiras</code>, <code>/trabalhe-conosco</code> ou a página

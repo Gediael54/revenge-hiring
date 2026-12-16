@@ -12,7 +12,7 @@ export function Bloco({ className = "", style }: { className?: string; style?: R
 
 function Cabecalho({ texto, largura = "w-48", botao = false }: { texto: string; largura?: string; botao?: boolean }) {
   return (
-    <div className="flex items-center justify-between gap-3">
+    <div className="page-head flex-row flex-wrap items-center justify-between gap-3">
       <div className="flex items-center gap-3">
         <Folha tamanho={30} />
         <Bloco className={`h-9 ${largura}`} />
@@ -51,27 +51,16 @@ function Moldura({ texto, children }: { texto: string; children: React.ReactNode
 export function EsqueletoVagas() {
   return (
     <Moldura texto="Carregando vagas…">
-      <div className="grid items-start gap-6 lg:grid-cols-[260px_minmax(0,1fr)]">
-        <div className="painel hidden flex-col gap-3 p-4 lg:flex">
-          <Bloco className="h-6 w-20" />
-          {[0, 1, 2, 3, 4].map((i) => (
-            <Bloco key={i} className="h-10 w-full rounded-[9px]" />
-          ))}
-        </div>
-        <div className="painel h-14 lg:hidden" />
-        <div className="min-w-0 space-y-4">
-          <Cabecalho texto="Vagas" largura="w-32" botao />
-          <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 2xl:grid-cols-6">
-            {[0, 1, 2, 3, 4, 5].map((i) => (
-              <Bloco key={i} className="h-14 rounded-xl" />
-            ))}
-          </div>
-          <div className="grid gap-3 xl:grid-cols-2">
-            {[0, 1, 2, 3].map((i) => (
-              <Cartao key={i} atraso={i * 120} alto />
-            ))}
-          </div>
-        </div>
+      <Cabecalho texto="Vagas" largura="w-32" botao />
+      <div className="barra-filtros flex-row flex-wrap">
+        {[0, 1, 2, 3, 4].map((i) => (
+          <Bloco key={i} className="h-10 w-28 rounded-full" />
+        ))}
+      </div>
+      <div className="grade" style={{ "--min": "420px" } as React.CSSProperties}>
+        {[0, 1, 2, 3].map((i) => (
+          <Cartao key={i} atraso={i * 120} alto />
+        ))}
       </div>
     </Moldura>
   );
@@ -109,10 +98,9 @@ export function EsqueletoFormulario({ texto }: { texto: string }) {
 export function EsqueletoVaga() {
   return (
     <Moldura texto="Carregando a vaga…">
-      <Bloco className="h-4 w-24" />
       <Cabecalho texto="Vaga" largura="w-80 max-w-full" />
       <Bloco className="h-4 w-64 max-w-full" />
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
+      <div className="grid gap-4 xl:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
         <div className="painel h-[420px] animate-pulse" style={{ background: "#f6f4ea" }} />
         <div className="space-y-3">
           <div className="painel h-40 animate-pulse" style={{ background: "#f6f4ea" }} />

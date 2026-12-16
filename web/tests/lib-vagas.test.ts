@@ -82,11 +82,11 @@ describe("filtrarVagas by platform, level and stack", () => {
   const ids = (f: Partial<typeof FILTROS_PADRAO>) => filtrarVagas(jobs, { ...FILTROS_PADRAO, ...f }).map((v) => v.id - 9100);
 
   it("keeps only the chosen platform", () => {
-    expect(ids({ plataforma: "Gupy" })).toEqual([1, 3]);
-    expect(ids({ plataforma: "LinkedIn" })).toEqual([2]);
+    expect(ids({ plataforma: ["Gupy"] })).toEqual([1, 3]);
+    expect(ids({ plataforma: ["LinkedIn"] })).toEqual([2]);
   });
   it("keeps only the chosen level", () => {
-    expect(ids({ nivel: "Júnior" })).toEqual([2]);
+    expect(ids({ nivel: ["Júnior"] })).toEqual([2]);
   });
   it("requires every chosen technology, ignoring case and accents", () => {
     expect(ids({ stack: ["python"] })).toEqual([1, 2]);

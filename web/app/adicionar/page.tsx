@@ -3,6 +3,7 @@ import { apagarPedido } from "@/app/acoes";
 import { supabaseServidor } from "@/lib/supabase/server";
 import Link from "next/link";
 import HelpTip from "@/components/HelpTip";
+import PageHeader from "@/components/PageHeader";
 
 export default async function Adicionar() {
   const supabase = await supabaseServidor();
@@ -18,11 +19,11 @@ export default async function Adicionar() {
   const nomes = Object.fromEntries((perfis ?? []).map((p) => [p.id, p.nome]));
   return (
     <div className="space-y-4">
-      <div>
-        <div>
-        <h1 className="titulo-pagina flex items-center gap-2">Adicionar vaga <HelpTip label="Adicionar vaga">Cole o link ou o texto de uma vaga vista fora das fontes (post, grupo, indicação). O robô gera currículo e Sobre Mim em poucos minutos.</HelpTip></h1>
-        </div>
-      </div>
+      <PageHeader
+        title="Adicionar vaga"
+        context="Uma vaga vista fora das fontes do robô: post, grupo, indicação."
+        help={<HelpTip label="Adicionar vaga">Cole o link ou o texto da vaga. O robô gera currículo e Sobre Mim em poucos minutos; a vaga aparece em “Enviadas” e depois na lista de vagas.</HelpTip>}
+      />
       {perfis?.length ? <FormPedido perfis={perfis} /> : <p>Crie um perfil antes.</p>}
       <section>
         <h2 className="mb-3 text-[22px] font-semibold">Enviadas</h2>
