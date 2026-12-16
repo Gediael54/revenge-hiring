@@ -31,9 +31,16 @@ describe("frenteDaVaga", () => {
     expect(f(titulo)).toBe(frente);
   });
 
+  it("a job without title or requirements is in Outras áreas, and the answer is cached by id", () => {
+    expect(frenteDaVaga({ id: 9001, titulo: null as unknown as string, requisitos: null as unknown as string })).toBe("Outras áreas");
+    expect(frenteDaVaga({ id: 9001, titulo: "Engenheiro de Dados", requisitos: "" })).toBe("Outras áreas");
+  });
+
   it("a vague title takes the area of the stack the job asks for", () => {
     expect(f("Especialista I", "Airflow, Spark, dbt e Databricks")).toBe("Engenharia de Dados");
     expect(f("Especialista II", "comunicação")).toBe("Outras áreas");
+    // terms of two areas: the area with more terms wins
+    expect(f("Especialista III", "Airflow, Spark, Databricks e Power BI")).toBe("Engenharia de Dados");
   });
 });
 
