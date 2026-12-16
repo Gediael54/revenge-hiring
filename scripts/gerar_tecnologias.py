@@ -1,4 +1,4 @@
-"""Generates web/lib/tecnologias.json (and web/lib/frentes.json from config/frentes.yaml), the technology dictionary the site uses to organize raw profile text.
+"""Generates web/lib/tecnologias.json, the technology dictionary the site uses to organize raw profile text.
 
 Single source of truth: the ATS keywords per area in config/nomenclaturas.yaml plus the synonyms and implied skills
 of src/vagas/engines/text.py (the same ones the resume engine matches against jobs). Run after changing either:
@@ -61,20 +61,6 @@ def conteudo() -> str:
     return json.dumps(gerar(), ensure_ascii=False, indent=1) + "\n"
 
 
-FRENTES_YAML = RAIZ / "config" / "frentes.yaml"
-FRENTES_JSON = RAIZ / "web" / "lib" / "frentes.json"
-
-
-def conteudo_frentes() -> str:
-    """config/frentes.yaml as JSON for the site: the same rules on both sides."""
-    import yaml
-
-    dados = yaml.safe_load(FRENTES_YAML.read_text(encoding="utf-8"))
-    return json.dumps({"_gerado_por": "scripts/gerar_tecnologias.py (de config/frentes.yaml)", **dados}, ensure_ascii=False, indent=1) + "\n"
-
-
 if __name__ == "__main__":
     DESTINO.write_text(conteudo(), encoding="utf-8")
     print(f"{DESTINO.relative_to(RAIZ)}: {len(gerar()['termos'])} termos")
-    FRENTES_JSON.write_text(conteudo_frentes(), encoding="utf-8")
-    print(f"{FRENTES_JSON.relative_to(RAIZ)}: {len(yaml_regras := __import__('yaml').safe_load(FRENTES_YAML.read_text(encoding='utf-8'))['regras'])} regras")

@@ -1,4 +1,4 @@
-"""Job tracks ("frentes"): which area a job title belongs to, and whether it serves a profile. No LLM.
+"""Job tracks: which area a job title belongs to, and whether it serves a profile. No LLM.
 
 The rules are data (tables tracks, track_rules, track_neighbors, track_promotions and track_settings, see
 supabase/migrations/20261215230000_track_rules.sql). They are loaded once per run with TrackRules.from_rows and

@@ -10,7 +10,6 @@ import HelpTip from "@/components/HelpTip";
 import Etiqueta from "@/components/Etiqueta";
 import { beneficiosDaVaga, rotulo, TIPOS, type TipoBeneficio } from "@/lib/beneficios";
 import { STATUS, type Status, type Vaga } from "@/lib/tipos";
-import { frenteDaVaga, FRENTES } from "@/lib/frentes";
 import { contagem as contarOpcoes, contarPorStatus, dataBr, empresaDe, FILTROS_PADRAO, filtrarVagas, NIVEIS, niveis, opcoes, ORDENS, plataforma, sortJobs, stackDaVaga, type Filtros, type Ordem } from "@/lib/vagas";
 
 const POR_PAGINA = 50;
@@ -19,8 +18,11 @@ export default function ListaVagas({
   vagas: iniciais,
   topo,
   buscaInicial = "",
+  tracks = [],
 }: {
   vagas: Vaga[];
+  /** track labels in rule order (lib/tracks.ts): the options of the track filter */
+  tracks?: string[];
   topo?: React.ReactNode;
   buscaInicial?: string;
 }) {
@@ -93,8 +95,8 @@ export default function ListaVagas({
   const contagem = useMemo(() => contarPorStatus(vagas), [vagas]);
   const [filtrosAbertos, setFiltrosAbertos] = useState(false);
   const ativos =
-    [f.texto, f.status !== "Ativas", f.tipo, f.frente, f.plataforma, f.nivel].filter(Boolean).length + f.quero.length + f.stack.length + f.empresas.length;
-  const frentes = useMemo(() => new Map(contarOpcoes(vagas, (v) => [frenteDaVaga(v)]).map((x) => [x.valor, x.n])), [vagas]);
+    [f.texto, f.status !== "Ativas", f.tipo, f.track, f.plataforma, f.nivel].filter(Boolean).length + f.quero.length + f.stack.length + f.empresas.length;
+  const trackCounts = useMemo(() => new Map(contarOpcoes(vagas, (v) => (v.track ? [v.track] : [])).map((x) => [x.valor, x.n])), [vagas]);
   const empresas = useMemo(() => contarOpcoes(vagas, (v) => [empresaDe(v)]), [vagas]);
   const [buscaEmpresa, setBuscaEmpresa] = useState("");
   const alternarEmpresa = (e: string) =>
@@ -155,11 +157,11 @@ export default function ListaVagas({
           <option key={t}>{t}</option>
         ))}
       </select>
-      <select className="campo" value={f.frente} onChange={(e) => setF({ ...f, frente: e.target.value })} aria-label="Frente">
+      <select className="campo" value={f.track} onChange={(e) => setF({ ...f, track: e.target.value })} aria-label="Frente">
         <option value="">Qualquer frente</option>
-        {FRENTES.filter((x) => frentes.get(x)).map((x) => (
+        {tracks.filter((x) => trackCounts.get(x)).map((x) => (
           <option key={x} value={x}>
-            {x} ({frentes.get(x)})
+            {x} ({trackCounts.get(x)})
           </option>
         ))}
       </select>
@@ -413,7 +415,7 @@ export default function ListaVagas({
                 ) : (
                   <>
                     <div className="mt-2 flex flex-wrap gap-1.5">
-                      <Etiqueta rotulo="Frente" valor={frenteDaVaga(v)} cor="verde" />
+                      <Etiqueta rotulo="Frente" valor={v.track ?? ""} cor="verde" />
                       {v.senioridade && <Etiqueta rotulo="Nível" valor={v.senioridade} />}
                       {v.salario && v.salario !== "Não informado" && <Etiqueta rotulo="Salário" valor={v.salario} />}
                       {v.contrato && v.contrato !== "Não informado" && <Etiqueta rotulo="Contrato" valor={v.contrato} />}
