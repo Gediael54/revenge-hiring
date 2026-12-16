@@ -2,7 +2,7 @@ import { strFromU8, unzipSync } from "fflate";
 
 /** Plain text of a resume file, one paragraph per line, so the document reader sees its sections. Server only. */
 export async function textoDoArquivo(nome: string, bytes: Uint8Array): Promise<string> {
-  const ext = nome.toLowerCase().split(".").pop() ?? "";
+  const ext = nome.toLowerCase().split(".").pop();
   if (ext === "docx") return textoDocx(bytes);
   if (ext === "pdf") return textoPdf(bytes);
   if (ext === "txt" || ext === "md") return new TextDecoder().decode(bytes);

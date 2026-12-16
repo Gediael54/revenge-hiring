@@ -49,7 +49,8 @@ export function isPublicUrl(url: string, allowPrivate = process.env.ALLOW_PRIVAT
   if (host === "localhost" || host.endsWith(".localhost") || host.endsWith(".internal") || host.endsWith(".local")) return false;
   if (/^(127\.|10\.|0\.|169\.254\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(host)) return false;
   if (host === "::1" || host.startsWith("fc") || host.startsWith("fd") || host.startsWith("fe80")) return false;
-  if (/^\d+$/.test(host)) return false; // decimal IP form
+  // decimal, hex and octal IP forms (2130706433, 0x7f000001) need no check of their own: the URL parser already
+  // turns them into dotted IPv4, which the private ranges above block
   return true;
 }
 
