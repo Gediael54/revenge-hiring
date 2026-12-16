@@ -13,7 +13,7 @@ export default async function Publicacoes({ searchParams }: { searchParams: Prom
   const [{ data, count }, { count: rejected }] = await Promise.all([
     supabase
       .from("posts")
-      .select("id, created_on, title, body, topic_label, image_path", { count: "exact" })
+      .select("id, created_on, title, body, topic_label, image_path, format, slides:carousel->slides", { count: "exact" })
       .eq("status", "draft")
       .order("created_on", { ascending: false })
       .limit(shown),

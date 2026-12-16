@@ -17,15 +17,15 @@ export function postDate(isoDay: string): string {
   return `${d}/${m}/${y}`;
 }
 
-/** A safe file name for "Baixar imagem": "publicacao-2026-12-16-airflow.png". */
-export function downloadName(createdOn: string, topic: string): string {
+/** A safe file name for the downloads: "publicacao-2026-12-16-airflow.png" (or .pdf, .zip). */
+export function downloadName(createdOn: string, topic: string, ext = "png"): string {
   const slug = topic
     .normalize("NFKD")
     .replace(/[̀-ͯ]/g, "")
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-|-$/g, "");
-  return `publicacao-${createdOn.slice(0, 10)}${slug ? `-${slug}` : ""}.png`;
+  return `publicacao-${createdOn.slice(0, 10)}${slug ? `-${slug}` : ""}.${ext}`;
 }
 
 /** Where the Vercel Function gets its AI Gateway credential: the per-request OIDC header, then the env vars. */
@@ -38,4 +38,9 @@ export function rejectedNote(n: number): string {
   return n === 1
     ? "1 rascunho não passou nas regras de boas práticas e ficou de fora."
     : `${n} rascunhos não passaram nas regras de boas práticas e ficaram de fora.`;
+}
+
+/** "carrossel · 6": the chip of a carousel post in the list. */
+export function carouselChip(slides: number): string {
+  return `carrossel · ${slides}`;
 }
