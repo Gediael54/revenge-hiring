@@ -2,7 +2,8 @@
 
     python -m vagas.content          # needs SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY and Claude (see llm.py)
 
-Does nothing while post_settings.daily_drafts_enabled is false (the default). A profile that already has today's
+Does nothing while post_settings.daily_drafts_enabled is false (the default). On the weekdays listed in
+post_settings.carousel_weekdays (none by default) the draft is a carousel: Claude also writes the slides' script. A profile that already has today's
 post, has too few recent matching jobs, or has no fitting topic is skipped. The image is made later by the site.
 """
 from __future__ import annotations
@@ -12,6 +13,7 @@ from datetime import date, timedelta
 from typing import Callable
 
 from .. import llm
+from . import carousel
 from . import rules as post_rules
 from .drafts import write_draft
 from .topics import pick_topic
@@ -32,6 +34,8 @@ def post_row(profile_id: str, today: date, topic, draft, window_days: int, no_re
         "body": draft.body,
         "rule_results": [r.as_row() for r in draft.results],
         "status": "draft" if draft.passed else "rejected",
+        "format": draft.format,
+        "carousel": draft.carousel,
     }
 
 
@@ -44,6 +48,8 @@ def run(banco, today: date | None = None, call: Callable[..., dict] = llm.claude
         return 0
     window, no_repeat = int(settings["jobs_window_days"]), int(settings["no_repeat_days"])
     rules = post_rules.load(banco.post_rules())
+    # carousel days (post_settings.carousel_weekdays): Claude also writes the slides, checked by carousel_rules
+    slides = carousel.load(banco.carousel_rules()) if carousel.is_carousel_day(settings, today) else None
     created = 0
     for profile in banco.perfis_ativos():
         pid, name = profile["id"], profile["nome"]
@@ -57,13 +63,14 @@ def run(banco, today: date | None = None, call: Callable[..., dict] = llm.claude
             log.info("[%s] posts: no topic today (%d recent matching jobs)", name, len(jobs))
             continue
         try:
-            draft = write_draft(profile.get("perfil") or "", topic, rules, int(settings["max_attempts"]), call)
+            draft = write_draft(profile.get("perfil") or "", topic, rules, int(settings["max_attempts"]), call, slides)
         except llm.ErroLLM as error:
             log.warning("[%s] posts: Claude failed writing the draft: %s", name, error)
             continue
         banco.insert_post(post_row(pid, today, topic, draft, window, no_repeat))
         created += 1
-        log.info("[%s] posts: draft about %s (%s)", name, topic.label, "ok" if draft.passed else "rules failed")
+        log.info("[%s] posts: %s draft about %s (%s)", name, draft.format, topic.label,
+                 "ok" if draft.passed else "rules failed")
     return created
 
 

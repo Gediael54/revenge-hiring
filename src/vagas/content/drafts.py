@@ -7,6 +7,7 @@ from dataclasses import dataclass
 from typing import Callable
 
 from .. import llm
+from . import carousel as car
 from .rules import PostRule, RuleResult, check
 from .topics import Topic
 
@@ -18,6 +19,13 @@ SCHEMA = {
         "hashtags": {"type": "array", "items": {"type": "string"}},
     },
     "required": ["title", "body", "hashtags"],
+}
+
+# a carousel draft: the same text fields plus the script of the slides
+CAROUSEL_SCHEMA = {
+    "type": "object",
+    "properties": {**SCHEMA["properties"], **car.SLIDES_SCHEMA["properties"]},
+    "required": SCHEMA["required"] + car.SLIDES_SCHEMA["required"],
 }
 
 SYSTEM = (
@@ -35,6 +43,11 @@ class Draft:
     body: str
     results: list[RuleResult]
     attempts: int
+    carousel: dict | None = None   # {"metaphor", "slides"} when the draft is a carousel
+
+    @property
+    def format(self) -> str:
+        return "single" if self.carousel is None else "carousel"
 
     @property
     def passed(self) -> bool:
@@ -56,7 +69,8 @@ def assemble(answer: dict) -> tuple[str, str]:
     return title, full
 
 
-def prompt(profile_text: str, topic: Topic, rules: list[PostRule], failed: list[str]) -> str:
+def prompt(profile_text: str, topic: Topic, rules: list[PostRule], failed: list[str],
+           carousel_rules: list[car.CarouselRule] | None = None) -> str:
     story = topic.story["texto"] if topic.story else "(no specific story: use the profile)"
     lines = [
         f"Topic of the post: {topic.label}.",
@@ -69,6 +83,11 @@ def prompt(profile_text: str, topic: Topic, rules: list[PostRule], failed: list[
         "",
         "The title goes on the image: short, no names of people or companies.",
         "",
+    ]
+    if carousel_rules is not None:
+        lines += [car.GUIDE.format(topic=topic.label), "Rules the carousel must follow:",
+                  *[f"- {r.label}" for r in carousel_rules], ""]
+    lines += [
         "Profile of the person (their voice and facts):",
         profile_text.strip()[:6000],
     ]
@@ -78,13 +97,21 @@ def prompt(profile_text: str, topic: Topic, rules: list[PostRule], failed: list[
 
 
 def write_draft(profile_text: str, topic: Topic, rules: list[PostRule], max_attempts: int,
-                call: Callable[..., dict] = llm.claude_json) -> Draft:
-    """Raises llm.ErroLLM when Claude fails; returns the last draft even when a rule still fails."""
+                call: Callable[..., dict] = llm.claude_json,
+                carousel_rules: list[car.CarouselRule] | None = None) -> Draft:
+    """Raises llm.ErroLLM when Claude fails; returns the last draft even when a rule still fails. With
+    carousel_rules (even an empty list) the draft is a carousel: Claude also writes the slides, checked by them."""
     failed: list[str] = []
+    schema = SCHEMA if carousel_rules is None else CAROUSEL_SCHEMA
     for attempt in range(1, max_attempts + 1):
-        answer = call(prompt(profile_text, topic, rules, failed), SCHEMA, sistema=SYSTEM)
+        answer = call(prompt(profile_text, topic, rules, failed, carousel_rules), schema, sistema=SYSTEM)
         title, body = assemble(answer)
-        draft = Draft(title or topic.label, body, check(body, topic.label, rules), attempt)
+        results = check(body, topic.label, rules)
+        script = None
+        if carousel_rules is not None:
+            script = car.normalize(answer)
+            results += car.check(script, carousel_rules)
+        draft = Draft(title or topic.label, body, results, attempt, script)
         if draft.passed:
             return draft
         failed = [r.label for r in draft.results if not r.passed]

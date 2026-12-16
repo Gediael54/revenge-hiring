@@ -9,7 +9,7 @@ import pytest
 from falsos import Resposta, bloquear_rede, perfil_estruturado  # noqa: F401
 from test_banco import REST, _banco
 from vagas import llm
-from vagas.content import drafts, job, rules, topics
+from vagas.content import carousel, drafts, job, rules, topics
 from vagas.content.rules import PostRule
 from vagas.content.topics import Topic, pick_topic
 
@@ -298,3 +298,158 @@ def test_banco_post_queries():
 def test_a_skill_named_twice_in_a_job_counts_once():
     t = pick_topic([job_row("Python", "python 3.12"), job_row("-Go")], set())
     assert (t.jobs, t.total) == (1, 2)
+
+
+# ---------------------------------------------------------------- carousel
+CAROUSEL_ROWS = [
+    {"id": "slides", "position": 10, "kind": "slide_count", "params": {"min": 6, "max": 8}, "label": "6 a 8 slides"},
+    {"id": "cover", "position": 20, "kind": "first_kind", "params": {"kind": "cover"}, "label": "Capa"},
+    {"id": "ask", "position": 30, "kind": "last_asks_question", "params": {"kind": "question"}, "label": "Pergunta"},
+    {"id": "arc", "position": 40, "kind": "has_kinds", "params": {"kinds": ["problem", "turn", "lesson"]},
+     "label": "Arco"},
+    {"id": "how", "position": 50, "kind": "kind_count", "params": {"kind": "how", "min": 2, "max": 3},
+     "label": "Como funciona"},
+    {"id": "words", "position": 60, "kind": "caption_max_words", "params": {"max": 14}, "label": "14 palavras"},
+    {"id": "chars", "position": 70, "kind": "caption_max_chars", "params": {"max": 95}, "label": "95 caracteres"},
+    {"id": "metaphor", "position": 80, "kind": "metaphor_max_chars", "params": {"max": 120}, "label": "Metáfora"},
+    {"id": "scene", "position": 90, "kind": "scene_forbidden_words", "params": {"words": ["logo", "text"]},
+     "label": "Cena limpa"},
+    {"id": "off", "position": 99, "kind": "slide_count", "params": {"min": 1, "max": 1}, "label": "x", "active": False},
+]
+CAROUSEL_RULES = carousel.load(CAROUSEL_ROWS)
+
+
+def slide(kind, caption="Legenda curta e clara", scene="the engineer conducts boxes"):
+    return {"kind": kind, "caption": caption, "scene": scene}
+
+
+def script(*kinds, metaphor="O Airflow é o maestro da orquestra de dados", last="E no seu time, quem rege os dados?"):
+    slides = [slide(k) for k in kinds]
+    if slides and slides[-1]["kind"] == "question":
+        slides[-1]["caption"] = last
+    return {"metaphor": metaphor, "slides": slides}
+
+
+STORY = ("cover", "problem", "turn", "how", "how", "lesson", "question")
+
+
+def test_carousel_rules_load_in_order_without_inactive():
+    assert [r.id for r in CAROUSEL_RULES] == ["slides", "cover", "ask", "arc", "how", "words", "chars", "metaphor",
+                                             "scene"]
+    assert carousel.load([{"id": "x", "position": 1, "kind": "slide_count", "label": "L", "params": None}])[0].params == {}
+
+
+def test_a_good_script_passes_every_carousel_rule():
+    results = carousel.check(script(*STORY), CAROUSEL_RULES)
+    assert all(r.passed for r in results) and results[0].as_row() == {"id": "slides", "label": "6 a 8 slides",
+                                                                      "passed": True}
+
+
+@pytest.mark.parametrize("s, broken", [
+    (script("cover", "problem", "turn", "how", "lesson"), {"slides", "ask", "how"}),
+    (script(*STORY, "how", "how"), {"slides", "ask", "how"}),
+    (script("problem", "cover", "turn", "how", "how", "lesson", "question"), {"cover"}),
+    (script(*STORY, last="E no seu time."), {"ask"}),
+    (script("cover", "problem", "how", "how", "lesson", "question"), {"arc"}),
+    ({"metaphor": "", "slides": []}, {"slides", "cover", "ask", "arc", "how", "metaphor"}),
+    (script(*STORY, metaphor="m" * 121), {"metaphor"}),
+    (script(*STORY, last=" ".join(["palavra"] * 15) + "?"), {"words", "chars"}),
+    (script(*STORY, last="Cabe?"), set()),
+])
+def test_each_carousel_rule_catches_its_problem(s, broken):
+    assert {r.id for r in carousel.check(s, CAROUSEL_RULES) if not r.passed} == broken
+
+
+def test_empty_caption_and_dirty_or_empty_scenes_fail():
+    s = script(*STORY)
+    s["slides"][1]["caption"] = ""
+    s["slides"][2]["scene"] = "A big LOGO over the stage"
+    assert {r.id for r in carousel.check(s, CAROUSEL_RULES) if not r.passed} == {"words", "scene"}
+    s2 = script(*STORY)
+    s2["slides"][0]["scene"] = ""
+    assert {r.id for r in carousel.check(s2, CAROUSEL_RULES) if not r.passed} == {"scene"}
+    # a forbidden word inside another word is fine ("context" is not "text")
+    s3 = script(*STORY)
+    s3["slides"][0]["scene"] = "boxes without context, a catalogue"
+    assert all(r.passed for r in carousel.check(s3, CAROUSEL_RULES))
+
+
+def test_unknown_carousel_rule_kind_is_an_error():
+    with pytest.raises(ValueError, match="unknown carousel rule kind"):
+        carousel.check(script(*STORY), [carousel.CarouselRule("x", "nope", {}, "X")])
+
+
+def test_carousel_days_come_from_the_settings():
+    wednesday = date(2026, 12, 16)
+    assert carousel.is_carousel_day({"carousel_weekdays": [3, 5]}, wednesday)
+    assert not carousel.is_carousel_day({"carousel_weekdays": [1]}, wednesday)
+    assert not carousel.is_carousel_day({"carousel_weekdays": []}, wednesday)
+    assert not carousel.is_carousel_day({}, wednesday)
+
+
+def test_normalize_trims_and_tolerates_missing_fields():
+    assert carousel.normalize({"metaphor": " O  maestro ", "slides": [
+        {"kind": " cover ", "caption": "Um\n maestro", "scene": " stage  "}, {}]}) == {
+        "metaphor": "O maestro",
+        "slides": [{"kind": "cover", "caption": "Um maestro", "scene": "stage"},
+                   {"kind": "", "caption": "", "scene": ""}]}
+    assert carousel.normalize({}) == {"metaphor": "", "slides": []}
+
+
+def carousel_answer(**kw):
+    return {**answer(), **script(*STORY), **kw}
+
+
+def test_write_carousel_draft_checks_text_and_slides():
+    calls = []
+
+    def call(prompt, schema, **kw):
+        calls.append((prompt, schema))
+        return carousel_answer()
+
+    d = drafts.write_draft("perfil", TOPIC, RULES, 2, call, CAROUSEL_RULES)
+    assert d.passed and d.format == "carousel" and d.attempts == 1
+    assert d.carousel["metaphor"].startswith("O Airflow") and len(d.carousel["slides"]) == 7
+    assert [r.id for r in d.results][-9:] == [r.id for r in CAROUSEL_RULES]
+    prompt, schema = calls[0]
+    assert schema is drafts.CAROUSEL_SCHEMA and set(schema["required"]) == {"title", "body", "hashtags", "metaphor",
+                                                                            "slides"}
+    assert "carousel" in prompt and "what Airflow is" in prompt and "- 6 a 8 slides" in prompt
+
+
+def test_write_carousel_draft_retries_with_the_broken_slide_rules():
+    prompts = []
+    answers = [carousel_answer(slides=[slide("cover")]), carousel_answer()]
+
+    def call(prompt, schema, **kw):
+        prompts.append(prompt)
+        return answers.pop(0)
+
+    d = drafts.write_draft("perfil", TOPIC, RULES, 2, call, CAROUSEL_RULES)
+    assert d.passed and d.attempts == 2
+    assert "fix them: 6 a 8 slides; Pergunta; Arco; Como funciona." in prompts[1]
+
+
+def test_a_single_draft_has_no_script():
+    d = drafts.write_draft("perfil", TOPIC, RULES, 1, lambda *a, **k: answer())
+    assert d.format == "single" and d.carousel is None
+
+
+def test_job_makes_carousels_on_the_chosen_weekdays():
+    b = FakeBanco()
+    b.settings["carousel_weekdays"] = [3]
+    b.carousel_rules = lambda: CAROUSEL_ROWS
+    assert job.run(b, date(2026, 12, 16), call=lambda *a, **k: carousel_answer()) == 1
+    row = b.inserted[0]
+    assert row["format"] == "carousel" and row["status"] == "draft" and len(row["carousel"]["slides"]) == 7
+    # Thursday is not a carousel day: a single image post, no slide rules read
+    b2 = FakeBanco()
+    b2.settings["carousel_weekdays"] = [3]
+    assert job.run(b2, date(2026, 12, 17), call=lambda *a, **k: answer()) == 1
+    assert b2.inserted[0]["format"] == "single" and b2.inserted[0]["carousel"] is None
+
+
+def test_banco_reads_carousel_rules():
+    b, s = _banco(Resposta(CAROUSEL_ROWS))
+    assert b.carousel_rules() == CAROUSEL_ROWS
+    assert s.chamadas[0]["url"] == f"{REST}/carousel_rules" and s.chamadas[0]["params"]["order"] == "position"
