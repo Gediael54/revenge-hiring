@@ -16,3 +16,4 @@ coverage.xml
 
 # credenciais de produção (preenchidas à mão, nunca no Git)
 .env.producao
+/.wip

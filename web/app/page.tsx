@@ -4,6 +4,7 @@ import { databaseQuery } from "@/lib/dbSearch";
 import SeletorPerfil from "@/components/SeletorPerfil";
 import { supabaseServidor } from "@/lib/supabase/server";
 import type { Vaga } from "@/lib/tipos";
+import { jobTrack, loadTrackRules } from "@/lib/tracks";
 
 const CAMPOS =
   "id, perfil_id, coletada_em, url, titulo, empresa, tipo, localizacao, senioridade, requisitos, salario, plano_saude, beneficios, contrato, frente, origem, tipo_fonte, status, aderente, motivo";
@@ -24,7 +25,7 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
   }
   const perfilId = perfis.some((p) => p.id === escolhido) ? escolhido! : perfis[0].id;
   // as duas consultas dependem só do perfil: vão juntas
-  const [{ data: vagas }, { data: execucao }] = await Promise.all([
+  const [{ data: vagas }, { data: execucao }, rules] = await Promise.all([
     (busca
       ? supabase.from("vagas").select(CAMPOS).eq("perfil_id", perfilId).textSearch("search", busca, { type: "websearch", config: "portuguese" })
       : supabase.from("vagas").select(CAMPOS).eq("perfil_id", perfilId)
@@ -39,11 +40,14 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
       .order("iniciada_em", { ascending: false })
       .limit(1)
       .maybeSingle(),
+    loadTrackRules(supabase),
   ]);
+  const jobs = ((vagas ?? []) as unknown as Vaga[]).map((v) => ({ ...v, track: jobTrack(v, rules) }));
 
   return (
     <ListaVagas
-      vagas={(vagas ?? []) as unknown as Vaga[]}
+      vagas={jobs}
+      tracks={rules.labels}
       buscaInicial={q}
       topo={
         <div className="flex flex-wrap items-end justify-between gap-3">

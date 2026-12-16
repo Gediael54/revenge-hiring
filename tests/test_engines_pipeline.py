@@ -164,7 +164,7 @@ def test_processar_with_engines_sorts_matching_and_not_matching(claude):
     boa, ruim = _job(url="https://a/1"), _job("Desenvolvedor Front-end", "Requisitos:\n- React", url="https://a/2")
     resultados = {"p1": m.Resultado(p)}
     ai = {"triage": False, "enrichment": False, "about_me": False, "resume": False}
-    m.processar([(p, boa), (p, ruim)], resultados, ai, 25)
+    m.processar([(p, boa), (p, ruim)], resultados, ai, engines.MatchSettings())
     r = resultados["p1"]
     assert [e.vaga for e in r.aceitas] == [boa] and [e.vaga for e in r.descartadas] == [ruim]
     assert claude == {"enriquecer": [], "write_parts": []}
@@ -175,7 +175,7 @@ def test_triage_with_engines_does_not_call_haiku(monkeypatch):
     p = perfil_engines()
     boa, ruim = _job(url="https://a/1"), _job("Desenvolvedor Front-end", "Requisitos:\n- React", url="https://a/2")
     selecao, resultados = {"p1": [boa, ruim]}, {"p1": m.Resultado(p)}
-    m.triar_selecao(selecao, [p], resultados, {**ALL_AI, "triage": False}, 25)
+    m.triar_selecao(selecao, [p], resultados, {**ALL_AI, "triage": False}, engines.MatchSettings())
     assert selecao["p1"] == [boa]
     (d,) = resultados["p1"].descartadas
     assert "não quer (front-end)" in d.dados["motivo"] and d.dados["curriculo"] is None
@@ -185,7 +185,7 @@ def test_triage_with_ai_setting_still_uses_haiku(monkeypatch):
     seen = []
     monkeypatch.setattr(m.triagem, "triar", lambda vagas, pref: seen.append(len(vagas)) or {0: (True, "")})
     p = perfil_engines()
-    m.triar_selecao({"p1": [_job()]}, [p], {"p1": m.Resultado(p)}, ALL_AI, 25)
+    m.triar_selecao({"p1": [_job()]}, [p], {"p1": m.Resultado(p)}, ALL_AI, engines.MatchSettings())
     assert seen == [1]
 
 
@@ -194,7 +194,7 @@ def test_manual_requests_follow_the_switch(claude):
 
     banco = BancoFalso(pedidos=[_pedido(1, titulo="Desenvolvedor Front-end", descricao="Requisitos:\n- React")])
     ai = {"triage": True, "enrichment": False, "about_me": False, "resume": False}
-    assert m.processar_pedidos(banco, {"p1": perfil_engines()}, ai, 25) == 1
+    assert m.processar_pedidos(banco, {"p1": perfil_engines()}, ai, engines.MatchSettings()) == 1
     (linha,) = banco.inseridas
     assert linha["status"] == "Nova" and linha["curriculo"]["nome"] == "Maria Exemplo"
     assert claude == {"enriquecer": [], "write_parts": []}

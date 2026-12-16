@@ -17,12 +17,12 @@ from .catalog import Catalog, default_catalog
 from .extractor import ExtractedJob, extract_fields, job_skills
 from .profile import match_skills
 from .resume import SkillMatch, build_resume, compose_achievement, skill_match
-from .scoring import DEFAULT_THRESHOLD, score_job
+from .scoring import DEFAULT_THRESHOLD, RULE_LABELS, MatchDecision, MatchSettings, decide, score_job
 
 __all__ = [
     "DEFAULT_THRESHOLD", "MissingStructuredProfile", "SkillMatch", "build_resume", "compose_achievement",
     "enrich_without_ai", "extract_fields", "has_structured_profile", "job_skills", "job_skills_for", "match_skills",
-    "score_job", "skill_match", "write_about_me",
+    "score_job", "skill_match", "write_about_me", "MatchSettings", "MatchDecision", "RULE_LABELS", "decide",
 ]
 
 
@@ -45,7 +45,7 @@ def enrich_without_ai(
     job: Vaga,
     perfil,
     *,
-    threshold: int = DEFAULT_THRESHOLD,
+    match: MatchSettings | None = None,
     catalog: Catalog | None = None,
     today: date | None = None,
 ) -> VagaEnriquecida:
@@ -53,9 +53,11 @@ def enrich_without_ai(
         raise MissingStructuredProfile(f"perfil {getattr(perfil, 'nome', '?')} sem perfil_estruturado utilizável")
     catalog = catalog or default_catalog()
     fields: ExtractedJob = extract_fields(job, catalog)
-    is_match, _score, reason = score_job(job, perfil, fields, threshold, catalog)
+    match = match or MatchSettings()
+    decision = decide(job, perfil, fields, match.threshold, catalog, match.tracks)
     data = fields.as_contract()
-    data.update(aderente=is_match, motivo=reason)
+    data.update(aderente=decision.is_match, motivo=decision.reason, match_rule=decision.rule,
+                match_score=decision.score)
     match = skill_match(perfil.structured, job, catalog)
     data["curriculo"] = build_resume(perfil.structured, job, data, catalog, match)
     data["sobre_mim"] = write_about_me(perfil.structured, job, data, today, catalog, match)

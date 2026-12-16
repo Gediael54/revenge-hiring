@@ -209,3 +209,19 @@ def test_arquivar_antigas_so_mexe_em_nova_e_nao_aderente(monkeypatch):
     assert arquivar["json"] == {"status": "Arquivada"}
     assert apagar["metodo"] == "DELETE"
     assert apagar["params"] == {"status": "eq.Não aderente", "coletada_em": "lt.2026-10-02"}
+
+
+def test_track_rules_reads_the_five_tables():
+    b, s = _banco(
+        Resposta([{"id": "other", "label": "Outras", "is_fallback": True},
+                  {"id": "data", "label": "Dados", "is_fallback": False}]),
+        Resposta([{"track_id": "data", "position": 1, "pattern": "dados"}]),
+        Resposta([{"track_id": "other", "neighbor_id": "data", "closeness": "related"}]),
+        Resposta([]),
+        Resposta([{"key": "related_penalty", "value": "10"}]),
+    )
+    rules = b.track_rules()
+    assert [c["url"].rsplit("/", 1)[1] for c in s.chamadas] == [
+        "tracks", "track_rules", "track_neighbors", "track_promotions", "track_settings"]
+    assert rules.fallback == "Outras" and rules.related == {"Outras": frozenset({"Dados"})}
+    assert rules.related_penalty == 10

@@ -24,7 +24,7 @@ import SeletorPerfil from "@/components/SeletorPerfil";
 const base: Vaga = {
   id: 1, perfil_id: "p", coletada_em: "2026-12-15", url: "https://x", titulo: "Engenheiro de Dados", empresa: "Itaú",
   tipo: "Remoto", localizacao: "SP", senioridade: "Pleno", atividades: "", requisitos: "Airflow", beneficios: "",
-  salario: "R$ 9 mil", plano_saude: "Sim", contrato: "CLT", frente: "Engenharia de Dados", origem: "Gupy", tipo_fonte: "",
+  salario: "R$ 9 mil", plano_saude: "Sim", contrato: "CLT", frente: "Engenharia de Dados", track: "Engenharia de Dados", origem: "Gupy", tipo_fonte: "",
   idioma: "pt", aderente: true, motivo: "", sobre_mim: "", curriculo: null, curriculo_editado: null, curriculo_link: null,
   status: "Nova", notas: "",
 };
@@ -54,8 +54,13 @@ describe("ListaVagas", () => {
     expect(mudarStatus).toHaveBeenCalledWith(2, "Candidatei");
   });
 
-  it("filtros de status, modalidade, frente e plano", () => {
-    render(<ListaVagas vagas={[base, { ...base, id: 3, titulo: "Vendas", status: "Não aderente", motivo: "fora da área" }]} />);
+  it("status, work mode, track and health plan filters", () => {
+    render(
+      <ListaVagas
+        vagas={[base, { ...base, id: 3, titulo: "Vendas", track: "Outras áreas", status: "Não aderente", motivo: "fora da área" }]}
+        tracks={["Engenharia de Dados", "Outras áreas"]}
+      />,
+    );
     const [status] = screen.getAllByRole("combobox"); // o primeiro seletor é o de status
     fireEvent.change(status, { target: { value: "Não aderente" } });
     expect(screen.getByText(/O robô descartou: fora da área/)).toBeTruthy();
@@ -69,7 +74,7 @@ describe("ListaVagas", () => {
     expect(screen.getByText("0 vagas")).toBeTruthy();
     expect(screen.getByText("Benefícios escolhidos (1)")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Tirar Odontológico" }));
-    expect(screen.getByText("1 vaga", { exact: true })).toBeTruthy(); // "Vendas" is "Outras áreas" by its title, not data engineering
+    expect(screen.getByText("1 vaga", { exact: true })).toBeTruthy(); // "Vendas" is in "Outras áreas", not data engineering
     fireEvent.click(screen.getByRole("button", { name: "Limpar filtros" }));
   });
 });

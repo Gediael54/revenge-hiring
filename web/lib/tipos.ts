@@ -64,6 +64,8 @@ export type Vaga = {
   plano_saude: string;
   contrato: string;
   frente: string;
+  /** the job's track, computed on the server from the track rules (lib/tracks.ts); not a column */
+  track?: string;
   origem: string;
   tipo_fonte: string;
   idioma: "pt" | "en";

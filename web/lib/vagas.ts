@@ -1,6 +1,5 @@
 import { beneficiosDaVaga, type TipoBeneficio } from "./beneficios";
 import { analisar, casa } from "./busca";
-import { frenteDaVaga } from "./frentes";
 import { tecnologiasEm, termosDoDicionario } from "./organizar";
 import type { Curriculo, Status, Vaga } from "./tipos";
 
@@ -8,7 +7,7 @@ export type Filtros = {
   texto: string;
   status: Status | "Ativas" | "Todas";
   tipo: string; // "" = qualquer
-  frente: string;
+  track: string;
   /** benefícios que a vaga precisa ter, todos (ids de lib/beneficios) */
   quero: TipoBeneficio[];
   /** hiring platform ("Gupy", "LinkedIn"…), from plataforma() */
@@ -26,7 +25,7 @@ export const FILTROS_PADRAO: Filtros = {
   texto: "",
   status: "Ativas",
   tipo: "",
-  frente: "",
+  track: "",
   quero: [],
   plataforma: "",
   nivel: "",
@@ -96,7 +95,7 @@ export function filtrarVagas(vagas: Vaga[], f: Filtros): Vaga[] {
     if (f.status === "Ativas" && INATIVAS.includes(v.status)) return false;
     if (f.status !== "Ativas" && f.status !== "Todas" && v.status !== f.status) return false;
     if (f.tipo && v.tipo !== f.tipo) return false;
-    if (f.frente && frenteDaVaga(v) !== f.frente) return false;
+    if (f.track && v.track !== f.track) return false;
     if (f.empresas.length) {
       const marcada = f.empresas.includes(empresaDe(v));
       if (f.empresasModo === "so" ? !marcada : marcada) return false;
