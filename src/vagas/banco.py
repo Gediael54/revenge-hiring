@@ -108,6 +108,14 @@ class Banco:
         r = self.http.patch(f"{self.url}/pedidos", params={"id": f"eq.{pedido_id}"}, json=corpo, timeout=60)
         r.raise_for_status()
 
+    def vagas_do_perfil(self, perfil_id: str, colunas: str) -> list[dict]:
+        return self._get_tudo("vagas", {"perfil_id": f"eq.{perfil_id}", "select": colunas})
+
+    def atualizar_vaga(self, vaga_id: int, campos: dict) -> None:
+        r = self.http.patch(f"{self.url}/vagas", params={"id": f"eq.{vaga_id}"}, json=campos,
+                            headers={"Prefer": "return=minimal"}, timeout=60)
+        r.raise_for_status()
+
     def sites_carreira(self) -> list[dict]:
         """Só as páginas que o Claude lê; as fontes com API são coletadas direto."""
         return self._get_tudo(
