@@ -10,12 +10,20 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
+import requests
+
 from ..modelos import PORTAL_DIRETO, Vaga
+from ..perfis import Perfil
 from .catalog import Catalog, default_catalog
 from .scoring import MatchDecision, MatchSettings, decide
 
 # stored columns that make up the description the engine reads
 _TEXT_COLUMNS = ("atividades", "requisitos", "beneficios", "salario", "contrato", "plano_saude", "senioridade")
+# what compare_stored reads from table vagas
+COLUMNS = ("perfil_id,titulo,empresa,url,origem,tipo_fonte,tipo,localizacao,atividades,requisitos,beneficios,"
+           "salario,contrato,plano_saude,senioridade,aderente,motivo")
+# a profile row as the robot reads it, without the collection filters (every stored job is compared)
+_NO_FILTER = {"incluir": ".", "excluir": "^$", "localizacao_ok": "."}
 
 
 @dataclass(frozen=True)
@@ -25,6 +33,14 @@ class Disagreement:
     url: str
     claude_reason: str
     engine: MatchDecision
+
+
+@dataclass(frozen=True)
+class RuleGroup:
+    """Disagreements the same engine rule caused, with a few job titles as examples."""
+    rule: str
+    count: int
+    examples: list[str]
 
 
 @dataclass
@@ -77,6 +93,33 @@ def compare(perfil, rows: list[dict], match: MatchSettings | None = None,
     return report
 
 
+def compare_stored(db, match: MatchSettings | None = None, catalog: Catalog | None = None) -> list[ProfileReport]:
+    """compare() for every active profile over its stored jobs; db is a vagas.banco.Banco (only read)."""
+    reports = []
+    for row in db.perfis_ativos():
+        perfil = Perfil.do_banco(row, _NO_FILTER)
+        where = {"perfil_id": f"eq.{perfil.id}"}
+        try:
+            jobs = db._get_tudo("vagas", {**where, "select": COLUMNS + ",match_rule"})
+        except requests.HTTPError:   # a database before step 2 has no match_rule: every job there is Claude's
+            jobs = db._get_tudo("vagas", {**where, "select": COLUMNS})
+        reports.append(compare(perfil, jobs, match, catalog))
+    return reports
+
+
+def rule_groups(cases: list[Disagreement], examples: int = 5) -> list[RuleGroup]:
+    """The disagreements by the engine rule that decided them, largest group first (ties by rule name)."""
+    by_rule: dict[str, list[str]] = {}
+    for c in cases:
+        by_rule.setdefault(c.engine.rule, []).append(c.title)
+    groups = [RuleGroup(rule, len(titles), titles[:examples]) for rule, titles in by_rule.items()]
+    return sorted(groups, key=lambda g: (-g.count, g.rule))
+
+
+def first_name(name: str) -> str:
+    return (name or "").split(" ")[0]
+
+
 def as_markdown(reports: list[ProfileReport], limit: int = 40) -> str:
     """The agreement table, then, per profile, the disagreements grouped by the engine rule."""
     md = ["| Perfil | Vagas | Concordância | Motor sim, Claude não | Motor não, Claude sim |", "|---|---|---|---|---|"]
@@ -88,12 +131,27 @@ def as_markdown(reports: list[ProfileReport], limit: int = 40) -> str:
             if not cases:
                 continue
             md += ["", f"## {r.name}: {heading} ({len(cases)})"]
-            by_rule: dict[str, int] = {}
-            for c in cases:
-                by_rule[c.engine.rule] = by_rule.get(c.engine.rule, 0) + 1
-            md.append("Regras: " + ", ".join(f"{k} {n}" for k, n in sorted(by_rule.items(), key=lambda x: -x[1])))
+            md.append("Regras: " + ", ".join(f"{g.rule} {g.count}" for g in rule_groups(cases)))
             for c in cases[:limit]:
                 md.append(f"- {c.title} ({c.company}) — motor: {c.engine.reason} — Claude: {c.claude_reason}")
             if len(cases) > limit:
                 md.append(f"- … e mais {len(cases) - limit}")
+    return "\n".join(md) + "\n"
+
+
+def as_summary(reports: list[ProfileReport]) -> str:
+    """The agreement table and the disagreement counts by rule, for the CI run summary: first names only, no job
+    titles or companies."""
+    md = ["### Motor x Claude (passo 2)", "",
+          "| Perfil | Vagas | Concordância | Motor sim, Claude não | Motor não, Claude sim |", "|---|---|---|---|---|"]
+    for r in reports:
+        md.append(f"| {first_name(r.name)} | {r.total} | {r.agreement}% | {len(r.engine_yes_claude_no)} "
+                  f"| {len(r.engine_no_claude_yes)} |")
+    md.append("")
+    for r in reports:
+        for heading, cases in (("motor sim, Claude não", r.engine_yes_claude_no),
+                               ("motor não, Claude sim", r.engine_no_claude_yes)):
+            if cases:
+                rules = ", ".join(f"{g.rule} {g.count}" for g in rule_groups(cases))
+                md.append(f"- {first_name(r.name)}, {heading}: {rules}")
     return "\n".join(md) + "\n"
