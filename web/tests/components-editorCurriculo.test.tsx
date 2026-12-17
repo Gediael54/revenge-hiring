@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Retorno } from "@/app/acoes";
+import { limpar, normalizar } from "@/lib/curriculo";
 import type { Curriculo } from "@/lib/tipos";
 
 const salvarCurriculo = vi.fn<(id: number, cv: Curriculo | null) => Promise<Retorno>>(async () => ({ ok: "Currículo salvo." }));
@@ -250,5 +251,31 @@ describe("EditorCurriculo", () => {
       certificacoes: ["AWS Solutions Architect"],
       idiomas: ["Inglês avançado"],
     });
+  });
+
+  it("keeps the save message when the page sends back the stored resume, and takes a rebuilt one", async () => {
+    const { rerender } = render(<EditorCurriculo vaga={vaga} />);
+    type(screen.getByLabelText("Resumo profissional"), "Resumo meu");
+    fireEvent.click(saveButton());
+    await settle();
+    // what the database gives back: the saved resume, cleaned, with keys in another order (jsonb)
+    const saved = limpar(normalizar(salvarCurriculo.mock.lastCall![1]!));
+    const reordered = Object.fromEntries(Object.entries(saved).reverse()) as Curriculo;
+    rerender(<EditorCurriculo vaga={{ ...vaga, curriculo_editado: reordered }} />);
+    expect(screen.getByRole("status").textContent).toContain("Currículo salvo.");
+    expect(screen.getByText("editado por você")).toBeTruthy();
+    expect((screen.getByLabelText("Resumo profissional") as HTMLTextAreaElement).value).toBe("Resumo meu");
+
+    // "Montar das minhas histórias" stored another resume: the editor shows it and drops the old message
+    rerender(<EditorCurriculo vaga={{ ...vaga, curriculo_editado: { ...original, resumo: "Das histórias" } }} />);
+    expect((screen.getByLabelText("Resumo profissional") as HTMLTextAreaElement).value).toBe("Das histórias");
+    expect(screen.queryByRole("status")).toBeNull();
+    expect(screen.getByText("editado por você")).toBeTruthy();
+    expect(screen.queryByText("alterações não salvas")).toBeNull();
+
+    // restored somewhere else (another tab): back to the robot's resume
+    rerender(<EditorCurriculo vaga={vaga} />);
+    expect((screen.getByLabelText("Resumo profissional") as HTMLTextAreaElement).value).toBe("Resumo do robô");
+    expect(screen.queryByText("editado por você")).toBeNull();
   });
 });

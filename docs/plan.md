@@ -90,8 +90,8 @@ LinkedIn" (step 6). Gediael, Luiz and Thiago keep their accounts and data.
 
 ## Step 4 - Profile mapping engine (interview, raw data, resume per job) [#14, #15, #16, #17]
 
-Today: raw text is organized into stories without AI (`web/lib/organizar.ts`, #14) and incomplete stories become
-questions in Minha base (#15). Missing: a conversation that maps the whole profile, and the job page using it.
+Raw text is organized into stories without AI (`web/lib/organizar.ts`, #14); the interview below maps the rest of
+the profile (#15) and the job page uses it (#16, #17).
 
 How it works (deterministic, the same principle as the match):
 1. **Profile map**: what the engine needs to know: roles wanted, work mode, salary, city; for each experience:
@@ -105,12 +105,33 @@ How it works (deterministic, the same principle as the match):
 4. **Job page**: "Você tem história com Kafka?" for the job's missing terms (#16), and the resume assembled from
    the stories in XYZ form with the job's words (#17).
 
-**Decision:** keep the interview without AI (fixed questions per gap, answers parsed by rules) or let Claude
-phrase follow-up questions and parse free answers (outside the match decision, like the resume text).
+**Decided (2026-12-17):** the interview runs without AI: fixed questions per gap, answers parsed by rules. Branch
+`feature/profile-interview`.
 
-- [ ] Profile map and question engine with unit tests (each gap -> question)
-- [ ] Interview chat screen + e2e test
-- [ ] Job page questions (#16) and resume from stories (#17)
+- [x] Profile map and question engine with unit tests (each gap -> question): `web/lib/interview.ts` (`findGaps`,
+  `buildQuestions`, `profileMap`, `answerQuestion`); the wording, priority, map label and on/off of each gap are rows
+  of `interview_questions` (`20261217140000_interview_questions.sql`, read by every signed-in user), not code.
+  Order: roles (10) > work mode (15) > first experience (20) > experience without stories (30) > story without
+  number (40) > technology the collected jobs ask for (50, from the newest 300 matching jobs) > experience role (60)
+  and period (70) > story context (80), result (90), technologies (100) > city (110) > minimum salary (120).
+  Roles, work mode, salary and city are read here; story and experience answers go through `organizar.ts`
+  (`[#id campo]` marks, `destino` for an experience). Added, never overwritten; "não tenho" (a short negative
+  answer) marks the gap dismissed in the entry's report and it is not asked again
+- [x] Interview chat screen + e2e test: `components/Interview.tsx` on top of Minha base (one question, "Responder",
+  "Pular", the last 3 exchanges with what each added, the map as chips); the raw-text box stays below as
+  "Colar qualquer coisa"; each answer is kept as typed in `entradas_perfil` with its question
+  (`e2e/interview.spec.ts`)
+- [x] Job page questions (#16): "Você tem história com <termo>?" for each dictionary technology the job names and the
+  base lacks, with the same component, server action and rules (`jobQuestions`)
+- [x] Resume from stories (#17): `web/lib/resumeFromStories.ts`, the site's twin of `src/vagas/engines/resume.py`
+  (XYZ bullets with the job's technologies as tags and in its wording, ranked by how many they name; skills with
+  the job's first; nothing the base lacks). It returns the robot's `Curriculo` shape and is saved as the job's
+  `curriculo_editado`, so the existing editor (`EditorCurriculo`) and PDF (`CurriculoPdf`) show and print it.
+  Button "Montar currículo das minhas histórias" on the job page (asks before replacing an edited resume)
+- [ ] The old question list of #15 (`perguntasDaBase` / `TEXTO_PERGUNTA` in `organizar.ts`, still filling
+  `relatorio.perguntas`) is no longer shown; remove it once nothing reads it
+- [ ] The robot's resume (`resume.py`) still reads the dictionary/catalog on its own; when the profiles module
+  moves to Python, one engine for both
 - [ ] Moves into the Python `profiles` module in step 8
 
 ## Step 5 - Backend skeleton [#23]

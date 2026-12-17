@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
-// Minha base: raw text becomes stories right away (no AI), questions ask for what is missing, an answer completes
-// that story, and the profile editor shows the stories as cards.
+// Minha base: raw text becomes stories right away (no AI), the interview asks for what is missing, an answer
+// completes that story, and the profile editor shows the stories as cards.
 const SUPABASE = "http://127.0.0.1:54321";
 
 async function loggedIn(page: Page) {
@@ -48,13 +48,13 @@ test("raw text becomes stories, a question gets answered, the editor shows the c
   await expect(relatorio.getByText("1 trecho não virou história", { exact: false })).toBeVisible();
 
   // the story has no number: the interview asks for it; the answer fills that field
-  const pergunta = page.getByRole("button", { name: /Teve número em "Automatizei a conciliação/ });
-  await pergunta.click();
-  await expect(page.getByText("Respondendo:")).toBeVisible();
-  await page.getByLabel("Sua resposta").fill("de 2 dias para 20 minutos por semana");
-  await page.getByRole("button", { name: "Responder" }).click();
-  await expect(relatorio.getByText("Histórias completadas")).toBeVisible();
-  await expect(page.getByRole("button", { name: /Teve número em "Automatizei a conciliação/ })).toHaveCount(0);
+  const interview = page.getByRole("region", { name: "Entrevista" });
+  await expect(interview.getByText(/^Teve número em "Automatizei a conciliação/)).toBeVisible();
+  await interview.getByLabel("Sua resposta").fill("de 2 dias para 20 minutos por semana");
+  await interview.getByRole("button", { name: "Responder" }).click();
+  await expect(interview.getByRole("list", { name: "Respostas desta visita" })).toContainText("1 história completada");
+  // the history keeps the question; the form asks the next one
+  await expect(interview.locator("form").getByText(/^Teve número em "Automatizei a conciliação/)).toHaveCount(0);
 
   // the same text again adds nothing
   await page.getByLabel("Texto bruto").fill("Automatizei a conciliação de pagamentos com Python e Airflow.");
