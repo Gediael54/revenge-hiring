@@ -1,18 +1,17 @@
 "use client";
 
 import Link from "next/link";
-import ConfirmButton from "@/components/ConfirmButton";
-
 import Notice from "@/components/Notice";
 
 import { useActionState, useState } from "react";
-import { apagarPerfil, salvarPerfil, type Retorno } from "@/app/acoes";
+import { salvarPerfil, type Retorno } from "@/app/acoes";
 import EditorMeuPerfil from "@/components/EditorMeuPerfil";
 import { deTexto, normalizar } from "@/lib/perfil";
 import HelpTip from "@/components/HelpTip";
 import { MODALIDADES, type Perfil } from "@/lib/tipos";
 
-type Props = { perfil: Omit<Perfil, "id"> & { id?: string }; salvo?: boolean };
+/** "Meu perfil": the account's only profile (created with the account, so there is nothing to create or delete here). */
+type Props = { perfil: Perfil; salvo?: boolean };
 
 export default function FormPerfil({ perfil: p, salvo }: Props) {
   const [estado, acao, pendente] = useActionState<Retorno, FormData>(salvarPerfil, {});
@@ -22,19 +21,8 @@ export default function FormPerfil({ perfil: p, salvo }: Props) {
     <div>
     <form action={acao} className="formulario space-y-5">
       <div className="page-head flex-row flex-wrap items-center gap-3">
-        <h1 className="titulo-pagina">{p.id ? p.nome : "Novo perfil"}</h1>
+        <h1 className="titulo-pagina">{p.nome}</h1>
         <div className="ml-auto flex gap-2">
-          {p.id && (
-            <ConfirmButton
-              className="botao botao-perigo"
-              label="Apagar"
-              title={`Apagar o perfil ${p.nome}?`}
-              message="O perfil e todas as vagas dele serão apagados. Não dá para desfazer."
-              confirmLabel="Apagar perfil"
-              danger
-              onConfirm={() => void apagarPerfil(p.id!)}
-            />
-          )}
           <button className="botao botao-primario" disabled={pendente}>
             {pendente ? "Salvando…" : "Salvar"}
           </button>
@@ -42,7 +30,7 @@ export default function FormPerfil({ perfil: p, salvo }: Props) {
       </div>
       {estado.erro && <Notice tone="error">{estado.erro}</Notice>}
       {salvo && !estado.erro && <Notice tone="success">Perfil salvo.</Notice>}
-      {p.id && <input type="hidden" name="id" value={p.id} />}
+      <input type="hidden" name="id" value={p.id} />
 
       <div className="painel grid gap-3 p-4 sm:grid-cols-2">
         <label className="text-sm">
@@ -50,7 +38,7 @@ export default function FormPerfil({ perfil: p, salvo }: Props) {
           <input name="nome" defaultValue={p.nome} required maxLength={80} className="campo mt-1" />
         </label>
         <label className="flex items-center gap-2 self-end text-sm">
-          <input type="checkbox" name="ativo" defaultChecked={p.ativo} /> Ativo (o robô busca vagas para este perfil)
+          <input type="checkbox" name="ativo" defaultChecked={p.ativo} /> Ativo (o robô busca vagas para você)
         </label>
       </div>
 
@@ -91,11 +79,9 @@ export default function FormPerfil({ perfil: p, salvo }: Props) {
       <div id="meu-perfil" className="painel space-y-3 p-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="m-0 text-xl font-semibold">Meu Perfil</h2>
-          {p.id && (
-            <Link href={`/perfis/${p.id}/base`} className="botao botao-primario text-sm">
-              Colar texto bruto na Minha base →
-            </Link>
-          )}
+          <Link href="/perfil/base" className="botao botao-primario text-sm">
+            Colar texto bruto na Minha base →
+          </Link>
         </div>
         <p className="suave text-sm">
           Contatos, resumo, skills, experiências com resultados, formação, idiomas e projetos. É daqui que saem o currículo

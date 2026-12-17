@@ -3,7 +3,6 @@ import { expect, test, type Page } from "@playwright/test";
 // Minha base: raw text becomes stories right away (no AI), questions ask for what is missing, an answer completes
 // that story, and the profile editor shows the stories as cards.
 const SUPABASE = "http://127.0.0.1:54321";
-const PERFIL = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa";
 
 async function loggedIn(page: Page) {
   const service = process.env.SUPABASE_SERVICE_ROLE_KEY!;
@@ -30,7 +29,7 @@ async function loggedIn(page: Page) {
 test("raw text becomes stories, a question gets answered, the editor shows the cards", async ({ page }) => {
   test.skip(!process.env.SUPABASE_SERVICE_ROLE_KEY || !process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY, "needs local Supabase keys");
   await loggedIn(page);
-  await page.goto(`/perfis/${PERFIL}`);
+  await page.goto("/perfil");
   await page.getByRole("link", { name: /Colar texto bruto na Minha base/ }).click();
   // the page must finish loading (chunks, RSC payload, hydration) before a form is used: on the slow CI runner a
   // submit right after a navigation was sometimes lost
@@ -89,7 +88,7 @@ test("a resume file fills the box and each part goes to its place", async ({ pag
   const docx = Buffer.from(zipSync({ "word/document.xml": strToU8(xml) }));
 
   await loggedIn(page);
-  await page.goto(`/perfis/${PERFIL}/base`);
+  await page.goto("/perfil/base");
   await page.waitForLoadState("networkidle"); // the file input works only once the page is hydrated
   await page.locator("input[type=file]").setInputFiles({ name: "cv.docx", mimeType: "application/octet-stream", buffer: docx });
   await expect(page.getByText(/Texto de “cv.docx” na caixa/)).toBeVisible();

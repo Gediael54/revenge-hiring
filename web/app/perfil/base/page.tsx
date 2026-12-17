@@ -4,13 +4,13 @@ import { perguntasDaBase } from "@/lib/organizar";
 import { deTexto, normalizar } from "@/lib/perfil";
 import { supabaseServidor } from "@/lib/supabase/server";
 
-export default async function Base({ params }: { params: Promise<{ id: string }> }) {
-  const { id } = await params;
+/** "Minha base" of the account's only profile. RLS shows each person just their own profile and its entries. */
+export default async function Base() {
   const supabase = await supabaseServidor();
   // independent queries: both at once
   const [{ data: perfil }, { data: entradas }] = await Promise.all([
-    supabase.from("perfis").select("id, nome, perfil, perfil_estruturado").eq("id", id).maybeSingle(),
-    supabase.from("entradas_perfil").select("id, texto, relatorio, criado_em").eq("perfil_id", id).order("criado_em", { ascending: false }).limit(30),
+    supabase.from("perfis").select("id, nome, perfil, perfil_estruturado").maybeSingle(),
+    supabase.from("entradas_perfil").select("id, texto, relatorio, criado_em").order("criado_em", { ascending: false }).limit(30),
   ]);
   if (!perfil) notFound();
   const base = perfil.perfil_estruturado ? normalizar(perfil.perfil_estruturado) : deTexto(perfil.perfil ?? "");

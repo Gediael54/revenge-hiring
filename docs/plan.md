@@ -77,9 +77,16 @@ Decided on 2026-12-16: each account has exactly one profile, created at sign-up 
 profiles list, the profile selector and "new profile" leave the site; the menu entry becomes "Publicações do
 LinkedIn" (step 6). Gediael, Luiz and Thiago keep their accounts and data.
 
-- [ ] Migration: `perfis.dono` unique (check first that no account has two profiles)
-- [ ] Site: remove /perfis list, profile selector and "novo perfil"; "Meu perfil" opens the account's profile
-- [ ] Robot unchanged (it already loops over active profiles)
+- [x] Migration: `perfis.dono` unique (check first that no account has two profiles)
+  (`20261217100000_one_profile_per_account.sql`: stops with the list of accounts if any has two profiles; trigger
+  `account_profile` on `auth.users` creates the profile with the account, paused until "Meu perfil" is filled;
+  accounts without a profile get one; signed-in people can only read and edit theirs, not create or delete)
+- [x] Site: remove /perfis list, profile selector and "novo perfil"; "Meu perfil" opens the account's profile
+  (`/perfil` and `/perfil/base`; "Adicionar vaga" has no profile choice; branch `feature/one-profile-per-account`)
+- [x] Robot unchanged (it already loops over active profiles); `scripts/importar_perfil.py` fills the account's
+  profile instead of creating one
+- [ ] Apply the migration in production (`supabase db push` on deploy) and check Gediael, Luiz and Thiago have one
+  profile each before it runs
 
 ## Step 4 - Profile mapping engine (interview, raw data, resume per job) [#14, #15, #16, #17]
 
