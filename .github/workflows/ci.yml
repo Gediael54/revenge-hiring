@@ -40,6 +40,12 @@ jobs:
           cache: npm
           cache-dependency-path: web/package-lock.json
       - run: npm ci
+      # Next's incremental build cache: unchanged modules are not compiled again
+      - uses: actions/cache@v4
+        with:
+          path: web/.next/cache
+          key: next-site-${{ hashFiles('web/package-lock.json') }}-${{ hashFiles('web/**/*.ts', 'web/**/*.tsx') }}
+          restore-keys: next-site-${{ hashFiles('web/package-lock.json') }}-
       - run: npm run lint
       - run: npm run tipos
       - name: Testes com cobertura (limites em vitest.config.ts)
@@ -84,6 +90,16 @@ jobs:
           node-version: "22"
           cache: npm
           cache-dependency-path: web/package-lock.json
+      - uses: actions/cache@v4
+        with:
+          path: web/.next/cache
+          key: next-e2e-${{ hashFiles('web/package-lock.json') }}-${{ hashFiles('web/**/*.ts', 'web/**/*.tsx') }}
+          restore-keys: next-e2e-${{ hashFiles('web/package-lock.json') }}-
+      # the browser download is the slow part; the system libraries still come from apt (install-deps)
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ hashFiles('web/package-lock.json') }}
       - name: Regras de frente lidas do banco + build do site apontando para o Supabase local
         working-directory: web
         run: |
@@ -91,7 +107,8 @@ jobs:
           npx vitest run tests/tracks.integration.test.ts
           printf 'NEXT_PUBLIC_SUPABASE_URL=%s\nNEXT_PUBLIC_SUPABASE_ANON_KEY=%s\n' "$SUPABASE_URL" "$SUPABASE_ANON_KEY" > .env.local
           npm run build
-          npx playwright install --with-deps chromium
+          npx playwright install chromium
+          npx playwright install-deps chromium
       - name: Testes de navegador (Playwright)
         working-directory: web
         run: |
