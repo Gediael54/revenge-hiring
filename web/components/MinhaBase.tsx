@@ -1,12 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { apagarEntrada, lerArquivo, organizarBase, type RetornoBase } from "@/app/acoes";
 import ConfirmButton from "@/components/ConfirmButton";
 import HelpTip from "@/components/HelpTip";
 import PageHeader from "@/components/PageHeader";
 import Notice from "@/components/Notice";
+import { useServerForm } from "@/components/useServerForm";
 import { marcaResposta, type Pergunta, type Relatorio } from "@/lib/organizar";
 import { ehHistoria, linhaXYZ, type PerfilEstruturado } from "@/lib/perfil";
 
@@ -41,11 +42,10 @@ export default function MinhaBase({
   perguntas: Pergunta[];
   entradas: Entrada[];
 }) {
-  const [estado, enviar, enviando] = useActionState<RetornoBase, FormData>(organizarBase, {});
+  const [estado, enviar, enviando] = useServerForm<RetornoBase>(organizarBase, {});
   const [respondendo, setRespondendo] = useState<Pergunta | null>(null);
   const [destino, setDestino] = useState("");
   const caixa = useRef<HTMLTextAreaElement>(null);
-  const form = useRef<HTMLFormElement>(null);
   const [lendo, setLendo] = useState(false);
   const [avisoArquivo, setAvisoArquivo] = useState<{ ok: boolean; texto: string } | null>(null);
 
@@ -65,19 +65,13 @@ export default function MinhaBase({
     caixa.current?.focus();
   }
 
-  // after a successful send: clear the box and the question being answered
+  // after a successful send (the form itself is cleared by useServerForm): close the question being answered
   useEffect(() => {
     if (estado.em && !estado.erro) {
-      form.current?.reset();
       setRespondendo(null);
       setAvisoArquivo(null);
     }
   }, [estado.em, estado.erro]);
-
-  // after a failed send: React has already cleared the form, so the typed text goes back into the box
-  useEffect(() => {
-    if (estado.erro && estado.texto && caixa.current) caixa.current.value = estado.texto;
-  }, [estado]);
 
   const historias = base.experiencias.flatMap((e) => e.conquistas.filter(ehHistoria));
   const semNumero = historias.filter((h) => !/\d/.test(`${h.resultado} ${h.metrica} ${h.acao}`)).length;
@@ -132,7 +126,7 @@ export default function MinhaBase({
         ))}
       </div>
 
-      <form ref={form} action={enviar} className="painel formulario space-y-3 p-4">
+      <form onSubmit={enviar} className="painel formulario space-y-3 p-4">
         <input type="hidden" name="perfil_id" value={perfilId} />
         <input type="hidden" name="resposta" value={respondendo ? marcaResposta(respondendo) : ""} />
         {respondendo ? (
