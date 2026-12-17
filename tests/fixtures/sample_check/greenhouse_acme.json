@@ -1,0 +1,16 @@
+{
+  "jobs": [
+    {"title": "Engenheiro de Dados Sênior", "company_name": "Acme", "absolute_url": "https://job-boards.greenhouse.io/acme/jobs/101",
+     "location": {"name": "São Paulo, Brazil"}, "first_published": "2026-12-16T13:00:00Z", "content": "&lt;p&gt;Python e SQL&lt;/p&gt;"},
+    {"title": "Data Engineer", "company_name": "Acme", "absolute_url": "https://job-boards.greenhouse.io/acme/jobs/102",
+     "location": {"name": "Remote - Brazil"}, "first_published": "2026-12-16T15:00:00Z", "content": ""},
+    {"title": "Backend Engineer (Python)", "company_name": "Acme", "absolute_url": "https://job-boards.greenhouse.io/acme/jobs/103",
+     "location": {"name": "Recife, Brazil"}, "first_published": "2026-12-10T09:00:00Z", "content": ""},
+    {"title": "Engenheiro de Dados Pleno", "company_name": "Acme", "absolute_url": "https://job-boards.greenhouse.io/acme/jobs/104",
+     "location": {"name": "Brasil"}, "first_published": "2026-12-16T18:00:00Z", "content": ""},
+    {"title": "Account Executive", "company_name": "Acme", "absolute_url": "https://job-boards.greenhouse.io/acme/jobs/105",
+     "location": {"name": "São Paulo, Brazil"}, "first_published": "2026-12-16T10:00:00Z", "content": ""},
+    {"title": "Data Engineer", "company_name": "Acme", "absolute_url": "https://job-boards.greenhouse.io/acme/jobs/106",
+     "location": {"name": "Berlin, Germany"}, "first_published": "2026-12-16T10:00:00Z", "content": ""}
+  ]
+}

@@ -161,6 +161,48 @@ class Banco:
         r.raise_for_status()
         log.info("arquivadas as Novas de antes de %s; apagadas as Não aderentes de antes de %s", limite_nova, limite_fora)
 
+    # ---------------------------------------------------------------- reliable collection (src/vagas/collection.py)
+    def collection_settings(self) -> list[dict]:
+        return self._get_tudo("collection_settings", {"select": "key,value"})
+
+    def source_history(self, since: datetime) -> list[dict]:
+        """Rows of source_runs since `since`: one per source per run."""
+        return self._get_tudo("source_runs", {"run_started_at": f"gte.{since.isoformat()}",
+                                              "select": "source,run_started_at,found,error,alert"})
+
+    def recent_sightings(self, since: datetime) -> dict[str, datetime]:
+        """{chave_url: first_seen_at} of the jobs without a date first seen since `since` (backlog left out)."""
+        rows = self._get_tudo("job_sightings", {"first_seen_at": f"gte.{since.isoformat()}", "backlog": "is.false",
+                                                "select": "chave_url,first_seen_at"})
+        return {r["chave_url"]: datetime.fromisoformat(r["first_seen_at"].replace("Z", "+00:00")) for r in rows}
+
+    def record_sightings(self, rows: list[dict]) -> dict[str, bool]:
+        """Records first sightings, keeping the existing ones; returns {chave_url: backlog} of the new rows only."""
+        new: dict[str, bool] = {}
+        for i in range(0, len(rows), 200):
+            r = self.http.post(
+                f"{self.url}/job_sightings",
+                params={"on_conflict": "chave_url", "select": "chave_url,backlog"},
+                json=rows[i : i + 200],
+                headers={"Prefer": "resolution=ignore-duplicates,return=representation"},
+                timeout=60,
+            )
+            r.raise_for_status()
+            new.update({x["chave_url"]: x["backlog"] for x in r.json()})
+        return new
+
+    def _insert(self, table: str, rows: list[dict]) -> None:
+        if not rows:
+            return
+        r = self.http.post(f"{self.url}/{table}", json=rows, headers={"Prefer": "return=minimal"}, timeout=60)
+        r.raise_for_status()
+
+    def record_source_runs(self, rows: list[dict]) -> None:
+        self._insert("source_runs", rows)
+
+    def record_sample_checks(self, rows: list[dict]) -> None:
+        self._insert("sample_checks", rows)
+
     # ---------------------------------------------------------------- LinkedIn posts (src/vagas/content)
     def post_settings(self) -> dict:
         return self._get_tudo("post_settings", {"select": "*"})[0]
