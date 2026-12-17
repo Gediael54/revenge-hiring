@@ -60,7 +60,6 @@ export const diagrama: Style = {
     "outlines, simple line icons, crisp orthogonal arrows, accents in blue #2563eb, violet #7c3aed, teal #0d9488 and " +
     "amber #d97706. Scene: {scene}. No text, no letters, no numbers, no logos, no people.",
   dark: () => false,
-  fg: () => C.ink,
   ink: () => C.ink,
 
   background(c) {
@@ -234,7 +233,7 @@ export const diagrama: Style = {
     c.cv.add(`<rect x="${f(r.x)}" y="${f(r.y + 10)}" width="${f(r.w)}" height="${f(r.h)}" rx="28" fill="${C.grid}"/>`);
     c.cv.add(`<path d="${tail}" fill="${C.white}" stroke="${C.ink}" stroke-width="2.5" stroke-linejoin="round"/>`);
     c.cv.add(`<rect x="${f(r.x)}" y="${f(r.y)}" width="${f(r.w)}" height="${f(r.h)}" rx="28" fill="${C.white}" stroke="${C.ink}" stroke-width="2.5"/>`);
-    c.cv.add(`<path d="${tail.replace(/M[^L]+/, (m) => m.replace(/,([\d.]+)$/, (_, y) => `,${f(Number(y) - 4)}`))}" fill="${C.white}"/>`);
+    c.cv.add(`<path d="${tail}" fill="${C.white}"/>`);
     const [x, y] = [r.x + r.w / 2, r.y + r.h / 2];
     const s = r.h * 0.5;
     c.cv.add(`<rect x="${f(x - s / 2)}" y="${f(y - s / 2)}" width="${f(s)}" height="${f(s)}" rx="${f(s * 0.22)}" fill="${C.blue}" opacity=".1"/>`);

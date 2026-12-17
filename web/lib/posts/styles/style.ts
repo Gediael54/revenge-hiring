@@ -69,8 +69,6 @@ export interface Style {
   mark(c: Ctx, r: Rect): void;
   /** the colour of code text in a panel */
   ink(tone: "plain" | "bad" | "good"): string;
-  /** the colour of plain text on the slide */
-  fg(c: Ctx): string;
   /** the size of a term's chip and its explanation, laid out within `maxWidth` */
   termSize(t: Term, maxWidth: number): { w: number; h: number };
   /** draws the term group in `box`; returns its leader to `anchor` as SVG (put under every chip) */

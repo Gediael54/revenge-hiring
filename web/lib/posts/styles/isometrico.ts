@@ -104,7 +104,6 @@ export const isometrico: Style = {
     "#1c2436, blue #3b6cf6, one orange #ff8a3d, pale blue-grey background. Scene: {scene}. No text, no letters, no " +
     "numbers, no logos, no people.",
   dark: () => false,
-  fg: () => C.ink,
   ink: () => C.ink,
 
   background(c) {

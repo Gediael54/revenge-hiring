@@ -45,10 +45,10 @@ function baton(hand: Pt, tip: Pt): string {
   return ln(hand, tip, K.ink, 15) + ln(hand, tip, K.panel, 8) + ln(hand, g, K.ink, 30) + ln(hand, g, K.sun, 22) + `<circle cx="${hand[0]}" cy="${hand[1]}" r="15" fill="${K.sun}" stroke="${K.ink}" stroke-width="3.5"/>`;
 }
 
-/** The study's cover art on its own 1080-wide board: tiers of blocks, a baton, motion arcs. */
-function coverArt(dark: boolean): { svg: string; box: Rect; tip: Pt; runs: Pt[] } {
+/** The study's cover art on its own 1080-wide board: tiers of blocks, a baton, motion arcs (the cover is always dark). */
+function coverArt(): { svg: string; box: Rect; tip: Pt; runs: Pt[] } {
   const P = iso(598, 262);
-  const slab: Faces = dark ? { top: "#2b6b47", left: "#1f5e3b", right: "#184c31" } : { top: "#e4e0cc", left: "#cfcab0", right: "#b8b295" };
+  const slab: Faces = { top: "#2b6b47", left: "#1f5e3b", right: "#184c31" };
   const sst = `stroke="${K.ink}" stroke-width="3.5" stroke-linejoin="round"`;
   const s = 74;
   const gap = 40;
@@ -72,10 +72,10 @@ function coverArt(dark: boolean): { svg: string; box: Rect; tip: Pt; runs: Pt[] 
   }
   const hand: Pt = [128, 735];
   const tip: Pt = [350, 478];
-  for (const r of runs) art += `<line x1="${tip[0]}" y1="${tip[1]}" x2="${f(r[0])}" y2="${f(r[1] - 6)}" stroke="${dark ? K.sun : K.ink}" stroke-width="4" stroke-dasharray="1 12" stroke-linecap="round"/>`;
+  for (const r of runs) art += `<line x1="${tip[0]}" y1="${tip[1]}" x2="${f(r[0])}" y2="${f(r[1] - 6)}" stroke="${K.sun}" stroke-width="4" stroke-dasharray="1 12" stroke-linecap="round"/>`;
   for (const r of runs) art += `<circle cx="${f(r[0])}" cy="${f(r[1] - 6)}" r="7" fill="${K.sun}" stroke="${K.ink}" stroke-width="3"/>`;
   art += baton(hand, tip);
-  const ink = dark ? K.sun : K.ink;
+  const ink = K.sun;
   const arc = (r0: number, seed: number) => {
     const a0 = Math.atan2(tip[1] - hand[1], tip[0] - hand[0]);
     const p: Pt[] = [];
@@ -133,7 +133,6 @@ export const sistema: Style = {
     "flat colours only: forest green #163b2b, leaf green #1f5e3b, cream #f2f0e4, sun yellow #e9c46a, ink #1b2a1e. " +
     "Hard offset shadows, no gradients. Scene: {scene}. No text, no letters, no numbers, no logos, no people.",
   dark: (kind) => kind === "cover" || kind === "question",
-  fg: (c) => (c.dark ? K.paper : K.ink),
   ink: () => K.ink,
 
   background(c) {
@@ -180,15 +179,16 @@ export const sistema: Style = {
     });
   },
 
+  // the hint is on the cover, which is always dark
   hint(c) {
-    const t = c.cv.text({ text: "Deslize para ver a história", font: "sans", size: 32, x: 64, y: 1238, color: c.dark ? K.paper : K.ink, role: "chrome" });
+    const t = c.cv.text({ text: "Deslize para ver a história", font: "sans", size: 32, x: 64, y: 1238, color: K.paper, role: "chrome" });
     const x = t.box.x + t.box.w + 18;
-    c.cv.add(`<path d="${sketchArrow(x, 1256, x + 86, 1252, 0.12, 9, 1.2, 18)}" fill="none" stroke="${c.dark ? K.sun : K.ink}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>`);
+    c.cv.add(`<path d="${sketchArrow(x, 1256, x + 86, 1252, 0.12, 9, 1.2, 18)}" fill="none" stroke="${K.sun}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>`);
     return { x: 64, y: 1230, w: t.box.w + 120, h: 56 };
   },
 
   cover(c, r) {
-    const art = coverArt(c.dark);
+    const art = coverArt();
     const to = fitInto(c, art.svg, art.box, r);
     const a = to([art.box.x, art.box.y]);
     const b = to([art.box.x + art.box.w, art.box.y + art.box.h]);
@@ -198,6 +198,7 @@ export const sistema: Style = {
 
   stage() {},
 
+  // named nodes, edges and frames are only drawn on content slides, which are always light
   node(c, n: NodeSpec): Placed {
     const s = n.size;
     const k = s / 104;
@@ -213,12 +214,12 @@ export const sistema: Style = {
       c.cv.add(`<circle cx="${f(bx + 4)}" cy="${f(by + 4)}" r="${f(r)}" fill="${K.ink}"/><circle cx="${f(bx)}" cy="${f(by)}" r="${f(r)}" fill="${n.state === "idle" ? K.panel : K.sun}" stroke="${K.ink}" stroke-width="3"/>`);
       c.cv.text({ text: n.n, font: "sans", size: Math.round(r * 1.1), x: bx, y: by - r * 0.66, align: "center", color: K.ink, role: "badge" });
     }
-    if (n.label) c.cv.text({ text: n.label, font: "mono", size: Math.round(34 * Math.max(k, 0.75)), floor: 22, x: cx, y: cy + s + 8, maxWidth: Math.max(80, n.maxW), align: "center", color: c.dark ? K.paper : K.ink, role: "node", halo: c.dark ? K.forest : K.paper });
+    if (n.label) c.cv.text({ text: n.label, font: "mono", size: Math.round(34 * Math.max(k, 0.75)), floor: 22, x: cx, y: cy + s + 8, maxWidth: Math.max(80, n.maxW), align: "center", color: K.ink, role: "node", halo: K.paper });
     return { ...n, box, anchor: [cx + 0.43 * s, cy + 0.2 * s] };
   },
 
   edge(c, a, b, tone) {
-    const fg = c.dark ? K.paper : K.ink;
+    const fg = K.ink;
     if (tone === "back") {
       const p: Pt = [a.box.x + a.box.w * 0.3, a.box.y - 14];
       const q: Pt = [b.box.x + b.box.w * 0.7, b.box.y - 14];
@@ -228,7 +229,7 @@ export const sistema: Style = {
   },
 
   frame(c, r) {
-    c.cv.add(`<rect x="${f(r.x)}" y="${f(r.y)}" width="${f(r.w)}" height="${f(r.h)}" rx="18" fill="${c.dark ? "#1a4532" : "#e9e6d6"}" stroke="${c.dark ? K.paper : K.ink}" stroke-opacity=".6" stroke-width="3" stroke-dasharray="16 11"/>`);
+    c.cv.add(`<rect x="${f(r.x)}" y="${f(r.y)}" width="${f(r.w)}" height="${f(r.h)}" rx="18" fill="#e9e6d6" stroke="${K.ink}" stroke-opacity=".6" stroke-width="3" stroke-dasharray="16 11"/>`);
   },
 
   glyph(c, g: Glyph, [x, y], size) {

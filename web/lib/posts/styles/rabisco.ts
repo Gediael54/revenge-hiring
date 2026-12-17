@@ -30,7 +30,6 @@ export const rabisco: Style = {
     "marker colours, orange #ff7a3d and light blue #8ec5ff, slightly offset like a quick sketch. Scene: {scene}. No " +
     "text, no letters, no numbers, no logos, no people.",
   dark: () => false,
-  fg: () => C.ink,
   ink: () => C.ink,
 
   background(c) {
