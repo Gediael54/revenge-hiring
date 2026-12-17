@@ -11,14 +11,18 @@ import {
   GAP_KINDS,
   type Gap,
   type GapKind,
+  dismissedKeys,
   isNegative,
   jobDemand,
+  jobQuestions,
   loadInterviewQuestions,
   missingJobTerms,
+  parseQuestion,
   parseSalary,
   parseWorkModes,
   type ProfileState,
   profileMap,
+  profileState,
   type Question,
   type QuestionRow,
   summarize,
@@ -315,5 +319,57 @@ describe("answers parsed by rules", () => {
     expect(named.report.historias[0].historia.tecnologias).toEqual(["Kafka"]);
     // a plain "sim, 2 anos" still adds the skill
     expect(answerQuestion(q, "Sim, uso há 2 anos", st).report.skillsNovas).toEqual(["Apache Kafka"]);
+  });
+});
+
+describe("job page questions (#16)", () => {
+  it("asks about the job's missing terms in its wording, keyed by the dictionary name", () => {
+    const qs = jobQuestions({ titulo: "Engenheiro de Dados", requisitos: "Airflow, Python" }, full(), ROWS);
+    expect(qs.map((x) => [x.key, x.text])).toEqual([
+      ["job_technology:Apache Airflow", "Você tem história com Airflow? Conte o que você fez com essa tecnologia."],
+    ]);
+    expect(jobQuestions({ titulo: "Dev", requisitos: "Airflow" }, full(), ROWS, new Set(["job_technology:Apache Airflow"]))).toEqual([]);
+  });
+});
+
+describe("reading what the site stores", () => {
+  it("builds the state from a perfis row, structured or text only", () => {
+    const structured = profileState({ perfil: "", perfil_estruturado: { contatos: { cidade: "Recife" } }, cargos: "BI", modalidades: ["Remoto"], salario_minimo: 5000 });
+    expect(structured).toMatchObject({ roles: "BI", workModes: ["Remoto"], minimumSalary: 5000 });
+    expect(structured.base.contatos.cidade).toBe("Recife");
+    const old = profileState({ perfil: "Contatos | Nome | Ana", perfil_estruturado: null, cargos: null, modalidades: null, salario_minimo: null });
+    expect(old).toMatchObject({ roles: "", workModes: [], minimumSalary: 0 });
+    expect(old.base.contatos.nome).toBe("Ana");
+    expect(profileState({ perfil: null, perfil_estruturado: null, cargos: "", modalidades: [], salario_minimo: 0 }).base.experiencias).toEqual([]);
+  });
+
+  it("collects the keys answered no before", () => {
+    const keys = dismissedKeys([{ relatorio: { dismissed: true, key: "salary:" } }, { relatorio: { dismissed: false, key: "city:" } }, { relatorio: { dismissed: true } }, { relatorio: null }]);
+    expect([...keys]).toEqual(["salary:"]);
+  });
+
+  it("accepts only questions the engine could have asked", () => {
+    const ok = (o: object) => parseQuestion(JSON.stringify({ key: "k", text: "t", ...o }));
+    expect(ok({ kind: "roles" })).toMatchObject({ kind: "roles" });
+    expect(ok({ kind: "story_metric", story: "s1" })).toBeTruthy();
+    expect(ok({ kind: "experience_period", experience: 0 })).toBeTruthy();
+    expect(ok({ kind: "experience_without_stories", experience: 1 })).toBeTruthy();
+    expect(ok({ kind: "job_technology", term: "Kafka" })).toBeTruthy();
+    expect(parseQuestion("{")).toBeNull();
+    expect(parseQuestion("null")).toBeNull();
+    expect(ok({ kind: "delete_everything" })).toBeNull();
+    expect(parseQuestion(JSON.stringify({ kind: "roles", text: "t" }))).toBeNull();
+    expect(parseQuestion(JSON.stringify({ kind: "roles", key: "k" }))).toBeNull();
+    expect(ok({ kind: "job_technology" })).toBeNull();
+    expect(ok({ kind: "story_metric" })).toBeNull();
+    expect(ok({ kind: "experience_without_stories" })).toBeNull();
+  });
+
+  it("an experience gone since the question was asked: the answer is read as raw text", () => {
+    const st = state({ experiencias: [exp([complete("s1")], { periodo: "" })] });
+    const q = buildQuestions(findGaps(st), ROWS)[0];
+    const a = answerQuestion({ ...q, experience: 5 }, "Reduzi o custo em 30% com Spark.", st);
+    expect(a.state.base.experiencias[0].periodo).toBe("");
+    expect(a.report.historias).toHaveLength(1);
   });
 });

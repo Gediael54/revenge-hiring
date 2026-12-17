@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { textoDoArquivo } from "@/lib/arquivo";
 import { ehDocumento, lerDocumento } from "@/lib/documento";
+import { answerQuestion, type Exchange, parseQuestion, profileState, summarize } from "@/lib/interview";
 import { type Destino, organizar, type Relatorio } from "@/lib/organizar";
 import { deTexto, normalizar as normalizarPerfil, paraTexto } from "@/lib/perfil";
 import { headers } from "next/headers";
@@ -184,6 +185,46 @@ export async function organizarBase(_: RetornoBase, fd: FormData): Promise<Retor
   revalidatePath("/perfil");
   revalidatePath("/perfil/base");
   return { relatorio, em: Date.now() };
+}
+
+/** `history`: the exchanges of this visit, carried from the previous state; `texto`: the answer back on an error. */
+const MAX_EXCHANGES = 3;
+export type InterviewReturn = { history: Exchange[]; erro?: string; texto?: string };
+
+/**
+ * One answer of the interview (Minha base and the job page): parsed by rules (lib/interview.ts), added to the
+ * profile without overwriting anything, and kept as typed in entradas_perfil with the question it answered.
+ */
+export async function answerInterview(prev: InterviewReturn, fd: FormData): Promise<InterviewReturn> {
+  const perfilId = String(fd.get("perfil_id") ?? "");
+  const texto = String(fd.get("texto") ?? "").trim();
+  const question = parseQuestion(String(fd.get("question") ?? ""));
+  const history = prev.history;
+  if (!question) return { history, erro: "Pergunta inválida: recarregue a página.", texto };
+  if (!texto) return { history, erro: "Escreva a sua resposta.", texto };
+  if (texto.length > 20000) return { history, erro: "Resposta grande demais: mande em partes de até 20 mil caracteres.", texto };
+
+  const supabase = await supabaseServidor();
+  const { data: perfil } = await supabase
+    .from("perfis")
+    .select("id, perfil, perfil_estruturado, cargos, modalidades, salario_minimo")
+    .eq("id", perfilId)
+    .maybeSingle();
+  if (!perfil) return { history, erro: "Perfil não encontrado.", texto };
+  const before = profileState(perfil);
+  const { state, report, columns } = answerQuestion(question, texto, before);
+  if (state !== before) {
+    const { error } = await supabase
+      .from("perfis")
+      .update({ perfil_estruturado: state.base, perfil: paraTexto(state.base), ...columns })
+      .eq("id", perfilId);
+    if (error) return { history, erro: error.message, texto };
+  }
+  await supabase.from("entradas_perfil").insert({ perfil_id: perfilId, texto, relatorio: report });
+  revalidatePath("/perfil");
+  revalidatePath("/perfil/base");
+  revalidatePath("/vagas/[id]", "page");
+  return { history: [...history, { question: report.question, answer: texto, summary: summarize(report) }].slice(-MAX_EXCHANGES) };
 }
 
 export async function apagarEntrada(id: number) {

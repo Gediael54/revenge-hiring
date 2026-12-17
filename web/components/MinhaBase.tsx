@@ -5,12 +5,14 @@ import { useActionState, useEffect, useRef, useState } from "react";
 import { apagarEntrada, lerArquivo, organizarBase, type RetornoBase } from "@/app/acoes";
 import ConfirmButton from "@/components/ConfirmButton";
 import HelpTip from "@/components/HelpTip";
+import Interview from "@/components/Interview";
 import PageHeader from "@/components/PageHeader";
 import Notice from "@/components/Notice";
-import { marcaResposta, type Pergunta, type Relatorio } from "@/lib/organizar";
+import type { InterviewReport, MapItem, Question } from "@/lib/interview";
+import type { Pergunta, Relatorio } from "@/lib/organizar";
 import { ehHistoria, linhaXYZ, type PerfilEstruturado } from "@/lib/perfil";
 
-type Entrada = { id: number; texto: string; relatorio: Partial<Relatorio>; criado_em: string };
+type Entrada = { id: number; texto: string; relatorio: Partial<InterviewReport>; criado_em: string };
 
 /** "1 história", "2 histórias". */
 const n = (q: number, um: string, varios: string) => `${q} ${q === 1 ? um : varios}`;
@@ -25,24 +27,26 @@ const CAMPO: Record<Pergunta["campo"], string> = {
 };
 
 /**
- * "Minha base": one box for any raw text about your work. The rules in lib/organizar.ts turn it into stories,
- * experiences and skills of the profile right away (no AI, no robot), and ask about what is missing.
+ * "Minha base": the interview (one question at a time about what the profile map is missing, components/Interview)
+ * and one box for any raw text about your work. The rules in lib/organizar.ts turn both into stories, experiences
+ * and skills of the profile right away (no AI, no robot).
  */
 export default function MinhaBase({
   perfilId,
   nome,
   base,
-  perguntas,
+  questions,
+  map,
   entradas,
 }: {
   perfilId: string;
   nome: string;
   base: PerfilEstruturado;
-  perguntas: Pergunta[];
+  questions: Question[];
+  map: MapItem[];
   entradas: Entrada[];
 }) {
   const [estado, enviar, enviando] = useActionState<RetornoBase, FormData>(organizarBase, {});
-  const [respondendo, setRespondendo] = useState<Pergunta | null>(null);
   const [destino, setDestino] = useState("");
   const caixa = useRef<HTMLTextAreaElement>(null);
   const form = useRef<HTMLFormElement>(null);
@@ -59,17 +63,15 @@ export default function MinhaBase({
     const r = await lerArquivo(fd);
     setLendo(false);
     if (r.erro || !r.texto) return setAvisoArquivo({ ok: false, texto: r.erro ?? "Não consegui ler o arquivo." });
-    setRespondendo(null);
     if (caixa.current) caixa.current.value = r.texto;
     setAvisoArquivo({ ok: true, texto: `Texto de “${arquivo.name}” na caixa abaixo. Revise se quiser e clique em Organizar.` });
     caixa.current?.focus();
   }
 
-  // after a successful send: clear the box and the question being answered
+  // after a successful send: clear the box
   useEffect(() => {
     if (estado.em && !estado.erro) {
       form.current?.reset();
-      setRespondendo(null);
       setAvisoArquivo(null);
     }
   }, [estado.em, estado.erro]);
@@ -81,13 +83,6 @@ export default function MinhaBase({
 
   const historias = base.experiencias.flatMap((e) => e.conquistas.filter(ehHistoria));
   const semNumero = historias.filter((h) => !/\d/.test(`${h.resultado} ${h.metrica} ${h.acao}`)).length;
-  const abertas = estado.relatorio?.perguntas ?? perguntas;
-
-  function responder(q: Pergunta) {
-    setRespondendo(q);
-    caixa.current?.focus();
-    caixa.current?.scrollIntoView({ block: "center", behavior: "smooth" });
-  }
 
   return (
     <div className="space-y-5">
@@ -132,74 +127,66 @@ export default function MinhaBase({
         ))}
       </div>
 
-      <form ref={form} action={enviar} className="painel formulario space-y-3 p-4">
+      <Interview
+        perfilId={perfilId}
+        questions={questions}
+        map={map}
+        title="Entrevista"
+        intro="Uma pergunta por vez sobre o que falta no seu perfil, a mais valiosa primeiro. A resposta passa pelas mesmas regras da caixa abaixo e só soma: nada é apagado."
+        done="Sem perguntas por agora. Cole mais coisas abaixo ou volte depois que o robô coletar vagas novas."
+      />
+
+      <form ref={form} action={enviar} className="painel formulario space-y-3 p-4" aria-label="Colar qualquer coisa">
+        <h2 className="m-0 text-lg font-semibold">Colar qualquer coisa</h2>
         <input type="hidden" name="perfil_id" value={perfilId} />
-        <input type="hidden" name="resposta" value={respondendo ? marcaResposta(respondendo) : ""} />
-        {respondendo ? (
-          <div className="flex flex-wrap items-start justify-between gap-2 rounded-lg p-2.5 text-sm" style={{ background: "var(--musgo-claro)" }}>
-            <span>
-              <b>Respondendo:</b> {respondendo.texto}
-            </span>
-            <button type="button" className="underline" onClick={() => setRespondendo(null)}>
-              Cancelar
-            </button>
-          </div>
-        ) : (
-          <label className="block text-sm">
-            <span className="suave">Isto é sobre</span>
-            <select name="destino" className="campo mt-0.5" value={destino} onChange={(e) => setDestino(e.target.value)}>
-              <option value="">O texto diz (cabeçalho como “Empresa — Cargo” ou o nome da empresa)</option>
-              {base.experiencias.map((e, i) => (
-                <option key={i} value={`exp:${i}`}>
-                  {[e.empresa, e.cargo].filter(Boolean).join(" — ") || `Experiência ${i + 1}`}
-                </option>
-              ))}
-              <option value="nova">Uma experiência nova…</option>
-            </select>
-          </label>
-        )}
-        {!respondendo && destino === "nova" && (
+        <label className="block text-sm">
+          <span className="suave">Isto é sobre</span>
+          <select name="destino" className="campo mt-0.5" value={destino} onChange={(e) => setDestino(e.target.value)}>
+            <option value="">O texto diz (cabeçalho como “Empresa — Cargo” ou o nome da empresa)</option>
+            {base.experiencias.map((e, i) => (
+              <option key={i} value={`exp:${i}`}>
+                {[e.empresa, e.cargo].filter(Boolean).join(" — ") || `Experiência ${i + 1}`}
+              </option>
+            ))}
+            <option value="nova">Uma experiência nova…</option>
+          </select>
+        </label>
+        {destino === "nova" && (
           <div className="grid gap-2 sm:grid-cols-3">
             <input name="nova_empresa" className="campo" placeholder="Empresa" aria-label="Empresa da experiência nova" />
             <input name="nova_cargo" className="campo" placeholder="Cargo" aria-label="Cargo da experiência nova" />
             <input name="nova_periodo" className="campo" placeholder="Período (ex.: 2023 – atual)" aria-label="Período da experiência nova" />
           </div>
         )}
-        {!respondendo && (
-          <div className="flex flex-wrap items-center gap-2 text-sm">
-            <label className="botao cursor-pointer">
-              {lendo ? "Lendo o arquivo…" : "Enviar currículo ou documento"}
-              <input
-                type="file"
-                className="sr-only"
-                accept=".docx,.pdf,.txt,.md"
-                disabled={lendo}
-                onChange={(e) => {
-                  void escolherArquivo(e.target.files?.[0]);
-                  e.target.value = "";
-                }}
-              />
-            </label>
-            <span className="suave text-xs">.docx, .pdf, .txt ou .md. Um currículo inteiro vai para as partes certas: contatos, resumo, experiências, formação, idiomas…</span>
-          </div>
-        )}
+        <div className="flex flex-wrap items-center gap-2 text-sm">
+          <label className="botao cursor-pointer">
+            {lendo ? "Lendo o arquivo…" : "Enviar currículo ou documento"}
+            <input
+              type="file"
+              className="sr-only"
+              accept=".docx,.pdf,.txt,.md"
+              disabled={lendo}
+              onChange={(e) => {
+                void escolherArquivo(e.target.files?.[0]);
+                e.target.value = "";
+              }}
+            />
+          </label>
+          <span className="suave text-xs">.docx, .pdf, .txt ou .md. Um currículo inteiro vai para as partes certas: contatos, resumo, experiências, formação, idiomas…</span>
+        </div>
         {avisoArquivo && <Notice tone={avisoArquivo.ok ? "success" : "error"}>{avisoArquivo.texto}</Notice>}
         <label className="block text-sm">
-          <span className="suave">{respondendo ? "Sua resposta" : "Texto bruto"}</span>
+          <span className="suave">Texto bruto</span>
           <textarea
             ref={caixa}
             name="texto"
             className="campo mt-0.5 min-h-40"
-            placeholder={
-              respondendo
-                ? "Escreva do seu jeito."
-                : "Ex.: Unimed Caruaru — Engenheiro de Software (mai/2026 – atual)\nA autorização de guias ficou parada meses.\nLevantei 46.654 atendimentos represados com SQL distribuído no Oracle."
-            }
+            placeholder={"Ex.: Unimed Caruaru — Engenheiro de Software (mai/2026 – atual)\nA autorização de guias ficou parada meses.\nLevantei 46.654 atendimentos represados com SQL distribuído no Oracle."}
           />
         </label>
         <div className="flex flex-wrap items-center gap-3">
           <button className="botao botao-primario" disabled={enviando}>
-            {enviando ? "Organizando…" : respondendo ? "Responder" : "Organizar na minha base"}
+            {enviando ? "Organizando…" : "Organizar na minha base"}
           </button>
           <span className="suave text-xs">Uma história por frase ou por linha ajuda. Números contam muito no currículo.</span>
         </div>
@@ -207,24 +194,6 @@ export default function MinhaBase({
       </form>
 
       {estado.relatorio && <RelatorioVista r={estado.relatorio} />}
-
-      {abertas.length > 0 && (
-        <section className="painel space-y-2 p-4" aria-label="Perguntas">
-          <h2 className="m-0 text-lg font-semibold">Perguntas sobre o que falta</h2>
-          <p className="suave m-0 text-sm">Clique numa pergunta e responda no campo acima: a resposta completa aquela história.</p>
-          <ul className="m-0 list-none space-y-1.5 p-0">
-            {abertas.map((q, i) => (
-              <li key={i}>
-                <button type="button" className="painel-leve w-full px-3 py-2 text-left text-sm hover:underline" onClick={() => responder(q)}>
-                  <span className="etiqueta etiqueta-verde mr-2">{CAMPO[q.campo]}</span>
-                  {q.texto}
-                  <span className="suave block text-xs">{q.experiencia}</span>
-                </button>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
 
       {entradas.length > 0 && (
         <section className="space-y-2" aria-label="Textos enviados">
@@ -237,6 +206,7 @@ export default function MinhaBase({
                     {new Date(e.criado_em).toLocaleString("pt-BR")} · {n(e.relatorio.historias?.length ?? 0, "história", "histórias")},{" "}
                     {n(e.relatorio.completadas?.length ?? 0, "completada", "completadas")}, {n(e.relatorio.skillsNovas?.length ?? 0, "skill", "skills")}
                   </div>
+                  {e.relatorio.question && <p className="m-0 font-semibold">{e.relatorio.question}</p>}
                   <p className="m-0 line-clamp-3 whitespace-pre-line break-words">{e.texto.replace(/^\[#\S+\s+\w+\]\s*/, "↳ ")}</p>
                 </div>
                 <ConfirmButton
