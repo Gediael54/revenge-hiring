@@ -70,10 +70,10 @@ describe("Menu", () => {
   it("treats an open job as Vagas and the rest by path prefix", () => {
     expect(ativo("/", "/")).toBe(true);
     expect(ativo("/vagas/12", "/")).toBe(true);
-    expect(ativo("/perfis", "/")).toBe(false);
-    expect(ativo("/perfis", "/perfis")).toBe(true);
-    expect(ativo("/perfis/p1/base", "/perfis")).toBe(true);
-    expect(ativo("/perfisx", "/perfis")).toBe(false);
+    expect(ativo("/publicacoes", "/")).toBe(false);
+    expect(ativo("/publicacoes", "/publicacoes")).toBe(true);
+    expect(ativo("/publicacoes/7", "/publicacoes")).toBe(true);
+    expect(ativo("/publicacoesx", "/publicacoes")).toBe(false);
   });
 
   it("marks only the current section as the current page", () => {
@@ -96,9 +96,9 @@ describe("Esqueleto", () => {
     expect(screen.getByText("Vagas")).toBeTruthy();
     unmount();
 
-    render(<EsqueletoLista texto="Perfis" />);
-    expect(screen.getByText("Carregando perfis…")).toBeTruthy();
-    expect(screen.getByText("Perfis").previousElementSibling!.className).toContain("w-48");
+    render(<EsqueletoLista texto="Publicações" />);
+    expect(screen.getByText("Carregando publicações…")).toBeTruthy();
+    expect(screen.getByText("Publicações").previousElementSibling!.className).toContain("w-48");
   });
 
   it("has a form and a single-job variant, and a plain block", () => {
@@ -194,19 +194,19 @@ describe("CornerMenu", () => {
   const toggle = () => screen.getByRole("button", { name: /Menu|Fechar/ });
 
   it("holds the brand, the signposts and the account, always in view", () => {
-    render(<CornerMenu email="ana@x.com" profileHref="/perfis/p1" />);
+    render(<CornerMenu email="ana@x.com" />);
     const nav = screen.getByRole("navigation", { name: "Menu principal" });
     expect(nav.textContent).toContain("Revenge Hiring");
     expect(screen.getAllByRole("link").map((a) => a.textContent)).toEqual(["Vagas", "Publicações do LinkedIn", "Sites de carreira", "Meu perfil"]);
     expect(screen.getByRole("link", { name: "Publicações do LinkedIn" }).getAttribute("href")).toBe("/publicacoes");
-    expect(screen.getByRole("link", { name: "Meu perfil" }).getAttribute("href")).toBe("/perfis/p1");
+    expect(screen.getByRole("link", { name: "Meu perfil" }).getAttribute("href")).toBe("/perfil");
     expect(screen.getByRole("button", { name: "Sair" })).toBeTruthy();
     expect(screen.getByText("Conta: ana@x.com")).toBeTruthy();
     expect(screen.getByText("A").getAttribute("title")).toBe("ana@x.com");
   });
 
   it("on phones opens the signposts under the bar, in the flow, and closes them on the next page", () => {
-    const { rerender } = render(<CornerMenu email="" profileHref="/perfis/novo" />);
+    const { rerender } = render(<CornerMenu email="" />);
     expect(screen.getByText("?")).toBeTruthy();
     const body = document.getElementById("canto-menu")!;
     expect(body.className).toContain("max-md:hidden");
@@ -215,7 +215,7 @@ describe("CornerMenu", () => {
     expect(toggle().textContent).toBe("✕ Fechar");
     expect(body.className).not.toContain("max-md:hidden");
     pathname = "/sites";
-    act(() => rerender(<CornerMenu email="" profileHref="/perfis/novo" />));
+    act(() => rerender(<CornerMenu email="" />));
     expect(toggle().getAttribute("aria-expanded")).toBe("false");
     expect(screen.getByRole("link", { name: "Sites de carreira" }).getAttribute("aria-current")).toBe("page");
     fireEvent.click(toggle());

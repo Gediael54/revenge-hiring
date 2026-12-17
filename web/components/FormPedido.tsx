@@ -5,21 +5,13 @@ import Notice from "@/components/Notice";
 import { useActionState } from "react";
 import { adicionarPedido, type Retorno } from "@/app/acoes";
 
-export default function FormPedido({ perfis }: { perfis: { id: string; nome: string }[] }) {
+/** A job seen outside the robot's sources, for the account's only profile. */
+export default function FormPedido({ perfilId }: { perfilId: string }) {
   const [estado, acao, pendente] = useActionState<Retorno, FormData>(adicionarPedido, {});
   return (
     <form action={acao} className="painel formulario grid gap-3.5 p-5 sm:grid-cols-2">
-      <label className="text-sm">
-        Perfil
-        <select name="perfil_id" className="campo mt-1" defaultValue={perfis[0].id}>
-          {perfis.map((p) => (
-            <option key={p.id} value={p.id}>
-              {p.nome}
-            </option>
-          ))}
-        </select>
-      </label>
-      <label className="text-sm">
+      <input type="hidden" name="perfil_id" value={perfilId} />
+      <label className="text-sm sm:col-span-2">
         Link da vaga
         <input name="url" type="url" placeholder="https://…" className="campo mt-1" />
       </label>

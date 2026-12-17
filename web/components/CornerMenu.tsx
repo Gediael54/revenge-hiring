@@ -11,7 +11,7 @@ import Menu from "@/components/Menu";
  * account. The page flows beside and under it at full width. On phones it is the top bar; "Menu" opens the
  * signposts and the account right under it, in the flow (nothing on top of the page).
  */
-export default function CornerMenu({ email, profileHref }: { email: string; profileHref: string }) {
+export default function CornerMenu({ email }: { email: string }) {
   const [open, setOpen] = useState(false);
   const path = usePathname();
   useEffect(() => setOpen(false), [path]);
@@ -30,7 +30,7 @@ export default function CornerMenu({ email, profileHref }: { email: string; prof
         <div className="trilha">
           <Menu />
         </div>
-        <AccountRow email={email} profileHref={profileHref} />
+        <AccountRow email={email} />
       </div>
     </nav>
   );

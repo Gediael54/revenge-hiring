@@ -1,5 +1,5 @@
 import { EsqueletoFormulario } from "@/components/Esqueleto";
 
 export default function Carregando() {
-  return <EsqueletoFormulario texto="Perfil" />;
+  return <EsqueletoFormulario texto="Meu perfil" />;
 }

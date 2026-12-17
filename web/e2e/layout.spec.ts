@@ -328,9 +328,8 @@ for (const [width, height] of SIZES) {
     const where = (p: string) => `${p} ${width}x${height}`;
     for (const path of [
       "/",
-      "/perfis",
-      "/perfis/aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa",
-      "/perfis/aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa/base",
+      "/perfil",
+      "/perfil/base",
       "/adicionar",
       "/sites",
       "/publicacoes",

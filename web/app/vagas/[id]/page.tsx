@@ -39,7 +39,7 @@ export default async function PaginaVaga({ params }: { params: Promise<{ id: str
         title={v.titulo}
         context={[v.empresa, workMode(v.tipo), v.localizacao, `coletada em ${dataBr(v.coletada_em)}`, v.origem].filter(Boolean).join(" · ")}
         action={
-          <Link href={`/?perfil=${v.perfil_id}`} className="botao">
+          <Link href="/" className="botao">
             ← Vagas
           </Link>
         }
