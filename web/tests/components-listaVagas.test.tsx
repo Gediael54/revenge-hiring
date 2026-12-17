@@ -404,3 +404,28 @@ describe("ListaVagas cards", () => {
     expect(within(tiles).getByRole("button", { name: /Entrevista/ }).textContent).toBe("1Entrevista");
   });
 });
+
+describe("ListaVagas keys (issue #13)", () => {
+  it("renders the page's header action and lists without React key warnings", async () => {
+    const { default: SeletorPerfil } = await import("@/components/SeletorPerfil");
+    const errors = vi.spyOn(console, "error").mockImplementation(() => {});
+    const profiles = [{ id: "p1", nome: "Ana" }, { id: "p2", nome: "Bia" }];
+    // the same shape app/page.tsx (Inicio) passes: a fragment with the profile picker and a link
+    render(
+      <ListaVagas
+        vagas={jobs}
+        tracks={["Backend", "Engenharia de Dados"]}
+        contexto="Última busca: 17/12/2026 · 3 novas"
+        acao={
+          <>
+            <SeletorPerfil perfis={profiles} atual="p1" />
+            <a href="/adicionar">+ Adicionar vaga</a>
+          </>
+        }
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: /^Todos os filtros/ }));
+    const keyWarnings = errors.mock.calls.filter((c) => c.some((x) => /unique "key" prop/.test(String(x))));
+    expect(keyWarnings).toEqual([]);
+  });
+});
