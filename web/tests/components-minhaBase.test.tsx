@@ -6,11 +6,11 @@ import { historia, vazio, type PerfilEstruturado } from "@/lib/perfil";
 
 const organizarBase = vi.fn<(prev: RetornoBase, fd: FormData) => Promise<RetornoBase>>();
 const lerArquivo = vi.fn<(fd: FormData) => Promise<{ texto?: string; erro?: string }>>();
-const apagarEntrada = vi.fn<(perfilId: string, id: number) => Promise<void>>(async () => {});
+const apagarEntrada = vi.fn<(id: number) => Promise<void>>(async () => {});
 vi.mock("@/app/acoes", () => ({
   organizarBase: (p: RetornoBase, fd: FormData) => organizarBase(p, fd),
   lerArquivo: (fd: FormData) => lerArquivo(fd),
-  apagarEntrada: (perfilId: string, id: number) => apagarEntrada(perfilId, id),
+  apagarEntrada: (id: number) => apagarEntrada(id),
 }));
 vi.mock("next/link", () => ({
   default: ({ href, children, ...r }: { href: string; children: React.ReactNode }) => (
@@ -71,8 +71,8 @@ describe("MinhaBase", () => {
   it("summarizes the base and links back to the profile", () => {
     setup();
     expect(tiles()).toEqual(["2experiências", "3histórias", "2histórias sem número", "3skills"]);
-    expect(screen.getByRole("link", { name: "Dados" }).getAttribute("href")).toBe("/perfis/p1");
-    expect(screen.getByRole("link", { name: "Revisar e editar no Meu Perfil →" }).getAttribute("href")).toBe("/perfis/p1#meu-perfil");
+    expect(screen.getByRole("link", { name: "Dados" }).getAttribute("href")).toBe("/perfil");
+    expect(screen.getByRole("link", { name: "Revisar e editar no Meu Perfil →" }).getAttribute("href")).toBe("/perfil#meu-perfil");
   });
 
   it("lets the text go to an existing or a new experience", () => {
@@ -277,6 +277,6 @@ describe("MinhaBase", () => {
     fireEvent.click(within(items[1]).getByRole("button", { name: "Apagar texto" }));
     expect(apagarEntrada).not.toHaveBeenCalled();
     fireEvent.click(within(items[1]).getByRole("button", { name: "Apagar" }));
-    expect(apagarEntrada).toHaveBeenCalledWith("p1", 12);
+    expect(apagarEntrada).toHaveBeenCalledWith(12);
   });
 });

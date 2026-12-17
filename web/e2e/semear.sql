@@ -14,11 +14,14 @@ insert into auth.identities (id, user_id, provider_id, identity_data, provider, 
 select gen_random_uuid(), id, id::text, json_build_object('sub', id::text, 'email', email)::jsonb, 'email', now(), now()
 from auth.users where email in ('e2e@teste.local', 'outro@teste.local');
 
-insert into public.perfis (id, dono, nome, perfil, cargos, modalidades)
-values ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', '11111111-1111-1111-1111-111111111111', 'E2E',
-        'Nome | Pessoa Teste', 'Engenheiro de Dados', '{Remoto}'),
-       ('bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb', '22222222-2222-2222-2222-222222222222', 'Outro',
-        'Nome | Outra Pessoa', 'Backend', '{Remoto}');
+-- each account gets its profile from the account_profile trigger; give them fixed ids and test data
+update public.perfis as p
+   set id = s.id, nome = s.nome, perfil = s.perfil, cargos = s.cargos, modalidades = '{Remoto}', ativo = true
+  from (values ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'::uuid, '11111111-1111-1111-1111-111111111111'::uuid, 'E2E',
+                'Nome | Pessoa Teste', 'Engenheiro de Dados'),
+               ('bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb'::uuid, '22222222-2222-2222-2222-222222222222'::uuid, 'Outro',
+                'Nome | Outra Pessoa', 'Backend')) as s (id, dono, nome, perfil, cargos)
+ where p.dono = s.dono;
 
 insert into public.vagas (perfil_id, chave_url, url, titulo, empresa, tipo, frente, requisitos, sobre_mim, idioma, curriculo, status, aderente, motivo, match_rule)
 values

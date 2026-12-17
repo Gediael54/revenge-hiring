@@ -69,14 +69,18 @@ class Cliente:
                                params=filtro, timeout=30)
 
 
+def psql(sql: bytes, check: bool = True) -> subprocess.CompletedProcess:
+    """Runs SQL as the database owner (in the container when DB_CONTAINER is set); -At prints bare rows."""
+    if CONTAINER:
+        cmd = ["docker", "exec", "-i", CONTAINER, "psql", "-U", "postgres", "-q", "-At", "-v", "ON_ERROR_STOP=1"]
+    else:
+        cmd = ["psql", DB_URL, "-q", "-At", "-v", "ON_ERROR_STOP=1"]
+    return subprocess.run(cmd, input=sql, check=check, capture_output=True)
+
+
 @pytest.fixture(autouse=True)
 def semear():
-    sql = Path(__file__).resolve().parents[2] / "web" / "e2e" / "semear.sql"
-    if CONTAINER:
-        cmd = ["docker", "exec", "-i", CONTAINER, "psql", "-U", "postgres", "-q", "-v", "ON_ERROR_STOP=1"]
-    else:
-        cmd = ["psql", DB_URL, "-q", "-v", "ON_ERROR_STOP=1"]
-    subprocess.run(cmd, input=sql.read_bytes(), check=True, capture_output=True)
+    psql((Path(__file__).resolve().parents[2] / "web" / "e2e" / "semear.sql").read_bytes())
 
 
 def test_cada_um_ve_so_os_proprios_perfis_e_vagas():
@@ -120,6 +124,34 @@ def test_perfil_nao_pode_ser_passado_para_outro_dono():
     assert r.status_code == 200 and r.json()[0]["nome"] == "Novo nome"
     r = Cliente(DONO).patch("perfis", {"id": f"eq.{PERFIL_DONO}"}, {"dono": OUTRO})
     assert r.status_code in (400, 401, 403)
+
+
+def test_signed_in_person_neither_creates_nor_deletes_a_profile():
+    dono = Cliente(DONO)
+    assert dono.post("perfis", {"dono": DONO, "nome": "Segundo"}).status_code in (401, 403)
+    assert dono.delete("perfis", {"id": f"eq.{PERFIL_DONO}"}).status_code in (401, 403)
+    assert [p["id"] for p in dono.get("perfis", select="id").json()] == [PERFIL_DONO]
+
+
+def test_the_database_refuses_a_second_profile_for_an_account():
+    r = psql(f"insert into public.perfis (dono, nome) values ('{DONO}', 'Segundo');".encode(), check=False)
+    assert r.returncode != 0 and b"perfis_dono_key" in r.stderr
+
+
+NOVA = "33333333-3333-3333-3333-333333333333"
+
+
+@pytest.mark.parametrize("meta, nome", [('{"full_name": "Ana Souza"}', "Ana Souza"), ("{}", "nova.conta")])
+def test_a_new_account_gets_its_only_profile_paused(meta, nome):
+    try:
+        psql(f"""insert into auth.users (instance_id, id, aud, role, email, raw_user_meta_data)
+                 values ('00000000-0000-0000-0000-000000000000', '{NOVA}', 'authenticated', 'authenticated',
+                         'nova.conta@teste.local', '{meta}');""".encode())
+        perfis = psql(f"select count(*), min(nome), bool_or(ativo) from public.perfis where dono = '{NOVA}';".encode())
+        assert perfis.stdout.decode().strip() == f"1|{nome}|f"
+        assert [p["nome"] for p in Cliente(NOVA).get("perfis", select="nome").json()] == [nome]
+    finally:
+        psql(f"delete from auth.users where id = '{NOVA}';".encode())
 
 
 def test_pedido_so_no_proprio_perfil():

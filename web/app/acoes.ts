@@ -78,26 +78,17 @@ export async function salvarCurriculo(id: number, curriculo: Curriculo | null): 
   return { ok: curriculo ? "Currículo salvo." : "Currículo original restaurado." };
 }
 
-// ------------------------------------------------------------------ perfis
+// ------------------------------------------------------------------ perfil
+/** Saves "Meu perfil". Each account has exactly one profile, created by the database with the account; RLS lets a
+ * person edit only their own. */
 export async function salvarPerfil(_: Retorno, fd: FormData): Promise<Retorno> {
   const lido = perfilDoFormulario(fd);
   if ("erro" in lido) return { erro: lido.erro };
-  const id = String(fd.get("id") ?? "");
   const supabase = await supabaseServidor();
-  const consulta = id
-    ? supabase.from("perfis").update(lido.dados).eq("id", id).select("id").single()
-    : supabase.from("perfis").insert(lido.dados).select("id").single();
-  const { data, error } = await consulta;
+  const { error } = await supabase.from("perfis").update(lido.dados).eq("id", String(fd.get("id") ?? "")).select("id").single();
   if (error) return { erro: error.message };
-  revalidatePath("/perfis");
-  redirect(`/perfis/${data.id}?salvo=1`);
-}
-
-export async function apagarPerfil(id: string) {
-  const supabase = await supabaseServidor();
-  await supabase.from("perfis").delete().eq("id", id);
-  revalidatePath("/perfis");
-  redirect("/perfis");
+  revalidatePath("/perfil");
+  redirect("/perfil?salvo=1");
 }
 
 // ------------------------------------------------------------------ vagas adicionadas à mão
@@ -190,15 +181,15 @@ export async function organizarBase(_: RetornoBase, fd: FormData): Promise<Retor
   const { error } = await supabase.from("perfis").update({ perfil_estruturado: novo, perfil: paraTexto(novo) }).eq("id", perfilId);
   if (error) return { erro: error.message, texto: digitado };
   await supabase.from("entradas_perfil").insert({ perfil_id: perfilId, texto, relatorio });
-  revalidatePath(`/perfis/${perfilId}`);
-  revalidatePath(`/perfis/${perfilId}/base`);
+  revalidatePath("/perfil");
+  revalidatePath("/perfil/base");
   return { relatorio, em: Date.now() };
 }
 
-export async function apagarEntrada(perfilId: string, id: number) {
+export async function apagarEntrada(id: number) {
   const supabase = await supabaseServidor();
   await supabase.from("entradas_perfil").delete().eq("id", id);
-  revalidatePath(`/perfis/${perfilId}/base`);
+  revalidatePath("/perfil/base");
 }
 
 /** Reads an uploaded resume (.docx, .pdf, .txt, .md) into plain text for the "Minha base" box, to review before organizing. */

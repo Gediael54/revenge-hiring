@@ -19,7 +19,6 @@ vi.mock("next/link", () => ({
 }));
 
 import ListaVagas from "@/components/ListaVagas";
-import SeletorPerfil from "@/components/SeletorPerfil";
 
 const base: Vaga = {
   id: 1, perfil_id: "p", coletada_em: "2026-12-15", url: "https://x", titulo: "Engenheiro de Dados", empresa: "Itaú",
@@ -73,15 +72,5 @@ describe("ListaVagas", () => {
     fireEvent.click(screen.getByRole("button", { name: "Tirar Benefícios: Odontológico" }));
     fireEvent.click(screen.getAllByRole("button", { name: "Limpar tudo" })[0]);
     expect(screen.getByText("2 vagas", { exact: true })).toBeTruthy(); // "Vendas" came back as Nova
-  });
-});
-
-describe("SeletorPerfil", () => {
-  it("some com um perfil só e navega ao trocar", () => {
-    const { container, rerender } = render(<SeletorPerfil perfis={[{ id: "a", nome: "A" }]} atual="a" />);
-    expect(container.innerHTML).toBe("");
-    rerender(<SeletorPerfil perfis={[{ id: "a", nome: "A" }, { id: "b", nome: "B" }]} atual="a" />);
-    fireEvent.change(screen.getByRole("combobox"), { target: { value: "b" } });
-    expect(push).toHaveBeenCalledWith("/?perfil=b");
   });
 });

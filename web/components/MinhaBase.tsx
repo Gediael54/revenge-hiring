@@ -95,7 +95,7 @@ export default function MinhaBase({
         title="Minha base"
         context={
           <>
-            <Link href={`/perfis/${perfilId}`} className="underline">
+            <Link href="/perfil" className="underline">
               {nome}
             </Link>{" "}
             › Minha base
@@ -110,7 +110,7 @@ export default function MinhaBase({
           </HelpTip>
         }
         action={
-          <Link href={`/perfis/${perfilId}#meu-perfil`} className="botao">
+          <Link href="/perfil#meu-perfil" className="botao">
             Revisar e editar no Meu Perfil →
           </Link>
         }
@@ -246,7 +246,7 @@ export default function MinhaBase({
                   title="Apagar este texto?"
                   message="Só o texto guardado some. O que ele já adicionou ao perfil continua lá (edite no Meu Perfil)."
                   confirmLabel="Apagar"
-                  onConfirm={() => apagarEntrada(perfilId, e.id)}
+                  onConfirm={() => apagarEntrada(e.id)}
                 />
               </li>
             ))}
