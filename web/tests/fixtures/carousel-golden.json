@@ -1,0 +1,10 @@
+{
+  "python-tenacity/sistema": "e099ef382f87028c0c43079dcd2718aef4e99f62233e4f4adca7779b034d72e5",
+  "python-tenacity/isometrico": "7632da981c4b9b6eb815c7d75de8f5f44d524d8f5d0da874f6cf0c2b8dc6a6e9",
+  "python-tenacity/rabisco": "3bab72fa53cada71ea6dff4c64519fbcfbc4a2a52c5a898e2bfab2840eee573c",
+  "python-tenacity/diagrama": "f2bf264ad7051b4b7ae471aa6da9fa5bbc9a32a8b9e36e0c33dff9d4956cd7a9",
+  "airflow-pools/sistema": "66b41eb1f5e09d406976de32215a4a4b47f8a761d58fd60552412604f8d24b58",
+  "airflow-pools/isometrico": "145f175f386a514a37fe3934fc37249595bc6d50d83e90112e9536b89c23eb04",
+  "airflow-pools/rabisco": "3fb880e5fcaf028550372fa058891dc50e2511aec7903ff82070005784ef8bab",
+  "airflow-pools/diagrama": "24b664de53882eb4d5de10a4232ada02123c8c1dfe2edce79083680e4d9194ce"
+}
