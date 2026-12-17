@@ -1,0 +1,42 @@
+{
+  "id": "airflow-pools",
+  "technology": "airflow",
+  "technology_label": "Airflow",
+  "problem": {
+    "source": "stackoverflow",
+    "ref": "https://stackoverflow.com/questions/79861880/airflow-dag-run-stuck-in-queued-state-after-being-manually-triggered",
+    "title": "Airflow DAG run stuck in queued state after being manually triggered",
+    "kind": "manual_work",
+    "score": 0,
+    "tags": [
+      "airflow"
+    ]
+  },
+  "feature": "pools do Airflow",
+  "feature_code": "pool=",
+  "doc_url": "https://airflow.apache.org/docs/apache-airflow/stable/administration-and-deployment/pools.html",
+  "doc_section": "Pools",
+  "before": "with DAG(\"carga_vendas\", max_active_tasks=4):\n    extrair = PythonOperator(\n        task_id=\"extrair\",\n        python_callable=extrair_vendas,\n    )\n# e outras 9 DAGs, cada uma com o seu limite",
+  "after": "# airflow pools set banco_origem 4 \"Banco de origem\"\nextrair = PythonOperator(\n    task_id=\"extrair\",\n    python_callable=extrair_vendas,\n    pool=\"banco_origem\",\n)",
+  "language": "python",
+  "why": "Um limite dentro de cada DAG não enxerga as outras; o banco recebe a soma de todas.",
+  "pain": "limitar na mão quantas tarefas usam o banco",
+  "symptom": "Várias DAGs disparam juntas e derrubam o banco de origem com conexões demais.",
+  "fix": "Um limite só, com N vagas, para todas as DAGs.",
+  "terms": [
+    {
+      "label": "Limite por DAG",
+      "term": "max_active_tasks"
+    },
+    {
+      "label": "Pool compartilhado",
+      "term": "banco_origem"
+    }
+  ],
+  "hashtags": [
+    "airflow",
+    "engenhariadedados",
+    "dataengineering"
+  ],
+  "style_hint": "sistema"
+}

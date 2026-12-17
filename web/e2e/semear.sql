@@ -20,7 +20,7 @@ values ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', '11111111-1111-1111-1111-1111111
        ('bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb', '22222222-2222-2222-2222-222222222222', 'Outro',
         'Nome | Outra Pessoa', 'Backend', '{Remoto}');
 
-insert into public.vagas (perfil_id, chave_url, url, titulo, empresa, tipo, frente, requisitos, sobre_mim, idioma, curriculo, status, aderente, motivo)
+insert into public.vagas (perfil_id, chave_url, url, titulo, empresa, tipo, frente, requisitos, sobre_mim, idioma, curriculo, status, aderente, motivo, match_rule)
 values
   ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'exemplo.com/1', 'https://exemplo.com/1', 'Engenheiro de Dados Pleno',
    'Empresa Teste', 'Remoto', 'Engenharia de Dados', 'Python, SQL, Airflow', 'Sou engenheiro de dados com Airflow.', 'pt',
@@ -28,10 +28,24 @@ values
      "resumo":"Engenheiro de dados.","competencias":[{"categoria":"Linguagens","itens":"Python, SQL"}],
      "experiencias":[{"cargo":"Engenheiro de Dados","empresa":"Empresa A","periodo":"2024 - atual","topicos":["Reduzi o SLA de 12h para 11 min"]}],
      "formacao":[{"curso":"Ciência da Computação","instituicao":"Universidade"}],"idiomas":["Inglês intermediário"]}',
-   'Nova', true, ''),
+   'Nova', true, '', 'match'),
   ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'exemplo.com/2', 'https://exemplo.com/2', 'Vaga Não Aderente',
-   'Outra', 'Presencial', 'Backend', 'Cobol', '', 'pt', null, 'Não aderente', false, 'presencial em outra cidade'),
+   'Outra', 'Presencial', 'Backend', 'Cobol', '', 'pt', null, 'Não aderente', false, 'presencial em outra cidade', 'work_mode'),
   ('bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb', 'exemplo.com/3', 'https://exemplo.com/3', 'Vaga do Outro',
-   'Segredo', 'Remoto', 'Backend', '', '', 'pt', null, 'Nova', true, '');
+   'Segredo', 'Remoto', 'Backend', '', '', 'pt', null, 'Nova', true, '', '');
 
 insert into public.sites_carreira (empresa, url, criado_por) values ('Empresa Teste', 'https://exemplo.com/carreiras', '11111111-1111-1111-1111-111111111111');
+
+-- LinkedIn posts (step 6): a draft and a rejected one for E2E, one for Outro
+insert into public.posts (perfil_id, created_on, topic_key, topic_label, reasons, stats, title, subtitle, body, rule_results, status)
+values
+  ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', current_date, 'airflow', 'Airflow',
+   '["Pedida em 6 de 20 vagas (30%)", "Vagas dos últimos 14 dias", "Está no seu perfil", "Sem repetir há 30 dias"]',
+   '[{"label": "Python", "share": 0.6}, {"label": "Airflow", "share": 0.3}]',
+   'Carga de 12 h para 11 min', 'Pedido em 30% das vagas recentes',
+   E'Reduzi uma carga de 12 h para 11 min com Airflow.\nE não foi trocando de ferramenta.\n\nO segredo foi carga incremental.\n\nVocê já mediu quanto tempo suas cargas perdem?\n\n#dados #airflow #python',
+   '[{"id": "hook", "label": "Gancho nas 2 primeiras linhas", "passed": true}]', 'draft'),
+  ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', current_date - 1, 'python', 'Python', '[]', '[]',
+   'Rascunho reprovado', '', 'sem regra', '[]', 'rejected'),
+  ('bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb', current_date, 'go', 'Go', '[]', '[]',
+   'Post do Outro', '', 'segredo do outro', '[]', 'draft');

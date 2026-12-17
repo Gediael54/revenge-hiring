@@ -9,7 +9,7 @@ import HelpTip from "@/components/HelpTip";
 export default function FormSite({ empresas = [] }: { empresas?: string[] }) {
   const [estado, acao, pendente] = useActionState<Retorno, FormData>(adicionarSite, {});
   return (
-    <form action={acao} className="painel flex flex-wrap items-end gap-3 p-4">
+    <form action={acao} className="painel formulario flex flex-wrap items-end gap-3 p-4">
 
       <label className="text-sm">
         Empresa
@@ -21,7 +21,7 @@ export default function FormSite({ empresas = [] }: { empresas?: string[] }) {
         </datalist>
       </label>
       <label className="min-w-64 flex-1 text-sm">
-        <span className="inline-flex items-center gap-1.5">
+        <span className="flex flex-wrap items-center gap-1.5">
           Página de vagas
           <HelpTip label="Qual página informar">
             A <b>página onde a empresa lista as vagas</b>: <code>/carreiras</code>, <code>/trabalhe-conosco</code> ou a página

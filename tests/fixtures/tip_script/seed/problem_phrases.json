@@ -1,0 +1,242 @@
+[
+  {
+    "id": "relatorios_manuais",
+    "position": 10,
+    "pattern": "relatorios manuais",
+    "kind": "manual_work",
+    "label": "Relatórios montados à mão",
+    "sources": [
+      "job",
+      "profile"
+    ],
+    "tags": [
+      "sql",
+      "python",
+      "airflow"
+    ],
+    "active": true
+  },
+  {
+    "id": "relatorio_manual",
+    "position": 20,
+    "pattern": "relatorio manual",
+    "kind": "manual_work",
+    "label": "Relatórios montados à mão",
+    "sources": [
+      "job",
+      "profile"
+    ],
+    "tags": [
+      "sql",
+      "python",
+      "airflow"
+    ],
+    "active": true
+  },
+  {
+    "id": "manual_reports",
+    "position": 30,
+    "pattern": "manual reports",
+    "kind": "manual_work",
+    "label": "Relatórios montados à mão",
+    "sources": [
+      "job"
+    ],
+    "tags": [
+      "sql",
+      "python",
+      "airflow"
+    ],
+    "active": true
+  },
+  {
+    "id": "planilhas",
+    "position": 40,
+    "pattern": "planilhas",
+    "kind": "manual_work",
+    "label": "Controles em planilhas",
+    "sources": [
+      "job",
+      "profile"
+    ],
+    "tags": [
+      "python",
+      "sql"
+    ],
+    "active": true
+  },
+  {
+    "id": "processos_manuais",
+    "position": 50,
+    "pattern": "processos manuais",
+    "kind": "manual_work",
+    "label": "Processos manuais",
+    "sources": [
+      "job",
+      "profile"
+    ],
+    "tags": [
+      "python",
+      "airflow",
+      "bash"
+    ],
+    "active": true
+  },
+  {
+    "id": "manual_processes",
+    "position": 60,
+    "pattern": "manual processes",
+    "kind": "manual_work",
+    "label": "Processos manuais",
+    "sources": [
+      "job"
+    ],
+    "tags": [
+      "python",
+      "airflow",
+      "bash"
+    ],
+    "active": true
+  },
+  {
+    "id": "tarefas_repetitivas",
+    "position": 70,
+    "pattern": "tarefas repetitivas",
+    "kind": "manual_work",
+    "label": "Tarefas repetitivas",
+    "sources": [
+      "job",
+      "profile"
+    ],
+    "tags": [
+      "python",
+      "bash",
+      "linux"
+    ],
+    "active": true
+  },
+  {
+    "id": "repetitive_tasks",
+    "position": 80,
+    "pattern": "repetitive tasks",
+    "kind": "manual_work",
+    "label": "Tarefas repetitivas",
+    "sources": [
+      "job"
+    ],
+    "tags": [
+      "python",
+      "bash",
+      "linux"
+    ],
+    "active": true
+  },
+  {
+    "id": "automatizar",
+    "position": 90,
+    "pattern": "automatizar",
+    "kind": "manual_work",
+    "label": "Rotinas a automatizar",
+    "sources": [
+      "job",
+      "profile"
+    ],
+    "tags": [
+      "python",
+      "bash",
+      "airflow"
+    ],
+    "active": true
+  },
+  {
+    "id": "automate",
+    "position": 100,
+    "pattern": "automate",
+    "kind": "manual_work",
+    "label": "Rotinas a automatizar",
+    "sources": [
+      "job"
+    ],
+    "tags": [
+      "python",
+      "bash",
+      "airflow"
+    ],
+    "active": true
+  },
+  {
+    "id": "deploy_manual",
+    "position": 110,
+    "pattern": "deploy manual",
+    "kind": "manual_work",
+    "label": "Deploy feito à mão",
+    "sources": [
+      "job",
+      "profile"
+    ],
+    "tags": [
+      "docker",
+      "git"
+    ],
+    "active": true
+  },
+  {
+    "id": "reprocessamento",
+    "position": 120,
+    "pattern": "reprocessamento",
+    "kind": "misuse",
+    "label": "Reprocessamento de cargas",
+    "sources": [
+      "job",
+      "profile"
+    ],
+    "tags": [
+      "airflow",
+      "postgresql",
+      "upsert"
+    ],
+    "active": true
+  },
+  {
+    "id": "copiar_e_colar",
+    "position": 130,
+    "pattern": "copiar e colar",
+    "kind": "repeated_code",
+    "label": "Código copiado e colado",
+    "sources": [
+      "job",
+      "profile"
+    ],
+    "tags": [
+      "python"
+    ],
+    "active": true
+  },
+  {
+    "id": "boilerplate",
+    "position": 140,
+    "pattern": "boilerplate",
+    "kind": "repeated_code",
+    "label": "Código repetido",
+    "sources": [
+      "job",
+      "stackoverflow"
+    ],
+    "tags": [
+      "python"
+    ],
+    "active": true
+  },
+  {
+    "id": "manually",
+    "position": 150,
+    "pattern": "manually",
+    "kind": "manual_work",
+    "label": "Feito à mão",
+    "sources": [
+      "stackoverflow"
+    ],
+    "tags": [],
+    "active": true
+  }
+]

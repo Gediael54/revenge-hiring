@@ -584,3 +584,28 @@ def test_solides_coletar_pagina_ate_acabar(monkeypatch):
         "https://vagas.solides.com.br/vagas/falha?page=1",
     ]
     assert [v.url for v in vagas] == ["https://vagas.solides.com.br/vaga/1", "https://vagas.solides.com.br/vaga/2"]
+
+
+def test_capgemini_stops_after_five_full_pages(monkeypatch):
+    calls = []
+    full = [{"title": f"Job {i}", "apply_job_url": f"https://cg/{i}"} for i in range(50)]
+    monkeypatch.setattr(corporativos, "get_json", falso_get_json(lambda u, kw: {"data": full}, calls))
+    assert len(corporativos.capgemini()) == 250
+    assert [c[1]["params"]["page"] for c in calls] == [1, 2, 3, 4, 5]
+
+
+def test_linkedin_reads_every_page_of_a_term_when_all_are_full(monkeypatch, sem_pausa):
+    calls = []
+    full = "".join(_cartao(i) for i in range(25))
+    monkeypatch.setattr(linkedin, "pedir", falso_pedir(lambda m, url, kw: Resposta(text=full), calls))
+    jobs = linkedin.coletar({"termos": ["dados"], "paginas_por_termo": 2})
+    assert len(calls) == 2 and len(jobs) == 25  # same cards on both pages: kept once
+    assert all(v.modalidade != "Remoto" for v in jobs)  # so_remoto off: the source's work mode stays
+
+
+def test_solides_stops_at_the_page_limit(monkeypatch):
+    calls = []
+    page = _solides({"totalPages": 9, "data": [{"id": 1, "title": "A"}]})
+    monkeypatch.setattr(solides, "pedir", falso_pedir(lambda m, url, kw: Resposta(text=page), calls))
+    assert len(solides.coletar({"termos": ["dados"], "paginas_por_termo": 2})) == 1
+    assert len(calls) == 2

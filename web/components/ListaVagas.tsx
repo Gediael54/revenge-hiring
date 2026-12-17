@@ -2,26 +2,61 @@
 
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useMemo, useState, useTransition } from "react";
-import { createPortal } from "react-dom";
+import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { mudarStatus } from "@/app/acoes";
 import { AvatarVaga } from "@/components/Floresta";
+import FilterPill from "@/components/FilterPill";
 import HelpTip from "@/components/HelpTip";
 import Etiqueta from "@/components/Etiqueta";
+import MatchChips from "@/components/MatchChips";
+import OptionPicker, { type Option } from "@/components/OptionPicker";
+import PageHeader from "@/components/PageHeader";
 import { beneficiosDaVaga, rotulo, TIPOS, type TipoBeneficio } from "@/lib/beneficios";
+import { CONTRACTS, SALARY_BANDS, WORK_MODES, workMode } from "@/lib/jobFields";
 import { STATUS, type Status, type Vaga } from "@/lib/tipos";
-import { frenteDaVaga, FRENTES } from "@/lib/frentes";
-import { contagem as contarOpcoes, contarPorStatus, dataBr, empresaDe, FILTROS_PADRAO, filtrarVagas, NIVEIS, niveis, opcoes, ORDENS, plataforma, sortJobs, stackDaVaga, type Filtros, type Ordem } from "@/lib/vagas";
+import {
+  activeCount,
+  contagem,
+  contarPorStatus,
+  dataBr,
+  empresaDe,
+  facetCounts,
+  FACETS,
+  FILTROS_PADRAO,
+  filtrarVagas,
+  NIVEIS,
+  optionKey,
+  ORDENS,
+  plataforma,
+  PUBLISHED,
+  sortJobs,
+  stackDaVaga,
+  type FacetKey,
+  type Filtros,
+  type Ordem,
+} from "@/lib/vagas";
 
 const POR_PAGINA = 50;
+type PickerKey = FacetKey | "publicada";
+const NOTES: Partial<Record<FacetKey, string>> = {
+  stack: "Lidas dos requisitos de cada vaga. A vaga precisa pedir todas as marcadas.",
+  quero: "A vaga precisa ter todos os marcados.",
+};
+const plural = (n: number) => `${n} ${n === 1 ? "vaga" : "vagas"}`;
 
 export default function ListaVagas({
   vagas: iniciais,
-  topo,
+  contexto,
+  acao,
   buscaInicial = "",
+  tracks = [],
 }: {
   vagas: Vaga[];
-  topo?: React.ReactNode;
+  /** track labels in rule order (lib/tracks.ts): the options of the track filter */
+  tracks?: string[];
+  /** the header's line of context and main action */
+  contexto?: React.ReactNode;
+  acao?: React.ReactNode;
   buscaInicial?: string;
 }) {
   const router = useRouter();
@@ -30,6 +65,10 @@ export default function ListaVagas({
   const [mostrar, setMostrar] = useState(POR_PAGINA);
   const [vagas, setVagas] = useState(iniciais);
   const [f, setF] = useState<Filtros>({ ...FILTROS_PADRAO, texto: buscaInicial });
+  const [ordem, setOrdem] = useState<Ordem>("recentes");
+  const [aberto, setAberto] = useState<PickerKey | "ordem" | null>(null);
+  const [todos, setTodos] = useState(false);
+  const painelTodos = useRef<HTMLElement>(null);
   // a new search comes back from the server with a new list
   useEffect(() => setVagas(iniciais), [iniciais]);
   // the search runs in the database (all jobs of the profile), 400 ms after the last key
@@ -44,7 +83,7 @@ export default function ListaVagas({
     return () => clearTimeout(t);
   }, [f.texto, params, pathname, router]);
 
-  // benefícios marcados e a ordem ficam guardados neste navegador
+  // the order, the wanted benefits and the picked companies stay in this browser
   useEffect(() => {
     try {
       const savedOrder = localStorage.getItem("ordem-vagas");
@@ -58,248 +97,115 @@ export default function ListaVagas({
       /* sem localStorage: segue sem preferência */
     }
   }, []);
-  function alternar(b: TipoBeneficio) {
-    setF((x) => {
-      const quero = x.quero.includes(b) ? x.quero.filter((y) => y !== b) : [...x.quero, b];
-      try {
-        localStorage.setItem("beneficios-quero", JSON.stringify(quero));
-      } catch {
-        /* ignora */
-      }
-      return { ...x, quero };
-    });
-  }
-  // the picked companies stay in this browser, like the benefits
   useEffect(() => {
     try {
+      localStorage.setItem("beneficios-quero", JSON.stringify(f.quero));
       localStorage.setItem("empresas-filtro", JSON.stringify({ lista: f.empresas, modo: f.empresasModo }));
     } catch {
       /* ignora */
     }
-  }, [f.empresas, f.empresasModo]);
-  // from 768 px up the filters live in the site's sidebar (one column of controls, not two)
-  const [lateral, setLateral] = useState<HTMLElement | null>(null);
+  }, [f.quero, f.empresas, f.empresasModo]);
+  function ordenar(o: Ordem) {
+    setOrdem(o);
+    try {
+      localStorage.setItem("ordem-vagas", o);
+    } catch {
+      /* ignore */
+    }
+  }
+  // "Todos os filtros" opens in the page, under the bar: bring it into view
   useEffect(() => {
-    if (typeof window.matchMedia !== "function") return; // old browsers and the test DOM: filters stay in the page
-    const mq = window.matchMedia("(min-width: 768px)");
-    const atualizar = () => setLateral(mq.matches ? document.getElementById("filtros-lateral") : null);
-    atualizar();
-    mq.addEventListener("change", atualizar);
-    return () => mq.removeEventListener("change", atualizar);
-  }, []);
-  const [, iniciar] = useTransition();
-  const [ordem, setOrdem] = useState<Ordem>("recentes");
-  const visiveis = useMemo(() => sortJobs(filtrarVagas(vagas, f), ordem), [vagas, f, ordem]);
-  const contagem = useMemo(() => contarPorStatus(vagas), [vagas]);
-  const [filtrosAbertos, setFiltrosAbertos] = useState(false);
-  const ativos =
-    [f.texto, f.status !== "Ativas", f.tipo, f.frente, f.plataforma, f.nivel].filter(Boolean).length + f.quero.length + f.stack.length + f.empresas.length;
-  const frentes = useMemo(() => new Map(contarOpcoes(vagas, (v) => [frenteDaVaga(v)]).map((x) => [x.valor, x.n])), [vagas]);
-  const empresas = useMemo(() => contarOpcoes(vagas, (v) => [empresaDe(v)]), [vagas]);
-  const [buscaEmpresa, setBuscaEmpresa] = useState("");
-  const alternarEmpresa = (e: string) =>
-    setF({ ...f, empresas: f.empresas.includes(e) ? f.empresas.filter((x) => x !== e) : [...f.empresas, e] });
-  const plataformas = useMemo(() => contarOpcoes(vagas, (v) => [plataforma(v)]), [vagas]);
-  const porNivel = useMemo(() => new Map(contarOpcoes(vagas, niveis).map((x) => [x.valor, x.n])), [vagas]);
-  const stacks = useMemo(() => contarOpcoes(vagas, stackDaVaga), [vagas]);
-  const [buscaStack, setBuscaStack] = useState("");
-  const alternarStack = (t: string) => setF({ ...f, stack: f.stack.includes(t) ? f.stack.filter((x) => x !== t) : [...f.stack, t] });
+    if (todos) painelTodos.current?.scrollIntoView?.({ block: "nearest" });
+  }, [todos]);
 
-  const painel = (
-      <section className={lateral ? "filtros-lateral flex flex-col gap-3" : "painel z-10 flex flex-col gap-3 p-4"} aria-label="Filtros">
-      {/* below 1024 px the filters start closed, so the jobs show on the first screen */}
-      <button
-        type="button"
-        className={`flex items-center justify-between text-left ${lateral ? "pointer-events-none" : ""}`}
-        aria-expanded={filtrosAbertos}
-        aria-controls="filtros-campos"
-        onClick={() => setFiltrosAbertos((x) => !x)}
-      >
-        <h2 className="m-0 text-lg font-semibold">
-          Filtros{ativos > 0 && <span className="etiqueta etiqueta-flor ml-2 align-middle">{ativos} ativo{ativos > 1 ? "s" : ""}</span>}
-        </h2>
-        <span className={`text-sm font-semibold ${lateral ? "hidden" : ""}`} style={{ color: "var(--destaque)" }} aria-hidden="true">
-          {filtrosAbertos ? "Fechar ▲" : "Abrir ▼"}
-        </span>
-      </button>
-      <div id="filtros-campos" className={`${filtrosAbertos || lateral ? "flex" : "hidden"} flex-col gap-3`}>
-      <input
-        className="campo"
-        aria-label="Buscar"
-        type="search"
-        placeholder="Buscar vagas…"
-        title='Operadores: AND (implícito), OR/OU, -termo ou NOT, "frase exata", (parênteses), campo:valor (titulo, empresa, local, fonte, requisitos, frente, contrato, salario, senioridade)'
-        value={f.texto}
-        onChange={(e) => setF({ ...f, texto: e.target.value })}
-      />
-      <div className="-mt-1 flex items-center gap-1.5 text-xs">
-        <span className="suave">Escreva do seu jeito ou com operadores</span>
-        <HelpTip label="Como buscar">
-          <span className="block">Ex.: <code>python remoto sem estágio no itaú</code></span>
-          <span className="mt-1 block">Ou com operadores: <code>python OR go</code>, <code>-estágio</code>, <code>&quot;engenheiro de dados&quot;</code>, <code>empresa:itaú</code>, <code>titulo:sênior</code>, <code>local:remoto</code>.</span>
-          <span className="suave mt-1 block">Procura em todas as vagas do perfil, no banco.</span>
-        </HelpTip>
-      </div>
-      <select className="campo" value={f.status} onChange={(e) => setF({ ...f, status: e.target.value as Filtros["status"] })} aria-label="Status">
-        <option value="Ativas">Status: ativas</option>
-        <option value="Todas">Status: todas ({vagas.length})</option>
-        {STATUS.map((s) => (
-          <option key={s} value={s}>
-            {s} ({contagem[s] ?? 0})
-          </option>
-        ))}
-      </select>
-      <select className="campo" value={f.tipo} onChange={(e) => setF({ ...f, tipo: e.target.value })} aria-label="Modalidade">
-        <option value="">Qualquer modalidade</option>
-        {opcoes(vagas, "tipo").map((t) => (
-          <option key={t}>{t}</option>
-        ))}
-      </select>
-      <select className="campo" value={f.frente} onChange={(e) => setF({ ...f, frente: e.target.value })} aria-label="Frente">
-        <option value="">Qualquer frente</option>
-        {FRENTES.filter((x) => frentes.get(x)).map((x) => (
-          <option key={x} value={x}>
-            {x} ({frentes.get(x)})
-          </option>
-        ))}
-      </select>
-      <div className="flex flex-col gap-2">
-        <span className="text-sm font-semibold">Empresas</span>
-        <details className="campo p-0">
-          <summary>
-            {f.empresas.length
-              ? `${f.empresasModo === "so" ? "Só" : "Sem"} ${f.empresas.length} empresa${f.empresas.length > 1 ? "s" : ""}`
-              : "Escolher empresas…"}
-          </summary>
-          <fieldset className="m-0 flex max-h-64 flex-col gap-1 overflow-y-auto overscroll-contain border-0 px-3 pb-3 pt-1">
-            <legend className="sr-only">Empresas</legend>
-            <div className="mb-1 flex gap-1" role="radiogroup" aria-label="O que fazer com as marcadas">
-              {(["so", "sem"] as const).map((m) => (
-                <label key={m} className="flex flex-1 items-center gap-1 text-xs">
-                  <input type="radio" name="empresas-modo" checked={f.empresasModo === m} onChange={() => setF({ ...f, empresasModo: m })} />
-                  {m === "so" ? "Só as marcadas" : "Esconder as marcadas"}
-                </label>
-              ))}
-            </div>
-            <input
-              className="campo mb-1 py-1 text-sm"
-              type="search"
-              placeholder="Procurar empresa…"
-              aria-label="Procurar empresa"
-              value={buscaEmpresa}
-              onChange={(e) => setBuscaEmpresa(e.target.value)}
-            />
-            {empresas
-              .filter((x) => f.empresas.includes(x.valor) || x.valor.toLowerCase().includes(buscaEmpresa.trim().toLowerCase()))
-              .slice(0, 80)
-              .map((x) => (
-                <label key={x.valor} className="flex items-center gap-2 text-sm">
-                  <input type="checkbox" checked={f.empresas.includes(x.valor)} onChange={() => alternarEmpresa(x.valor)} />
-                  <span className="min-w-0 flex-1 break-words">{x.valor}</span>
-                  <span className="suave text-xs">{x.n}</span>
-                </label>
-              ))}
-          </fieldset>
-        </details>
-        {f.empresas.length > 0 && (
-          <div className="flex flex-wrap gap-1">
-            {f.empresas.map((e) => (
-              <button key={e} type="button" className="etiqueta" onClick={() => alternarEmpresa(e)} aria-label={`Tirar ${e}`}>
-                {f.empresasModo === "sem" ? "sem " : ""}
-                {e} ✕
+  const [, iniciar] = useTransition();
+  const visiveis = useMemo(() => sortJobs(filtrarVagas(vagas, f), ordem), [vagas, f, ordem]);
+  const porStatus = useMemo(() => contarPorStatus(vagas), [vagas]);
+  const ativos = activeCount(f);
+
+  // every option of each filter, from the whole list (counts come from facetCounts, with the other filters on)
+  const opcoes = useMemo((): Record<PickerKey, Option[]> => {
+    const fromData = (values: (v: Vaga) => string[]) => contagem(vagas, values).map((x) => ({ value: x.valor, label: x.valor }));
+    const fixed = (xs: readonly string[]) => xs.map((x) => ({ value: x, label: x }));
+    const seen = new Set(contagem(vagas, (v) => [v.track || "Não informada"]).map((x) => x.valor));
+    return {
+      frente: fixed([...tracks, "Não informada"].filter((t) => seen.has(t))),
+      stack: fromData(stackDaVaga),
+      nivel: fixed([...NIVEIS, "Não informado"]),
+      modalidade: fixed(WORK_MODES),
+      salario: fixed(SALARY_BANDS),
+      contrato: fixed(CONTRACTS),
+      quero: TIPOS.map((t) => ({ value: t.id, label: t.rotulo })),
+      empresas: fromData((v) => [empresaDe(v)]),
+      plataforma: fromData((v) => [plataforma(v)]),
+      publicada: PUBLISHED.map((p) => ({ value: p.value, label: p.label })),
+    };
+  }, [vagas, tracks]);
+  // counts only for the lists on screen, each once per change of the filters
+  const contar = useMemo(() => {
+    const cache = new Map<PickerKey, Map<string, number>>();
+    return (k: PickerKey) => {
+      if (!cache.has(k)) cache.set(k, facetCounts(vagas, f, k));
+      return cache.get(k)!;
+    };
+  }, [vagas, f]);
+  const comContagem = (k: PickerKey): Option[] => {
+    const n = contar(k);
+    return opcoes[k].map((o) => ({ ...o, count: n.get(k === "publicada" ? o.value : optionKey(o.value)) ?? 0 }));
+  };
+
+  const valores = (k: PickerKey): string[] => (k === "publicada" ? [f.publicada] : (f[k] as string[]));
+  const alternar = (k: PickerKey, value: string) => {
+    if (k === "publicada") return setF({ ...f, publicada: value });
+    const now = f[k] as string[];
+    setF({ ...f, [k]: now.includes(value) ? now.filter((x) => x !== value) : [...now, value] });
+  };
+  const limpar = (k: PickerKey) => setF({ ...f, [k]: k === "publicada" ? "" : [] });
+  const limparTudo = () => setF({ ...FILTROS_PADRAO });
+  const titulo = (k: PickerKey) => (k === "publicada" ? "Publicada" : FACETS.find((x) => x.key === k)!.label);
+  const marcadas = (k: PickerKey) => (k === "publicada" ? (f.publicada ? 1 : 0) : f[k].length);
+  const pickers: PickerKey[] = [...FACETS.map((x) => x.key), "publicada"];
+
+  const picker = (k: PickerKey, fechar: () => void, inPanel = false) => (
+    <OptionPicker
+      title={titulo(k)}
+      heading={inPanel ? "h3" : "h2"}
+      options={comContagem(k)}
+      selected={valores(k)}
+      single={k === "publicada"}
+      onToggle={(v) => alternar(k, v)}
+      onClear={() => limpar(k)}
+      onDone={fechar}
+      onClose={inPanel ? undefined : fechar}
+      resultCount={visiveis.length}
+      note={NOTES[k as FacetKey]}
+      extra={
+        k === "empresas" ? (
+          <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="O que fazer com as marcadas">
+            {(["so", "sem"] as const).map((m) => (
+              <button key={m} type="button" role="radio" aria-checked={f.empresasModo === m} className={`pilula ${f.empresasModo === m ? "pilula-ativa" : ""}`} onClick={() => setF({ ...f, empresasModo: m })}>
+                {m === "so" ? "Só as marcadas" : "Esconder as marcadas"}
               </button>
             ))}
           </div>
-        )}
-      </div>
-      <select className="campo" value={f.plataforma} onChange={(e) => setF({ ...f, plataforma: e.target.value })} aria-label="Plataforma de contratação">
-        <option value="">Qualquer plataforma</option>
-        {plataformas.map((x) => (
-          <option key={x.valor} value={x.valor}>
-            {x.valor} ({x.n})
-          </option>
-        ))}
-      </select>
-      <select className="campo" value={f.nivel} onChange={(e) => setF({ ...f, nivel: e.target.value })} aria-label="Senioridade">
-        <option value="">Qualquer senioridade</option>
-        {[...NIVEIS, "Não informado"].filter((n) => porNivel.get(n)).map((n) => (
-          <option key={n} value={n}>
-            {n} ({porNivel.get(n)})
-          </option>
-        ))}
-      </select>
-      <div className="flex flex-col gap-2">
-        <span className="text-sm font-semibold">Stack</span>
-        <details className="campo p-0">
-          <summary>{f.stack.length ? `Stack escolhida (${f.stack.length})` : "Escolher tecnologias…"}</summary>
-          <fieldset className="m-0 flex max-h-64 flex-col gap-1 overflow-y-auto overscroll-contain border-0 px-3 pb-3 pt-1">
-            <legend className="sr-only">Tecnologias que a vaga pede (precisa pedir todas as marcadas)</legend>
-            <input
-              className="campo mb-1 py-1 text-sm"
-              type="search"
-              placeholder="Procurar: python, kafka…"
-              aria-label="Procurar tecnologia"
-              value={buscaStack}
-              onChange={(e) => setBuscaStack(e.target.value)}
-            />
-            <p className="suave m-0 mb-1 text-xs">Lidas dos requisitos de cada vaga. A vaga precisa pedir todas as marcadas.</p>
-            {stacks
-              .filter((x) => f.stack.includes(x.valor) || x.valor.toLowerCase().includes(buscaStack.trim().toLowerCase()))
-              .slice(0, 60)
-              .map((x) => (
-                <label key={x.valor} className="flex items-center gap-2 text-sm">
-                  <input type="checkbox" checked={f.stack.includes(x.valor)} onChange={() => alternarStack(x.valor)} />
-                  <span className="min-w-0 flex-1 break-words">{x.valor}</span>
-                  <span className="suave text-xs">{x.n}</span>
-                </label>
-              ))}
-          </fieldset>
-        </details>
-        {f.stack.length > 0 && (
-          <div className="flex flex-wrap gap-1">
-            {f.stack.map((t) => (
-              <button key={t} type="button" className="etiqueta etiqueta-verde" onClick={() => alternarStack(t)} aria-label={`Tirar ${t}`}>
-                {t} ✕
-              </button>
-            ))}
-          </div>
-        )}
-      </div>
-      <div className="flex flex-col gap-2">
-        <span className="text-sm font-semibold">Benefícios</span>
-        <details className="campo p-0">
-          <summary>
-            {f.quero.length ? `Benefícios escolhidos (${f.quero.length})` : "Escolher benefícios…"}
-          </summary>
-          <fieldset className="m-0 flex max-h-64 flex-col gap-1 overflow-y-auto overscroll-contain border-0 px-3 pb-3 pt-1">
-            <legend className="sr-only">Benefícios que você quer (a vaga precisa ter todos)</legend>
-            <p className="suave m-0 mb-1 text-xs">A vaga precisa ter todos os marcados.</p>
-            {TIPOS.map((t) => (
-              <label key={t.id} className="flex items-center gap-2 text-sm">
-                <input type="checkbox" checked={f.quero.includes(t.id)} onChange={() => alternar(t.id)} />
-                {t.rotulo}
-              </label>
-            ))}
-          </fieldset>
-        </details>
-        {f.quero.length > 0 && (
-          <div className="flex flex-wrap gap-1">
-            {f.quero.map((b) => (
-              <button key={b} type="button" className="etiqueta etiqueta-flor" onClick={() => alternar(b)} aria-label={`Tirar ${TIPOS.find((t) => t.id === b)?.rotulo}`}>
-                {TIPOS.find((t) => t.id === b)?.rotulo} ✕
-              </button>
-            ))}
-          </div>
-        )}
-      </div>
-      {ativos > 0 && (
-        <button type="button" className="botao text-sm" onClick={() => setF({ ...FILTROS_PADRAO, quero: [], stack: [], empresas: [] })}>
-          Limpar filtros
-        </button>
-      )}
-      </div>
-    </section>
+        ) : undefined
+      }
+    />
   );
+
+  // the removable chips under the bar: one per marked option
+  const optionLabel = (k: PickerKey, v: string) => opcoes[k].find((o) => o.value === v)?.label ?? v;
+  const chips: { text: string; remove: () => void }[] = [
+    ...(f.texto ? [{ text: `Busca: ${f.texto}`, remove: () => setF({ ...f, texto: "" }) }] : []),
+    ...(f.status !== "Ativas" ? [{ text: `Status: ${f.status}`, remove: () => setF({ ...f, status: "Ativas" }) }] : []),
+    ...FACETS.flatMap((x) =>
+      (f[x.key] as string[]).map((v) => ({
+        text: `${x.label}: ${x.key === "empresas" && f.empresasModo === "sem" ? "sem " : ""}${optionLabel(x.key, v)}`,
+        remove: () => alternar(x.key, v),
+      })),
+    ),
+    ...(f.publicada ? [{ text: `Publicada: ${optionLabel("publicada", f.publicada)}`, remove: () => limpar("publicada") }] : []),
+  ];
 
   function trocarStatus(id: number, status: Status) {
     setVagas((vs) => vs.map((v) => (v.id === id ? { ...v, status } : v)));
@@ -307,72 +213,128 @@ export default function ListaVagas({
   }
 
   return (
-    <div className="grid items-start gap-6">
-      {lateral ? createPortal(painel, lateral) : painel}
-
-      <section className="min-w-0 space-y-4">
-        {topo}
-        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 2xl:grid-cols-6" role="group" aria-label="Resumo por status">
-          {(["Nova", "Candidatei", "Entrevista", "Proposta", "Arquivada", "Não aderente"] as Status[]).map((st) => (
-            // one tile = the filter button and, beside it in the same box, the ⓘ (in the flow, never on top of the text)
-            <div key={st} className={`painel-leve flex items-start ${f.status === st ? "etiqueta-flor" : ""}`}>
-              <button
-                type="button"
-                onClick={() => setF({ ...f, status: f.status === st ? "Ativas" : st })}
-                aria-pressed={f.status === st}
-                className="flex min-w-0 flex-1 flex-col items-start rounded-[10px] px-3 py-2 text-left"
-              >
-                <span className="text-xl font-extrabold leading-none" style={{ fontFamily: "var(--fonte-titulo)" }}>
-                  {contagem[st] ?? 0}
-                </span>
-                <span className="suave whitespace-nowrap text-xs">{st}</span>
-              </button>
-              {st === "Não aderente" && (
-                <span className="shrink-0 pr-2 pt-2">
-                  <HelpTip label="Não aderente" align="right">
-                    Vagas que o robô encontrou mas avaliou como fora do que o perfil procura (outra área, modalidade não
-                    aceita, salário abaixo do mínimo). Não ganham currículo. Clique para ver; cada uma tem o motivo e o botão
-                    “Trazer de volta”.
-                  </HelpTip>
-                </span>
-              )}
-              {st === "Arquivada" && (
-                <span className="shrink-0 pr-2 pt-2">
-                  <HelpTip label="Arquivada" align="right">
-                    Vagas “Nova” com mais de 21 dias sem você mexer. Saem da lista padrão, mas continuam aqui.
-                  </HelpTip>
-                </span>
-              )}
-            </div>
+    <div>
+      <PageHeader title="Vagas" context={contexto} action={acao}>
+        <div className="flex flex-wrap gap-2.5" role="group" aria-label="Resumo por status">
+          {STATUS.map((st) => (
+            <button
+              key={st}
+              type="button"
+              onClick={() => setF({ ...f, status: f.status === st ? "Ativas" : st })}
+              aria-pressed={f.status === st}
+              className={`painel-leve flex min-w-0 flex-[1_1_7rem] flex-col items-start px-3 py-2 text-left ${f.status === st ? "pilula-ativa" : ""}`}
+            >
+              <span className="text-xl font-extrabold leading-none" style={{ fontFamily: "var(--fonte-titulo)" }}>
+                {porStatus[st] ?? 0}
+              </span>
+              <span className="suave whitespace-nowrap text-xs">{st}</span>
+            </button>
           ))}
         </div>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="suave m-0 text-sm">{visiveis.length} {visiveis.length === 1 ? "vaga" : "vagas"}</p>
-        <label className="flex items-center gap-2 text-sm">
-          <span className="suave whitespace-nowrap">Ordenar por</span>
-          <select
-            className="campo w-auto"
-            value={ordem}
-            onChange={(e) => {
-              const o = e.target.value as Ordem;
-              setOrdem(o);
-              try {
-                localStorage.setItem("ordem-vagas", o);
-              } catch {
-                /* ignore */
-              }
-            }}
-          >
-            {Object.entries(ORDENS).map(([k, v]) => (
-              <option key={k} value={k}>
-                {v}
-              </option>
+        <div className="flex flex-wrap items-center gap-2">
+          <label className="campo-busca min-w-0 flex-[1_1_18rem]">
+            <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" strokeWidth="2.6" />
+              <path d="M16.5 16.5L21 21" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" />
+            </svg>
+            <input
+              aria-label="Buscar"
+              type="search"
+              placeholder="Buscar por título, empresa ou tecnologia"
+              value={f.texto}
+              onChange={(e) => setF({ ...f, texto: e.target.value })}
+            />
+          </label>
+          <HelpTip label="Como buscar">
+            <span className="block">Ex.: <code>python remoto sem estágio no itaú</code></span>
+            <span className="mt-1 block">Ou com operadores: <code>python OR go</code>, <code>-estágio</code>, <code>&quot;engenheiro de dados&quot;</code>, <code>empresa:itaú</code>, <code>titulo:sênior</code>, <code>local:remoto</code>.</span>
+            <span className="suave mt-1 block">Procura em todas as vagas do perfil, no banco. Status: “Não aderente” são as vagas que o robô descartou (cada uma diz por quê); “Arquivada” são as “Nova” com mais de 21 dias sem você mexer.</span>
+          </HelpTip>
+        </div>
+      </PageHeader>
+
+      <div className="barra-filtros" role="region" aria-label="Filtros">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
+            <button type="button" className="pilula pilula-principal" aria-expanded={todos} aria-controls="todos-filtros" onClick={() => setTodos((x) => !x)}>
+              <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M3 6h18M6 12h12M10 18h4" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" />
+              </svg>
+              Todos os filtros · {ativos}
+            </button>
+            {pickers.map((k) => (
+              <FilterPill key={k} label={titulo(k)} count={marcadas(k)} open={aberto === k} onOpenChange={(o) => setAberto(o ? k : null)} className="max-md:hidden">
+                {picker(k, () => setAberto(null))}
+              </FilterPill>
             ))}
-          </select>
-        </label>
+          </div>
+          <FilterPill label="Ordenar" open={aberto === "ordem"} onOpenChange={(o) => setAberto(o ? "ordem" : null)}>
+            <OptionPicker
+              title="Ordenar por"
+              single
+              options={Object.entries(ORDENS).map(([value, label]) => ({ value, label }))}
+              selected={[ordem]}
+              onToggle={(v) => ordenar(v as Ordem)}
+              onClear={() => ordenar("recentes")}
+              onDone={() => setAberto(null)}
+              onClose={() => setAberto(null)}
+              resultCount={visiveis.length}
+            />
+          </FilterPill>
+        </div>
+        {chips.length > 0 && (
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="text-[13px] font-semibold">{plural(visiveis.length)} com:</span>
+            {chips.map((c) => (
+              <button key={c.text} type="button" className="chip-filtro" aria-label={`Tirar ${c.text}`} onClick={c.remove}>
+                {c.text} ✕
+              </button>
+            ))}
+            <button type="button" className="botao-perigo-texto text-[13px]" onClick={limparTudo}>
+              Limpar tudo
+            </button>
+          </div>
+        )}
       </div>
 
-      <ul className="grid grid-cols-1 gap-3 xl:grid-cols-2">
+      {todos && (
+        <section ref={painelTodos} id="todos-filtros" aria-label="Todos os filtros" className="painel mt-4 flex flex-col gap-4 p-4">
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="m-0 text-[22px]">Todos os filtros</h2>
+            <button type="button" className="botao-icone" aria-label="Fechar todos os filtros" onClick={() => setTodos(false)}>
+              ✕
+            </button>
+          </div>
+          <div className="grade" style={{ "--min": "17rem" } as React.CSSProperties}>
+            {pickers.map((k) => (
+              <div key={k} className="cartao-filtro">
+                {picker(k, () => setTodos(false), true)}
+              </div>
+            ))}
+          </div>
+          <div className="option-picker-foot">
+            <button type="button" className="botao-perigo-texto" onClick={limparTudo}>
+              Limpar tudo
+            </button>
+            <button type="button" className="botao botao-primario" onClick={() => setTodos(false)}>
+              Ver {plural(visiveis.length)}
+            </button>
+          </div>
+        </section>
+      )}
+
+      <p className="suave mb-0 mt-4 text-sm">{plural(visiveis.length)}</p>
+      {visiveis.length === 0 && (
+        <div className="painel mt-3 flex flex-col items-start gap-3 p-5">
+          <h2 className="m-0 text-lg">Nenhuma vaga com todos esses filtros</h2>
+          {ativos > 0 && (
+            <button type="button" className="botao botao-amarelo" onClick={limparTudo}>
+              Limpar tudo
+            </button>
+          )}
+        </div>
+      )}
+      <ul className="grade mt-3 list-none p-0" style={{ "--min": "420px", "--gap": "0.85rem" } as React.CSSProperties}>
         {visiveis.slice(0, mostrar).map((v, i) => {
           const fora = v.status === "Não aderente";
           // cartões surgem em sequência (até 12 de atraso, para listas longas não demorarem)
@@ -380,7 +342,7 @@ export default function ListaVagas({
           return (
             <li
               key={v.id}
-              className={fora ? "surge flex min-w-0 items-start gap-3.5 rounded-2xl border-[3px] border-dashed p-3.5" : "surge painel cartao-vaga flex min-w-0 items-start gap-3.5 p-3.5"}
+              className={fora ? "surge flex min-w-0 items-start gap-3.5 rounded-[14px] border-[2.5px] border-dashed p-3.5" : "surge painel cartao-vaga flex min-w-0 items-start gap-3.5 p-3.5"}
               style={fora ? { ...entrada, borderColor: "#7a8a7c", background: "#efeddf" } : entrada}
             >
               <AvatarVaga id={v.id} apagado={fora} />
@@ -400,26 +362,27 @@ export default function ListaVagas({
                     ))}
                   </select>
                 </div>
-                <div className="suave text-sm">
-                  {[v.empresa, v.tipo || "?", v.localizacao, dataBr(v.coletada_em), v.origem].filter(Boolean).join(" · ")}
+                <div className="suave break-words text-sm">
+                  {[v.empresa, workMode(v.tipo), v.localizacao, dataBr(v.coletada_em), v.origem].filter(Boolean).join(" · ")}
                 </div>
                 {fora ? (
-                  <p className="suave mt-1.5 text-[13px]">
-                    O robô descartou{v.motivo ? `: ${v.motivo}` : "."}{" "}
-                    <button type="button" className="underline" onClick={() => trocarStatus(v.id, "Nova")}>
+                  <div className="mt-2 flex flex-wrap items-center gap-2">
+                    <MatchChips vaga={v} />
+                    <button type="button" className="botao px-2.5 py-1 text-xs" onClick={() => trocarStatus(v.id, "Nova")}>
                       Trazer de volta
                     </button>
-                  </p>
+                  </div>
                 ) : (
                   <>
                     <div className="mt-2 flex flex-wrap gap-1.5">
-                      <Etiqueta rotulo="Frente" valor={frenteDaVaga(v)} cor="verde" />
+                      <MatchChips vaga={v} />
+                      <Etiqueta rotulo="Frente" valor={v.track ?? ""} cor="verde" />
                       {v.senioridade && <Etiqueta rotulo="Nível" valor={v.senioridade} />}
                       {v.salario && v.salario !== "Não informado" && <Etiqueta rotulo="Salário" valor={v.salario} />}
                       {v.contrato && v.contrato !== "Não informado" && <Etiqueta rotulo="Contrato" valor={v.contrato} />}
                       <EtiquetaBeneficios v={v} />
                     </div>
-                    <div className="mt-3 flex flex-wrap gap-1.5">
+                    <div className="mt-3 flex flex-wrap gap-2">
                       <Link href={`/vagas/${v.id}`} className="botao botao-primario px-2.5 py-1 text-xs">
                         Currículo e candidatura →
                       </Link>
@@ -435,11 +398,10 @@ export default function ListaVagas({
         })}
       </ul>
       {visiveis.length > mostrar && (
-        <button type="button" className="botao mx-auto flex" onClick={() => setMostrar((n) => n + POR_PAGINA)}>
+        <button type="button" className="botao mx-auto mt-4 flex" onClick={() => setMostrar((n) => n + POR_PAGINA)}>
           Mostrar mais {Math.min(POR_PAGINA, visiveis.length - mostrar)} de {visiveis.length - mostrar} restantes
         </button>
       )}
-      </section>
     </div>
   );
 }
@@ -448,7 +410,7 @@ export default function ListaVagas({
 function EtiquetaBeneficios({ v }: { v: Vaga }) {
   const tem = beneficiosDaVaga(v);
   if (!tem.length) return null;
-  const nomes = tem.map(rotulo);
+  const nomes = tem.map((b: TipoBeneficio) => rotulo(b));
   return (
     <span className="etiqueta etiqueta-flor" title={nomes.join(", ")}>
       <span className="suave text-[11px] font-semibold uppercase tracking-wide">Benefícios:</span>{" "}

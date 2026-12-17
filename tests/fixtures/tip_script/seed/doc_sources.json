@@ -1,0 +1,76 @@
+[
+  {
+    "technology": "airflow",
+    "label": "Airflow",
+    "base_urls": [
+      "https://airflow.apache.org/docs/"
+    ],
+    "stackoverflow_tag": "airflow",
+    "active": true
+  },
+  {
+    "technology": "bash",
+    "label": "Bash",
+    "base_urls": [
+      "https://www.gnu.org/software/bash/manual/"
+    ],
+    "stackoverflow_tag": "bash",
+    "active": true
+  },
+  {
+    "technology": "claude",
+    "label": "Claude",
+    "base_urls": [
+      "https://platform.claude.com/docs/",
+      "https://docs.claude.com/"
+    ],
+    "stackoverflow_tag": "claude",
+    "active": true
+  },
+  {
+    "technology": "docker",
+    "label": "Docker",
+    "base_urls": [
+      "https://docs.docker.com/"
+    ],
+    "stackoverflow_tag": "docker",
+    "active": true
+  },
+  {
+    "technology": "git",
+    "label": "Git",
+    "base_urls": [
+      "https://git-scm.com/docs/"
+    ],
+    "stackoverflow_tag": "git",
+    "active": true
+  },
+  {
+    "technology": "linux",
+    "label": "Linux",
+    "base_urls": [
+      "https://man7.org/linux/man-pages/"
+    ],
+    "stackoverflow_tag": "linux",
+    "active": true
+  },
+  {
+    "technology": "postgresql",
+    "label": "PostgreSQL",
+    "base_urls": [
+      "https://www.postgresql.org/docs/"
+    ],
+    "stackoverflow_tag": "postgresql",
+    "active": true
+  },
+  {
+    "technology": "python",
+    "label": "Python",
+    "base_urls": [
+      "https://docs.python.org/3/",
+      "https://tenacity.readthedocs.io/en/latest/"
+    ],
+    "stackoverflow_tag": "python",
+    "active": true
+  }
+]

@@ -1,0 +1,83 @@
+[
+  {
+    "id": "cover",
+    "position": 10,
+    "kind": "cover",
+    "template": "Pare de {pain}: use {feature}.",
+    "scene_id": "cover",
+    "with_terms": false,
+    "active": true
+  },
+  {
+    "id": "problem",
+    "position": 20,
+    "kind": "problem",
+    "template": "{symptom}",
+    "scene_id": "manual",
+    "with_terms": false,
+    "active": true
+  },
+  {
+    "id": "why",
+    "position": 30,
+    "kind": "why",
+    "template": "{why}",
+    "scene_id": "flow",
+    "with_terms": false,
+    "active": true
+  },
+  {
+    "id": "fix",
+    "position": 40,
+    "kind": "fix",
+    "template": "A saída: {feature}. {fix}",
+    "scene_id": "fix",
+    "with_terms": false,
+    "active": true
+  },
+  {
+    "id": "before_after",
+    "position": 50,
+    "kind": "before_after",
+    "template": "Antes, na mão. Depois, com {feature}.",
+    "scene_id": "code",
+    "with_terms": true,
+    "active": true
+  },
+  {
+    "id": "doc",
+    "position": 60,
+    "kind": "doc",
+    "template": "Documentação oficial de {feature}: seção {doc_section}.",
+    "scene_id": "doc",
+    "with_terms": false,
+    "active": true
+  },
+  {
+    "id": "question",
+    "position": 70,
+    "kind": "question",
+    "template": "E você: o que ainda faz na mão que o {technology} já resolve?",
+    "scene_id": "question",
+    "with_terms": false,
+    "active": true
+  },
+  {
+    "id": "publication_title",
+    "position": 80,
+    "kind": "publication_title",
+    "template": "Pare de {pain}: use {feature}",
+    "scene_id": null,
+    "with_terms": false,
+    "active": true
+  },
+  {
+    "id": "post_hook",
+    "position": 90,
+    "kind": "post_hook",
+    "template": "Você ainda precisa {pain}? Deslize e veja a saída: {feature}.",
+    "scene_id": null,
+    "with_terms": false,
+    "active": true
+  }
+]

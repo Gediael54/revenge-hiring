@@ -24,7 +24,7 @@ import SeletorPerfil from "@/components/SeletorPerfil";
 const base: Vaga = {
   id: 1, perfil_id: "p", coletada_em: "2026-12-15", url: "https://x", titulo: "Engenheiro de Dados", empresa: "Itaú",
   tipo: "Remoto", localizacao: "SP", senioridade: "Pleno", atividades: "", requisitos: "Airflow", beneficios: "",
-  salario: "R$ 9 mil", plano_saude: "Sim", contrato: "CLT", frente: "Engenharia de Dados", origem: "Gupy", tipo_fonte: "",
+  salario: "R$ 9 mil", plano_saude: "Sim", contrato: "CLT", frente: "Engenharia de Dados", track: "Engenharia de Dados", origem: "Gupy", tipo_fonte: "",
   idioma: "pt", aderente: true, motivo: "", sobre_mim: "", curriculo: null, curriculo_editado: null, curriculo_link: null,
   status: "Nova", notas: "",
 };
@@ -54,23 +54,25 @@ describe("ListaVagas", () => {
     expect(mudarStatus).toHaveBeenCalledWith(2, "Candidatei");
   });
 
-  it("filtros de status, modalidade, frente e plano", () => {
-    render(<ListaVagas vagas={[base, { ...base, id: 3, titulo: "Vendas", status: "Não aderente", motivo: "fora da área" }]} />);
-    const [status] = screen.getAllByRole("combobox"); // o primeiro seletor é o de status
-    fireEvent.change(status, { target: { value: "Não aderente" } });
-    expect(screen.getByText(/O robô descartou: fora da área/)).toBeTruthy();
+  it("discarded jobs, the benefits list and the clear-all", () => {
+    render(
+      <ListaVagas
+        vagas={[base, { ...base, id: 3, titulo: "Vendas", track: "Outras áreas", status: "Não aderente", motivo: "fora da área" }]}
+        tracks={["Engenharia de Dados", "Outras áreas"]}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: /Não aderente$/ }));
+    expect(screen.getByText("Descartada por:")).toBeTruthy();
+    expect(screen.getByText("fora da área")).toBeTruthy(); // Claude decided: its reason, short, as the chip
     fireEvent.click(screen.getByRole("button", { name: "Trazer de volta" }));
     expect(mudarStatus).toHaveBeenCalledWith(3, "Nova");
-    fireEvent.change(status, { target: { value: "Todas" } });
-    fireEvent.change(screen.getByLabelText("Modalidade"), { target: { value: "Remoto" } });
-    fireEvent.change(screen.getByLabelText("Frente"), { target: { value: "Engenharia de Dados" } });
-    // benefício marcado: a vaga precisa ter todos os marcados; a etiqueta com ✕ desmarca
-    fireEvent.click(screen.getByRole("checkbox", { name: "Odontológico" }));
+    // benefício marcado: a vaga precisa ter todos os marcados; o chip com ✕ desmarca
+    fireEvent.click(screen.getByRole("button", { name: /^Benefícios/ }));
+    fireEvent.click(screen.getByRole("checkbox", { name: /Odontológico/ }));
     expect(screen.getByText("0 vagas")).toBeTruthy();
-    expect(screen.getByText("Benefícios escolhidos (1)")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Tirar Odontológico" }));
-    expect(screen.getByText("1 vaga", { exact: true })).toBeTruthy(); // "Vendas" is "Outras áreas" by its title, not data engineering
-    fireEvent.click(screen.getByRole("button", { name: "Limpar filtros" }));
+    fireEvent.click(screen.getByRole("button", { name: "Tirar Benefícios: Odontológico" }));
+    fireEvent.click(screen.getAllByRole("button", { name: "Limpar tudo" })[0]);
+    expect(screen.getByText("2 vagas", { exact: true })).toBeTruthy(); // "Vendas" came back as Nova
   });
 });
 

@@ -40,6 +40,13 @@ export type Curriculo = {
   idiomas?: string[];
 };
 
+/** A resume after `normalizar`: every optional field filled in, so editors never need a fallback. */
+export type CompleteResume = Required<Omit<Curriculo, "contatos" | "experiencias" | "formacao">> & {
+  contatos: Required<Contato>[];
+  experiencias: Required<Experiencia>[];
+  formacao: Required<Formacao>[];
+};
+
 export type Vaga = {
   id: number;
   perfil_id: string;
@@ -57,11 +64,17 @@ export type Vaga = {
   plano_saude: string;
   contrato: string;
   frente: string;
+  /** the job's track, computed on the server from the track rules (lib/tracks.ts); not a column */
+  track?: string;
   origem: string;
   tipo_fonte: string;
   idioma: "pt" | "en";
   aderente: boolean;
   motivo: string;
+  /** the match engine rule that decided (src/vagas/engines/scoring.py RULE_LABELS); "" when Claude decided */
+  match_rule?: string;
+  /** the engine's score, 0-100; null when Claude decided */
+  match_score?: number | null;
   sobre_mim: string;
   curriculo: Curriculo | null;
   curriculo_editado: Curriculo | null;

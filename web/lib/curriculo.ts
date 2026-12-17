@@ -1,4 +1,4 @@
-import type { Curriculo } from "./tipos";
+import type { CompleteResume, Curriculo } from "./tipos";
 
 export const TITULOS = {
   pt: {
@@ -22,7 +22,7 @@ export const TITULOS = {
 } as const;
 
 /** Garante todas as listas presentes: o JSON do robô pode vir sem campos opcionais. */
-export function normalizar(c: Partial<Curriculo> | null | undefined): Curriculo {
+export function normalizar(c: Partial<Curriculo> | null | undefined): CompleteResume {
   return {
     nome: c?.nome ?? "",
     subtitulo: c?.subtitulo ?? "",

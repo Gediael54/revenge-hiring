@@ -1,5 +1,6 @@
 """Orquestração (python -m vagas) com fontes, Claude e banco falsos."""
 import json
+import sys
 import threading
 from datetime import datetime, timedelta, timezone
 
@@ -255,6 +256,10 @@ class BancoFalso:
 
     def perfis_ativos(self):
         return self.perfis
+
+    def track_rules(self):
+        from falsos import track_rules
+        return track_rules()
 
     def chaves(self, perfil_id):
         return self._chaves.get(perfil_id, (set(), set()))
@@ -572,3 +577,21 @@ def test_triar_selecao_descartadas_viram_nao_aderente_sem_curriculo(monkeypatch)
     # perfil sem vagas não chama a triagem
     monkeypatch.setattr(m.triagem, "triar", lambda *a: pytest.fail("não devia triar"))
     m.triar_selecao({"p": []}, [p], {"p": m.Resultado(p)})
+
+
+def test_main_rejects_an_unknown_source(ambiente, capsys):
+    with pytest.raises(SystemExit) as exit_:
+        m.main(_args(ambiente, "--so-coletar", "--fontes", "gupy,orkut"))
+    assert exit_.value.code == 2
+    assert "fonte desconhecida: orkut" in capsys.readouterr().err
+    assert ambiente["coletar"] == []
+
+
+def test_running_the_module_calls_main(monkeypatch):
+    import runpy
+
+    monkeypatch.setattr(sys, "argv", ["vagas", "--help"])
+    monkeypatch.delitem(sys.modules, "vagas.__main__")  # run it fresh, as `python -m vagas` does
+    with pytest.raises(SystemExit) as exit_:
+        runpy.run_module("vagas.__main__", run_name="__main__")
+    assert exit_.value.code == 0
