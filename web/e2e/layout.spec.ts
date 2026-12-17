@@ -354,8 +354,12 @@ for (const [width, height] of SIZES) {
     if (width >= 768) {
       await page.getByRole("button", { name: "Stack", exact: true }).click();
       await sweep(page, where("/ stack list open"));
-      await page.getByRole("button", { name: /^Mostrar mais/ }).first().click();
-      await sweep(page, where("/ stack list expanded"));
+      // "Mostrar mais" exists only past 6 options: the small seed has fewer, the volume seed (semear-volume.sql) more
+      const more = page.getByRole("button", { name: /^Mostrar mais/ });
+      if (await more.count()) {
+        await more.first().click();
+        await sweep(page, where("/ stack list expanded"));
+      }
       await page.keyboard.press("Escape");
       await page.getByRole("button", { name: "Modalidade", exact: true }).click();
       await page.getByRole("dialog", { name: "Modalidade" }).getByText("Remoto", { exact: true }).click();
