@@ -1,4 +1,4 @@
-"""Cria um perfil no Supabase para um usuário, a partir de um arquivo de perfil ou da planilha antiga do Gemini.
+"""Preenche o perfil de um usuário no Supabase, a partir de um arquivo de perfil ou da planilha antiga do Gemini.
 
     # planilha antiga (abas "Meu Perfil" e "Vagas"): importa o perfil e as vagas, mantendo os status
     python scripts/importar_perfil.py --email luiz@exemplo.com --nome Luiz --xlsx "Vagas de Analista de Dados.xlsx"
@@ -6,7 +6,8 @@
     # arquivo de texto com o perfil, e as preferências do config/fontes.yaml
     python scripts/importar_perfil.py --email eu@exemplo.com --nome Gediael --perfil perfil.md
 
-O usuário é criado no Supabase Auth se ainda não existir (e entra depois pelo link mágico do site).
+O usuário é criado no Supabase Auth se ainda não existir (e entra depois pelo link mágico do site). Each account has
+exactly one profile, created with the account by the database (trigger account_profile): this script fills it in.
 Usa SUPABASE_URL e SUPABASE_SERVICE_ROLE_KEY.
 """
 from __future__ import annotations
@@ -64,6 +65,14 @@ class Supabase:
             if len(lista) < 200:
                 raise SystemExit(f"não consegui criar nem achar o usuário {email}: {r.text}")
             pagina += 1
+
+    def preencher_perfil(self, dono: str, dados: dict) -> dict:
+        """Fills the account's only profile (created by the database with the account) and switches it on."""
+        r = requests.patch(f"{self.base}/rest/v1/perfis", headers={**self.h, "Prefer": "return=representation"},
+                           params={"dono": f"eq.{dono}"}, json={**dados, "ativo": True}, timeout=60)
+        if not r.ok or not r.json():
+            raise SystemExit(f"erro ao gravar o perfil: {r.status_code} {r.text[:500]}")
+        return r.json()[0]
 
     def inserir(self, tabela: str, linhas, retorno: bool = False, conflito: str | None = None):
         h = {**self.h, "Prefer": ("return=representation" if retorno else "return=minimal")
@@ -148,14 +157,14 @@ def main() -> None:
         cfg = yaml.safe_load((RAIZ / "config" / "fontes.yaml").read_text(encoding="utf-8"))
         pref = {**cfg["preferencias"], "termos_busca": []}
 
-    perfil = sb.inserir("perfis", {"dono": dono, "nome": args.nome, "perfil": texto, **pref}, retorno=True)[0]
+    perfil = sb.preencher_perfil(dono, {"nome": args.nome, "perfil": texto, **pref})
     for v in vagas:
         v["perfil_id"] = perfil["id"]
     # links repetidos dentro da própria planilha: fica a primeira ocorrência (a mais recente)
     unicas = list({v["chave_url"]: v for v in reversed(vagas)}.values())
     if unicas:
         sb.inserir("vagas", unicas, conflito="perfil_id,chave_url")
-    print(f"perfil {args.nome} criado ({perfil['id']}) para {args.email}; {len(unicas)} vagas importadas")
+    print(f"perfil {args.nome} preenchido ({perfil['id']}) para {args.email}; {len(unicas)} vagas importadas")
 
 
 if __name__ == "__main__":
