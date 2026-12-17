@@ -72,6 +72,18 @@ jobs:
           PYTHONPATH: src
         run: python -m vagas.content
 
+      - name: Comparar o motor com o Claude (relatório)
+        # step 2 of docs/plan.md: agreement per profile, written to the run summary (first names and counts only);
+        # read only, and a report: it never fails the run
+        if: ${{ !inputs.so_pedidos }}
+        continue-on-error: true
+        timeout-minutes: 20
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          PYTHONPATH: src
+        run: python scripts/compare_with_claude.py --summary "$GITHUB_STEP_SUMMARY" || true
+
       - name: Guardar o resumo da execução
         if: always()
         uses: actions/upload-artifact@v4
