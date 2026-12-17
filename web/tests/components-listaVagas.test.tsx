@@ -407,10 +407,8 @@ describe("ListaVagas cards", () => {
 
 describe("ListaVagas keys (issue #13)", () => {
   it("renders the page's header action and lists without React key warnings", async () => {
-    const { default: SeletorPerfil } = await import("@/components/SeletorPerfil");
     const errors = vi.spyOn(console, "error").mockImplementation(() => {});
-    const profiles = [{ id: "p1", nome: "Ana" }, { id: "p2", nome: "Bia" }];
-    // the same shape app/page.tsx (Inicio) passes: a fragment with the profile picker and a link
+    // a fragment in the header action (app/page.tsx passes a single link since each account has one profile)
     render(
       <ListaVagas
         vagas={jobs}
@@ -418,8 +416,8 @@ describe("ListaVagas keys (issue #13)", () => {
         contexto="Última busca: 17/12/2026 · 3 novas"
         acao={
           <>
-            <SeletorPerfil perfis={profiles} atual="p1" />
             <a href="/adicionar">+ Adicionar vaga</a>
+            <a href="/sites">Sites de carreira</a>
           </>
         }
       />,
