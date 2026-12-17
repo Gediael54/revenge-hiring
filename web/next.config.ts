@@ -34,9 +34,10 @@ const nextConfig: NextConfig = {
   // and every server action calls revalidatePath, which clears it right after a change.
   // resumes sent to "Minha base" (up to 4 MB, checked in lerArquivo)
   experimental: { staleTimes: { dynamic: 30, static: 180 }, serverActions: { bodySizeLimit: "5mb" } },
-  // pdfjs reads PDFs and resvg rasterises the carousel slides on the server (resvg is a native module): loaded from
-  // node_modules as is, not bundled
-  serverExternalPackages: ["pdfjs-dist", "@resvg/resvg-js"],
+  // pdfjs reads PDFs and resvg rasterises the carousel slides on the server (resvg is a native module); fontkit shapes
+  // the slide text and its unicode data is read with new URL(..., import.meta.url), which the bundler breaks:
+  // loaded from node_modules as is, not bundled
+  serverExternalPackages: ["pdfjs-dist", "@resvg/resvg-js", "fontkit"],
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
   },
