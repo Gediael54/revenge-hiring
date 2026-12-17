@@ -7,6 +7,7 @@ const answerInterview = vi.fn<(prev: InterviewReturn, fd: FormData) => Promise<I
 vi.mock("@/app/acoes", () => ({ answerInterview: (prev: InterviewReturn, fd: FormData) => answerInterview(prev, fd) }));
 
 import Interview from "@/components/Interview";
+import { SEND_FAILED } from "@/components/useServerForm";
 
 beforeEach(() => answerInterview.mockReset());
 
@@ -78,6 +79,19 @@ describe("Interview", () => {
     await submit();
     expect((await screen.findByRole("alert")).textContent).toContain("Perfil não encontrado.");
     expect(box().value).toBe("minha resposta");
+  });
+
+  it("keeps the exchanges already shown and the typed answer when the call fails", async () => {
+    answerInterview.mockResolvedValueOnce({ history: [{ question: "Quais cargos você procura?", answer: "Engenheiro de Dados", summary: "Cargos: Engenheiro de Dados" }] });
+    const { region, box } = setup();
+    fireEvent.change(box(), { target: { value: "Engenheiro de Dados" } });
+    await submit();
+    answerInterview.mockRejectedValueOnce(new Error("offline"));
+    fireEvent.change(box(), { target: { value: "uso Kafka" } });
+    await submit();
+    expect((await screen.findByRole("alert")).textContent).toContain(SEND_FAILED);
+    expect(within(region).getByRole("list", { name: "Respostas desta visita" }).textContent).toContain("Engenheiro de Dados");
+    expect(box().value).toBe("uso Kafka");
   });
 
 });

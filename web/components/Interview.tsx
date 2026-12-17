@@ -1,8 +1,9 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useState } from "react";
 import { answerInterview, type InterviewReturn } from "@/app/acoes";
 import Notice from "@/components/Notice";
+import { SEND_FAILED, useServerForm } from "@/components/useServerForm";
 import type { MapItem, Question } from "@/lib/interview";
 
 /**
@@ -27,7 +28,11 @@ export default function Interview({
   done: string;
 }) {
   // the server action itself, like the raw box: it carries the visit's last exchanges (older ones are in "Textos enviados")
-  const [chat, send, sending] = useActionState<InterviewReturn, FormData>(answerInterview, { history: [] });
+  // useServerForm, not useActionState: see issue #37. A failed call keeps the exchanges already shown.
+  const [chat, send, sending] = useServerForm<InterviewReturn>(
+    (prev, fd) => answerInterview(prev, fd).catch(() => ({ history: prev.history, erro: SEND_FAILED })),
+    { history: [] },
+  );
   const [skipped, setSkipped] = useState<string[]>([]);
   const open = questions.filter((q) => !skipped.includes(q.key));
   const current = open[0];
@@ -63,7 +68,7 @@ export default function Interview({
       )}
 
       {current ? (
-        <form action={send} className="formulario space-y-2">
+        <form onSubmit={send} className="formulario space-y-2">
           <input type="hidden" name="perfil_id" value={perfilId} />
           <input type="hidden" name="question" value={JSON.stringify(current)} />
           <label className="block">
@@ -75,7 +80,6 @@ export default function Interview({
               aria-label="Sua resposta"
               className="campo mt-1 min-h-24"
               placeholder={current.hint}
-              defaultValue={chat.erro ? chat.texto : ""}
             />
           </label>
           <div className="flex flex-wrap items-center gap-2">

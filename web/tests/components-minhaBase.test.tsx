@@ -168,8 +168,8 @@ describe("MinhaBase", () => {
     expect(added.textContent).not.toContain("já estava");
   });
 
-  it("puts the typed text back in the box when organizing fails", async () => {
-    organizarBase.mockResolvedValueOnce({ erro: "Perfil não encontrado.", texto: "Levantei 46 mil atendimentos" });
+  it("keeps the typed text in the box when organizing fails", async () => {
+    organizarBase.mockResolvedValueOnce({ erro: "Perfil não encontrado." });
     const { box } = setup();
     fireEvent.change(box(), { target: { value: "Levantei 46 mil atendimentos" } });
     await submit(screen.getByRole("button", { name: "Organizar na minha base" }));
