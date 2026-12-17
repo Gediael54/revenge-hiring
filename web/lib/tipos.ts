@@ -81,6 +81,8 @@ export type Vaga = {
   curriculo_link: string | null;
   status: Status;
   notas: string;
+  /** last change of the row (a trigger keeps it); the resume editor starts over when it changes */
+  atualizada_em?: string;
 };
 
 export type Perfil = {

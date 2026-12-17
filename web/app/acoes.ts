@@ -13,6 +13,7 @@ import { checkPage, findDuplicate } from "@/lib/careerSites";
 import { dispararRobo } from "@/lib/github";
 import { supabaseServidor } from "@/lib/supabase/server";
 import { normalizar, limpar } from "@/lib/curriculo";
+import { buildResumeFromStories } from "@/lib/resumeFromStories";
 import type { Curriculo } from "@/lib/tipos";
 
 export type Retorno = { erro?: string; ok?: string };
@@ -77,6 +78,22 @@ export async function salvarCurriculo(id: number, curriculo: Curriculo | null): 
   if (error) return { erro: error.message };
   revalidatePath(`/vagas/${id}`);
   return { ok: curriculo ? "Currículo salvo." : "Currículo original restaurado." };
+}
+
+/**
+ * The resume for one job assembled from the stories of Minha base (#17, lib/resumeFromStories.ts, no AI), saved as
+ * the job's edited resume: the editor and the PDF are the ones the robot's resume already uses.
+ */
+export async function buildResumeForJob(id: number): Promise<Retorno> {
+  const supabase = await supabaseServidor();
+  const [{ data: vaga }, { data: perfil }] = await Promise.all([
+    supabase.from("vagas").select("id, titulo, requisitos, atividades, idioma").eq("id", id).maybeSingle(),
+    supabase.from("perfis").select("perfil, perfil_estruturado").maybeSingle(),
+  ]);
+  if (!vaga || !perfil) return { erro: "Vaga ou perfil não encontrado." };
+  const base = perfil.perfil_estruturado ? normalizarPerfil(perfil.perfil_estruturado) : deTexto(perfil.perfil ?? "");
+  if (!base.experiencias.some((e) => e.conquistas.length)) return { erro: "Sua base ainda não tem histórias: responda a entrevista na Minha base." };
+  return salvarCurriculo(id, buildResumeFromStories(base, vaga));
 }
 
 // ------------------------------------------------------------------ perfil
