@@ -20,20 +20,21 @@ Supabase (Postgres + Auth)  ◀──────────────  Site 
   perfis, vagas, pedidos, sites_carreira,     login por link no e-mail                  │
   execuções; RLS: cada usuário só vê o        vagas com filtros e status                │
   que é dele                                  editor de currículo com PDF ao vivo       │
-                                              perfis, adicionar vaga, sites ────────────┘
+                                              meu perfil, adicionar vaga, sites ────────┘
 ```
 
 ## O que o site faz
 
-- **Vagas**: lista por perfil com busca e filtros (status, modalidade, frente, plano de saúde). Vagas que o robô
+- **Vagas**: lista do seu perfil com busca e filtros (status, modalidade, frente, plano de saúde). Vagas que o robô
   achou fracas ficam em "Não aderente", com o motivo, e podem ser recuperadas.
 - **Vaga**: atividades, requisitos, benefícios, salário, contrato; **Sobre Mim** com botão de copiar; **Candidatar**
   (abre a vaga, copia o Sobre Mim, baixa o PDF e marca "Candidatei"); notas.
 - **Editor de currículo**: cada seção editável (resumo, competências, experiências e tópicos, projetos, formação,
   idiomas), com reordenação, pré-visualização do PDF ao vivo e **Baixar PDF**. A edição fica salva à parte;
   "Restaurar original" volta ao que o robô gerou. O PDF é gerado no navegador (coluna única, texto selecionável).
-- **Perfis**: vários por pessoa. Cada um tem o "Meu Perfil", cargos, o que não quer, modalidades, salário mínimo,
-  benefícios desejados, termos de busca extras e limite de vagas por dia.
+- **Meu perfil**: um por conta, criado pelo banco junto com a conta (começa pausado). Tem o "Meu Perfil", cargos, o
+  que não quer, modalidades, salário mínimo, benefícios desejados, termos de busca extras e limite de vagas por dia.
+- **Publicações do LinkedIn**: posts sobre temas da área do perfil, com imagens, um por dia.
 - **Adicionar vaga**: cola link ou texto de uma vaga vista fora das fontes (post do LinkedIn, grupo). O site dispara
   o robô na hora.
 - **Sites de carreira**: lista compartilhada de páginas "trabalhe conosco" que o Claude lê todo dia.
@@ -96,7 +97,7 @@ No painel, em *Authentication*:
 Essas três configurações de login também estão em `supabase/config.toml`, bloco `[remotes.producao]`, e podem ser
 aplicadas com `npx supabase@2 config push` (mostra a diferença e pede confirmação).
 
-Importar quem já usava a planilha do Gemini (perfil e vagas, mantendo os status):
+Importar quem já usava a planilha do Gemini (preenche o perfil da conta e traz as vagas, mantendo os status):
 ```bash
 set -a; . ./.env.producao; set +a
 python scripts/importar_perfil.py --email luiz@exemplo.com --nome Luiz --xlsx "Vagas de Analista de Dados.xlsx"
