@@ -90,6 +90,8 @@ function findProblems(): string[] {
   // one scroll only, the page's: no element scrolls on its own (docs/ui-rules.md, rule 1)
   for (const el of document.querySelectorAll("body *")) {
     if (!shown(el)) continue;
+    // the one exception: the "Todos os filtros" panel scrolls its filters (marked data-own-scroll)
+    if (el.closest("[data-own-scroll]")) continue;
     const s = getComputedStyle(el);
     const y = /(auto|scroll)/.test(s.overflowY) && el.scrollHeight > el.clientHeight + 1;
     const x = /(auto|scroll)/.test(s.overflowX) && el.scrollWidth > el.clientWidth + 1;

@@ -26,6 +26,18 @@ describe("OptionPicker", () => {
     expect(screen.getByRole("button", { name: "Ver 1 vaga" })).toBeTruthy();
   });
 
+  it("keeps the order while open: a click does not move the option, the next opening puts the marked first", () => {
+    const props = { title: "Contrato", options: opts(3), onToggle: vi.fn(), onClear: vi.fn(), onDone: vi.fn(), resultCount: 1 };
+    const { rerender, unmount } = render(<OptionPicker {...props} selected={["v2"]} />);
+    rerender(<OptionPicker {...props} selected={["v2", "v0"]} />);
+    expect(names()).toEqual(["Opção 22", "Opção 00", "Opção 11"]);
+    rerender(<OptionPicker {...props} selected={["v0"]} />);
+    expect(names()).toEqual(["Opção 22", "Opção 00", "Opção 11"]);
+    unmount();
+    render(<OptionPicker {...props} selected={["v0"]} />);
+    expect(names()).toEqual(["Opção 00", "Opção 11", "Opção 22"]);
+  });
+
   it("searches, shows 6 and 'Mostrar mais', and has Limpar and 'Ver N vagas'", () => {
     const onClear = vi.fn();
     const onDone = vi.fn();
