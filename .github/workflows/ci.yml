@@ -175,6 +175,8 @@ jobs:
         with:
           node-version: "22"
       - name: Publicar o site na Vercel
+        # the Vercel project builds the Next.js app from web/ (a deploy from the repository root finds no app directory)
+        working-directory: web
         run: |
           # without the token the site would silently stay on an old version while CI shows green: fail instead
           if [ -z "$VERCEL_TOKEN" ]; then
