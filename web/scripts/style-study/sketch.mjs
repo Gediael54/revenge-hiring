@@ -1,5 +1,5 @@
 // Direction 3, "sketch": notebook zine — off-white paper, wobbly ink, two marker colours.
-import { page, wobble, sketchRect, sketchCircle, sketchArrow, markerBand, rng, markSpan } from "./lib.mjs";
+import { page, wobble, sketchRect, sketchCircle, sketchArrow, markSpan } from "./lib.mjs";
 
 const C = { paper: "#fbf8f1", ink: "#22201c", rule: "#dfe6ee", orange: "#ff7a3d", blue: "#8ec5ff" };
 const css = `
@@ -9,7 +9,6 @@ const css = `
 .note{position:absolute;font:500 32px/1.2 Inter;font-style:italic;color:${C.ink}}
 `;
 const stroke = (d, w = 4, c = C.ink, extra = "") => `<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" ${extra}/>`;
-const band = (x1, x2, y, h, c, seed) => `<path d="${markerBand(x1, x2, y, h, seed)}" fill="${c}" opacity=".85"/>`;
 
 function capa() {
   let s = "";
@@ -69,7 +68,7 @@ function fluxo() {
   const body = `<div class="slide">
 <svg class="layer" viewBox="0 0 1080 1350">${s}
 ${stroke(sketchRect(60, 60, 200, 68, 3, 1.4), 4)}${stroke(sketchCircle(968, 94, 62, 46, 4, 2.2), 4)}
-${num.map(([[x, y], n], j) => `<circle cx="${x}" cy="${y}" r="26" fill="${C.paper}"/>` + stroke(sketchCircle(x, y, 26, 26, 200 + j, 1.2), 4)).join("")}</svg>
+${num.map(([[x, y]], j) => `<circle cx="${x}" cy="${y}" r="26" fill="${C.paper}"/>` + stroke(sketchCircle(x, y, 26, 26, 200 + j, 1.2), 4)).join("")}</svg>
 <div class="hand abs" style="left:96px;top:76px;font-size:32px">Airflow</div>
 <div class="abs" style="left:928px;top:72px;font:700 36px Mono;color:${C.ink}">4/8</div>
 ${num.map(([[x, y], n]) => `<div class="abs" style="left:${x - 10}px;top:${y - 22}px;font:700 32px Inter">${n}</div>`).join("")}

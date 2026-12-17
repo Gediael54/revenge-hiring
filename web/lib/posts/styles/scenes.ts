@@ -22,11 +22,12 @@ function graph(st: Style, c: Ctx, r: Rect, list: N[], edges: [string, string, "g
   const s = scaleOf(r);
   // the names under the objects need room at the bottom
   if (labels.length) r = { ...r, h: r.h - 46 * s };
-  // the seed moves each object a little (a redo of the slide gives another arrangement of the same scene)
+  // the seed moves each object a little up or down (a redo of the slide gives another arrangement of the same
+  // scene); never sideways, since the gap to the neighbours is the width a name has
   const jitter = () => (c.rnd() - 0.5) * 0.04;
   const specs: NodeSpec[] = list.map(([id, u, v, state, icon, n, size], i) => ({
     id,
-    c: at(r, u + jitter(), v + jitter()),
+    c: at(r, u, v + jitter()),
     size: base * s * (size ?? 1),
     state,
     icon,
@@ -422,7 +423,8 @@ export function placeTerms(st: Style, c: Ctx, terms: Term[], anchors: Pt[], area
   const leaders: string[] = [];
   let lost = 0;
   terms.forEach((t, i) => {
-    const anchor = anchors[i] ?? anchors[0] ?? center(area);
+    // a scene gives at least one anchor; terms beyond its anchors go to the first one
+    const anchor = anchors[i] ?? anchors[0];
     // a wide chip first; a narrower one (its explanation on two lines) when the wide one finds no room
     let spot: Rect | null = null;
     let size = st.termSize(t, 460);

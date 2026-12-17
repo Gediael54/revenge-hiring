@@ -157,6 +157,12 @@ describe("PostImage", () => {
 });
 
 describe("PostActions for a carousel", () => {
+  it("without downloads of its own (the studio has them), only the copy button", () => {
+    const { container } = render(<PostActions text="x" />);
+    expect(within(container).getAllByRole("button").map((b) => b.textContent)).toEqual(["Copiar texto"]);
+    expect(within(container).queryByRole("link")).toBeNull();
+  });
+
   const files = { pdf: { href: "https://s/a.pdf", name: "publicacao.pdf" }, slides: ["https://s/a-1.png", "https://s/a-2.png"], zipName: "publicacao.zip" };
 
   it("downloads the PDF and the slides as a ZIP", async () => {

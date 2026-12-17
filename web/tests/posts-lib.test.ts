@@ -1,7 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
 import { chartLayout, chartSvg, codeBackground, random, seedOf, shapesSvg } from "@/lib/posts/background";
 import { GATEWAY_URL, generateBackground, imagePrompt, sniff } from "@/lib/posts/gateway";
-import { supabaseStore, CACHE_SECONDS } from "@/lib/posts/store";
+import { supabaseCarouselStore, supabaseStore, CACHE_SECONDS } from "@/lib/posts/store";
+import type { ImageSet } from "@/lib/posts/styles/sets";
 import type { ImageModel } from "@/lib/posts/types";
 import { carouselChip, downloadName, firstLine, gatewayToken, imageUrl, postDate, rejectedNote } from "@/lib/posts/view";
 
@@ -151,7 +152,7 @@ function fakeClient(results: Record<string, { data?: unknown; error?: { message:
   const calls: unknown[][] = [];
   const chain = (table: string): Record<string, unknown> => {
     const q: Record<string, unknown> = {};
-    for (const m of ["select", "update", "eq", "is", "or"]) {
+    for (const m of ["select", "update", "eq", "is", "or", "order"]) {
       q[m] = (...a: unknown[]) => {
         calls.push([table, m, ...a]);
         if (m === "update") q.kind = "update";
@@ -165,8 +166,9 @@ function fakeClient(results: Record<string, { data?: unknown; error?: { message:
     return q;
   };
   const upload = vi.fn(async () => results["storage.upload"] ?? { error: null });
-  const client = { from: (t: string) => chain(t), storage: { from: (b: string) => (calls.push(["storage", b]), { upload }) } };
-  return { client: client as unknown as Parameters<typeof supabaseStore>[0], calls, upload };
+  const download = vi.fn(async () => results["storage.download"] ?? { data: null, error: null });
+  const client = { from: (t: string) => chain(t), storage: { from: (b: string) => (calls.push(["storage", b]), { upload, download }) } };
+  return { client: client as unknown as Parameters<typeof supabaseStore>[0], calls, upload, download };
 }
 
 describe("supabase store", () => {
@@ -206,5 +208,44 @@ describe("supabase store", () => {
     await expect(store.settings()).rejects.toThrow("image settings: denied");
     await expect(store.upload("x", PNG)).rejects.toThrow("upload: denied");
     await expect(store.save(1, {})).rejects.toThrow("save: denied");
+  });
+});
+
+describe("supabase carousel store", () => {
+  it("reads the checks in order, downloads a slide, saves the sets, the profile's style and the title", async () => {
+    const { client, calls, download } = fakeClient({
+      "posts.select": { data: { id: 7 } },
+      "image_checks.select": { data: [{ id: "size" }] },
+      "storage.download": { data: new Blob([PNG]) },
+    });
+    const store = supabaseCarouselStore(client);
+    expect(await store.load(7)).toEqual({ id: 7 });
+    expect(await store.checks()).toEqual([{ id: "size" }]);
+    expect(calls).toContainEqual(["image_checks", "order", "position"]);
+    expect(Array.from(await store.download("p1/7-a-1.png"))).toEqual(Array.from(PNG));
+    expect(download).toHaveBeenCalledWith("p1/7-a-1.png");
+    const set = { slide_paths: ["p1/7-a-1.png", "p1/7-a-2.png"] } as unknown as ImageSet;
+    await store.saveSets(7, { rabisco: set }, "rabisco");
+    // the cover of the shown set is the post's thumbnail
+    expect(calls).toContainEqual(["posts", "update", { image_sets: { rabisco: set }, image_style: "rabisco", image_path: "p1/7-a-1.png" }]);
+    await store.saveSets(7, {}, "diagrama");
+    expect(calls).toContainEqual(["posts", "update", { image_sets: {}, image_style: "diagrama", image_path: null }]);
+    await store.rememberStyle("p1", "diagrama");
+    expect(calls).toContainEqual(["perfis", "update", { carousel_style: "diagrama" }]);
+    expect(calls).toContainEqual(["perfis", "eq", "id", "p1"]);
+    await store.saveTitle(7, "Meu título");
+    expect(calls).toContainEqual(["posts", "update", { publication_title: "Meu título" }]);
+  });
+
+  it("turns Supabase errors into exceptions", async () => {
+    const error = { message: "denied" };
+    const store = supabaseCarouselStore(
+      fakeClient({ "image_checks.select": { error }, "storage.download": { error }, "posts.update": { error }, "perfis.update": { error } }).client,
+    );
+    await expect(store.checks()).rejects.toThrow("image checks: denied");
+    await expect(store.download("x")).rejects.toThrow("download: denied");
+    await expect(store.saveSets(1, {}, "sistema")).rejects.toThrow("save sets: denied");
+    await expect(store.rememberStyle("p1", "sistema")).rejects.toThrow("profile style: denied");
+    await expect(store.saveTitle(1, "t")).rejects.toThrow("save title: denied");
   });
 });
