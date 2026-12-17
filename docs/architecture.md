@@ -57,7 +57,7 @@ api/
   app/
     main.py             ASGI entrypoint: `app = create_app()`; Vercel detects this file
     system.py           GET /health (no auth), GET /me (the caller's user id)
-    shared/             settings.py (environment), auth.py (Supabase JWT dependency)
+    shared/             settings.py (environment), auth.py (Supabase JWT dependency), jwks.py (key cache)
     modules/            collection, content, jobs, matching, profiles, resumes, rules (empty until steps 7-10)
   tests/                pytest + Starlette TestClient; test_module_boundaries.py checks the import rules
 ```
@@ -69,15 +69,28 @@ public interface in `__init__`), never `app.modules.<name>.<internal>`; `app.sha
 ### Auth
 
 `app.shared.auth.get_current_user` is a FastAPI dependency (`CurrentUser` type alias). It reads
-`Authorization: Bearer <token>`, verifies it with PyJWT: HS256 only, signed with `SUPABASE_JWT_SECRET`, audience
-`authenticated` (`SUPABASE_JWT_AUDIENCE`, default `authenticated`), `exp`, `sub` and `aud` required. Anything
-else is a 401 with `WWW-Authenticate: Bearer`. The token is kept on the user object so later database calls run
-as that user and RLS keeps applying. These are the same tokens `tests/integracao` builds by hand. No CORS: the
-browser never calls the API, the site's server does.
+`Authorization: Bearer <token>` and verifies it with PyJWT. The token header's `alg` picks the key, from a fixed
+allow-list:
 
-Caveat: Supabase projects created or migrated to asymmetric "JWT signing keys" (ES256/RS256, checked through the
-project's JWKS) stop issuing HS256 user tokens. If production uses them, verification must move to the JWKS
-endpoint (`<SUPABASE_URL>/auth/v1/.well-known/jwks.json`); that is a change inside `auth.py` only.
+- **ES256 / RS256** (production: checked on 2026-12-17, the project signs user tokens with an EC P-256 key):
+  the public key whose `kid` the header names, from the project's JWKS at
+  `<SUPABASE_URL>/auth/v1/.well-known/jwks.json`. Each key is bound to its own algorithm, so a token cannot
+  ask for a key to be used with another algorithm.
+- **HS256** (the local Supabase in development and CI still signs with the legacy secret): only when
+  `SUPABASE_JWT_SECRET` is set. Production does not set it, so there HS256 is refused, which also closes the
+  "HS256 signed with the public key" confusion.
+- Anything else, `none` included: refused.
+
+Then audience `authenticated` (`SUPABASE_JWT_AUDIENCE`, default `authenticated`), with `exp`, `sub` and `aud`
+required. A token that fails any check is a 401 with `WWW-Authenticate: Bearer`. The token is kept on the user
+object so later database calls run as that user and RLS keeps applying. These are the same tokens
+`tests/integracao` builds by hand. No CORS: the browser never calls the API, the site's server does.
+
+JWKS cache (`app.shared.jwks.JwksCache`, one per process): fetched on the first asymmetric token, kept for
+`SUPABASE_JWKS_TTL_SECONDS` (default 600, Supabase's own edge cache time), fetched again once when a token names
+an unknown `kid` (key rotation; at most every 10 s, so made-up kids cannot flood Supabase), 3 s HTTP timeout.
+If the JWKS cannot be fetched or read the answer is **503** (`Retry-After: 5`), not 401: the token was never
+judged, and a 401 would tell the site to drop a session that may be valid. A failed fetch is not cached.
 
 ### Deploy: a second Vercel project, `revenge-hiring-api`, with root directory `api/`
 
@@ -98,10 +111,11 @@ What the owner creates (nothing exists yet, nothing was deployed):
    Settings -> Build and Deployment -> Root Directory = `api`. (Or Add New -> Project -> import the repository ->
    Root Directory `api`; then turn off automatic Git deploys if CI should be the only publisher, as for the site.)
    Note its Project ID (Settings -> General).
-2. **Its environment variable** `SUPABASE_JWT_SECRET` (Production and Preview): Supabase dashboard -> Project
-   Settings -> JWT Keys -> "Legacy JWT secret". On the same page, check which key signs new tokens; if it is not
-   the legacy HS256 secret, see the caveat above before deploying.
-   `npx vercel env add SUPABASE_JWT_SECRET production --cwd api` after linking (`npx vercel link --cwd api`).
+2. **Its environment variable** `SUPABASE_URL` (Production and Preview): the production project URL, the same
+   value as the site's `NEXT_PUBLIC_SUPABASE_URL`. It is public; no secret is needed, because user tokens are
+   checked against the project's public keys (JWKS). After linking (`npx vercel link --cwd api`):
+   `npx vercel env add SUPABASE_URL production --cwd api` (and `preview`). Do **not** set
+   `SUPABASE_JWT_SECRET` there: it would make the API accept HS256 tokens signed with the legacy secret.
 3. **GitHub secret** `VERCEL_API_PROJECT_ID` (`gh secret set VERCEL_API_PROJECT_ID`), and the `VERCEL_TOKEN`
    already pending for the site (issue #1). `VERCEL_ORG_ID` is shared with the site.
 4. **Deploy step** in the `deploy` job of `.github/workflows/ci.yml`, after the site's, and `api` added to its

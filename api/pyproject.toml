@@ -4,6 +4,7 @@ version = "0.1.0"
 description = "Revenge Hiring backend: a FastAPI modular monolith (see docs/architecture.md)"
 requires-python = ">=3.12,<3.13"
 dependencies = [
+    "cryptography==51.0.1",  # PyJWT needs it for ES256/RS256 (the project's JWKS keys)
     "fastapi==0.168.1",
     "pydantic-settings==2.16.4",
     "pyjwt==2.15.1",
