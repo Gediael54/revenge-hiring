@@ -7,14 +7,14 @@ No credential is ever committed. `.env`, `.env.producao` and `web/.env*` (except
 
 | Name | What it is | Where it is stored | Who uses it |
 |------|------------|--------------------|-------------|
-| `SUPABASE_URL` | Production project URL (not secret, but kept with the others) | GitHub secret · Vercel env (`NEXT_PUBLIC_SUPABASE_URL`) · local `.env.producao` | robot, site, CI deploy |
+| `SUPABASE_URL` | Production project URL (not secret, but kept with the others) | GitHub secret · Vercel env (`NEXT_PUBLIC_SUPABASE_URL`) · local `.env.producao` | robot, site, CI deploy, API (`revenge-hiring-api` Vercel env `SUPABASE_URL`, **to create**: the API fetches the public signing keys from it) |
 | `SUPABASE_ANON_KEY` | Public key; every query with it goes through Row Level Security | Vercel env (`NEXT_PUBLIC_SUPABASE_ANON_KEY`) · local `.env.producao` | site (browser and server) |
 | `SUPABASE_SERVICE_ROLE_KEY` | **Bypasses RLS.** Full database access | GitHub secret · local `.env.producao` | robot only (GitHub Actions). Never in the site or the browser |
 | `SUPABASE_ACCESS_TOKEN` | Personal token of the Supabase CLI, used to apply migrations | GitHub secret | CI deploy job (`supabase db push`) |
 | `SUPABASE_PROJECT_REF` | Project id for the CLI | GitHub secret · local `.env.producao` | CI deploy job |
 | `VERCEL_TOKEN` | Token to deploy the site | GitHub secret (**missing**, issue #1) | CI deploy job |
 | `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID` | Which Vercel project to deploy | GitHub secrets · `web/.vercel/project.json` (local, ignored) | CI deploy job, manual deploys |
-| `SUPABASE_JWT_SECRET` | Secret that signs Supabase user tokens; the API checks tokens with it | Vercel env of `revenge-hiring-api` (**to create**) · CI integration job reads the local one | API (`api/app/shared/auth.py`) |
+| `SUPABASE_JWT_SECRET` | Legacy HS256 secret. Production signs user tokens with an asymmetric key (ES256, public keys in `<SUPABASE_URL>/auth/v1/.well-known/jwks.json`), so production needs no secret | Local only: the local Supabase's throwaway secret, read by the CI integration job and API tests. **Never** in the Vercel env of `revenge-hiring-api` (it would make the API accept HS256 tokens) | API in local/CI only (`api/app/shared/auth.py`), integration tests |
 | `VERCEL_API_PROJECT_ID` | Which Vercel project receives the API | GitHub secret (**to create**) | CI deploy job (step 5 of `docs/plan.md`) |
 | `CLAUDE_CODE_OAUTH_TOKEN` | Claude subscription token for the robot's AI steps | GitHub secret | robot only. Never in the site |
 | `GITHUB_TOKEN` | Lets the site start the robot for a job added by hand | Vercel env | site server (server actions) |
