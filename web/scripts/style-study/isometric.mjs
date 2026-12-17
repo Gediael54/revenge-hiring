@@ -1,5 +1,5 @@
 // Direction 2, "isometric": a data factory in true 30° isometric, light from top-left, restrained slate + blue + one orange.
-import { page, iso, isoBox, poly, isoPt } from "./lib.mjs";
+import { page, iso, isoBox, poly } from "./lib.mjs";
 
 const C = { bg1: "#eef1f6", bg2: "#d9e0ea", ink: "#1c2436", sub: "#55607a", blue: "#3b6cf6", orange: "#ff8a3d" };
 const SLATE = { top: "#ffffff", left: "#d3dbe7", right: "#b3bfd1" };
