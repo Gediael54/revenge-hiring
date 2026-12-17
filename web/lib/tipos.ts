@@ -101,19 +101,3 @@ export type Perfil = {
   palavras_excluir: string[];
   max_vagas_dia: number;
 };
-
-export const PERFIL_VAZIO: Omit<Perfil, "id"> = {
-  nome: "",
-  ativo: true,
-  perfil: "",
-  perfil_estruturado: null,
-  cargos: "",
-  nao_quero: "",
-  modalidades: ["Remoto"],
-  salario_minimo: 0,
-  beneficios_desejados: "",
-  termos_busca: [],
-  palavras_incluir: [],
-  palavras_excluir: [],
-  max_vagas_dia: 0,
-};

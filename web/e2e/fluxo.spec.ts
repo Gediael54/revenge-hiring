@@ -79,9 +79,12 @@ test("fluxo completo: vagas, currículo editado, PDF, status, perfil, pedido e s
   await expect(page.getByRole("combobox").first()).toHaveValue("Entrevista");
 
   // perfil
-  // the account's own profile, from the account row of the menu square
+  // the account's only profile, from the account row of the menu square: nothing to create or delete
   await page.getByRole("link", { name: "Meu perfil" }).click();
+  await expect(page).toHaveURL(/\/perfil$/);
   await expect(page.getByRole("heading", { name: "E2E" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Apagar" })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Publicações do LinkedIn" })).toBeVisible();
   await page.locator("textarea[name=cargos]").fill("Engenheiro de Dados, Backend Python");
   // Meu Perfil em seções: o perfil antigo ("Nome | Pessoa Teste") abre já lido
   await expect(page.getByLabel("Nome", { exact: true })).toHaveValue("Pessoa Teste");

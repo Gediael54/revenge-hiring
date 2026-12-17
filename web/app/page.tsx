@@ -2,7 +2,6 @@ import Link from "next/link";
 import ListaVagas from "@/components/ListaVagas";
 import PageHeader from "@/components/PageHeader";
 import { databaseQuery } from "@/lib/dbSearch";
-import SeletorPerfil from "@/components/SeletorPerfil";
 import { supabaseServidor } from "@/lib/supabase/server";
 import type { Vaga } from "@/lib/tipos";
 import { jobTrack, loadTrackRules } from "@/lib/tracks";
@@ -10,22 +9,17 @@ import { jobTrack, loadTrackRules } from "@/lib/tracks";
 const CAMPOS =
   "id, perfil_id, coletada_em, url, titulo, empresa, tipo, localizacao, senioridade, requisitos, salario, plano_saude, beneficios, contrato, frente, origem, tipo_fonte, status, aderente, motivo, match_rule, match_score";
 
-export default async function Inicio({ searchParams }: { searchParams: Promise<{ perfil?: string; q?: string }> }) {
-  const { perfil: escolhido, q = "" } = await searchParams;
+export default async function Inicio({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
+  const { q = "" } = await searchParams;
   const busca = databaseQuery(q);
   const supabase = await supabaseServidor();
-  const { data: perfis } = await supabase.from("perfis").select("id, nome").order("criado_em");
-  if (!perfis?.length) {
-    return (
-      <PageHeader
-        title="Comece criando um perfil"
-        context="O robô busca vagas para cada perfil: o que você procura e o seu “Meu Perfil”."
-        action={<Link href="/perfis/novo" className="botao botao-primario">Criar perfil</Link>}
-      />
-    );
+  // the account's only profile (created with the account; RLS shows each person just their own)
+  const { data: perfil } = await supabase.from("perfis").select("id, ativo").maybeSingle();
+  if (!perfil) {
+    return <PageHeader title="Vagas" context="Sua conta ainda não tem perfil. Peça a quem administra o site para conferir o seu acesso." />;
   }
-  const perfilId = perfis.some((p) => p.id === escolhido) ? escolhido! : perfis[0].id;
-  // as duas consultas dependem só do perfil: vão juntas
+  const perfilId = perfil.id;
+  // the queries depend only on the profile: they go together
   const [{ data: vagas }, { data: execucao }, rules] = await Promise.all([
     (busca
       ? supabase.from("vagas").select(CAMPOS).eq("perfil_id", perfilId).textSearch("search", busca, { type: "websearch", config: "portuguese" })
@@ -51,16 +45,15 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
       tracks={rules.labels}
       buscaInicial={q}
       contexto={
-        execucao &&
-        `Última busca: ${new Date(execucao.iniciada_em).toLocaleString("pt-BR")} · ${execucao.novas} novas, ${execucao.descartadas} não aderentes, ${execucao.falhas} com erro`
+        perfil.ativo
+          ? execucao &&
+            `Última busca: ${new Date(execucao.iniciada_em).toLocaleString("pt-BR")} · ${execucao.novas} novas, ${execucao.descartadas} não aderentes, ${execucao.falhas} com erro`
+          : "Seu perfil está pausado: preencha o Meu perfil e marque “Ativo” para o robô buscar vagas para você."
       }
       acao={
-        <>
-          <SeletorPerfil perfis={perfis} atual={perfilId} />
-          <Link href="/adicionar" className="botao botao-primario">
-            + Adicionar vaga
-          </Link>
-        </>
+        <Link href="/adicionar" className="botao botao-primario">
+          + Adicionar vaga
+        </Link>
       }
     />
   );

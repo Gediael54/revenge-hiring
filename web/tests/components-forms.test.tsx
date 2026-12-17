@@ -2,20 +2,18 @@ import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Retorno } from "@/app/acoes";
 import { vazio } from "@/lib/perfil";
-import { PERFIL_VAZIO, type Perfil } from "@/lib/tipos";
+import type { Perfil } from "@/lib/tipos";
 
 type Action = (prev: Retorno, fd: FormData) => Promise<Retorno>;
 const entrar = vi.fn<Action>();
 const adicionarPedido = vi.fn<Action>();
 const adicionarSite = vi.fn<Action>();
 const salvarPerfil = vi.fn<Action>();
-const apagarPerfil = vi.fn<(id: string) => Promise<void>>(async () => {});
 vi.mock("@/app/acoes", () => ({
   entrar: (p: Retorno, fd: FormData) => entrar(p, fd),
   adicionarPedido: (p: Retorno, fd: FormData) => adicionarPedido(p, fd),
   adicionarSite: (p: Retorno, fd: FormData) => adicionarSite(p, fd),
   salvarPerfil: (p: Retorno, fd: FormData) => salvarPerfil(p, fd),
-  apagarPerfil: (id: string) => apagarPerfil(id),
 }));
 vi.mock("next/link", () => ({
   default: ({ href, children, ...r }: { href: string; children: React.ReactNode }) => (
@@ -54,7 +52,6 @@ beforeEach(() => {
   adicionarPedido.mockReset();
   adicionarSite.mockReset();
   salvarPerfil.mockReset();
-  apagarPerfil.mockClear();
 });
 
 describe("FormLogin", () => {
@@ -78,25 +75,17 @@ describe("FormLogin", () => {
 });
 
 describe("FormPedido", () => {
-  const perfis = [
-    { id: "p1", nome: "Dados" },
-    { id: "p2", nome: "Backend" },
-  ];
-
-  it("starts on the first profile and sends the job to the robot", async () => {
+  it("sends the job to the robot for the account's only profile, with no profile choice", async () => {
     const pending = deferred();
     adicionarPedido.mockReturnValueOnce(pending.promise).mockResolvedValueOnce({ erro: "Informe o link ou a descrição." });
-    render(<FormPedido perfis={perfis} />);
-    const perfil = screen.getByLabelText("Perfil") as HTMLSelectElement;
-    expect(perfil.value).toBe("p1");
-    expect([...perfil.options].map((o) => o.textContent)).toEqual(["Dados", "Backend"]);
-    fireEvent.change(perfil, { target: { value: "p2" } });
+    render(<FormPedido perfilId="p1" />);
+    expect(screen.queryByRole("combobox")).toBeNull();
     fireEvent.change(screen.getByLabelText("Link da vaga"), { target: { value: "https://vaga.com/1" } });
 
     await submit(screen.getByRole("button", { name: "Enviar para o robô" }));
     expect(screen.getByRole("button", { name: "Enviando…" }).hasAttribute("disabled")).toBe(true);
     const fd = lastForm(adicionarPedido);
-    expect(fd.get("perfil_id")).toBe("p2");
+    expect(fd.get("perfil_id")).toBe("p1");
     expect(fd.get("url")).toBe("https://vaga.com/1");
     await act(async () => pending.finish({ ok: "Pedido enviado." }));
     expect(screen.getByRole("status").textContent).toContain("Pedido enviado.");
@@ -139,7 +128,6 @@ describe("FormSite", () => {
 
 describe("FormPerfil", () => {
   const saved: Perfil = {
-    ...PERFIL_VAZIO,
     id: "p1",
     nome: "Dados",
     ativo: false,
@@ -163,7 +151,7 @@ describe("FormPerfil", () => {
     render(<FormPerfil perfil={{ ...saved, perfil: "Experiência | Empresa: Acme | Cargo: Dev" }} salvo />);
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Dados");
     expect(screen.getByRole("status").textContent).toContain("Perfil salvo.");
-    expect(screen.getByRole("link", { name: "Colar texto bruto na Minha base →" }).getAttribute("href")).toBe("/perfis/p1/base");
+    expect(screen.getByRole("link", { name: "Colar texto bruto na Minha base →" }).getAttribute("href")).toBe("/perfil/base");
     expect(value("Cargos")).toBe("Engenheiro de Dados");
     expect(value("Não quero")).toBe("Vendas");
     expect((screen.getByRole("checkbox", { name: /Ativo/ }) as HTMLInputElement).checked).toBe(false);
@@ -190,22 +178,17 @@ describe("FormPerfil", () => {
     expect(screen.queryByText("As mudanças só valem depois de salvar.")).toBeNull();
   });
 
-  it("deletes the profile only after confirming", () => {
+  it("opens the structured sections and has nothing to create or delete", () => {
     render(<FormPerfil perfil={{ ...saved, perfil_estruturado: { ...vazio(), resumo: "Engenheira" } }} />);
     expect((screen.getByLabelText("Resumo", { exact: false }) as HTMLTextAreaElement).value).toBe("Engenheira");
-    fireEvent.click(screen.getByRole("button", { name: "Apagar" }));
-    expect(apagarPerfil).not.toHaveBeenCalled();
-    expect(document.querySelector("dialog")!.getAttribute("aria-label")).toBe("Apagar o perfil Dados?");
-    fireEvent.click(screen.getByRole("button", { name: "Apagar perfil" }));
-    expect(apagarPerfil).toHaveBeenCalledWith("p1");
+    expect(screen.queryByRole("button", { name: "Apagar" })).toBeNull();
+    expect(screen.queryByText("Novo perfil")).toBeNull();
   });
 
-  it("starts a new profile without id, delete button or link to the base", () => {
-    const { container } = render(<FormPerfil perfil={{ ...PERFIL_VAZIO, perfil: null as unknown as string }} />);
-    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Novo perfil");
-    expect(screen.queryByRole("button", { name: "Apagar" })).toBeNull();
-    expect(screen.queryByRole("link", { name: /Minha base/ })).toBeNull();
-    expect(container.querySelector("input[name=id]")).toBeNull();
+  it("opens the profile created with the account, still without text", () => {
+    const { container } = render(<FormPerfil perfil={{ ...saved, nome: "ana", perfil: null as unknown as string }} />);
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("ana");
+    expect(container.querySelector("input[name=id]")!.getAttribute("value")).toBe("p1");
     expect(screen.queryByRole("status")).toBeNull();
     expect(screen.getByText("As mudanças só valem depois de salvar.")).toBeTruthy();
   });
