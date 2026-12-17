@@ -1,13 +1,16 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { RetornoBase } from "@/app/acoes";
-import type { Pergunta, Relatorio } from "@/lib/organizar";
+import type { MapItem, Question } from "@/lib/interview";
+import type { Relatorio } from "@/lib/organizar";
 import { historia, vazio, type PerfilEstruturado } from "@/lib/perfil";
 
 const organizarBase = vi.fn<(prev: RetornoBase, fd: FormData) => Promise<RetornoBase>>();
 const lerArquivo = vi.fn<(fd: FormData) => Promise<{ texto?: string; erro?: string }>>();
 const apagarEntrada = vi.fn<(id: number) => Promise<void>>(async () => {});
+const answerInterview = vi.fn(async () => ({}));
 vi.mock("@/app/acoes", () => ({
+  answerInterview: () => answerInterview(),
   organizarBase: (p: RetornoBase, fd: FormData) => organizarBase(p, fd),
   lerArquivo: (fd: FormData) => lerArquivo(fd),
   apagarEntrada: (id: number) => apagarEntrada(id),
@@ -49,14 +52,14 @@ const base: PerfilEstruturado = {
     { empresa: "", cargo: "", periodo: "", local: "", conquistas: [historia({ acao: "Migrei o Airflow" })] },
   ],
 };
-const perguntas: Pergunta[] = [
-  { historia: "h1", experiencia: "Itaú — Engenheira", campo: "metrica", texto: "Quanto melhorou o deploy?" },
-  { experiencia: "Itaú — Engenheira", campo: "periodo", texto: "Quando foi na Itaú?" },
+const questions: Question[] = [
+  { kind: "story_metric", key: "story_metric:h1", target: "Melhorei o deploy", story: "h1", text: "Quanto melhorou o deploy?", hint: "Ex.: 2 h", priority: 40 },
 ];
+const map: MapItem[] = [{ kind: "story_metric", label: "Número em cada história", missing: 1, enabled: true }];
 
 function setup(props: Partial<React.ComponentProps<typeof MinhaBase>> = {}) {
-  const utils = render(<MinhaBase perfilId="p1" nome="Dados" base={base} perguntas={perguntas} entradas={[]} {...props} />);
-  const box = () => screen.getByRole("textbox", { name: /Texto bruto|Sua resposta/ }) as HTMLTextAreaElement;
+  const utils = render(<MinhaBase perfilId="p1" nome="Dados" base={base} questions={questions} map={map} entradas={[]} {...props} />);
+  const box = () => screen.getByRole("textbox", { name: "Texto bruto" }) as HTMLTextAreaElement;
   const hidden = (name: string) => utils.container.querySelector<HTMLInputElement>(`input[name=${name}]`)!.value;
   return { ...utils, box, hidden };
 }
@@ -92,7 +95,15 @@ describe("MinhaBase", () => {
     expect(screen.getByLabelText("Período da experiência nova")).toBeTruthy();
   });
 
-  it("organizes the text, shows what was added, clears the box and lists the new questions", async () => {
+  it("asks the interview's first question above the raw box", () => {
+    setup();
+    const interview = screen.getByRole("region", { name: "Entrevista" });
+    expect(within(interview).getByLabelText("Quanto melhorou o deploy?")).toBeTruthy();
+    expect(within(interview).getByRole("list", { name: "Mapa do perfil" }).textContent).toBe("Número em cada história: falta 1");
+    expect(interview.compareDocumentPosition(screen.getByRole("form", { name: "Colar qualquer coisa" })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("organizes the text, shows what was added and clears the box", async () => {
     let finish!: (r: RetornoBase) => void;
     organizarBase.mockImplementationOnce(() => new Promise((r) => (finish = r)));
     const { box } = setup();
@@ -103,7 +114,6 @@ describe("MinhaBase", () => {
     const fd = organizarBase.mock.lastCall![1];
     expect(fd.get("texto")).toBe("Reduzi o deploy de 1 h para 5 min");
     expect(fd.get("destino")).toBe("exp:0");
-    expect(fd.get("resposta")).toBe("");
 
     await act(async () =>
       finish({
@@ -119,7 +129,6 @@ describe("MinhaBase", () => {
           skillsNovas: ["Go", "Kafka"],
           repetidas: 1,
           naoEntendidas: ["texto solto"],
-          perguntas: [{ historia: "h9", experiencia: "Nubank — Analista", campo: "resultado", texto: "O que mudou com os alertas?" }],
         }),
       }),
     );
@@ -137,21 +146,17 @@ describe("MinhaBase", () => {
     expect(added.textContent).toContain("1 trecho não virou história (fica guardado no texto enviado)");
     expect(added.textContent).toContain("texto solto");
     expect(box().value).toBe("");
-    const questions = screen.getByRole("region", { name: "Perguntas" });
-    expect(within(questions).getAllByRole("button").map((b) => b.textContent)).toEqual(["resultadoO que mudou com os alertas?Nubank — Analista"]);
   });
 
   it("reports an empty result and several skipped stories", async () => {
     organizarBase.mockResolvedValueOnce({ em: 2, relatorio: report({ repetidas: 3, naoEntendidas: ["a", "b"] }) });
-    setup({ perguntas: [] });
-    expect(screen.queryByRole("region", { name: "Perguntas" })).toBeNull();
+    setup({ questions: [] });
     await submit(screen.getByRole("button", { name: "Organizar na minha base" }));
     const added = await screen.findByRole("region", { name: "O que foi organizado" });
     expect(within(added).getByRole("heading").textContent).toBe("Nada novo neste texto");
     expect(added.textContent).toContain("3 já estavam na base e foram puladas.");
     expect(added.textContent).toContain("2 trechos não viraram história");
     expect(added.textContent).not.toContain("Preenchido");
-    expect(screen.queryByRole("region", { name: "Perguntas" })).toBeNull();
   });
 
   it("counts a document that only filled the header as something added", async () => {
@@ -163,16 +168,6 @@ describe("MinhaBase", () => {
     expect(added.textContent).not.toContain("já estava");
   });
 
-  it("shows the error when organizing fails and keeps the question being answered", async () => {
-    organizarBase.mockResolvedValueOnce({ erro: "Texto vazio.", em: 4 });
-    setup();
-    fireEvent.click(screen.getByRole("button", { name: /Quanto melhorou o deploy\?/ }));
-    await submit(screen.getByRole("button", { name: "Responder" }));
-    expect((await screen.findByRole("alert")).textContent).toContain("Texto vazio.");
-    expect(screen.getByText("Respondendo:")).toBeTruthy();
-    expect(screen.queryByRole("region", { name: "O que foi organizado" })).toBeNull();
-  });
-
   it("puts the typed text back in the box when organizing fails", async () => {
     organizarBase.mockResolvedValueOnce({ erro: "Perfil não encontrado.", texto: "Levantei 46 mil atendimentos" });
     const { box } = setup();
@@ -180,29 +175,6 @@ describe("MinhaBase", () => {
     await submit(screen.getByRole("button", { name: "Organizar na minha base" }));
     expect((await screen.findByRole("alert")).textContent).toContain("Perfil não encontrado.");
     expect((box() as HTMLTextAreaElement).value).toBe("Levantei 46 mil atendimentos");
-  });
-
-  it("answers a question in the same box, tagged with the story it completes", async () => {
-    organizarBase.mockResolvedValueOnce({ em: 5, relatorio: report({}) });
-    const { box, hidden } = setup();
-    fireEvent.click(screen.getByRole("button", { name: /Quanto melhorou o deploy\?/ }));
-    expect(screen.getByText("Respondendo:").parentElement!.textContent).toBe("Respondendo: Quanto melhorou o deploy?");
-    expect(hidden("resposta")).toBe("[#h1 metrica] ");
-    expect(screen.queryByLabelText("Isto é sobre")).toBeNull();
-    expect(screen.queryByText("Enviar currículo ou documento")).toBeNull();
-    expect(box().getAttribute("placeholder")).toBe("Escreva do seu jeito.");
-    expect(document.activeElement).toBe(box());
-    expect(scrollIntoView).toHaveBeenCalledWith({ block: "center", behavior: "smooth" });
-
-    fireEvent.click(screen.getByRole("button", { name: "Cancelar" }));
-    expect(screen.getByLabelText("Isto é sobre")).toBeTruthy();
-    expect(hidden("resposta")).toBe("");
-
-    fireEvent.click(screen.getByRole("button", { name: /Quando foi na Itaú\?/ }));
-    expect(hidden("resposta")).toBe("[#exp:Itaú — Engenheira periodo] ");
-    await submit(screen.getByRole("button", { name: "Responder" }));
-    expect(organizarBase.mock.lastCall![1].get("resposta")).toBe("[#exp:Itaú — Engenheira periodo] ");
-    expect(await screen.findByLabelText("Isto é sobre")).toBeTruthy();
   });
 
   it("reads a resume file into the box to review before organizing", async () => {
@@ -257,7 +229,7 @@ describe("MinhaBase", () => {
           relatorio: { historias: [{ experiencia: "x", historia: historia({}) }], completadas: [], skillsNovas: [] },
           criado_em: "2026-12-10T12:00:00Z",
         },
-        { id: 12, texto: "Itaú — Engenheira", relatorio: {}, criado_em: "2026-12-11T12:00:00Z" },
+        { id: 12, texto: "Itaú — Engenheira", relatorio: { question: "Onde você trabalha?" }, criado_em: "2026-12-11T12:00:00Z" },
         {
           id: 13,
           texto: "outro",
@@ -272,6 +244,7 @@ describe("MinhaBase", () => {
     expect(items[0].textContent).toContain("↳ de 1 h para 5 min");
     expect(items[0].textContent).toContain(new Date("2026-12-10T12:00:00Z").toLocaleString("pt-BR"));
     expect(items[1].textContent).toContain("0 histórias, 0 completadas, 0 skills");
+    expect(items[1].textContent).toContain("Onde você trabalha?Itaú — Engenheira");
     expect(items[2].textContent).toContain("0 histórias, 1 completada, 2 skills");
 
     fireEvent.click(within(items[1]).getByRole("button", { name: "Apagar texto" }));

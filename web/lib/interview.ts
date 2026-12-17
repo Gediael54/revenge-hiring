@@ -27,7 +27,7 @@ import {
   termosDoDicionario,
   termosDoPerfil,
 } from "./organizar";
-import { ehHistoria, type Historia, type PerfilEstruturado } from "./perfil";
+import { deTexto, ehHistoria, type Historia, normalizar, type PerfilEstruturado } from "./perfil";
 
 export const GAP_KINDS = [
   "roles",
@@ -76,6 +76,9 @@ export type InterviewReport = Relatorio & { preenchidos: string[]; question: str
 
 /** perfis columns an answer changes besides the structured profile. */
 export type ColumnChanges = { cargos?: string; modalidades?: string[]; salario_minimo?: number };
+
+/** One question and answer of a visit, as the interview shows it. */
+export type Exchange = { question: string; answer: string; summary: string };
 
 export type Answer = { state: ProfileState; report: InterviewReport; columns: ColumnChanges };
 
@@ -189,11 +192,52 @@ export function buildQuestions(gaps: Gap[], rows: QuestionRow[], dismissed: Set<
     .map(({ q }) => q);
 }
 
+/** Questions for one job's technologies the base lacks (#16): the same gap and answer path as the interview. */
+export function jobQuestions(job: JobText, state: ProfileState, rows: QuestionRow[], dismissed: Set<string> = new Set()): Question[] {
+  const gaps = missingJobTerms(job, state.base).map((term): Gap => ({ kind: "job_technology", key: `job_technology:${canonical(term)}`, target: term, term }));
+  return buildQuestions(gaps, rows, dismissed);
+}
+
 /** The table's rows, read the way the site reads the track rules. */
 export async function loadInterviewQuestions(supabase: SupabaseClient): Promise<QuestionRow[]> {
   const { data, error } = await supabase.from("interview_questions").select("gap, priority, label, template, hint, enabled");
   if (error) throw new Error(`interview questions: ${error.message}`);
   return data as QuestionRow[];
+}
+
+// ------------------------------------------------------------------ reading what the site stores
+/** The perfis row as the interview sees it (an old profile with only text is read by deTexto). */
+export type ProfileRow = { perfil: string | null; perfil_estruturado: unknown; cargos: string | null; modalidades: string[] | null; salario_minimo: number | null };
+export function profileState(row: ProfileRow): ProfileState {
+  return {
+    base: row.perfil_estruturado ? normalizar(row.perfil_estruturado) : deTexto(row.perfil ?? ""),
+    roles: row.cargos ?? "",
+    workModes: row.modalidades ?? [],
+    minimumSalary: row.salario_minimo ?? 0,
+  };
+}
+
+/** Keys of the gaps answered "não tenho" before (entradas_perfil reports marked dismissed). */
+export function dismissedKeys(entries: { relatorio: unknown }[]): Set<string> {
+  const keys = entries.map((e) => e.relatorio as Partial<InterviewReport> | null).filter((r) => r?.dismissed && typeof r.key === "string");
+  return new Set(keys.map((r) => r!.key!));
+}
+
+/** A question as posted by the form (JSON); null when it is not one the engine could have asked. */
+export function parseQuestion(json: string): Question | null {
+  let q: unknown;
+  try {
+    q = JSON.parse(json);
+  } catch {
+    return null;
+  }
+  const o = (q && typeof q === "object" ? q : {}) as Record<string, unknown>;
+  const kind = o.kind as GapKind;
+  if (!GAP_KINDS.includes(kind) || typeof o.key !== "string" || typeof o.text !== "string") return null;
+  if (kind === "job_technology" && typeof o.term !== "string") return null;
+  if (FIELD[kind] && typeof o.story !== "string" && typeof o.experience !== "number") return null;
+  if (kind === "experience_without_stories" && typeof o.experience !== "number") return null;
+  return q as Question;
 }
 
 // ------------------------------------------------------------------ 3. answers
@@ -292,7 +336,9 @@ function notUnderstood(a: Answer, text: string): Answer {
 /** Stories, experiences and story fields: the organizer reads the answer like any raw text. */
 function throughOrganizer(q: Question, text: string, state: ProfileState, report: InterviewReport): Answer {
   const field = FIELD[q.kind];
-  const experience = q.experience === undefined ? "" : nomeExp(state.base.experiencias[q.experience]);
+  // the experience by index, as it was when the question was asked; gone since then: the text is read as a story
+  const asked = q.experience === undefined ? undefined : state.base.experiencias[q.experience];
+  const experience = asked ? nomeExp(asked) : "";
   const raw = field ? `${marcaResposta({ historia: q.story, experiencia: experience, campo: field, texto: "" })}${text}` : text;
   const { perfil, relatorio } = organizar(raw, state.base, q.kind === "experience_without_stories" ? { experiencia: q.experience } : {});
   if (q.kind === "job_technology") {
