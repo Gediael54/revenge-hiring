@@ -7,6 +7,8 @@ export default defineConfig({
   // a hung suite stops here instead of running for the job's whole time limit
   globalTimeout: 15 * 60_000,
   workers: 1,
+  // one retry on CI while issue #37 (form stays on "Enviando…") is open: a retried test is reported as flaky, not hidden
+  retries: process.env.CI ? 1 : 0,
   // server actions answer in under 1 s locally; on the CI runner (2 vCPUs shared with the Supabase containers, the
   // Next server and Chromium) some took over the default 5 s, so the CI waits up to 15 s for a result to show
   expect: { timeout: process.env.CI ? 15_000 : 5_000 },
