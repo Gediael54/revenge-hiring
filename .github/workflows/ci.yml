@@ -24,7 +24,7 @@ jobs:
           cache: pip
       - run: pip install -r requirements-dev.txt
       - name: Testes unitários com cobertura mínima de 90%
-        run: pytest -q --ignore=tests/integracao --cov=vagas --cov-report=term-missing --cov-fail-under=90
+        run: pytest -q --ignore=tests/integracao --cov=vagas --cov-branch --cov-report=term-missing --cov-fail-under=100
 
   site:
     name: Site (Next.js) — lint, tipos, testes e build
@@ -84,10 +84,11 @@ jobs:
           node-version: "22"
           cache: npm
           cache-dependency-path: web/package-lock.json
-      - name: Build do site apontando para o Supabase local
+      - name: Regras de frente lidas do banco + build do site apontando para o Supabase local
         working-directory: web
         run: |
           npm ci
+          npx vitest run tests/tracks.integration.test.ts
           printf 'NEXT_PUBLIC_SUPABASE_URL=%s\nNEXT_PUBLIC_SUPABASE_ANON_KEY=%s\n' "$SUPABASE_URL" "$SUPABASE_ANON_KEY" > .env.local
           npm run build
           npx playwright install --with-deps chromium

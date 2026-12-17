@@ -5,6 +5,7 @@ import { useActionState, useEffect, useRef, useState } from "react";
 import { apagarEntrada, lerArquivo, organizarBase, type RetornoBase } from "@/app/acoes";
 import ConfirmButton from "@/components/ConfirmButton";
 import HelpTip from "@/components/HelpTip";
+import PageHeader from "@/components/PageHeader";
 import Notice from "@/components/Notice";
 import { marcaResposta, type Pergunta, type Relatorio } from "@/lib/organizar";
 import { ehHistoria, linhaXYZ, type PerfilEstruturado } from "@/lib/perfil";
@@ -73,6 +74,11 @@ export default function MinhaBase({
     }
   }, [estado.em, estado.erro]);
 
+  // after a failed send: React has already cleared the form, so the typed text goes back into the box
+  useEffect(() => {
+    if (estado.erro && estado.texto && caixa.current) caixa.current.value = estado.texto;
+  }, [estado]);
+
   const historias = base.experiencias.flatMap((e) => e.conquistas.filter(ehHistoria));
   const semNumero = historias.filter((h) => !/\d/.test(`${h.resultado} ${h.metrica} ${h.acao}`)).length;
   const abertas = estado.relatorio?.perguntas ?? perguntas;
@@ -85,30 +91,32 @@ export default function MinhaBase({
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <p className="suave m-0 text-sm">
+      <PageHeader
+        title="Minha base"
+        context={
+          <>
             <Link href={`/perfis/${perfilId}`} className="underline">
               {nome}
             </Link>{" "}
             › Minha base
-          </p>
-          <h1 className="titulo-pagina flex items-center gap-2">
-            Minha base
-            <HelpTip label="Minha base">
-              Cole aqui qualquer coisa sobre o seu trabalho: currículo antigo, anotações, um post, um áudio transcrito. As
-              regras separam experiências, histórias (situação, o que você fez, o resultado e o número, as tecnologias) e
-              skills, e somam ao seu perfil sem apagar nada. Sem IA: o mesmo texto sempre dá o mesmo resultado. O currículo de
-              cada vaga escolhe dessas histórias as que combinam com ela.
-            </HelpTip>
-          </h1>
-        </div>
-        <Link href={`/perfis/${perfilId}#meu-perfil`} className="botao">
-          Revisar e editar no Meu Perfil →
-        </Link>
-      </div>
+          </>
+        }
+        help={
+          <HelpTip label="Minha base">
+            Cole aqui qualquer coisa sobre o seu trabalho: currículo antigo, anotações, um post, um áudio transcrito. As
+            regras separam experiências, histórias (situação, o que você fez, o resultado e o número, as tecnologias) e
+            skills, e somam ao seu perfil sem apagar nada. Sem IA: o mesmo texto sempre dá o mesmo resultado. O currículo de
+            cada vaga escolhe dessas histórias as que combinam com ela.
+          </HelpTip>
+        }
+        action={
+          <Link href={`/perfis/${perfilId}#meu-perfil`} className="botao">
+            Revisar e editar no Meu Perfil →
+          </Link>
+        }
+      />
 
-      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4" aria-label="Resumo da base">
+      <div className="grade" style={{ "--min": "9rem" } as React.CSSProperties} aria-label="Resumo da base">
         {[
           [base.experiencias.length, "experiências"],
           [historias.length, "histórias"],
@@ -124,7 +132,7 @@ export default function MinhaBase({
         ))}
       </div>
 
-      <form ref={form} action={enviar} className="painel space-y-3 p-4">
+      <form ref={form} action={enviar} className="painel formulario space-y-3 p-4">
         <input type="hidden" name="perfil_id" value={perfilId} />
         <input type="hidden" name="resposta" value={respondendo ? marcaResposta(respondendo) : ""} />
         {respondendo ? (

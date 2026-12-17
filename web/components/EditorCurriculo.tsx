@@ -10,13 +10,13 @@ import { baixar } from "@/components/AcoesVaga";
 import { gerarPdf } from "@/components/CurriculoPdf";
 import { BotoesItem, Campo, ListaTextos, Secao } from "@/components/PecasEditor";
 import { limpar, mover, nomeArquivo, normalizar } from "@/lib/curriculo";
-import type { Curriculo, Vaga } from "@/lib/tipos";
+import type { CompleteResume, Vaga } from "@/lib/tipos";
 
 type Props = { vaga: Pick<Vaga, "id" | "empresa" | "titulo" | "idioma" | "curriculo" | "curriculo_editado"> };
 
 export default function EditorCurriculo({ vaga }: Props) {
   const original = normalizar(vaga.curriculo);
-  const [cv, setCv] = useState<Curriculo>(normalizar(vaga.curriculo_editado ?? vaga.curriculo));
+  const [cv, setCv] = useState<CompleteResume>(normalizar(vaga.curriculo_editado ?? vaga.curriculo));
   const [editado, setEditado] = useState(Boolean(vaga.curriculo_editado));
   const [sujo, setSujo] = useState(false);
   const [previa, setPrevia] = useState<string>("");
@@ -41,7 +41,7 @@ export default function EditorCurriculo({ vaga }: Props) {
     };
   }, [cv, vaga.idioma]);
 
-  function mudar(parcial: Partial<Curriculo>) {
+  function mudar(parcial: Partial<CompleteResume>) {
     setCv((c) => ({ ...c, ...parcial }));
     setSujo(true);
     setAviso("");
@@ -117,7 +117,7 @@ export default function EditorCurriculo({ vaga }: Props) {
                   />
                   <Campo
                     rotulo="Link (opcional)"
-                    valor={c.url ?? ""}
+                    valor={c.url}
                     aoMudar={(url) => mudar({ contatos: cv.contatos.map((x, j) => (j === i ? { ...x, url } : x)) })}
                   />
                 </div>
@@ -182,7 +182,7 @@ export default function EditorCurriculo({ vaga }: Props) {
                       <Campo rotulo="Cargo" valor={e.cargo} aoMudar={(cargo) => alterar({ cargo })} />
                       <Campo rotulo="Empresa" valor={e.empresa} aoMudar={(empresa) => alterar({ empresa })} />
                       <Campo rotulo="Período" valor={e.periodo} aoMudar={(periodo) => alterar({ periodo })} />
-                      <Campo rotulo="Local" valor={e.local ?? ""} aoMudar={(local) => alterar({ local })} />
+                      <Campo rotulo="Local" valor={e.local} aoMudar={(local) => alterar({ local })} />
                     </div>
                     <BotoesItem
                       i={i}
@@ -197,8 +197,8 @@ export default function EditorCurriculo({ vaga }: Props) {
             })}
           </Secao>
 
-          <Secao titulo="Projetos" aoAdicionar={() => mudar({ projetos: [...(cv.projetos ?? []), { nome: "", descricao: "" }] })}>
-            {(cv.projetos ?? []).map((p, i) => (
+          <Secao titulo="Projetos" aoAdicionar={() => mudar({ projetos: [...cv.projetos, { nome: "", descricao: "" }] })}>
+            {cv.projetos.map((p, i) => (
               <div key={i} className="flex items-start gap-2">
                 <div className="flex-1 space-y-2">
                   <Campo
@@ -239,7 +239,7 @@ export default function EditorCurriculo({ vaga }: Props) {
                   />
                   <Campo
                     rotulo="Período"
-                    valor={f.periodo ?? ""}
+                    valor={f.periodo}
                     aoMudar={(periodo) => mudar({ formacao: cv.formacao.map((x, j) => (j === i ? { ...x, periodo } : x)) })}
                   />
                 </div>
@@ -254,8 +254,8 @@ export default function EditorCurriculo({ vaga }: Props) {
           </Secao>
 
           <Secao titulo="Certificações e idiomas">
-            <ListaTextos linhas={2} rotulo="Certificação" itens={cv.certificacoes ?? []} aoMudar={(certificacoes) => mudar({ certificacoes })} />
-            <ListaTextos linhas={2} rotulo="Idioma" itens={cv.idiomas ?? []} aoMudar={(idiomas) => mudar({ idiomas })} />
+            <ListaTextos linhas={2} rotulo="Certificação" itens={cv.certificacoes} aoMudar={(certificacoes) => mudar({ certificacoes })} />
+            <ListaTextos linhas={2} rotulo="Idioma" itens={cv.idiomas} aoMudar={(idiomas) => mudar({ idiomas })} />
           </Secao>
         </div>
 

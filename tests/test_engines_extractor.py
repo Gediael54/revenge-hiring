@@ -5,7 +5,7 @@ import pytest
 
 from falsos import vaga
 from vagas.engines import extractor as ex
-from vagas.engines.catalog import Catalog, default_catalog
+from vagas.engines.catalog import Catalog, default_catalog, normalize_title
 
 FIX = Path(__file__).parent / "fixtures" / "engines"
 PT_JOB = (FIX / "vaga_pt_dados.txt").read_text(encoding="utf-8")
@@ -61,6 +61,9 @@ def test_en_job_every_field():
 @pytest.mark.parametrize("modalidade, text, expected", [
     ("remote", "", ("Remoto", True)),
     ("remote", "Modelo híbrido: 2x por semana no escritório.", ("Híbrido", True)),
+    ("remote", "Opções flexíveis de trabalho (remoto ou híbrido).", ("Remoto", True)),   # the person chooses
+    ("remote", "Hybrid or remote, your call.", ("Remoto", True)),
+    ("", "Modelo: remoto/híbrido.", ("Remoto", True)),
     ("on-site", "100% remoto", ("Presencial", True)),  # the source's field wins
     ("", "Trabalho 100% remoto, de qualquer lugar do Brasil.", ("Remoto", True)),
     ("", "Vaga home office com auxílio internet.", ("Remoto", True)),
@@ -291,3 +294,8 @@ def test_catalog_built_from_a_small_dict():
     assert cat.track_of("Cargo Novo", "") == "Misto"
     assert cat.label("Cargo Novo", "Misto", "en") == "Software & Data Engineering"
     assert cat.label("Desenvolvedor Backend", "Backend", "pt") == "Desenvolvimento Backend"
+
+
+def test_catalog_skips_titles_that_normalize_to_nothing():
+    cat = Catalog.build({"backend": {"titulos": ["(a)", "Desenvolvedor Backend"], "palavras_chave": ["Go"]}})
+    assert [t for t, _ in cat.titles] == [normalize_title("Desenvolvedor Backend")]

@@ -88,11 +88,10 @@ function blocos(linhas: string[]): Bloco[] {
       let titulo = "";
       if (i > 0 && pareceTitulo(linhas[i - 1]) && !entrada(linhas[i - 1])) {
         titulo = linhas[i - 1];
-        if (anterior && anterior.linhas.at(-1) === titulo) {
-          anterior.linhas.pop();
-          // the title was the only line before the first entry: no empty entry is left behind
-          if (!anterior.linhas.length && !anterior.entrada.periodo && !anterior.titulo) out.pop();
-        }
+        // the title line was just added as the last line of the previous block: it moves to this entry
+        anterior!.linhas.pop();
+        // the title was the only line before the first entry: no empty entry is left behind
+        if (!anterior!.linhas.length && !anterior!.entrada.periodo && !anterior!.titulo) out.pop();
       }
       out.push({ titulo, entrada: e, linhas: [] });
     } else if (out.length) out.at(-1)!.linhas.push(linhas[i]);
@@ -202,8 +201,8 @@ function experiencia(p: PerfilEstruturado, b: Bloco, termos: ReturnType<typeof t
   // a document line is the person's own wording: a story when it reads like one, else kept as a plain line
   const todas = () => p.experiencias.flatMap((e) => e.conquistas);
   for (const bruta of b.linhas) {
+    // lines arrive trimmed and non-empty, and a bullet needs a space after it: never empty after cleaning
     const linha = bruta.replace(LIMPA_MARCADOR, "").trim();
-    if (!linha) continue;
     if (pareceHistoria(linha)) {
       const h = historiaDaFrase(linha, termos);
       const existentes = todas().filter(ehHistoria);
@@ -296,7 +295,6 @@ function projetos(p: PerfilEstruturado, linhas: string[], rel: Relatorio) {
   let n = 0;
   for (const bruta of linhas) {
     const l = bruta.replace(LIMPA_MARCADOR, "").trim();
-    if (!l) continue;
     const link = /https?:\/\/\S+|(?:github|gitlab)\.com\/\S+/i.exec(l)?.[0] ?? "";
     const semLink = l.replace(link, "").trim().replace(/[-–:|]\s*$/, "").trim();
     const [nome, ...resto] = semLink.split(/\s*[:–—]\s+|\s+-\s+/);

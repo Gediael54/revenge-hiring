@@ -9,12 +9,14 @@ export default defineConfig({
     environment: "jsdom",
     globals: true, // o Testing Library limpa o DOM entre testes quando acha afterEach global
     include: ["tests/**/*.test.{ts,tsx}"],
+    // component tests render whole forms; on a busy CI runner 5 s is too tight
+    testTimeout: 20_000,
     coverage: {
       provider: "v8",
       // regras e componentes; páginas e server actions são cobertas pelo e2e (Playwright)
-      include: ["lib/**", "components/ListaVagas.tsx", "components/SeletorPerfil.tsx", "components/HelpTip.tsx", "components/EditorMeuPerfil.tsx", "components/PecasEditor.tsx"],
+      include: ["lib/**", "components/**"],
       exclude: ["lib/supabase/**"],
-      thresholds: { lines: 90, functions: 90, branches: 85, statements: 90 },
+      thresholds: { lines: 100, functions: 100, branches: 100, statements: 100 },
     },
   },
 });

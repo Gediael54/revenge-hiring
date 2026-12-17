@@ -45,3 +45,7 @@ next-env.d.ts
 /coverage
 /test-results
 /playwright-report
+/e2e-screens
+/.image-cost-test/
+/.carousel-sample/
+/.style-study/

@@ -83,14 +83,35 @@ def test_enrich_without_ai_not_matching_job():
 def test_ai_settings_and_threshold_defaults():
     assert m.ai_settings({}) == ALL_AI
     assert m.ai_settings({"ai": {"enrichment": False, "resume": 0, "unknown": False}}) == {
-        "triage": True, "enrichment": False, "about_me": True, "resume": False}
+        "decision": True, "triage": True, "enrichment": False, "about_me": True, "resume": False}
     assert m.match_threshold({}) == engines.DEFAULT_THRESHOLD
     assert m.match_threshold({"engines": {"match_threshold": "40"}}) == 40
 
 
-def test_repository_config_keeps_everything_on_claude():
+def test_repository_config_lets_the_engine_decide_and_claude_write():
     cfg = yaml.safe_load((m.RAIZ / "config" / "fontes.yaml").read_text(encoding="utf-8"))
-    assert m.ai_settings(cfg) == ALL_AI and m.match_threshold(cfg) == 25
+    assert m.ai_settings(cfg) == {**ALL_AI, "decision": False} and m.match_threshold(cfg) == 25
+
+
+def test_with_decision_off_the_engine_overrides_claudes_verdict(monkeypatch):
+    p = perfil_engines()
+    job = vaga("Desenvolvedor Front-end", descricao="Requisitos:\n- React")
+    monkeypatch.setattr(m, "enriquecer", lambda *a, **kw: VagaEnriquecida(
+        job, {"aderente": True, "vaga_aberta": True, "motivo": "Claude gostou"}))
+    e = m.enrich_job(p, job, {**ALL_AI, "decision": False}, engines.MatchSettings())
+    assert e.dados["aderente"] is False and e.dados["match_rule"] == "unwanted_title"
+    assert e.dados["motivo"].startswith("Nota") and isinstance(e.dados["match_score"], int)
+    # with decision on, Claude's verdict stays
+    assert m.enrich_job(p, job, ALL_AI, engines.MatchSettings()).dados["motivo"] == "Claude gostou"
+
+
+def test_with_decision_off_triage_uses_the_engine_even_if_triage_is_on(monkeypatch):
+    p = perfil_engines()
+    monkeypatch.setattr(m.triagem, "triar", lambda *a: (_ for _ in ()).throw(AssertionError("Claude called")))
+    selecao = {p.id: [vaga("Desenvolvedor Front-end", descricao="Requisitos:\n- React")]}
+    resultados = {p.id: m.Resultado(p)}
+    m.triar_selecao(selecao, [p], resultados, {**ALL_AI, "decision": False}, engines.MatchSettings())
+    assert selecao[p.id] == [] and resultados[p.id].descartadas[0].dados["match_rule"] == "unwanted_title"
 
 
 # ---------------- enrich_job: which engine per step ----------------
@@ -164,7 +185,7 @@ def test_processar_with_engines_sorts_matching_and_not_matching(claude):
     boa, ruim = _job(url="https://a/1"), _job("Desenvolvedor Front-end", "Requisitos:\n- React", url="https://a/2")
     resultados = {"p1": m.Resultado(p)}
     ai = {"triage": False, "enrichment": False, "about_me": False, "resume": False}
-    m.processar([(p, boa), (p, ruim)], resultados, ai, 25)
+    m.processar([(p, boa), (p, ruim)], resultados, ai, engines.MatchSettings())
     r = resultados["p1"]
     assert [e.vaga for e in r.aceitas] == [boa] and [e.vaga for e in r.descartadas] == [ruim]
     assert claude == {"enriquecer": [], "write_parts": []}
@@ -175,7 +196,7 @@ def test_triage_with_engines_does_not_call_haiku(monkeypatch):
     p = perfil_engines()
     boa, ruim = _job(url="https://a/1"), _job("Desenvolvedor Front-end", "Requisitos:\n- React", url="https://a/2")
     selecao, resultados = {"p1": [boa, ruim]}, {"p1": m.Resultado(p)}
-    m.triar_selecao(selecao, [p], resultados, {**ALL_AI, "triage": False}, 25)
+    m.triar_selecao(selecao, [p], resultados, {**ALL_AI, "triage": False}, engines.MatchSettings())
     assert selecao["p1"] == [boa]
     (d,) = resultados["p1"].descartadas
     assert "não quer (front-end)" in d.dados["motivo"] and d.dados["curriculo"] is None
@@ -185,7 +206,7 @@ def test_triage_with_ai_setting_still_uses_haiku(monkeypatch):
     seen = []
     monkeypatch.setattr(m.triagem, "triar", lambda vagas, pref: seen.append(len(vagas)) or {0: (True, "")})
     p = perfil_engines()
-    m.triar_selecao({"p1": [_job()]}, [p], {"p1": m.Resultado(p)}, ALL_AI, 25)
+    m.triar_selecao({"p1": [_job()]}, [p], {"p1": m.Resultado(p)}, ALL_AI, engines.MatchSettings())
     assert seen == [1]
 
 
@@ -194,7 +215,7 @@ def test_manual_requests_follow_the_switch(claude):
 
     banco = BancoFalso(pedidos=[_pedido(1, titulo="Desenvolvedor Front-end", descricao="Requisitos:\n- React")])
     ai = {"triage": True, "enrichment": False, "about_me": False, "resume": False}
-    assert m.processar_pedidos(banco, {"p1": perfil_engines()}, ai, 25) == 1
+    assert m.processar_pedidos(banco, {"p1": perfil_engines()}, ai, engines.MatchSettings()) == 1
     (linha,) = banco.inseridas
     assert linha["status"] == "Nova" and linha["curriculo"]["nome"] == "Maria Exemplo"
     assert claude == {"enriquecer": [], "write_parts": []}
@@ -284,3 +305,10 @@ def test_competencias_vaga_from_the_engines():
 def test_linha_banco_without_competencias_vaga_sends_none():
     e = VagaEnriquecida(_job(), _claude_data())
     assert m.linha_banco("p1", e)["competencias_vaga"] is None
+
+
+def test_ai_fields_with_engine_about_me_only(claude):
+    e = m.enrich_job(perfil_engines(), _job(), {**ALL_AI, "about_me": False})
+    assert claude["enriquecer"] == [("Engenheiro(a) de Dados Pleno", frozenset({"sobre_mim"}))]
+    assert e.dados["curriculo"] == _claude_data()["curriculo"]  # resume from Claude
+    assert e.dados["sobre_mim"].startswith("Atuo como")

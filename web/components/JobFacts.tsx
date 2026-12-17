@@ -3,7 +3,7 @@ export type Fact = { label: string; value: React.ReactNode; tone?: "" | "green" 
 
 export default function JobFacts({ facts }: { facts: Fact[] }) {
   return (
-    <dl className="m-0 grid grid-cols-[repeat(auto-fit,minmax(150px,1fr))] gap-2">
+    <dl className="grade m-0" style={{ "--min": "9.5rem", "--gap": "0.5rem" } as React.CSSProperties}>
       {facts.map((f) => (
         <div
           key={f.label}

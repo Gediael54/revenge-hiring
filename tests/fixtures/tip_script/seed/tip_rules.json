@@ -1,0 +1,186 @@
+[
+  {
+    "id": "slides",
+    "position": 10,
+    "kind": "slide_count",
+    "params": {
+      "max": 8,
+      "min": 6
+    },
+    "label": "Carrossel de 6 a 8 slides",
+    "active": true
+  },
+  {
+    "id": "arc",
+    "position": 20,
+    "kind": "arc_order",
+    "params": {
+      "order": [
+        "cover",
+        "problem",
+        "why",
+        "fix",
+        "before_after",
+        "doc",
+        "question"
+      ]
+    },
+    "label": "Na ordem: capa, problema, por quê, solução, antes e depois, documentação, pergunta",
+    "active": true
+  },
+  {
+    "id": "parts",
+    "position": 30,
+    "kind": "has_kinds",
+    "params": {
+      "kinds": [
+        "cover",
+        "problem",
+        "why",
+        "fix",
+        "before_after",
+        "doc",
+        "question"
+      ]
+    },
+    "label": "Tem todas as partes da dica",
+    "active": true
+  },
+  {
+    "id": "question_last",
+    "position": 40,
+    "kind": "last_asks_question",
+    "params": {
+      "kind": "question"
+    },
+    "label": "Último slide faz uma pergunta",
+    "active": true
+  },
+  {
+    "id": "one_subject",
+    "position": 50,
+    "kind": "one_subject",
+    "params": {},
+    "label": "Um assunto só: o mesmo recurso na capa, na solução e na documentação",
+    "active": true
+  },
+  {
+    "id": "doc_allowed",
+    "position": 60,
+    "kind": "doc_allow_listed",
+    "params": {},
+    "label": "Documentação oficial da tecnologia",
+    "active": true
+  },
+  {
+    "id": "terms",
+    "position": 70,
+    "kind": "terms_introduced",
+    "params": {},
+    "label": "Todo termo aparece antes de virar etiqueta",
+    "active": true
+  },
+  {
+    "id": "before_after",
+    "position": 80,
+    "kind": "before_after",
+    "params": {},
+    "label": "Antes e depois diferentes, e o depois usa o recurso",
+    "active": true
+  },
+  {
+    "id": "code_size",
+    "position": 90,
+    "kind": "code_max_lines",
+    "params": {
+      "max_chars": 60,
+      "max_lines": 12
+    },
+    "label": "Código de até 12 linhas de 60 caracteres",
+    "active": true
+  },
+  {
+    "id": "no_repeats",
+    "position": 100,
+    "kind": "no_repeats",
+    "params": {
+      "max_similarity": 0.8
+    },
+    "label": "Nenhuma legenda repete outra",
+    "active": true
+  },
+  {
+    "id": "scenes",
+    "position": 110,
+    "kind": "scene_allowed",
+    "params": {
+      "scenes": {
+        "doc": [
+          "doc"
+        ],
+        "fix": [
+          "fix",
+          "checklist"
+        ],
+        "why": [
+          "flow",
+          "repeat"
+        ],
+        "cover": [
+          "cover"
+        ],
+        "problem": [
+          "manual",
+          "repeat"
+        ],
+        "question": [
+          "question"
+        ],
+        "before_after": [
+          "code"
+        ]
+      }
+    },
+    "label": "Cada slide com a cena do seu tipo",
+    "active": true
+  },
+  {
+    "id": "caption_words",
+    "position": 120,
+    "kind": "caption_max_words",
+    "params": {
+      "max": 18
+    },
+    "label": "Legendas de até 18 palavras",
+    "active": true
+  },
+  {
+    "id": "caption_chars",
+    "position": 130,
+    "kind": "caption_max_chars",
+    "params": {
+      "max": 95
+    },
+    "label": "Legendas de até 95 caracteres",
+    "active": true
+  },
+  {
+    "id": "title_length",
+    "position": 140,
+    "kind": "title_max_chars",
+    "params": {
+      "max": 90,
+      "min": 20
+    },
+    "label": "Título de 20 a 90 caracteres",
+    "active": true
+  },
+  {
+    "id": "title_feature",
+    "position": 150,
+    "kind": "title_names_feature",
+    "params": {},
+    "label": "O título nomeia o recurso",
+    "active": true
+  }
+]
