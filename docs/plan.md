@@ -109,6 +109,18 @@ phrase follow-up questions and parse free answers (outside the match decision, l
 ## Step 5 - Backend skeleton [#23]
 
 FastAPI in `api/`, auth with the Supabase JWT, health check, CI with ruff, mypy strict and 100% coverage, deploy.
+Built on branch `feature/backend-skeleton` (2026-12-17); layout, auth and the deploy decision are in
+`docs/architecture.md`, "Backend skeleton".
+
+- [x] `api/` package: `app/main.py`, `shared/` (settings, Supabase JWT dependency), empty modules with an import
+      boundary test
+- [x] `GET /health` (no auth) and `GET /me` (user id from the token); tests at 100% lines and branches
+- [x] CI job `api`: ruff, ruff format, mypy --strict, pytest at 100%
+- [x] **Decision:** deploy as a second Vercel project (`revenge-hiring-api`, root `api/`); Vercel Services
+      revisited at step 9
+- [ ] Owner: create the Vercel project, its `SUPABASE_JWT_SECRET`, the `VERCEL_API_PROJECT_ID` secret and
+      `VERCEL_TOKEN` (#1); check production's JWT signing key type (HS256 vs. asymmetric)
+- [ ] Add the deploy step (written in `docs/architecture.md`), pull request, merge, `/health` live
 
 ## Step 6 - LinkedIn posts, one a day, with AI images (new `content` module)
 
