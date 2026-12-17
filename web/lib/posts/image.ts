@@ -4,7 +4,7 @@
  * opens the post; see docs/posts.md for why there.
  */
 import { chartLayout, codeBackground } from "./background";
-import { carouselPdf, COVER_HINT, LABELS, slideBackgrounds, slideCards } from "./carousel";
+import { carouselPdf, slideBackgrounds, slideCards, slideLayouts, slideOverlays } from "./carousel";
 import { composePostImage, composeSlide, type Overlay } from "./compose";
 import { generateBackground, imagePrompt } from "./gateway";
 import { themeOf } from "./theme";
@@ -105,18 +105,11 @@ async function makeCarousel(post: Post, settings: ImageSettings, model: ImageMod
   const { width, height } = settings;
   const bg = await slideBackgrounds(post.topic_key, slides, settings, model, deps.token, deps.fetcher ?? fetch);
   const compose = deps.composeSlide ?? composeSlide;
-  const cards = slideCards(slides, themeOf(settings.carousel_theme));
-  const pngs = await Promise.all(
-    slides.map((s, i) =>
-      compose(
-        bg.pictures[i],
-        { caption: s.caption, topic: post.topic_label, label: LABELS[s.kind], index: i + 1, total: slides.length, cover: i === 0, hint: i === 0 ? COVER_HINT : "" },
-        width,
-        height,
-        cards[i],
-      ),
-    ),
-  );
+  const theme = themeOf(settings.carousel_theme);
+  const cards = slideCards(slides, theme);
+  const layouts = slideLayouts(slides, theme, bg.source);
+  const overlays = slideOverlays(slides, post.topic_label);
+  const pngs = await Promise.all(slides.map((_, i) => compose(bg.pictures[i], overlays[i], width, height, cards[i], layouts[i])));
   const paths = pngs.map((_, i) => `${base}-${i + 1}.png`);
   await Promise.all(pngs.map((png, i) => deps.store.upload(paths[i], png)));
   const pdfPath = `${base}.pdf`;

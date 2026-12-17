@@ -1,7 +1,8 @@
 """Carousel posts: the topic's technology told as a short story through a metaphor, in 6 to 8 slides. Claude writes
-the script (metaphor + per slide: kind, caption, scene); the checks below decide if it is usable. The rules are
-rows of the table carousel_rules (kind + params + label), so limits change without a deploy; each kind is one
-check. The slides themselves are drawn by the site (web/lib/posts/carousel.ts)."""
+the script (metaphor + per slide: kind, caption, scene, the real terms behind the metaphor and the words to
+highlight); the checks below decide if it is usable. The rules are rows of the table carousel_rules (kind + params
++ label), so limits change without a deploy; each kind is one check. The slides themselves are drawn by the site
+(web/lib/posts/carousel.ts)."""
 from __future__ import annotations
 
 import re
@@ -26,6 +27,20 @@ SLIDES_SCHEMA = {
                     "kind": {"type": "string", "enum": list(KINDS)},
                     "caption": {"type": "string", "description": "Brazilian Portuguese, written on the slide"},
                     "scene": {"type": "string", "description": "English: what the illustration shows, no text"},
+                    "highlight": {"type": "string",
+                                  "description": "1 to 4 words copied from the caption, drawn in the accent color"},
+                    "terms": {
+                        "type": "array",
+                        "description": "the real terms behind the metaphor on this slide, pinned to the drawing",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "metaphor": {"type": "string", "description": "the metaphor's word, e.g. 'partitura'"},
+                                "term": {"type": "string", "description": "the real technical term, e.g. 'DAG'"},
+                            },
+                            "required": ["metaphor", "term"],
+                        },
+                    },
                 },
                 "required": ["kind", "caption", "scene"],
             },
@@ -42,7 +57,11 @@ GUIDE = (
     "and goes on the slide. Each scene is English and says what the cartoon illustration shows: the same recurring "
     "character (a young data engineer), objects, boxes, arrows, places. Scenes never contain written words, "
     "screens with writing, brand marks or real people, and use only the topic and the metaphor: never a name of a "
-    "person or company, nor anything else from the profile."
+    "person or company, nor anything else from the profile. A metaphor without the real term does not teach: in "
+    "terms, pair each metaphor word of the slide with the real term of {topic} (example: 'partitura' -> 'DAG', "
+    "'músico' -> 'task', 'agendador' -> 'schedule'); they are pinned to the drawing in this order: the main object "
+    "of the picture, then the data blocks that move in it, then the character. In highlight, copy from the caption "
+    "the key words to draw in color."
 )
 
 
@@ -65,13 +84,26 @@ def is_carousel_day(settings: dict, day: date) -> bool:
     return day.isoweekday() in {int(d) for d in settings.get("carousel_weekdays") or []}
 
 
+def _clean(value: object) -> str:
+    return re.sub(r"\s+", " ", str(value or "")).strip()
+
+
+def _terms(raw: object) -> list[dict]:
+    """The slide's {metaphor, term} pairs, trimmed; a pair missing either side is dropped."""
+    pairs = [{"metaphor": _clean(t.get("metaphor")), "term": _clean(t.get("term"))}
+             for t in raw or [] if isinstance(t, dict)]
+    return [p for p in pairs if p["metaphor"] and p["term"]]
+
+
 def normalize(answer: dict) -> dict:
     """The script as stored in posts.carousel: trimmed strings, single spaces in captions."""
     slides = [
         {
-            "kind": str(s.get("kind", "")).strip(),
-            "caption": re.sub(r"\s+", " ", str(s.get("caption", ""))).strip(),
-            "scene": re.sub(r"\s+", " ", str(s.get("scene", ""))).strip(),
+            "kind": _clean(s.get("kind")),
+            "caption": _clean(s.get("caption")),
+            "scene": _clean(s.get("scene")),
+            "highlight": _clean(s.get("highlight")),
+            "terms": _terms(s.get("terms")),
         }
         for s in answer.get("slides") or []
     ]
@@ -104,6 +136,16 @@ def _passes(rule: CarouselRule, script: dict) -> bool:
         words = [plain(w) for w in p["words"]]
         return all(s["scene"] and not any(re.search(rf"\b{re.escape(w)}\b", plain(s["scene"])) for w in words)
                    for s in slides)
+    if rule.kind == "terms_max_per_slide":
+        return all(len(s.get("terms") or []) <= int(p["max"]) for s in slides)
+    if rule.kind == "term_max_chars":
+        return all(len(t[k]) <= int(p["max"])
+                   for s in slides for t in s.get("terms") or [] for k in ("metaphor", "term"))
+    if rule.kind == "kinds_have_terms":
+        return all(s.get("terms") for s in slides if s["kind"] in p["kinds"])
+    if rule.kind == "highlight_in_caption":
+        return all(not s.get("highlight") or (s["highlight"].lower() in s["caption"].lower()
+                                              and _words(s["highlight"]) <= int(p["max_words"])) for s in slides)
     raise ValueError(f"unknown carousel rule kind: {rule.kind}")
 
 

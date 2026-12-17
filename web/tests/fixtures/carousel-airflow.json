@@ -1,13 +1,13 @@
 {
   "metaphor": "O Airflow é o maestro da orquestra de dados",
   "slides": [
-    { "kind": "cover", "caption": "O Airflow é o maestro da orquestra de dados", "scene": "The engineer conducts floating data boxes with a baton under a spotlight on a stage." },
-    { "kind": "problem", "caption": "Sem maestro, cada script toca na hora que quer. Vira barulho.", "scene": "Boxes tumble in chaos, tangled arrows cross everywhere, the engineer holds their head under a storm cloud." },
-    { "kind": "turn", "caption": "Até que alguém passa a reger: quem toca, quando e depois de quem.", "scene": "A big light bulb glows above the engineer, who raises both arms while boxes line up." },
-    { "kind": "how", "caption": "A partitura é o DAG: cada tarefa sabe quem vem antes.", "scene": "The engineer points at boxes connected by arrows in a clear flow from left to right." },
-    { "kind": "how", "caption": "O agendador dá a entrada certa, todo dia, no mesmo compasso.", "scene": "A large clock above a row of days, each one ticked, the engineer points at it." },
-    { "kind": "how", "caption": "Errou a nota? Ele tenta de novo e avisa você.", "scene": "A dashboard with rows of green ticks and one retry symbol, the engineer points at it." },
-    { "kind": "lesson", "caption": "Lição: orquestrar não é tocar mais rápido, é tocar junto.", "scene": "The engineer celebrates on top of a staircase of boxes next to a small yellow flag." },
-    { "kind": "question", "caption": "E no seu time, quem rege a orquestra de dados?", "scene": "The engineer waves next to a big empty speech bubble with three dots." }
+    { "kind": "cover", "caption": "O Airflow é o maestro da orquestra de dados", "scene": "The engineer conducts floating data boxes with a baton under a spotlight on a stage.", "highlight": "maestro", "terms": [] },
+    { "kind": "problem", "caption": "Sem maestro, cada script toca na hora que quer. Vira barulho.", "scene": "Boxes tumble in chaos, tangled arrows cross everywhere, the engineer holds their head under a storm cloud.", "highlight": "Vira barulho", "terms": [] },
+    { "kind": "turn", "caption": "Até que alguém passa a reger: quem toca, quando e depois de quem.", "scene": "A big light bulb glows above the engineer, who raises both arms while boxes line up.", "highlight": "passa a reger", "terms": [] },
+    { "kind": "how", "caption": "A partitura é o DAG: cada tarefa sabe quem vem antes.", "scene": "The engineer points at boxes connected by arrows in a clear flow from left to right.", "highlight": "DAG", "terms": [{ "metaphor": "partitura", "term": "DAG" }, { "metaphor": "músico", "term": "task" }, { "metaphor": "maestro", "term": "Airflow" }] },
+    { "kind": "how", "caption": "O agendador dá a entrada certa, todo dia, no mesmo compasso.", "scene": "A large clock above a row of days, each one ticked, the engineer points at it.", "highlight": "agendador", "terms": [{ "metaphor": "agendador", "term": "scheduler" }, { "metaphor": "compasso", "term": "schedule" }] },
+    { "kind": "how", "caption": "Errou a nota? Ele tenta de novo e avisa você.", "scene": "A dashboard with rows of green ticks and one retry symbol, the engineer points at it.", "highlight": "tenta de novo", "terms": [{ "metaphor": "tentar de novo", "term": "retry" }, { "metaphor": "nota errada", "term": "task falhou" }, { "metaphor": "aviso", "term": "alerta" }] },
+    { "kind": "lesson", "caption": "Lição: orquestrar não é tocar mais rápido, é tocar junto.", "scene": "The engineer celebrates on top of a staircase of boxes next to a small yellow flag.", "highlight": "tocar junto", "terms": [] },
+    { "kind": "question", "caption": "E no seu time, quem rege a orquestra de dados?", "scene": "The engineer waves next to a big empty speech bubble with three dots.", "highlight": "quem rege", "terms": [] }
   ]
 }

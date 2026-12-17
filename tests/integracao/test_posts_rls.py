@@ -39,5 +39,5 @@ def test_owner_fills_the_carousel_files_and_reads_its_rules():
     # the script is the robot's: people do not change it
     assert dono.patch("posts", {"title": "eq.Carga de 12 h para 11 min"},
                       {"carousel": {"metaphor": "x", "slides": []}}).status_code in (401, 403)
-    assert len(dono.get("carousel_rules", select="id").json()) == 9
+    assert len(dono.get("carousel_rules", select="id").json()) == 13
     assert dono.patch("post_settings", {"id": "eq.true"}, {"carousel_weekdays": [1]}).status_code in (401, 403)

@@ -17,13 +17,21 @@ const COLOR_KEYS = ["ink", "paper", "skin", "hair", "jacket", "scarf", "pants", 
 type ColorKey = (typeof COLOR_KEYS)[number];
 
 /**
- * ink: outlines and text; paper: the card and light details; skin, hair, jacket, scarf, pants: the recurring
- * character; good / bad: the check and the failure marks; blocks: the little data-block creatures; scenes: the tones
- * of each drawing.
+ * Where the caption goes: "integrated" sets it as display type in a calm area of the scene (or in a speech bubble
+ * out of the character), with the real terms pinned to the drawing; "card" is the light card at the bottom.
  */
-export type CarouselTheme = Record<ColorKey, string> & { blocks: string[]; scenes: Record<SceneName, Tone> };
+export const CAPTION_LAYOUTS = ["integrated", "card"] as const;
+export type CaptionLayout = (typeof CAPTION_LAYOUTS)[number];
+
+/**
+ * caption_layout: see CaptionLayout; ink: outlines and text; paper: the card and light details; skin, hair, jacket,
+ * scarf, pants: the recurring character; good / bad: the check and the failure marks; blocks: the little data-block
+ * creatures; scenes: the tones of each drawing.
+ */
+export type CarouselTheme = Record<ColorKey, string> & { caption_layout: CaptionLayout; blocks: string[]; scenes: Record<SceneName, Tone> };
 
 export const DEFAULT_THEME: CarouselTheme = {
+  caption_layout: "integrated",
   ink: "#2d2a4a",
   paper: "#fffdf8",
   skin: "#c98a5a",
@@ -64,7 +72,8 @@ export function themeOf(raw: unknown): CarouselTheme {
       return [name, { sky: pick("sky"), glow: pick("glow"), ground: pick("ground"), accent: pick("accent") }];
     }),
   ) as Record<SceneName, Tone>;
-  return { ...colors, blocks, scenes: tones };
+  const layout = CAPTION_LAYOUTS.find((l) => l === r.caption_layout) ?? DEFAULT_THEME.caption_layout;
+  return { caption_layout: layout, ...colors, blocks, scenes: tones };
 }
 
 const HOW: SceneName[] = ["flow", "schedule", "watch"];
@@ -74,9 +83,40 @@ export function sceneName(kind: SlideKind, step: number): SceneName {
   return kind === "how" ? HOW[step % HOW.length] : kind;
 }
 
-/** The colors of a slide's caption card. */
-export type CardColors = { ink: string; paper: string; accent: string };
+/** The colors of a slide's caption (card or integrated): the sky is what the integrated caption is set on. */
+export type CardColors = { ink: string; paper: string; accent: string; sky: string };
 
 export function cardColors(theme: CarouselTheme, scene: SceneName): CardColors {
-  return { ink: theme.ink, paper: theme.paper, accent: theme.scenes[scene].accent };
+  return { ink: theme.ink, paper: theme.paper, accent: theme.scenes[scene].accent, sky: theme.scenes[scene].sky };
+}
+
+const channel = (hex: string, i: number) => parseInt(hex.slice(1 + i * 2, 3 + i * 2), 16);
+
+/** WCAG relative luminance of a "#rrggbb" color. */
+export function luminance(hex: string): number {
+  const lin = (v: number) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
+  const [r, g, b] = [0, 1, 2].map((i) => lin(channel(hex, i) / 255));
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+/** WCAG contrast ratio between two colors (1 to 21). */
+export function contrast(a: string, b: string): number {
+  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+  return (hi + 0.05) / (lo + 0.05);
+}
+
+/** `a` mixed towards `b` by f (0: a, 1: b), as "#rrggbb". */
+export function mix(a: string, b: string, f: number): string {
+  const v = (i: number) => Math.round(channel(a, i) + (channel(b, i) - channel(a, i)) * f).toString(16).padStart(2, "0");
+  return `#${v(0)}${v(1)}${v(2)}`;
+}
+
+/**
+ * The color, deepened towards `ink` in small steps until it reads on `bg` with at least `min` contrast: a theme
+ * accent that is too light for a sky (a bad edit, or a pastel accent) still gives readable letters.
+ */
+export function readable(color: string, bg: string, ink: string, min = 4.5): string {
+  let out = color;
+  for (let f = 0.1; contrast(out, bg) < min && f <= 1; f += 0.1) out = mix(color, ink, f);
+  return out;
 }

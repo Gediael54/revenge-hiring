@@ -5,7 +5,10 @@ export type Stat = { label: string; share: number };
 
 /** The story beats of a carousel, in the order the script tells them (src/vagas/content/carousel.py, KINDS). */
 export type SlideKind = "cover" | "problem" | "turn" | "how" | "lesson" | "question";
-export type Slide = { kind: SlideKind; caption: string; scene: string };
+/** A real term behind the metaphor ("partitura" is the "DAG"), pinned to the slide's drawing. */
+export type Term = { metaphor: string; term: string };
+/** highlight: words copied from the caption, drawn in the accent; both fields are absent in older scripts. */
+export type Slide = { kind: SlideKind; caption: string; scene: string; highlight?: string; terms?: Term[] };
 /** posts.carousel: the script Claude wrote for a carousel post. */
 export type CarouselScript = { metaphor: string; slides: Slide[] };
 

@@ -7,23 +7,63 @@
  * board; the key elements stay above y = 900 because the caption card covers the lower part.
  */
 import { random, seedOf } from "./background";
-import { DEFAULT_THEME, sceneName, type CarouselTheme, type SceneName, type Tone } from "./theme";
+import { DEFAULT_THEME, sceneName, type CaptionLayout, type CarouselTheme, type SceneName, type Tone } from "./theme";
 import type { SlideKind } from "./types";
 
 const W = 1080;
 const H = 1350;
 const LINE = 6;
+/** How far the ground runs past the board's edges. */
+const BLEED = 700;
 
 const n = (v: number) => Math.round(v * 10) / 10;
 
-type Pt = [number, number];
+export type Pt = [number, number];
 type Pose = "baton" | "head" | "up" | "point" | "wave" | "phone";
 type Face = "smile" | "worried" | "wow" | "grin";
 /** happy, proud (eyes closed with joy), dizzy (x eyes), wow, up (looking up), plain (no face: a block in a pile). */
 export type Mood = "happy" | "proud" | "dizzy" | "wow" | "up" | "plain";
 
-/** What every scene gets: the theme, the slide's tones, a seed for the small random details and the block colors. */
-type Ctx = { t: CarouselTheme; tone: Tone; seed: string; pal: string[] };
+/**
+ * What every scene gets: the theme, the slide's tones, a seed for the small random details, the block colors, where
+ * the caption goes (the theme's caption_layout) and whether the last slide carries the cheat-sheet board.
+ */
+type Ctx = { t: CarouselTheme; tone: Tone; seed: string; pal: string[]; mode: CaptionLayout; sheet: boolean };
+
+// ---------------------------------------------------------------- where the text goes (integrated layout)
+
+/** A rectangle on the 1080x1350 board. */
+export type Box = { x: number; y: number; w: number; h: number };
+/** A real-term label: `at` is the object it names in the drawing, `tag` the center of the label (board units). */
+export type Pin = { at: Pt; tag: Pt };
+/**
+ * Where the composer puts things on a slide, in board units (1080x1350): `text` is the calm area of the caption;
+ * `mouth` (speech slides) is where the bubble's tail points and the bubble sits at the bottom of `text`; `pins` are
+ * the label slots in order (the main object, the data blocks, the character); `sheet` is the board of the
+ * "metáfora → termo real" cheat-sheet; `hint` the center of the cover's swipe cue; `haze` lays a soft light veil
+ * behind the caption, for backgrounds whose colors the code does not know (AI).
+ */
+export type SceneLayout = { text: Box; mouth: Pt | null; pins: Pin[]; sheet: Box | null; hint: Pt | null; haze: boolean };
+
+/** A scene drawn smaller and lower: board point p goes to (dx + p.x * s, dy + p.y * s). */
+type Frame = { s: number; dx: number; dy: number };
+const stage = (s: number, top: number): Frame => ({ s, dx: n(540 * (1 - s)), dy: top });
+
+/**
+ * The integrated frames: each scene shrinks into the lower part of the board, so the sky above it is calm room for
+ * the caption. Turn and question are drawn for the integrated layout directly (the character talks), so no frame.
+ */
+const FRAMES = {
+  cover: stage(0.74, 548),
+  problem: stage(0.8, 470),
+  flow: stage(0.8, 470),
+  schedule: stage(0.8, 478),
+  watch: stage(0.8, 470),
+  lesson: stage(0.8, 520),
+} satisfies Partial<Record<SceneName, Frame>>;
+
+const place = (f: Frame, [x, y]: Pt): Pt => [n(f.dx + x * f.s), n(f.dy + y * f.s)];
+const framed = (f: Frame, svg: string) => `<g transform="translate(${f.dx} ${f.dy}) scale(${f.s})">${svg}</g>`;
 
 const path = (d: string, stroke: string, width: number, extra = "") =>
   `<path d="${d}" fill="none" stroke="${stroke}" stroke-width="${width}" stroke-linecap="round" stroke-linejoin="round"${extra}/>`;
@@ -304,9 +344,10 @@ function decor(c: Ctx, count: number, top: number): string {
 
 /** The ground plane from the horizon down, with soft far hills and a hatch texture. */
 function ground(c: Ctx, horizon: number): string {
-  const g = `M0 ${horizon} Q${W * 0.3} ${horizon - 26} ${W / 2} ${horizon - 6} T${W} ${horizon - 14} V${H} H0 Z`;
+  // it runs past the board on both sides and below, so a scene drawn smaller (integrated layout) still has ground
+  const g = `M${-BLEED} ${horizon} L0 ${horizon} Q${W * 0.3} ${horizon - 26} ${W / 2} ${horizon - 6} T${W} ${horizon - 14} L${W + BLEED} ${horizon - 14} V${H + BLEED} H${-BLEED} Z`;
   return (
-    `<path d="M0 ${horizon - 30} Q${W * 0.2} ${horizon - 110} ${W * 0.42} ${horizon - 40} Q${W * 0.66} ${horizon - 120} ${W} ${horizon - 50} V${horizon + 40} H0 Z" fill="${c.tone.ground}" opacity="0.45"/>` +
+    `<path d="M${-BLEED} ${horizon - 30} L0 ${horizon - 30} Q${W * 0.2} ${horizon - 110} ${W * 0.42} ${horizon - 40} Q${W * 0.66} ${horizon - 120} ${W} ${horizon - 50} L${W + BLEED} ${horizon - 50} V${horizon + 40} H${-BLEED} Z" fill="${c.tone.ground}" opacity="0.45"/>` +
     `<path d="${g}" fill="${c.tone.ground}"/><path d="${g}" fill="url(#hatch)"/>`
   );
 }
@@ -321,43 +362,63 @@ function standing(c: Ctx, x: number, gy: number, size: number, fill: string, moo
 
 // ---------------------------------------------------------------- the scenes
 
-/** Cover: the conductor on a stage between curtains, the blocks floating to the baton like an orchestra. */
-function cover(c: Ctx): string {
-  const { t, tone, pal } = c;
-  const horizon = 700;
+/** The cover's curtains: a drape on each side down to `bottom` and the scalloped valance on top (`top` is its band). */
+function curtains(c: Ctx, bottom: number, top: number, r: number, slim = 1): string {
+  const { t, tone } = c;
+  const k = bottom / 760;
   const drape = (side: 1 | -1) => {
-    const x = (v: number) => (side === 1 ? v : W - v);
-    const d = `M${x(0)} 0 H${x(150)} Q${x(96)} 280 ${x(150)} 560 Q${x(168)} 660 ${x(110)} 760 H${x(0)} Z`;
-    return `<path d="${d}" fill="${tone.accent}" stroke="${t.ink}" stroke-width="${LINE}"/>` + path(`M${x(50)} 60 Q${x(30)} 400 ${x(56)} 740 M${x(100)} 60 Q${x(70)} 380 ${x(96)} 740`, t.ink, 5, ` opacity="0.25"`);
+    const x = (v: number) => n(side === 1 ? v * slim : W - v * slim);
+    const d = `M${x(0)} 0 H${x(150)} Q${x(96)} ${n(280 * k)} ${x(150)} ${n(560 * k)} Q${x(168)} ${n(660 * k)} ${x(110)} ${bottom} H${x(0)} Z`;
+    return `<path d="${d}" fill="${tone.accent}" stroke="${t.ink}" stroke-width="${LINE}"/>` + path(`M${x(50)} 60 Q${x(30)} ${n(400 * k)} ${x(56)} ${n(740 * k)} M${x(100)} 60 Q${x(70)} ${n(380 * k)} ${x(96)} ${n(740 * k)}`, t.ink, 5, ` opacity="0.25"`);
   };
-  const valance = Array.from({ length: 10 }, (_, i) => `<circle cx="${n(54 + i * 108)}" cy="40" r="58" fill="${tone.accent}" stroke="${t.ink}" stroke-width="${LINE}"/>`).join("") + `<rect x="0" y="0" width="${W}" height="40" fill="${tone.accent}"/>`;
+  const count = Math.round(W / (r * 1.86));
+  const step = W / count;
+  const valance =
+    Array.from({ length: count }, (_, i) => `<circle cx="${n(step / 2 + i * step)}" cy="${top}" r="${r}" fill="${tone.accent}" stroke="${t.ink}" stroke-width="${LINE}"/>`).join("") +
+    `<rect x="0" y="0" width="${W}" height="${top}" fill="${tone.accent}"/>`;
+  return drape(1) + drape(-1) + valance;
+}
+
+const COVER_FEET = 846;
+const COVER_SPOTS: [number, number, number, Mood][] = [
+  [250, 540, -14, "happy"],
+  [262, 330, -8, "wow"],
+  [410, 190, -4, "happy"],
+  [680, 190, 4, "proud"],
+  [838, 310, 8, "happy"],
+  [850, 540, 14, "wow"],
+];
+
+/** The cover's stage: floor, the blocks floating to the baton like an orchestra, notes and the conductor. */
+function coverStage(c: Ctx, beam: boolean): string {
+  const { t, pal } = c;
+  const horizon = 700;
   const planks = [-3, -2, -1, 0, 1, 2, 3].map((k) => path(`M${540 + k * 60} ${horizon} L${540 + k * 260} ${H}`, t.ink, 4, ` opacity="0.1"`)).join("");
-  const feet = 846;
-  const tip: Pt = [540 + 222 * 0.96, feet - 482 * 0.96];
-  const spots: [number, number, number, Mood][] = [
-    [250, 540, -14, "happy"],
-    [262, 330, -8, "wow"],
-    [410, 190, -4, "happy"],
-    [680, 190, 4, "proud"],
-    [838, 310, 8, "happy"],
-    [850, 540, 14, "wow"],
-  ];
+  const tip: Pt = [540 + 222 * 0.96, COVER_FEET - 482 * 0.96];
   return (
     ground(c, horizon) +
     planks +
-    `<path d="M480 0 L600 0 L860 ${feet} A320 52 0 0 1 220 ${feet} Z" fill="${t.paper}" opacity="0.4"/>` +
-    `<ellipse cx="540" cy="${feet}" rx="320" ry="52" fill="${t.paper}" opacity="0.55"/>` +
+    (beam ? `<path d="M480 0 L600 0 L860 ${COVER_FEET} A320 52 0 0 1 220 ${COVER_FEET} Z" fill="${t.paper}" opacity="0.4"/>` : "") +
+    `<ellipse cx="540" cy="${COVER_FEET}" rx="320" ry="52" fill="${t.paper}" opacity="0.55"/>` +
     decor(c, 5, 420) +
-    spots.map(([x, y]) => path(`M${tip[0]} ${tip[1]} Q${n((tip[0] + x) / 2)} ${n(Math.min(tip[1], y) - 70)} ${x} ${y}`, t.ink, 4, ` stroke-dasharray="2 16" opacity="0.45"`)).join("") +
+    COVER_SPOTS.map(([x, y]) => path(`M${tip[0]} ${tip[1]} Q${n((tip[0] + x) / 2)} ${n(Math.min(tip[1], y) - 70)} ${x} ${y}`, t.ink, 4, ` stroke-dasharray="2 16" opacity="0.45"`)).join("") +
     note(350, 450, 60, t.scarf, t.ink) +
     note(740, 520, 52, pal[2], t.ink) +
     note(548, 120, 46, pal[3], t.ink) +
-    spots.map(([x, y, r, mood], i) => bit(t, x, y, 104, pal[i % pal.length], mood, r)).join("") +
-    drape(1) +
-    drape(-1) +
-    valance +
-    character(t, 540, feet, "baton", "grin", 0.96)
+    COVER_SPOTS.map(([x, y, r, mood], i) => bit(t, x, y, 104, pal[i % pal.length], mood, r)).join("")
   );
+}
+
+/** Cover: the conductor on a stage between curtains, the blocks floating to the baton like an orchestra. */
+function cover(c: Ctx): string {
+  if (c.mode === "integrated") {
+    // the title is the show: it hangs in the spotlight between the curtains, the stage is drawn smaller below it
+    const f = FRAMES.cover;
+    const [fx, fy] = place(f, [540, COVER_FEET]);
+    const beam = `<path d="M470 0 L610 0 L${n(fx + 320 * f.s)} ${fy} A${n(320 * f.s)} ${n(52 * f.s)} 0 0 1 ${n(fx - 320 * f.s)} ${fy} Z" fill="${c.t.paper}" opacity="0.4"/>`;
+    return beam + framed(f, coverStage(c, false) + character(c.t, 540, COVER_FEET, "baton", "grin", 0.96)) + curtains(c, 1180, 24, 40, 0.74);
+  }
+  return coverStage(c, true) + curtains(c, 760, 40, 58) + character(c.t, 540, COVER_FEET, "baton", "grin", 0.96);
 }
 
 /** A small alarm clock shaking, its hands at its own time: everybody keeps a different time. */
@@ -417,12 +478,9 @@ function problem(c: Ctx): string {
   );
 }
 
-/** Turn: a lit bulb over a sunburst; the blocks walk in a neat line, in step, towards the character. */
-function turn(c: Ctx): string {
-  const { t, tone, pal } = c;
-  const horizon = 690;
-  const cx = 540;
-  const cy = 250;
+/** The idea: a sunburst of wedges behind everything, then the glow, the rays and the lit bulb at (cx, cy). */
+function bulb(c: Ctx, cx: number, cy: number): { wedges: string; lamp: string } {
+  const { t, tone } = c;
   const wedges = Array.from({ length: 12 }, (_, i) => {
     const a = (i / 12) * Math.PI * 2;
     const b = a + Math.PI / 12;
@@ -433,20 +491,51 @@ function turn(c: Ctx): string {
     const p = (r: number) => `${n(cx + r * Math.cos(a))} ${n(cy + r * Math.sin(a))}`;
     return path(`M${p(132)} L${p(182)}`, t.ink, 12);
   }).join("");
-  const line = (xs: number[], dir: 1 | -1) =>
-    speed(xs[0] - dir * 66, 790, 50, t.ink, dir) +
-    xs.map((x, i) => standing(c, x, 840, 90, pal[(i + (dir === 1 ? 0 : 3)) % pal.length], i === xs.length - 1 ? "wow" : "happy")).join("");
-  return (
-    wedges +
-    ground(c, horizon) +
-    decor(c, 6, 520) +
+  const lamp =
     `<circle cx="${cx}" cy="${cy}" r="210" fill="${t.paper}" opacity="0.55"/>` +
     rays +
     `<circle cx="${cx}" cy="${cy}" r="104" fill="${t.scarf}" stroke="${t.ink}" stroke-width="${LINE}"/>` +
     `<path d="M${cx - 60} ${cy - 30} A70 70 0 0 1 ${cx - 10} ${cy - 74}" fill="none" stroke="${t.paper}" stroke-width="14" stroke-linecap="round" opacity="0.8"/>` +
     path(`M${cx - 30} ${cy + 40} L${cx - 22} ${cy + 8} q5 -16 11 0 q5 -16 11 0 q5 -16 11 0 q5 -16 11 0 L${cx + 30} ${cy + 40}`, t.ink, 5, ` opacity="0.6"`) +
     `<rect x="${cx - 46}" y="${cy + 92}" width="92" height="28" rx="10" fill="${t.paper}" stroke="${t.ink}" stroke-width="5"/>` +
-    `<rect x="${cx - 36}" y="${cy + 118}" width="72" height="26" rx="10" fill="${t.paper}" stroke="${t.ink}" stroke-width="5"/>` +
+    `<rect x="${cx - 36}" y="${cy + 118}" width="72" height="26" rx="10" fill="${t.paper}" stroke="${t.ink}" stroke-width="5"/>`;
+  return { wedges, lamp };
+}
+
+/** Where the character stands on the speech slides (integrated layout): feet x, feet y and scale. */
+const TURN_SPEAKER = { x: 270, y: 1250, s: 1.08 };
+const QUESTION_SPEAKER = { x: 236, y: 1262, s: 1.02 };
+
+/** Turn: a lit bulb over a sunburst; the blocks walk in a neat line, in step, towards the character. */
+function turn(c: Ctx): string {
+  const { t, pal } = c;
+  if (c.mode === "integrated") {
+    // the character has the idea and says it: the bulb over his head, the bubble (the caption) beside it
+    const gy = 1250;
+    const light = bulb(c, 240, 470);
+    const xs = [610, 730, 850, 970];
+    return (
+      light.wedges +
+      ground(c, 1090) +
+      decor(c, 4, 300) +
+      light.lamp +
+      path(`M40 ${gy + 26} L1040 ${gy + 26}`, t.ink, 5, ` stroke-dasharray="4 18" opacity="0.35"`) +
+      speed(xs[xs.length - 1] + 66, gy - 50, 50, t.ink, -1) +
+      xs.map((x, i) => standing(c, x, gy, 96, pal[(i + 3) % pal.length], i === 0 ? "wow" : "happy")).join("") +
+      standing(c, 84, gy, 78, pal[1], "up", -4) +
+      character(t, TURN_SPEAKER.x, TURN_SPEAKER.y, "up", "wow", TURN_SPEAKER.s)
+    );
+  }
+  const horizon = 690;
+  const light = bulb(c, 540, 250);
+  const line = (xs: number[], dir: 1 | -1) =>
+    speed(xs[0] - dir * 66, 790, 50, t.ink, dir) +
+    xs.map((x, i) => standing(c, x, 840, 90, pal[(i + (dir === 1 ? 0 : 3)) % pal.length], i === xs.length - 1 ? "wow" : "happy")).join("");
+  return (
+    light.wedges +
+    ground(c, horizon) +
+    decor(c, 6, 520) +
+    light.lamp +
     path(`M70 870 L1010 870`, t.ink, 5, ` stroke-dasharray="4 18" opacity="0.35"`) +
     line([140, 250, 360], 1) +
     line([940, 830, 720], -1) +
@@ -608,7 +697,7 @@ function hurdle(c: Ctx, x: number, gy: number): string {
 function howWatch(c: Ctx): string {
   const { t, tone, pal } = c;
   const gy = 860;
-  const track = `M0 ${gy - 40} L${W} ${gy - 40} L${W} ${gy + 40} L0 ${gy + 40} Z`;
+  const track = `M${-BLEED} ${gy - 40} L${W + BLEED} ${gy - 40} L${W + BLEED} ${gy + 40} L${-BLEED} ${gy + 40} Z`;
   const flag = Array.from({ length: 8 }, (_, i) => {
     const col = i % 4;
     const row = Math.floor(i / 4);
@@ -620,7 +709,7 @@ function howWatch(c: Ctx): string {
     ground(c, 700) +
     decor(c, 5, 200) +
     `<path d="${track}" fill="${t.paper}" opacity="0.55"/>` +
-    path(`M0 ${gy} L${W} ${gy}`, t.ink, 4, ` stroke-dasharray="18 22" opacity="0.25"`) +
+    path(`M${-BLEED} ${gy} L${W + BLEED} ${gy}`, t.ink, 4, ` stroke-dasharray="18 22" opacity="0.25"`) +
     standing(c, 104, gy, 84, pal[0], "happy") +
     hurdle(c, 262, gy) +
     burst(340, gy - 70, 62, t.scarf, t.ink) +
@@ -681,9 +770,41 @@ function lesson(c: Ctx): string {
   );
 }
 
+/** The cheat-sheet board on an easel: the composer writes "metáfora → termo real" inside SHEET_BOARD. */
+const SHEET_BOARD: Box = { x: 536, y: 878, w: 500, h: 330 };
+
+function easel(c: Ctx, gy: number): string {
+  const { t, tone } = c;
+  const { x, y, w, h } = SHEET_BOARD;
+  return (
+    shadow(t, x + w / 2, gy + 4, w * 0.5) +
+    path(`M${x + w / 2} ${y - 30} L${x + w / 2 + 40} ${gy}`, t.ink, 12) +
+    path(`M${x + 70} ${y + h - 20} L${x + 30} ${gy} M${x + w - 70} ${y + h - 20} L${x + w - 30} ${gy}`, t.ink, 14) +
+    path(`M${x + 70} ${y + h - 20} L${x + 30} ${gy} M${x + w - 70} ${y + h - 20} L${x + w - 30} ${gy}`, t.pants, 6) +
+    `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="18" fill="${t.paper}" stroke="${t.ink}" stroke-width="${LINE}"/>` +
+    `<rect x="${x}" y="${y}" width="${w}" height="20" rx="10" fill="${tone.accent}" stroke="${t.ink}" stroke-width="5"/>` +
+    `<rect x="${x - 14}" y="${y + h - 6}" width="${w + 28}" height="18" rx="9" fill="${t.pants}" stroke="${t.ink}" stroke-width="5"/>` +
+    `<rect x="${x + 60}" y="${y + h - 16}" width="44" height="12" rx="5" fill="${t.scarf}" stroke="${t.ink}" stroke-width="3"/>`
+  );
+}
+
 /** Question: the character waves next to a big speech bubble with a question mark; the blocks look up, curious. */
 function question(c: Ctx): string {
   const { t, tone, pal } = c;
+  if (c.mode === "integrated") {
+    // the question is the character's own line (the composer's bubble); the cheat-sheet board stands beside him
+    const gy = 1262;
+    const blocks = c.sheet
+      ? standing(c, 470, gy, 84, pal[0], "up", -6)
+      : standing(c, 560, gy, 92, pal[0], "up", -6) + standing(c, 730, gy - 14, 104, pal[2], "up", 4) + standing(c, 900, gy, 88, pal[3], "up", 8);
+    return (
+      ground(c, 1100) +
+      decor(c, 4, 300) +
+      (c.sheet ? easel(c, gy) : "") +
+      blocks +
+      character(t, QUESTION_SPEAKER.x, QUESTION_SPEAKER.y, "wave", "smile", QUESTION_SPEAKER.s)
+    );
+  }
   const q = "M650 258 Q650 180 724 180 Q798 180 798 252 Q798 300 744 326 Q724 338 724 372 L724 386";
   return (
     cloud(c, 150, 130, 56) +
@@ -724,20 +845,104 @@ export function blockColors(theme: CarouselTheme, topicKey: string): string[] {
   return out;
 }
 
+/** The header row (topic chip, counter) sits above this line; the caption starts below it. */
+const TEXT_TOP = 136;
+const wide = (bottom: number): Box => ({ x: 60, y: TEXT_TOP, w: 960, h: bottom - TEXT_TOP });
+
+/** The mouth of a speaker drawn at (x, y) with scale s: where a speech bubble's tail points. */
+const mouthOf = (p: { x: number; y: number; s: number }): Pt => [n(p.x + 88 * p.s), n(p.y - 352 * p.s)];
+
+/** The label slots of the framed scenes, in scene units: the main object, a data block, the character. */
+const ANCHORS: Record<keyof typeof FRAMES, [Pt, Pt, Pt]> = {
+  cover: [[762, 384], [410, 190], [540, 470]],
+  problem: [[470, 170], [330, 560], [540, 500]],
+  flow: [[530, 300], [372, 404], [120, 760]],
+  schedule: [[640, 290], [930, 620], [150, 640]],
+  watch: [[258, 448], [360, 814], [920, 480]],
+  lesson: [[540, 650], [716, 494], [728, 190]],
+};
+
+/** Where each label of a framed scene sits (board units), chosen so no label covers the caption or the focus. */
+const TAGS: Record<keyof typeof FRAMES, [Pt, Pt, Pt]> = {
+  cover: [[880, 640], [200, 640], [540, 1250]],
+  problem: [[200, 560], [150, 820], [880, 760]],
+  flow: [[640, 560], [230, 560], [120, 1290]],
+  schedule: [[880, 560], [940, 800], [200, 560]],
+  watch: [[440, 560], [150, 780], [800, 560]],
+  lesson: [[220, 700], [920, 760], [880, 600]],
+};
+
+const TEXT_BOTTOM: Record<keyof typeof FRAMES, number> = { cover: 610, problem: 500, flow: 500, schedule: 500, watch: 500, lesson: 540 };
+
+function framedLayout(name: keyof typeof FRAMES): SceneLayout {
+  const f = FRAMES[name];
+  const pins = ANCHORS[name].map((at, i): Pin => ({ at: place(f, at), tag: TAGS[name][i] }));
+  const cover = name === "cover";
+  return {
+    text: cover ? { x: 136, y: TEXT_TOP, w: 808, h: TEXT_BOTTOM.cover - TEXT_TOP } : wide(TEXT_BOTTOM[name]),
+    mouth: null,
+    pins,
+    sheet: null,
+    hint: cover ? [540, 1262] : null,
+    haze: false,
+  };
+}
+
+/** The layout of an AI background: the style asks for a calm top; labels go in a row, not pinned. */
+export const AI_LAYOUT: SceneLayout = { text: wide(560), mouth: null, pins: [], sheet: null, hint: [540, 1262], haze: true };
+
+/**
+ * Where the composer puts the caption, the labels and the cheat-sheet on a code-drawn slide (integrated layout).
+ * `sheet`: the last slide carries the cheat-sheet board.
+ */
+export function sceneLayout(kind: SlideKind, step: number, sheet = false): SceneLayout {
+  const name = sceneName(kind, step);
+  if (name === "turn") {
+    const head: Pt = [TURN_SPEAKER.x, TURN_SPEAKER.y - 384 * TURN_SPEAKER.s];
+    return {
+      text: { x: 476, y: TEXT_TOP + 40, w: 544, h: 800 - TEXT_TOP - 40 },
+      mouth: mouthOf(TURN_SPEAKER),
+      pins: [
+        { at: [240, 400], tag: [240, 220] },
+        { at: [730, 1180], tag: [760, 960] },
+        { at: [head[0] - 60, head[1] - 40], tag: [110, 640] },
+      ],
+      sheet: null,
+      hint: null,
+      haze: false,
+    };
+  }
+  if (name === "question") {
+    return {
+      text: { x: 380, y: TEXT_TOP + 40, w: 640, h: 850 - TEXT_TOP - 40 },
+      mouth: mouthOf(QUESTION_SPEAKER),
+      pins: [],
+      sheet: sheet ? { x: SHEET_BOARD.x + 28, y: SHEET_BOARD.y + 38, w: SHEET_BOARD.w - 56, h: SHEET_BOARD.h - 58 } : null,
+      hint: null,
+      haze: false,
+    };
+  }
+  return framedLayout(name);
+}
+
 /**
  * The scene of one slide as an SVG of the given size (cropped from the 1080x1350 board when the size differs).
- * `step` tells the "how" slides apart: the 1st is a flow, the 2nd a schedule, the 3rd monitoring.
+ * `step` tells the "how" slides apart: the 1st is a flow, the 2nd a schedule, the 3rd monitoring. With the
+ * integrated layout (theme.caption_layout) the drawing leaves its top calm for the caption; `sheet` puts the
+ * cheat-sheet board on the last slide.
  */
-export function sceneSvg(kind: SlideKind, step: number, topicKey: string, width: number, height: number, theme: CarouselTheme = DEFAULT_THEME): string {
+export function sceneSvg(kind: SlideKind, step: number, topicKey: string, width: number, height: number, theme: CarouselTheme = DEFAULT_THEME, sheet = false): string {
   const name = sceneName(kind, step);
   const tone = theme.scenes[name];
-  const ctx: Ctx = { t: theme, tone, seed: `${topicKey}:${kind}:${step}`, pal: blockColors(theme, topicKey) };
+  const ctx: Ctx = { t: theme, tone, seed: `${topicKey}:${kind}:${step}`, pal: blockColors(theme, topicKey), mode: theme.caption_layout, sheet };
+  const drawn = SCENES[name](ctx);
+  const body = ctx.mode === "integrated" && name !== "cover" && name in FRAMES ? framed(FRAMES[name as keyof typeof FRAMES], drawn) : drawn;
   return (
     `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid slice">` +
     `<defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${tone.sky}"/><stop offset="0.6" stop-color="${tone.glow}"/></linearGradient>` +
     `<pattern id="dots" width="26" height="26" patternUnits="userSpaceOnUse"><circle cx="6" cy="6" r="3.4" fill="${theme.ink}" opacity="0.13"/></pattern>` +
     `<pattern id="hatch" width="24" height="24" patternUnits="userSpaceOnUse" patternTransform="rotate(35)"><rect width="6" height="24" fill="${theme.ink}" opacity="0.07"/></pattern></defs>` +
-    `<rect width="${W}" height="${H}" fill="url(#sky)"/>${SCENES[name](ctx)}</svg>`
+    `<rect width="${W}" height="${H}" fill="url(#sky)"/>${body}</svg>`
   );
 }
 

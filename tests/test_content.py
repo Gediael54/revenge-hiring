@@ -314,13 +314,21 @@ CAROUSEL_ROWS = [
     {"id": "metaphor", "position": 80, "kind": "metaphor_max_chars", "params": {"max": 120}, "label": "Metáfora"},
     {"id": "scene", "position": 90, "kind": "scene_forbidden_words", "params": {"words": ["logo", "text"]},
      "label": "Cena limpa"},
+    {"id": "terms", "position": 100, "kind": "terms_max_per_slide", "params": {"max": 3}, "label": "Até 3 termos"},
+    {"id": "term_len", "position": 110, "kind": "term_max_chars", "params": {"max": 16}, "label": "Termos curtos"},
+    {"id": "how_terms", "position": 120, "kind": "kinds_have_terms", "params": {"kinds": ["how"]},
+     "label": "Como funciona com termo real"},
+    {"id": "highlight", "position": 130, "kind": "highlight_in_caption", "params": {"max_words": 4},
+     "label": "Destaque tirado da legenda"},
     {"id": "off", "position": 99, "kind": "slide_count", "params": {"min": 1, "max": 1}, "label": "x", "active": False},
 ]
 CAROUSEL_RULES = carousel.load(CAROUSEL_ROWS)
 
 
 def slide(kind, caption="Legenda curta e clara", scene="the engineer conducts boxes"):
-    return {"kind": kind, "caption": caption, "scene": scene}
+    terms = [{"metaphor": "partitura", "term": "DAG"}] if kind == "how" else []
+    return {"kind": kind, "caption": caption, "scene": scene, "highlight": "Legenda curta" if kind == "how" else "",
+            "terms": terms}
 
 
 def script(*kinds, metaphor="O Airflow é o maestro da orquestra de dados", last="E no seu time, quem rege os dados?"):
@@ -335,7 +343,7 @@ STORY = ("cover", "problem", "turn", "how", "how", "lesson", "question")
 
 def test_carousel_rules_load_in_order_without_inactive():
     assert [r.id for r in CAROUSEL_RULES] == ["slides", "cover", "ask", "arc", "how", "words", "chars", "metaphor",
-                                             "scene"]
+                                             "scene", "terms", "term_len", "how_terms", "highlight"]
     assert carousel.load([{"id": "x", "position": 1, "kind": "slide_count", "label": "L", "params": None}])[0].params == {}
 
 
@@ -374,6 +382,26 @@ def test_empty_caption_and_dirty_or_empty_scenes_fail():
     assert all(r.passed for r in carousel.check(s3, CAROUSEL_RULES))
 
 
+def test_terms_and_highlight_rules():
+    s = script(*STORY)
+    s["slides"][3]["terms"] = [{"metaphor": "m", "term": "t"}] * 4
+    s["slides"][4]["terms"] = [{"metaphor": "uma metáfora longa demais", "term": "DAG"}]
+    assert {r.id for r in carousel.check(s, CAROUSEL_RULES) if not r.passed} == {"terms", "term_len"}
+    s2 = script(*STORY)
+    s2["slides"][3]["terms"] = []
+    s2["slides"][1]["highlight"] = "palavra que não está"
+    s2["slides"][2]["highlight"] = "Legenda curta e clara"
+    assert {r.id for r in carousel.check(s2, CAROUSEL_RULES) if not r.passed} == {"how_terms", "highlight"}
+    # slides written before terms existed still pass: no terms, no highlight
+    s3 = {"metaphor": "m", "slides": [{"kind": "cover", "caption": "c", "scene": "s"}]}
+    rules = [r for r in CAROUSEL_RULES if r.id in {"terms", "term_len", "highlight"}]
+    assert all(r.passed for r in carousel.check(s3, rules))
+    # the highlight matches regardless of case
+    s4 = script(*STORY)
+    s4["slides"][1]["highlight"] = "legenda CURTA"
+    assert all(r.passed for r in carousel.check(s4, CAROUSEL_RULES))
+
+
 def test_unknown_carousel_rule_kind_is_an_error():
     with pytest.raises(ValueError, match="unknown carousel rule kind"):
         carousel.check(script(*STORY), [carousel.CarouselRule("x", "nope", {}, "X")])
@@ -389,10 +417,13 @@ def test_carousel_days_come_from_the_settings():
 
 def test_normalize_trims_and_tolerates_missing_fields():
     assert carousel.normalize({"metaphor": " O  maestro ", "slides": [
-        {"kind": " cover ", "caption": "Um\n maestro", "scene": " stage  "}, {}]}) == {
+        {"kind": " cover ", "caption": "Um\n maestro", "scene": " stage  ", "highlight": " maestro ",
+         "terms": [{"metaphor": " partitura ", "term": "DAG "}, {"metaphor": "x", "term": " "}, "solto", {}]},
+        {}]}) == {
         "metaphor": "O maestro",
-        "slides": [{"kind": "cover", "caption": "Um maestro", "scene": "stage"},
-                   {"kind": "", "caption": "", "scene": ""}]}
+        "slides": [{"kind": "cover", "caption": "Um maestro", "scene": "stage", "highlight": "maestro",
+                    "terms": [{"metaphor": "partitura", "term": "DAG"}]},
+                   {"kind": "", "caption": "", "scene": "", "highlight": "", "terms": []}]}
     assert carousel.normalize({}) == {"metaphor": "", "slides": []}
 
 
@@ -410,11 +441,15 @@ def test_write_carousel_draft_checks_text_and_slides():
     d = drafts.write_draft("perfil", TOPIC, RULES, 2, call, CAROUSEL_RULES)
     assert d.passed and d.format == "carousel" and d.attempts == 1
     assert d.carousel["metaphor"].startswith("O Airflow") and len(d.carousel["slides"]) == 7
-    assert [r.id for r in d.results][-9:] == [r.id for r in CAROUSEL_RULES]
+    assert [r.id for r in d.results][-13:] == [r.id for r in CAROUSEL_RULES]
     prompt, schema = calls[0]
     assert schema is drafts.CAROUSEL_SCHEMA and set(schema["required"]) == {"title", "body", "hashtags", "metaphor",
                                                                             "slides"}
     assert "carousel" in prompt and "what Airflow is" in prompt and "- 6 a 8 slides" in prompt
+    assert "real term of Airflow" in prompt and "'partitura' -> 'DAG'" in prompt
+    item = schema["properties"]["slides"]["items"]
+    assert item["required"] == ["kind", "caption", "scene"] and item["properties"]["terms"]["items"]["required"] == [
+        "metaphor", "term"]
 
 
 def test_write_carousel_draft_retries_with_the_broken_slide_rules():

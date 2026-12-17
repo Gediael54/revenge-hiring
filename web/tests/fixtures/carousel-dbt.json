@@ -1,12 +1,12 @@
 {
   "metaphor": "O dbt é a receita escrita da cozinha de dados",
   "slides": [
-    { "kind": "cover", "caption": "O dbt é a receita escrita da cozinha de dados", "scene": "The engineer conducts data boxes that gather into a tidy kitchen line." },
-    { "kind": "problem", "caption": "Cada analista refaz o mesmo SQL do seu jeito. Ninguém confia no número.", "scene": "Boxes tumble in chaos while the engineer holds their head." },
-    { "kind": "turn", "caption": "Até que a receita vira código: versionada, revisada e igual para todos.", "scene": "A light bulb glows above the engineer while boxes line up." },
-    { "kind": "how", "caption": "Cada modelo diz de quem depende; o dbt monta a ordem sozinho.", "scene": "Boxes on conveyor belts between numbered stations." },
-    { "kind": "how", "caption": "Testes conferem cada tabela antes de alguém usar o dado.", "scene": "A tidy line of boxes, each one ticked." },
-    { "kind": "lesson", "caption": "Lição: dado confiável é dado com receita, teste e revisão.", "scene": "The engineer celebrates on top of a staircase of boxes." },
-    { "kind": "question", "caption": "No seu time, onde mora a receita das métricas?", "scene": "The engineer waves next to an empty speech bubble." }
+    { "kind": "cover", "caption": "O dbt é a receita escrita da cozinha de dados", "scene": "The engineer conducts data boxes that gather into a tidy kitchen line.", "highlight": "receita escrita", "terms": [] },
+    { "kind": "problem", "caption": "Cada analista refaz o mesmo SQL do seu jeito. Ninguém confia no número.", "scene": "Boxes tumble in chaos while the engineer holds their head.", "highlight": "Ninguém confia", "terms": [] },
+    { "kind": "turn", "caption": "Até que a receita vira código: versionada, revisada e igual para todos.", "scene": "A light bulb glows above the engineer while boxes line up.", "highlight": "vira código", "terms": [] },
+    { "kind": "how", "caption": "Cada modelo diz de quem depende; o dbt monta a ordem sozinho.", "scene": "Boxes on conveyor belts between numbered stations.", "highlight": "monta a ordem", "terms": [{ "metaphor": "receita", "term": "modelo" }, { "metaphor": "ingrediente", "term": "ref()" }] },
+    { "kind": "how", "caption": "Testes conferem cada tabela antes de alguém usar o dado.", "scene": "A tidy line of boxes, each one ticked.", "highlight": "Testes", "terms": [{ "metaphor": "provar o prato", "term": "teste" }, { "metaphor": "prato do dia", "term": "tabela" }] },
+    { "kind": "lesson", "caption": "Lição: dado confiável é dado com receita, teste e revisão.", "scene": "The engineer celebrates on top of a staircase of boxes.", "highlight": "dado confiável", "terms": [] },
+    { "kind": "question", "caption": "No seu time, onde mora a receita das métricas?", "scene": "The engineer waves next to an empty speech bubble.", "highlight": "receita das métricas", "terms": [] }
   ]
 }
