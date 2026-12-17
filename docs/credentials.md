@@ -14,6 +14,8 @@ No credential is ever committed. `.env`, `.env.producao` and `web/.env*` (except
 | `SUPABASE_PROJECT_REF` | Project id for the CLI | GitHub secret · local `.env.producao` | CI deploy job |
 | `VERCEL_TOKEN` | Token to deploy the site | GitHub secret (**missing**, issue #1) | CI deploy job |
 | `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID` | Which Vercel project to deploy | GitHub secrets · `web/.vercel/project.json` (local, ignored) | CI deploy job, manual deploys |
+| `SUPABASE_JWT_SECRET` | Secret that signs Supabase user tokens; the API checks tokens with it | Vercel env of `revenge-hiring-api` (**to create**) · CI integration job reads the local one | API (`api/app/shared/auth.py`) |
+| `VERCEL_API_PROJECT_ID` | Which Vercel project receives the API | GitHub secret (**to create**) | CI deploy job (step 5 of `docs/plan.md`) |
 | `CLAUDE_CODE_OAUTH_TOKEN` | Claude subscription token for the robot's AI steps | GitHub secret | robot only. Never in the site |
 | `GITHUB_TOKEN` | Lets the site start the robot for a job added by hand | Vercel env | site server (server actions) |
 | `CLAUDE_MODEL`, `LLM_PARALELO` | Model name and parallel calls (not secret) | GitHub variables | robot |
