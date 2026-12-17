@@ -2,13 +2,13 @@
 
 import Notice from "@/components/Notice";
 
-import { useActionState } from "react";
+import { useServerForm } from "@/components/useServerForm";
 import { entrar, type Retorno } from "@/app/acoes";
 
 export default function FormLogin() {
-  const [estado, acao, pendente] = useActionState<Retorno, FormData>(entrar, {});
+  const [estado, acao, pendente] = useServerForm<Retorno>(entrar, {});
   return (
-    <form action={acao} className="painel flex flex-col gap-3 p-5">
+    <form onSubmit={acao} className="painel flex flex-col gap-3 p-5">
       <label className="block text-sm font-semibold">
         E-mail
         <input name="email" type="email" required autoComplete="email" placeholder="voce@exemplo.com" className="campo mt-1.5 font-normal" />
