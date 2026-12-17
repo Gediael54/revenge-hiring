@@ -174,7 +174,7 @@ function findProblems(): string[] {
   }
 
   // floating cards, drawers and bars that stay put while the page scrolls under them are layers of their own
-  const layers = new Map<Element, Element>(); // once per element: the pair loop below is quadratic
+  const layers = new Map<Element, Element>(); // once per element: many pairs share an element
   const layer = (el: Element): Element => {
     if (layers.has(el)) return layers.get(el)!;
     let found: Element = document.body;
@@ -189,12 +189,16 @@ function findProblems(): string[] {
     return found;
   };
   const seen = new Set<string>();
+  // sweep line instead of every pair (issue #11): sorted by top, the boxes that can touch box i come right after it,
+  // and the first one that starts below its bottom ends the search; a long page goes from O(n²) to about O(n log n)
+  boxes.sort((p, q) => p.r.top - q.r.top);
   for (let i = 0; i < boxes.length; i++) {
     for (let j = i + 1; j < boxes.length; j++) {
       const a = boxes[i],
         b = boxes[j];
-      // boxes far apart cannot overlap: skip the costly checks
-      if (a.r.bottom < b.r.top || b.r.bottom < a.r.top || a.r.right < b.r.left || b.r.right < a.r.left) continue;
+      if (b.r.top > a.r.bottom) break;
+      // side by side cannot overlap: skip the costly checks
+      if (a.r.right < b.r.left || b.r.right < a.r.left) continue;
       if (a.el === b.el || a.el.contains(b.el) || b.el.contains(a.el)) continue;
       // a floating card or open drawer is meant to sit on top of the page
       if (layer(a.el) !== layer(b.el)) continue;
