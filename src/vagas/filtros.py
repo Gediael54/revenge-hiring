@@ -54,4 +54,5 @@ class Filtro:
         return not m or m in self.modalidades
 
     def passa(self, v: Vaga) -> bool:
-        return self.titulo_ok(v) and self.local_aceito(v) and self.recente(v) and self.modalidade_ok(v)
+        """Title, place and work mode; how recent the job is is checked by the caller (collection window)."""
+        return self.titulo_ok(v) and self.local_aceito(v) and self.modalidade_ok(v)
