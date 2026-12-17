@@ -11,7 +11,14 @@ export default defineConfig({
   // Next server and Chromium) some took over the default 5 s, so the CI waits up to 15 s for a result to show
   expect: { timeout: process.env.CI ? 15_000 : 5_000 },
   // an element that never shows fails a click in 15 s, not after the whole test timeout (300 s in the layout sweep)
-  use: { baseURL: "http://127.0.0.1:3000", acceptDownloads: true, actionTimeout: 15_000, navigationTimeout: 30_000 },
+  use: {
+    baseURL: "http://127.0.0.1:3000",
+    acceptDownloads: true,
+    actionTimeout: 15_000,
+    navigationTimeout: 30_000,
+    // a failing test keeps its trace (network timeline, DOM, console) in the CI artifact: open with `npx playwright show-trace`
+    trace: "retain-on-failure",
+  },
   webServer: {
     command: "npx next start -p 3000 -H 127.0.0.1",
     url: "http://127.0.0.1:3000/login",
