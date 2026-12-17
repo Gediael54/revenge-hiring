@@ -1,4 +1,4 @@
-"""Posts: a person reads only their own profile's posts and may fill in only the image columns."""
+"""Posts: a person reads only their own profile's posts and may fill in the image columns (editing the text and the\nstatus is in test_posts_edit_approve_rls.py)."""
 from __future__ import annotations
 
 from test_rls import DONO, OUTRO, PERFIL_DONO, Cliente, pytestmark, semear  # noqa: F401
@@ -12,11 +12,11 @@ def test_each_person_reads_only_their_posts():
     assert anon.status_code in (401, 403) or anon.json() == []
 
 
-def test_owner_fills_the_image_but_not_the_text():
+def test_owner_fills_the_image_but_not_the_robot_columns():
     dono = Cliente(DONO)
     r = dono.patch("posts", {"title": "eq.Carga de 12 h para 11 min"}, {"image_claimed_at": "2026-12-16T11:00:00Z"})
     assert r.status_code == 200 and len(r.json()) == 1
-    assert dono.patch("posts", {"title": "eq.Carga de 12 h para 11 min"}, {"body": "outro"}).status_code in (401, 403)
+    assert dono.patch("posts", {"title": "eq.Carga de 12 h para 11 min"}, {"topic_label": "outro"}).status_code in (401, 403)
     # someone else's post is invisible, so nothing changes
     assert dono.patch("posts", {"title": "eq.Post do Outro"}, {"image_error": "x"}).json() == []
 
