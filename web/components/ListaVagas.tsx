@@ -298,14 +298,25 @@ export default function ListaVagas({
       </div>
 
       {todos && (
-        <section ref={painelTodos} id="todos-filtros" aria-label="Todos os filtros" className="painel mt-4 flex flex-col gap-4 p-4">
+        // the panel fits the screen: the filters scroll inside it (the one exception to "one scroll only",
+        // docs/ui-rules.md rule 1), the title and the buttons stay in view
+        <section
+          ref={painelTodos}
+          id="todos-filtros"
+          aria-label="Todos os filtros"
+          className="painel mt-4 flex max-h-[calc(100dvh-2rem)] flex-col gap-4 p-4"
+        >
           <div className="flex items-center justify-between gap-2">
             <h2 className="m-0 text-[22px]">Todos os filtros</h2>
             <button type="button" className="botao-icone" aria-label="Fechar todos os filtros" onClick={() => setTodos(false)}>
               ✕
             </button>
           </div>
-          <div className="grade" style={{ "--min": "17rem" } as React.CSSProperties}>
+          <div
+            className="grade min-h-0 flex-1 overflow-y-auto overscroll-contain pr-1"
+            data-own-scroll
+            style={{ "--min": "17rem" } as React.CSSProperties}
+          >
             {pickers.map((k) => (
               <div key={k} className="cartao-filtro">
                 {picker(k, () => setTodos(false), true)}
@@ -334,7 +345,11 @@ export default function ListaVagas({
           )}
         </div>
       )}
-      <ul className="grade mt-3 list-none p-0" style={{ "--min": "420px", "--gap": "0.85rem" } as React.CSSProperties}>
+      <ul
+        className="grade mt-3 list-none p-0"
+        // while a filter is open, fewer results must not shorten the page: that pulls the view up
+        style={{ "--min": "420px", "--gap": "0.85rem", minHeight: todos || aberto ? "100dvh" : undefined } as React.CSSProperties}
+      >
         {visiveis.slice(0, mostrar).map((v, i) => {
           const fora = v.status === "Não aderente";
           // cartões surgem em sequência (até 12 de atraso, para listas longas não demorarem)

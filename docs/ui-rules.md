@@ -9,7 +9,8 @@ checked by `e2e/layout.spec.ts` (`npm run visual` for the screenshot gallery).
 
 1. **One scroll only: the page's.** No box has its own scrollbar. Long lists show 6 items and "Mostrar mais"; long text
    shows 3 lines and "Ver tudo". *tested (fails on any element with `overflow: auto|scroll` whose content is larger
-   than the box).*
+   than the box).* One exception, marked `data-own-scroll`: the "Todos os filtros" panel fits the screen and its
+   filters scroll inside it, with the title and the "Ver N vagas" button always in view.
 2. **Menu and account live in a square at the top-left corner.** The rest of the screen is full-width content. On
    phones the square becomes the top bar.
 3. **Four layers, always in this order:** content (0), sticky tool bar (10), an open filter list (20), drawer or
