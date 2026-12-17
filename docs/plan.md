@@ -52,12 +52,21 @@ Why they differ:
    Power BI" counts as a tech role.
 
 Tasks:
-- [ ] Decide the neighbors (1) and seed them
-- [ ] The engine decides for every profile, with or without a structured profile: track rule + eliminatory rules
-      (work mode and city, salary, abroad, affirmative for another group, closed, unwanted titles); skill overlap
-      only adds score when there is a structured profile
-- [ ] Each rule named; the reason shown is the first rule the job fails ("Frente: Backend não está nas suas")
-- [ ] `scripts/compare_with_claude.py`: agreement per profile and the list of disagreements, run in CI as a report
+- [x] Seed the neighbors (1): `closeness` 'serves' or 'related' (2026-12-16); default data <-> AI related tracks
+      in `20261217120000_related_tracks_default.sql`, **pending the owner's confirmation**
+- [ ] Decide the neighbors (1) with the owner: review the default against
+      [research/match-disagreements-2026-12-17.md](research/match-disagreements-2026-12-17.md)
+- [x] The engine decides for every profile, with or without a structured profile, behind `ai.decision`
+      (2026-12-16): track rule + eliminatory rules (closed, abroad, work mode, salary, unwanted title and track);
+      skill overlap rules a job out only with a structured profile
+- [ ] Missing eliminatory rules: on-site/hybrid city, affirmative job for another group
+- [x] Each rule named (`match_rule`, `match_score` stored per job); the reason shown is the first rule the job fails
+- [x] `scripts/compare_with_claude.py`: agreement per profile and the disagreements grouped by rule; `--rules-json`
+      to measure rules not yet deployed
+- [x] Run in CI as a report: step in `.github/workflows/robo.yml` writes the agreement table to the run summary
+      (first names and counts only; never fails the run; says so while production lacks the track tables)
+- [x] Disagreement report against production: [research/match-disagreements-2026-12-17.md](research/match-disagreements-2026-12-17.md)
+      (Thiago 80% -> 89% with the related tracks; Luiz 91%, Gediael 86%)
 - [ ] Review the disagreements with Gediael; each accepted case becomes a unit test
 - [ ] Target: every disagreement either fixed or accepted as the engine being right; then `ai.triage: false` and
       `ai.enrichment: false`, and re-decide the stored jobs with the engine (status and reason)
