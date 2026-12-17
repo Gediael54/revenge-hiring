@@ -188,7 +188,7 @@ export function historiaDaFrase(frase: string, termos: Termo[], contextoAntes = 
   };
 }
 
-const temNumero = (h: Historia) => NUMERO.test(`${h.resultado} ${h.metrica} ${h.acao}`);
+export const temNumero = (h: Historia) => NUMERO.test(`${h.resultado} ${h.metrica} ${h.acao}`);
 const assinatura = (h: Historia) => chave(`${h.resultado} ${h.acao}`).replace(/\s+/g, " ");
 
 export function repetida(nova: Historia, existentes: Historia[]): boolean {
@@ -291,7 +291,7 @@ const TEXTO_PERGUNTA: Record<CampoPergunta, (alvo: string) => string> = {
   cargo: (a) => `Qual era o seu cargo em ${a}?`,
 };
 
-const resumo = (h: Historia) => {
+export const resumo = (h: Historia) => {
   const t = (h.resultado || h.acao).replace(/[.;]+$/, "");
   return t.length > 70 ? `${t.slice(0, 67).trim()}…` : t;
 };
