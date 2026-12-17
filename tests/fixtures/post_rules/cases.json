@@ -1,0 +1,728 @@
+{
+  "rows": [
+    {
+      "id": "hook",
+      "position": 10,
+      "kind": "hook_max_chars",
+      "params": {
+        "lines": 2,
+        "max": 210
+      },
+      "label": "Gancho nas 2 primeiras linhas",
+      "active": true,
+      "applies_to": [
+        "single",
+        "story",
+        "tip"
+      ]
+    },
+    {
+      "id": "one_idea_topic",
+      "position": 20,
+      "kind": "mentions_topic",
+      "params": {},
+      "label": "Uma ideia: fala do tema",
+      "active": true,
+      "applies_to": [
+        "single",
+        "story"
+      ]
+    },
+    {
+      "id": "one_idea_length",
+      "position": 30,
+      "kind": "max_chars",
+      "params": {
+        "max": 1300
+      },
+      "label": "Uma ideia: até 1.300 caracteres",
+      "active": true,
+      "applies_to": [
+        "single",
+        "story",
+        "tip"
+      ]
+    },
+    {
+      "id": "short_paragraphs",
+      "position": 40,
+      "kind": "paragraph_max_chars",
+      "params": {
+        "max": 280
+      },
+      "label": "Parágrafos curtos",
+      "active": true,
+      "applies_to": [
+        "single",
+        "story"
+      ]
+    },
+    {
+      "id": "number_or_lesson",
+      "position": 50,
+      "kind": "number_or_lesson",
+      "params": {
+        "lesson_words": [
+          "aprendi",
+          "lição",
+          "aprendizado",
+          "descobri",
+          "percebi"
+        ]
+      },
+      "label": "Número concreto ou lição",
+      "active": true,
+      "applies_to": [
+        "single",
+        "story"
+      ]
+    },
+    {
+      "id": "question_at_end",
+      "position": 60,
+      "kind": "ends_with_question",
+      "params": {},
+      "label": "Termina com uma pergunta",
+      "active": true,
+      "applies_to": [
+        "single",
+        "story"
+      ]
+    },
+    {
+      "id": "hashtags",
+      "position": 70,
+      "kind": "hashtag_count",
+      "params": {
+        "min": 3,
+        "max": 5
+      },
+      "label": "3 a 5 hashtags",
+      "active": true,
+      "applies_to": [
+        "single",
+        "story",
+        "tip"
+      ]
+    },
+    {
+      "id": "no_links",
+      "position": 80,
+      "kind": "no_links",
+      "params": {},
+      "label": "Sem link externo",
+      "active": true,
+      "applies_to": [
+        "single",
+        "story",
+        "tip"
+      ]
+    }
+  ],
+  "cases": [
+    {
+      "name": "a good single post passes every rule",
+      "text": "Reduzi uma carga de 12 h para 11 min com Airflow.\nE não foi trocando de ferramenta.\n\nO segredo foi carga incremental.\n\nVocê já mediu quanto tempo suas cargas perdem?\n\n#dados #airflow #python",
+      "topic": "Airflow",
+      "draft": "single",
+      "failed": [],
+      "checked": [
+        "hook",
+        "one_idea_topic",
+        "one_idea_length",
+        "short_paragraphs",
+        "number_or_lesson",
+        "question_at_end",
+        "hashtags",
+        "no_links"
+      ]
+    },
+    {
+      "name": "the same post as a tip carousel is checked by the tip rules only",
+      "text": "Reduzi uma carga de 12 h para 11 min com Airflow.\nE não foi trocando de ferramenta.\n\nO segredo foi carga incremental.\n\nVocê já mediu quanto tempo suas cargas perdem?\n\n#dados #airflow #python",
+      "topic": "Airflow",
+      "draft": "tip",
+      "failed": [],
+      "checked": [
+        "hook",
+        "one_idea_length",
+        "hashtags",
+        "no_links"
+      ]
+    },
+    {
+      "name": "an empty text",
+      "text": "",
+      "topic": "Airflow",
+      "draft": "single",
+      "failed": [
+        "hook",
+        "one_idea_topic",
+        "number_or_lesson",
+        "question_at_end",
+        "hashtags"
+      ],
+      "checked": [
+        "hook",
+        "one_idea_topic",
+        "one_idea_length",
+        "short_paragraphs",
+        "number_or_lesson",
+        "question_at_end",
+        "hashtags",
+        "no_links"
+      ]
+    },
+    {
+      "name": "a long first line breaks the hook and the paragraph",
+      "text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n\n#a #b #c Airflow 1?",
+      "topic": "Airflow",
+      "draft": "single",
+      "failed": [
+        "hook",
+        "short_paragraphs"
+      ],
+      "checked": [
+        "hook",
+        "one_idea_topic",
+        "one_idea_length",
+        "short_paragraphs",
+        "number_or_lesson",
+        "question_at_end",
+        "hashtags",
+        "no_links"
+      ]
+    },
+    {
+      "name": "emoji count as one character each (code points, not UTF-16 units)",
+      "text": "🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀 Airflow 1\nE aí?\n\nE você?\n\n#a #b #c",
+      "topic": "Airflow",
+      "draft": "single",
+      "failed": [],
+      "checked": [
+        "hook",
+        "one_idea_topic",
+        "one_idea_length",
+        "short_paragraphs",
+        "number_or_lesson",
+        "question_at_end",
+        "hashtags",
+        "no_links"
+      ]
+    },
+    {
+      "name": "too many emoji break the hook",
+      "text": "🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀 Airflow 1\n\nE aí?\n\n#a #b #c",
+      "topic": "Airflow",
+      "draft": "single",
+      "failed": [
+        "hook"
+      ],
+      "checked": [
+        "hook",
+        "one_idea_topic",
+        "one_idea_length",
+        "short_paragraphs",
+        "number_or_lesson",
+        "question_at_end",
+        "hashtags",
+        "no_links"
+      ]
+    },
+    {
+      "name": "over 1300 characters",
+      "text": "Airflow yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy 1?\n\n#a #b #c",
+      "topic": "Airflow",
+      "draft": "story",
+      "failed": [
+        "hook",
+        "one_idea_length",
+        "short_paragraphs"
+      ],
+      "checked": [
+        "hook",
+        "one_idea_topic",
+        "one_idea_length",
+        "short_paragraphs",
+        "number_or_lesson",
+        "question_at_end",
+        "hashtags",
+        "no_links"
+      ]
+    },
+    {
+      "name": "the topic only in a hashtag does not count",
+      "text": "Sobre Python 1.\n\nVale a pena?\n\n#airflow #b #c",
+      "topic": "Airflow",
+      "draft": "single",
+      "failed": [
+        "one_idea_topic"
+      ],
+      "checked": [
+        "hook",
+        "one_idea_topic",
+        "one_idea_length",
+        "short_paragraphs",
+        "number_or_lesson",
+        "question_at_end",
+        "hashtags",
+        "no_links"
+      ]
+    },
+    {
+      "name": "the topic with accents and case",
+      "text": "Uso a SEGURANÇA de dados há 3 anos.\n\nE você?\n\n#a #b #c",
+      "topic": "Segurança",
+      "draft": "single",
+      "failed": [],
+      "checked": [
+        "hook",
+        "one_idea_topic",
+        "one_idea_length",
+        "short_paragraphs",
+        "number_or_lesson",
+        "question_at_end",
+        "hashtags",
+        "no_links"
+      ]
+    },
+    {
+      "name": "the topic inside another word does not count",
+      "text": "Airflows 1.\n\nE você?\n\n#a #b #c",
+      "topic": "Airflow",
+      "draft": "single",
+      "failed": [
+        "one_idea_topic"
+      ],
+      "checked": [
+        "hook",
+        "one_idea_topic",
+        "one_idea_length",
+        "short_paragraphs",
+        "number_or_lesson",
+        "question_at_end",
+        "hashtags",
+        "no_links"
+      ]
+    },
+    {
+      "name": "a topic with signs",
+      "text": "Rodo CI/CD em 3 times.\n\nE você?\n\n#a #b #c",
+      "topic": "CI/CD",
+      "draft": "single",
+      "failed": [],
+      "checked": [
+        "hook",
+        "one_idea_topic",
+        "one_idea_length",
+        "short_paragraphs",
+        "number_or_lesson",
+        "question_at_end",
+        "hashtags",
+        "no_links"
+      ]
+    },
+    {
+      "name": "a lesson word without a number",
+      "text": "Airflow: aprendi muito.\n\nVale a pena?\n\n#a #b #c",
+      "topic": "Airflow",
+      "draft": "single",
+      "failed": [],
+      "checked": [
+        "hook",
+        "one_idea_topic",
+        "one_idea_length",
+        "short_paragraphs",
+        "number_or_lesson",
+        "question_at_end",
+        "hashtags",
+        "no_links"
+      ]
+    },
+    {
+      "name": "a lesson word with an accent written without it",
+      "text": "Airflow: uma licao.\n\nVale a pena?\n\n#a #b #c",
+      "topic": "Airflow",
+      "draft": "single",
+      "failed": [],
+      "checked": [
+        "hook",
+        "one_idea_topic",
+        "one_idea_length",
+        "short_paragraphs",
+        "number_or_lesson",
+        "question_at_end",
+        "hashtags",
+        "no_links"
+      ]
+    },
+    {
+      "name": "no number and no lesson",
+      "text": "Airflow sem números.\n\nVale a pena?\n\n#a #b #c",
+      "topic": "Airflow",
+      "draft": "single",
+      "failed": [
+        "number_or_lesson"
+      ],
+      "checked": [
+        "hook",
+        "one_idea_topic",
+        "one_idea_length",
+        "short_paragraphs",
+        "number_or_lesson",
+        "question_at_end",
+        "hashtags",
+        "no_links"
+      ]
+    },
+    {
+      "name": "a number only in the hashtags does not count",
+      "text": "Airflow sem números.\n\nVale a pena?\n\n#a1 #b #c",
+      "topic": "Airflow",
+      "draft": "single",
+      "failed": [
+        "number_or_lesson"
+      ],
+      "checked": [
+        "hook",
+        "one_idea_topic",
+        "one_idea_length",
+        "short_paragraphs",
+        "number_or_lesson",
+        "question_at_end",
+        "hashtags",
+        "no_links"
+      ]
+    },
+    {
+      "name": "an Arabic-Indic digit is a number in both",
+      "text": "Airflow ٣ vezes.\n\nVale a pena?\n\n#a #b #c",
+      "topic": "Airflow",
+      "draft": "single",
+      "failed": [],
+      "checked": [
+        "hook",
+        "one_idea_topic",
+        "one_idea_length",
+        "short_paragraphs",
+        "number_or_lesson",
+        "question_at_end",
+        "hashtags",
+        "no_links"
+      ]
+    },
+    {
+      "name": "ends without a question",
+      "text": "Airflow 1.\n\nVale a pena.\n\n#a #b #c",
+      "topic": "Airflow",
+      "draft": "single",
+      "failed": [
+        "question_at_end"
+      ],
+      "checked": [
+        "hook",
+        "one_idea_topic",
+        "one_idea_length",
+        "short_paragraphs",
+        "number_or_lesson",
+        "question_at_end",
+        "hashtags",
+        "no_links"
+      ]
+    },
+    {
+      "name": "a question followed by spaces",
+      "text": "Airflow 1.\n\nVale a pena?   \n\n#a #b #c",
+      "topic": "Airflow",
+      "draft": "single",
+      "failed": [],
+      "checked": [
+        "hook",
+        "one_idea_topic",
+        "one_idea_length",
+        "short_paragraphs",
+        "number_or_lesson",
+        "question_at_end",
+        "hashtags",
+        "no_links"
+      ]
+    },
+    {
+      "name": "two hashtags",
+      "text": "Airflow 1?\n\n#a #b",
+      "topic": "Airflow",
+      "draft": "single",
+      "failed": [
+        "hashtags"
+      ],
+      "checked": [
+        "hook",
+        "one_idea_topic",
+        "one_idea_length",
+        "short_paragraphs",
+        "number_or_lesson",
+        "question_at_end",
+        "hashtags",
+        "no_links"
+      ]
+    },
+    {
+      "name": "six hashtags",
+      "text": "Airflow 1?\n\n#a #b #c #d #e #f",
+      "topic": "Airflow",
+      "draft": "single",
+      "failed": [
+        "hashtags"
+      ],
+      "checked": [
+        "hook",
+        "one_idea_topic",
+        "one_idea_length",
+        "short_paragraphs",
+        "number_or_lesson",
+        "question_at_end",
+        "hashtags",
+        "no_links"
+      ]
+    },
+    {
+      "name": "a hashtag glued to a word is not a hashtag",
+      "text": "Airflow 1?\n\nC#a #b #c ##d",
+      "topic": "Airflow",
+      "draft": "single",
+      "failed": [
+        "question_at_end",
+        "hashtags"
+      ],
+      "checked": [
+        "hook",
+        "one_idea_topic",
+        "one_idea_length",
+        "short_paragraphs",
+        "number_or_lesson",
+        "question_at_end",
+        "hashtags",
+        "no_links"
+      ]
+    },
+    {
+      "name": "accented hashtags",
+      "text": "Airflow 1?\n\n#dados #ação #produção",
+      "topic": "Airflow",
+      "draft": "single",
+      "failed": [],
+      "checked": [
+        "hook",
+        "one_idea_topic",
+        "one_idea_length",
+        "short_paragraphs",
+        "number_or_lesson",
+        "question_at_end",
+        "hashtags",
+        "no_links"
+      ]
+    },
+    {
+      "name": "a hashtag after an accented letter is not a hashtag",
+      "text": "Airflow 1?\n\n#a #b #c #d #e sabiá#x",
+      "topic": "Airflow",
+      "draft": "single",
+      "failed": [
+        "question_at_end"
+      ],
+      "checked": [
+        "hook",
+        "one_idea_topic",
+        "one_idea_length",
+        "short_paragraphs",
+        "number_or_lesson",
+        "question_at_end",
+        "hashtags",
+        "no_links"
+      ]
+    },
+    {
+      "name": "an https link",
+      "text": "Airflow 1 em https://x.com?\n\n#a #b #c",
+      "topic": "Airflow",
+      "draft": "single",
+      "failed": [
+        "no_links"
+      ],
+      "checked": [
+        "hook",
+        "one_idea_topic",
+        "one_idea_length",
+        "short_paragraphs",
+        "number_or_lesson",
+        "question_at_end",
+        "hashtags",
+        "no_links"
+      ]
+    },
+    {
+      "name": "a www link",
+      "text": "Airflow 1 em WWW.site.net?\n\n#a #b #c",
+      "topic": "Airflow",
+      "draft": "single",
+      "failed": [
+        "no_links"
+      ],
+      "checked": [
+        "hook",
+        "one_idea_topic",
+        "one_idea_length",
+        "short_paragraphs",
+        "number_or_lesson",
+        "question_at_end",
+        "hashtags",
+        "no_links"
+      ]
+    },
+    {
+      "name": "a .com.br domain",
+      "text": "Airflow 1 em meusite.com.br/post?\n\n#a #b #c",
+      "topic": "Airflow",
+      "draft": "single",
+      "failed": [
+        "no_links"
+      ],
+      "checked": [
+        "hook",
+        "one_idea_topic",
+        "one_idea_length",
+        "short_paragraphs",
+        "number_or_lesson",
+        "question_at_end",
+        "hashtags",
+        "no_links"
+      ]
+    },
+    {
+      "name": "a domain with an accented name",
+      "text": "Airflow 1 em açaí.com?\n\n#a #b #c",
+      "topic": "Airflow",
+      "draft": "single",
+      "failed": [
+        "no_links"
+      ],
+      "checked": [
+        "hook",
+        "one_idea_topic",
+        "one_idea_length",
+        "short_paragraphs",
+        "number_or_lesson",
+        "question_at_end",
+        "hashtags",
+        "no_links"
+      ]
+    },
+    {
+      "name": "a hyphen-only name is not a domain",
+      "text": "Airflow 1 em -.com?\n\n#a #b #c",
+      "topic": "Airflow",
+      "draft": "single",
+      "failed": [],
+      "checked": [
+        "hook",
+        "one_idea_topic",
+        "one_idea_length",
+        "short_paragraphs",
+        "number_or_lesson",
+        "question_at_end",
+        "hashtags",
+        "no_links"
+      ]
+    },
+    {
+      "name": "a word that starts like a domain is not a link",
+      "text": "Airflow 1 no meu.combo?\n\n#a #b #c",
+      "topic": "Airflow",
+      "draft": "single",
+      "failed": [],
+      "checked": [
+        "hook",
+        "one_idea_topic",
+        "one_idea_length",
+        "short_paragraphs",
+        "number_or_lesson",
+        "question_at_end",
+        "hashtags",
+        "no_links"
+      ]
+    },
+    {
+      "name": "ASP.NET and Node.js are not links",
+      "text": "Airflow 1 com ASP.NET e Node.js?\n\n#a #b #c",
+      "topic": "Airflow",
+      "draft": "single",
+      "failed": [],
+      "checked": [
+        "hook",
+        "one_idea_topic",
+        "one_idea_length",
+        "short_paragraphs",
+        "number_or_lesson",
+        "question_at_end",
+        "hashtags",
+        "no_links"
+      ]
+    },
+    {
+      "name": "a paragraph over 280 characters",
+      "text": "Airflow 1.\n\npalavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra \n\nE você?\n\n#a #b #c",
+      "topic": "Airflow",
+      "draft": "single",
+      "failed": [
+        "hook",
+        "short_paragraphs"
+      ],
+      "checked": [
+        "hook",
+        "one_idea_topic",
+        "one_idea_length",
+        "short_paragraphs",
+        "number_or_lesson",
+        "question_at_end",
+        "hashtags",
+        "no_links"
+      ]
+    },
+    {
+      "name": "Windows line breaks",
+      "text": "Airflow 1.\r\nSegunda linha.\r\n\r\nE você?\r\n\r\n#a #b #c",
+      "topic": "Airflow",
+      "draft": "single",
+      "failed": [],
+      "checked": [
+        "hook",
+        "one_idea_topic",
+        "one_idea_length",
+        "short_paragraphs",
+        "number_or_lesson",
+        "question_at_end",
+        "hashtags",
+        "no_links"
+      ]
+    },
+    {
+      "name": "a hook of three short lines counts two",
+      "text": "Airflow 1.\nlinha dois.\nzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz\n\nE você?\n\n#a #b #c",
+      "topic": "Airflow",
+      "draft": "single",
+      "failed": [
+        "short_paragraphs"
+      ],
+      "checked": [
+        "hook",
+        "one_idea_topic",
+        "one_idea_length",
+        "short_paragraphs",
+        "number_or_lesson",
+        "question_at_end",
+        "hashtags",
+        "no_links"
+      ]
+    }
+  ]
+}
