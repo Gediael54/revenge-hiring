@@ -54,8 +54,12 @@ export default function OptionPicker({
   const Heading = heading;
   const q = query.trim().toLowerCase();
   const isOn = (o: Option) => selected.includes(o.value);
-  // marked first, then the rest in the given order; the marked always show, whatever the search
-  const ordered = [...options.filter(isOn), ...options.filter((o) => !isOn(o))];
+  // the options marked when the picker opened come first; marking or unmarking while it is open moves nothing, so
+  // the option just clicked stays under the pointer (the order is taken again the next time it opens)
+  const [markedAtOpen] = useState(() => new Set(selected));
+  const first = (o: Option) => markedAtOpen.has(o.value);
+  const ordered = [...options.filter(first), ...options.filter((o) => !first(o))];
+  // the marked always show, whatever the search
   const found = ordered.filter((o) => isOn(o) || o.label.toLowerCase().includes(q));
   const shown = more ? found : found.slice(0, SHOWN);
   const hidden = found.length - shown.length;
