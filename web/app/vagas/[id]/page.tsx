@@ -112,8 +112,7 @@ export default async function PaginaVaga({ params }: { params: Promise<{ id: str
 
       {interview && <ResumeFromStories vagaId={v.id} replaces={Boolean(v.curriculo_editado)} />}
       {v.curriculo || v.curriculo_editado ? (
-        // a new edited resume (e.g. assembled from the stories) starts the editor over
-        <EditorCurriculo key={v.atualizada_em} vaga={v} />
+        <EditorCurriculo vaga={v} />
       ) : (
         <p className="painel suave p-4 text-sm">
           Esta vaga não tem currículo gerado pelo robô{v.status === "Não aderente" ? " (foi considerada não aderente)" : ""}.
