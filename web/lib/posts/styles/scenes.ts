@@ -22,9 +22,11 @@ function graph(st: Style, c: Ctx, r: Rect, list: N[], edges: [string, string, "g
   const s = scaleOf(r);
   // the names under the objects need room at the bottom
   if (labels.length) r = { ...r, h: r.h - 46 * s };
+  // the seed moves each object a little (a redo of the slide gives another arrangement of the same scene)
+  const jitter = () => (c.rnd() - 0.5) * 0.04;
   const specs: NodeSpec[] = list.map(([id, u, v, state, icon, n, size], i) => ({
     id,
-    c: at(r, u, v),
+    c: at(r, u + jitter(), v + jitter()),
     size: base * s * (size ?? 1),
     state,
     icon,
@@ -381,10 +383,10 @@ const inRect = ([x, y]: Pt, r: Rect) => x >= r.x && x <= r.x + r.w && y >= r.y &
  * object or text (the object the anchor is on excepted). The rules relax one by one when nothing fits; null when
  * even the boxes alone do not fit.
  */
-export function placeNear(size: { w: number; h: number }, anchor: Pt, area: Rect, avoid: Rect[], lines: Pt[][] = []): Rect | null {
+export function placeNear(size: { w: number; h: number }, anchor: Pt, area: Rect, avoid: Rect[], lines: Pt[][] = [], turn = 0): Rect | null {
   const { w, h } = size;
   const [ax, ay] = anchor;
-  const near: Pt[] = [
+  const sides: Pt[] = [
     [ax + 56, ay + 30],
     [ax + 56, ay - h - 30],
     [ax - 56 - w, ay + 30],
@@ -392,6 +394,8 @@ export function placeNear(size: { w: number; h: number }, anchor: Pt, area: Rect
     [ax - w / 2, ay + 64],
     [ax - w / 2, ay - h - 64],
   ];
+  // the seed picks which side is tried first
+  const near = [...sides.slice(turn % sides.length), ...sides.slice(0, turn % sides.length)];
   const grid: Pt[] = [];
   for (let y = area.y; y + h <= area.y + area.h; y += 16) for (let x = area.x; x + w <= area.x + area.w; x += 16) grid.push([x, y]);
   const d = ([x, y]: Pt) => Math.hypot(x + w / 2 - ax, y + h / 2 - ay);
@@ -424,7 +428,7 @@ export function placeTerms(st: Style, c: Ctx, terms: Term[], anchors: Pt[], area
     let size = st.termSize(t, 460);
     for (const width of [460, 340, 260]) {
       size = st.termSize(t, width);
-      spot = placeNear(size, anchor, area, avoidOf(c.cv), c.cv.lines);
+      spot = placeNear(size, anchor, area, avoidOf(c.cv), c.cv.lines, c.seed + i);
       if (spot) break;
     }
     if (!spot) lost++;

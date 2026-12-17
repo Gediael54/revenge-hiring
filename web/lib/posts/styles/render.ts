@@ -111,8 +111,8 @@ function buildOnce(input: SlideInput, rows: number): { cv: Canvas; layout: Layou
   const ai = input.ai && AI_SCENES.includes(slide.scene_id) ? input.ai : null;
   let anchors: Pt[];
   if (ai) {
-    const legend = slide.terms.length ? 150 : 0;
-    const img = { x: scene.x, y: scene.y, w: scene.w, h: scene.h - legend };
+    // the chips go in a legend band under the image (one row, more when they do not fit)
+    const img = { x: scene.x, y: scene.y, w: scene.w, h: drawn.h - (slide.terms.length ? LEGEND_ROW : 0) };
     cv.defs += `<clipPath id="ai"><rect x="${img.x}" y="${img.y}" width="${img.w}" height="${Math.round(img.h)}" rx="24"/></clipPath>`;
     cv.add(
       `<image x="${img.x}" y="${img.y}" width="${img.w}" height="${Math.round(img.h)}" preserveAspectRatio="xMidYMid slice" clip-path="url(#ai)" href="data:image/png;base64,${Buffer.from(ai).toString("base64")}"/>`,
