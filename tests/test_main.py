@@ -457,6 +457,8 @@ def test_coletar_whole_career_page_task_crash_has_no_page_rows(fontes_falsas, mo
 @pytest.fixture
 def ambiente(tmp_path, monkeypatch):
     """Config mínimo, perfil em arquivo, saída em tmp e as fases pesadas trocadas por falsos."""
+    # runs as outside GitHub Actions unless a test says otherwise (CI sets GITHUB_ACTIONS=true for every test)
+    monkeypatch.delenv("GITHUB_ACTIONS", raising=False)
     cfg = {"filtro": FILTRO, "preferencias": {"cargos": "Eng. de Dados", "modalidades": []},
            "max_vagas_por_execucao": 10, "paginas_carreira": [{"empresa": "Cfg", "url": "https://cfg/carreiras"}]}
     config = tmp_path / "fontes.yaml"
