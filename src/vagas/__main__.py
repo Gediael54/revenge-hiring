@@ -20,7 +20,7 @@ from pathlib import Path
 
 import yaml
 
-from . import catalogo_sites, curriculo_pdf, nomenclaturas
+from . import catalogo_sites, collection, curriculo_pdf, health, nomenclaturas
 from . import engines
 from .enriquecer import RAIZ, VagaEnriquecida, enriquecer, write_parts
 from .fontes import ats, corporativos, gupy, inhire, linkedin, solides, web
@@ -102,7 +102,12 @@ def _enrich_job(p: Perfil, v: Vaga, ai: dict, match: engines.MatchSettings, manu
     return e
 
 
-def coletar(cfg: dict, fontes: set[str] | None, perfis: list[Perfil]) -> list[Vaga]:
+def coletar(cfg: dict, fontes: set[str] | None, perfis: list[Perfil],
+            report: dict[str, collection.SourceResult] | None = None) -> list[Vaga]:
+    """Runs the chosen sources in parallel. Each job is tagged with its source (Vaga.extra["_source"]); `report`
+    receives one result per configured source (and per career page): how many jobs came back, or the error."""
+    paginas = cfg.get("paginas_carreira", [])
+    erros_paginas: dict[str, str] = {}
     tarefas = {
         "linkedin": lambda: linkedin.coletar(cfg.get("linkedin", {})),
         "gupy": lambda: gupy.coletar(cfg.get("gupy", {})) + gupy.coletar_empresas(cfg.get("gupy", {}).get("empresas", [])),
@@ -119,7 +124,7 @@ def coletar(cfg: dict, fontes: set[str] | None, perfis: list[Perfil]) -> list[Va
         "amazon": lambda: corporativos.amazon(cfg.get("termos_portais", ["python"])) if cfg.get("amazon") else [],
         "capgemini": lambda: corporativos.capgemini() if cfg.get("capgemini") else [],
         "ibm": lambda: corporativos.ibm() if cfg.get("ibm") else [],
-        "carreiras": lambda: web.paginas_carreira(cfg.get("paginas_carreira", [])),
+        "carreiras": lambda: web.paginas_carreira(paginas, erros=erros_paginas),
         # uma busca web por perfil: cada um procura cargos diferentes
         "web": lambda: [v for p in perfis for v in web.busca_aberta(cfg.get("busca_web", {}), p.preferencias)],
     }
@@ -127,13 +132,29 @@ def coletar(cfg: dict, fontes: set[str] | None, perfis: list[Perfil]) -> list[Va
     vagas: list[Vaga] = []
     if not escolhidas:
         return vagas
+    resultados: dict[str, collection.SourceResult] = {}
     with ThreadPoolExecutor(max_workers=len(escolhidas)) as pool:
         futuros = {pool.submit(f): nome for nome, f in escolhidas.items()}
         for fut in as_completed(futuros):
+            nome = futuros[fut]
             try:
-                vagas += fut.result()
-            except Exception:  # uma fonte fora do ar não derruba as outras
-                log.exception("fonte %s falhou", futuros[fut])
+                lote = fut.result()
+            except Exception as erro:  # uma fonte fora do ar não derruba as outras
+                log.exception("fonte %s falhou", nome)
+                resultados[nome] = collection.SourceResult(nome, error=str(erro)[:300] or type(erro).__name__)
+                continue
+            for v in lote:
+                v.extra[collection.SOURCE] = nome
+            resultados[nome] = collection.SourceResult(nome, found=len(lote))
+            vagas += lote
+    if report is not None:
+        report.update({k: r for k, r in resultados.items() if collection.configured(cfg, k, len(perfis))})
+        if "carreiras" in report:
+            # each page is alerted on its own; the family row only keeps the total (and a crash of the whole task)
+            report["carreiras"].alert_on_zero = False
+            if not report["carreiras"].error:
+                report.update(collection.page_results(paginas, [v for v in vagas if collection.source_of(v) == "carreiras"],
+                                                      erros_paginas))
     return vagas
 
 
@@ -166,13 +187,18 @@ def completar_descricoes(vagas: list[Vaga], cfg: dict) -> None:
         _completar(v, cfg)
 
 
-def selecionar(perfil: Perfil, brutas: list[Vaga], ja: tuple[set[str], set[str]], cfg: dict, limite: int | None) -> list[Vaga]:
-    """Vagas novas do perfil: passam no filtro, não estão no banco, mais recentes primeiro, até o limite."""
+def selecionar(perfil: Perfil, brutas: list[Vaga], ja: tuple[set[str], set[str]], cfg: dict, limite: int | None,
+               janela: collection.Window | None = None) -> list[Vaga]:
+    """Vagas novas do perfil: passam no filtro, não estão no banco, mais recentes primeiro, até o limite.
+
+    janela: the run's collection window (docs/plan.md step 12); without it (runs without the database) the profile
+    filter's dias_max decides and jobs without a date pass."""
+    recente = janela.allows if janela else perfil.filtro.recente
     links, chaves = set(ja[0]), set(ja[1])
     excluir = re.compile(cfg["empresas_excluir"], re.I) if cfg.get("empresas_excluir") else None
     novas = []
     for v in brutas:
-        if not v.url or not perfil.filtro.passa(v):
+        if not v.url or not perfil.filtro.passa(v) or (v.publicada_em and not recente(v)):
             continue
         if excluir and excluir.search(v.empresa):
             continue
@@ -183,7 +209,7 @@ def selecionar(perfil: Perfil, brutas: list[Vaga], ja: tuple[set[str], set[str]]
         novas.append(v)
     # Fontes que só dão a data no detalhe: busca antes de ordenar, para não caírem no fim da fila.
     completar_descricoes([v for v in novas if v.publicada_em is None and v.fonte.startswith(("InHire", "Workday"))], cfg)
-    novas = [v for v in novas if perfil.filtro.recente(v)]
+    novas = [v for v in novas if recente(v)]
     novas.sort(key=lambda v: v.publicada_em.timestamp() if v.publicada_em else 0, reverse=True)
     teto = limite if limite is not None else perfil.max_vagas
     if teto <= 0:  # 0 = sem limite
@@ -360,6 +386,35 @@ def processar_pedidos(banco, perfis_por_id: dict[str, Perfil], ai: dict | None =
     return feitos
 
 
+def conferir_amostra(cfg: dict, perfis: list[Perfil], brutas: list[Vaga], ja: dict[str, tuple[set[str], set[str]]],
+                     relatorio: dict[str, collection.SourceResult], ajustes: collection.Settings,
+                     agora: datetime) -> list[collection.SampleResult]:
+    """Sample check (#21): the day's sites of the sources read in this run, read again on their own. A sampled job
+    that some profile would search for must have arrived: collected now or already stored for some profile."""
+    familias = {collection.family_of_key(k) for k in relatorio}
+    sites = [s for s in catalogo_sites.sites_da_base(cfg) if health.family_of(s) in familias]
+    links = {v.chave_url for v in brutas}.union(*(j[0] for j in ja.values()))
+    chaves = {v.chave_titulo for v in brutas}.union(*(j[1] for j in ja.values()))
+    excluir = re.compile(cfg["empresas_excluir"], re.I) if cfg.get("empresas_excluir") else None
+
+    def elegivel(v: Vaga) -> bool:
+        return not (excluir and excluir.search(v.empresa)) and any(p.filtro.passa(v) for p in perfis)
+
+    return collection.sample_check(sites, lambda site: health.list_jobs(site, cfg), (links, chaves), elegivel,
+                                   ajustes, agora.date())
+
+
+def registrar_coleta(banco, cfg: dict, iniciada: str, relatorio: dict[str, collection.SourceResult],
+                     alertas: dict[str, str], amostra: list[collection.SampleResult]) -> None:
+    """source_runs (the next run's window starts from here), career page status and the sample check."""
+    try:
+        banco.record_source_runs(collection.run_rows(iniciada, relatorio, alertas))
+        banco.record_sample_checks([r.row(iniciada) for r in amostra])
+        health.save(banco, collection.page_status_rows(cfg.get("paginas_carreira", []), relatorio, alertas, iniciada))
+    except Exception:  # the jobs are already stored: bookkeeping must not fail the run
+        log.exception("não consegui gravar o registro da coleta")
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="vagas")
     ap.add_argument("--config", default=str(RAIZ / "config" / "fontes.yaml"))
@@ -377,7 +432,8 @@ def main(argv: list[str] | None = None) -> int:
     ai = ai_settings(cfg)
     match = engines.MatchSettings(threshold=match_threshold(cfg))
     hoje = date.today().strftime("%d/%m/%Y")
-    iniciada = datetime.now(timezone.utc).isoformat()
+    agora = datetime.now(timezone.utc)
+    iniciada = agora.isoformat()
     saida = Path(args.saida)
     saida.mkdir(parents=True, exist_ok=True)
 
@@ -423,10 +479,17 @@ def main(argv: list[str] | None = None) -> int:
         ap.error(f"fonte desconhecida: {', '.join(sorted(desconhecidas))}. Válidas: {', '.join(TODAS_AS_FONTES)}")
     # áreas de areas_padrao (config/nomenclaturas.yaml, ao lado do fontes.yaml) somam termos às buscas
     catalogo = nomenclaturas.carregar(Path(args.config).with_name("nomenclaturas.yaml"))
-    brutas = coletar(juntar_termos(nomenclaturas.juntar_areas(cfg, catalogo), perfis), fontes, perfis)
+    relatorio: dict[str, collection.SourceResult] = {}
+    brutas = coletar(juntar_termos(nomenclaturas.juntar_areas(cfg, catalogo), perfis), fontes, perfis, relatorio)
     log.info("coletadas %d vagas", len(brutas))
 
-    selecao = {p.id: selecionar(p, brutas, ja[p.id], cfg, args.max) for p in perfis}
+    janela, historico, ajustes, amostra = None, [], collection.Settings(), []
+    if banco:
+        ajustes = collection.Settings.from_rows(banco.collection_settings())
+        lidas = set(relatorio) | {collection.source_of(v) for v in brutas}
+        janela, historico = collection.daily_window(banco, brutas, lidas, agora, ajustes)
+        amostra = conferir_amostra(cfg, perfis, brutas, ja, relatorio, ajustes, agora)
+    selecao = {p.id: selecionar(p, brutas, ja[p.id], cfg, args.max, janela) for p in perfis}
 
     if args.so_coletar:
         for p in perfis:
@@ -459,6 +522,15 @@ def main(argv: list[str] | None = None) -> int:
                 nome = curriculo_pdf.nome_arquivo(e.dados["empresa"] or e.vaga.empresa, e.dados["titulo"] or e.vaga.titulo, data_arquivo)
                 curriculo_pdf.gerar(e.dados["curriculo"], e.dados["idioma"], pasta / "curriculos" / nome)
 
+    alertas = collection.source_alerts(relatorio, historico, ajustes)
+    linhas_alerta = [f"{r.label}: falhou ({r.error})" for _, r in sorted(relatorio.items()) if r.error]
+    linhas_alerta += list(alertas.values()) + collection.sample_alerts(amostra, ajustes)
+    if banco:
+        registrar_coleta(banco, cfg, iniciada, relatorio, alertas, amostra)
+    if os.environ.get("GITHUB_ACTIONS") == "true":
+        for linha in linhas_alerta:
+            print(collection.annotation(linha))
+    md_total.append(collection.alerts_markdown(linhas_alerta))
     if banco:
         try:
             limpeza = cfg.get("limpeza", {})

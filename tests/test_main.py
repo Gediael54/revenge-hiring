@@ -273,6 +273,29 @@ class BancoFalso:
     def registrar_execucao(self, perfil_id, iniciada, novas, descartadas, falhas, resumo):
         self.execucoes.append((perfil_id, novas, descartadas, falhas, resumo))
 
+    # reliable collection (vagas.collection): no history, sightings in memory
+    historico = ()
+    ajustes = ()
+
+    def collection_settings(self):
+        return list(self.ajustes)
+
+    def source_history(self, since):
+        return list(self.historico)
+
+    def recent_sightings(self, since):
+        return {}
+
+    def record_sightings(self, rows):
+        self.avistadas = rows
+        return {r["chave_url"]: r["backlog"] for r in rows}
+
+    def record_source_runs(self, rows):
+        self.fontes_registradas = rows
+
+    def record_sample_checks(self, rows):
+        self.amostras = rows
+
 
 def _pedido(id, perfil_id="p1", **kw):
     p = {"id": id, "perfil_id": perfil_id, "titulo": "Engenheiro de Dados", "empresa": "Acme", "url": "",
@@ -329,7 +352,7 @@ def fontes_falsas(monkeypatch):
     args = {}
 
     def fonte(nome, n=1):
-        def f(*a):
+        def f(*a, **kw):
             args[nome] = a
             return [_v(f"{nome} {i}", url=f"https://{nome}/{i}") for i in range(n)]
         return f
@@ -387,6 +410,46 @@ def test_coletar_fonte_que_falha_nao_derruba_as_outras(fontes_falsas, monkeypatc
 
 def test_coletar_fonte_desconhecida_devolve_vazio(fontes_falsas):
     assert m.coletar({}, {"linkdin"}, []) == []
+    report = {}
+    m.coletar({"greenhouse": ["acme"]}, {"greenhouse"}, [], report)
+    assert list(report) == ["greenhouse"]
+
+
+def test_coletar_reports_each_configured_source_and_career_page(fontes_falsas, monkeypatch):
+    from vagas import collection
+
+    def pages(paginas, erros=None):
+        erros["https://sap"] = "tempo esgotado"
+        return [_v("Eng EY", url="https://ey/1", fonte="Página de Carreiras - EY"),
+                _v("Eng ?", url="https://x/1", fonte="Página de Carreiras - Outra")]
+
+    def broken(*a):
+        raise ConnectionError()
+
+    monkeypatch.setattr(m.web, "paginas_carreira", pages)
+    monkeypatch.setattr(m.ats, "lever", broken)
+    cfg = {"greenhouse": ["acme"], "lever": ["x"], "paginas_carreira": [{"empresa": "EY", "url": "https://ey"},
+                                                                         {"empresa": "SAP", "url": "https://sap"}]}
+    report = {}
+    vagas = m.coletar(cfg, {"greenhouse", "lever", "ashby", "carreiras"}, [], report)
+    assert {k: (r.found, r.error, r.alert_on_zero) for k, r in report.items()} == {
+        "greenhouse": (1, None, True),
+        "lever": (0, "ConnectionError", True),
+        "carreiras": (2, None, False),           # the pages are alerted one by one
+        "carreiras:https://ey": (1, None, True),
+        "carreiras:https://sap": (0, "tempo esgotado", True),
+    }  # ashby has nothing configured: no row, no alert
+    assert sorted(collection.source_of(v) for v in vagas) == ["ashby", "carreiras", "carreiras:https://ey", "greenhouse"]
+
+
+def test_coletar_whole_career_page_task_crash_has_no_page_rows(fontes_falsas, monkeypatch):
+    def broken(paginas, erros=None):
+        raise RuntimeError("claude não instalado")
+
+    monkeypatch.setattr(m.web, "paginas_carreira", broken)
+    report = {}
+    m.coletar({"paginas_carreira": [{"empresa": "EY", "url": "https://ey"}]}, {"carreiras"}, [], report)
+    assert list(report) == ["carreiras"] and report["carreiras"].error == "claude não instalado"
 
 
 # ---------------- main ----------------
@@ -394,6 +457,8 @@ def test_coletar_fonte_desconhecida_devolve_vazio(fontes_falsas):
 @pytest.fixture
 def ambiente(tmp_path, monkeypatch):
     """Config mínimo, perfil em arquivo, saída em tmp e as fases pesadas trocadas por falsos."""
+    # runs as outside GitHub Actions unless a test says otherwise (CI sets GITHUB_ACTIONS=true for every test)
+    monkeypatch.delenv("GITHUB_ACTIONS", raising=False)
     cfg = {"filtro": FILTRO, "preferencias": {"cargos": "Eng. de Dados", "modalidades": []},
            "max_vagas_por_execucao": 10, "paginas_carreira": [{"empresa": "Cfg", "url": "https://cfg/carreiras"}]}
     config = tmp_path / "fontes.yaml"
@@ -402,15 +467,17 @@ def ambiente(tmp_path, monkeypatch):
     perfil.write_text("Sou engenheira de dados.", encoding="utf-8")
     monkeypatch.delenv("GITHUB_STEP_SUMMARY", raising=False)
 
-    estado = {"coletar": [], "pdfs": [], "brutas": [
+    estado = {"coletar": [], "pdfs": [], "relatorio": {}, "brutas": [
         _v("Engenheiro de Dados", empresa="Boa", url="https://boa/1", dias=0),
         _v("Engenheiro de Dados", empresa="Fraca", url="https://fraca/1", dias=1),
         _v("Engenheiro de Dados", empresa="Erro", url="https://erro/1", dias=2),
         _v("Vendedor", empresa="Fora", url="https://fora/1"),
     ]}
 
-    def falso_coletar(cfg, fontes, perfis):
+    def falso_coletar(cfg, fontes, perfis, report=None):
         estado["coletar"].append((cfg, fontes, perfis))
+        if report is not None:
+            report.update(estado["relatorio"])
         return estado["brutas"]
 
     def falso_enriquecer(vaga, texto, pref):
@@ -526,9 +593,79 @@ def test_main_com_banco_completo(ambiente, monkeypatch):
     (linhas,) = banco.lotes
     assert [l["empresa"] for l in linhas] == ["Boa"]
     (exec_,) = banco.execucoes
-    assert exec_[:4] == ("p1", 1, 0, 1) and exec_[4].startswith("## Ana — ")
+    # "Erro" was published 2 days ago: outside the 1-day window of a source with no history (collection_settings)
+    assert exec_[:4] == ("p1", 1, 0, 0) and exec_[4].startswith("## Ana — ")
     assert ambiente["pdfs"] == []  # com banco o PDF não é gerado aqui
     assert (ambiente["saida"] / "Ana" / "linhas.json").exists()
+
+
+def test_main_daily_window_alerts_and_sample_check(ambiente, monkeypatch, capsys, caplog):
+    import vagas.banco
+    from vagas import collection
+
+    agora = datetime.now(timezone.utc)
+    for v in ambiente["brutas"]:
+        v.extra[collection.SOURCE] = "greenhouse"
+    sem_data = _v("Engenheiro de Dados IBM", empresa="IBM", url="https://ibm/1", dias=None, fonte="Portal IBM")
+    sem_data.extra[collection.SOURCE] = "ibm"
+    ambiente["brutas"].append(sem_data)
+    ambiente["relatorio"].update(greenhouse=collection.SourceResult("greenhouse", 4),
+                                 ibm=collection.SourceResult("ibm", 1),
+                                 eightfold=collection.SourceResult("eightfold", 0),
+                                 lever=collection.SourceResult("lever", error="HTTP 500"))
+    cfg = yaml.safe_load(ambiente["config"].read_text(encoding="utf-8"))
+    cfg.update(greenhouse=["acme"], lever=["lev"], empresas_excluir="unimed caruaru")
+    ambiente["config"].write_text(yaml.safe_dump(cfg, allow_unicode=True), encoding="utf-8")
+
+    banco = BancoFalso(perfis=[{"id": "p1", "nome": "Ana", "perfil": "texto"}])
+    tres_dias = (agora - timedelta(days=3)).isoformat()
+    banco.historico = [{"source": "greenhouse", "run_started_at": tres_dias, "found": 9},  # missed two days
+                       {"source": "ibm", "run_started_at": tres_dias, "found": 2},
+                       {"source": "eightfold", "run_started_at": tres_dias, "found": 12}]
+    banco.ajustes = [{"key": "sample_jobs_per_site", "value": 3}, {"key": "sample_min_coverage_pct", "value": 90}]
+    monkeypatch.setattr(vagas.banco, "Banco", lambda: banco)
+    lidos = []
+
+    def list_jobs(site, cfg_):
+        lidos.append(site["url"])
+        return [_v("Engenheiro de Dados", empresa="Boa", url="https://boa/1"),
+                _v("Engenheiro de Dados", empresa="Sumiu", url="https://sumiu/1"),
+                _v("Engenheiro de Dados", empresa="Unimed Caruaru", url="https://unimed/1"),
+                _v("Vendedor", empresa="Fora", url="https://fora/2")]
+
+    monkeypatch.setattr(m.health, "list_jobs", list_jobs)
+    salvos = []
+    monkeypatch.setattr(m.health, "save", lambda b, rows: salvos.append(rows))
+    monkeypatch.setenv("GITHUB_ACTIONS", "true")
+
+    assert m.main(_args(ambiente)) == 0
+
+    (linhas,) = banco.lotes
+    # the window of greenhouse reaches back to its last good run; IBM's undated job is new and its source is known
+    assert sorted(l["empresa"] for l in linhas) == ["Boa", "Fraca", "IBM"]
+    assert banco.avistadas == [{"chave_url": "ibm/1", "source": "ibm", "backlog": False}]
+    rows = {r["source"]: r for r in banco.fontes_registradas}
+    assert rows["eightfold"]["alert"].startswith("eightfold: 0 vagas sem erro (em ")
+    assert rows["lever"]["error"] == "HTTP 500" and rows["greenhouse"]["alert"] is None
+    assert sorted(lidos) == ["https://job-boards.greenhouse.io/acme", "https://jobs.lever.co/lev"]
+    (amostra, _) = sorted(banco.amostras, key=lambda r: r["site_url"])
+    assert amostra["sampled"] == 2 and amostra["missing"] == ["https://sumiu/1"]  # Unimed Caruaru is never searched
+    assert salvos == [[]]  # no career page in this run's report
+    out = capsys.readouterr().out
+    assert "::warning title=Coleta de vagas::lever: falhou (HTTP 500)" in out
+    assert "::warning title=Coleta de vagas::eightfold: 0 vagas sem erro" in out
+    assert "::warning title=Coleta de vagas::Conferência por amostra em Acme: 1 de 2 vagas chegaram (50%25)" in out  # % escaped for GitHub
+    md = (ambiente["saida"] / "resumo.md").read_text(encoding="utf-8")
+    assert "### Alertas da coleta" in md and "- eightfold: 0 vagas sem erro" in md
+
+    # bookkeeping that fails is logged; the run still ends well
+    def quebra(rows):
+        raise RuntimeError("source_runs fora do ar")
+
+    banco.record_source_runs = quebra
+    banco.lotes.clear()
+    assert m.main(_args(ambiente)) == 0
+    assert "não consegui gravar o registro da coleta" in caplog.text
 
 
 def test_selecionar_ignora_empresas_excluidas():

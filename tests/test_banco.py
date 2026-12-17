@@ -234,3 +234,52 @@ def test_vagas_do_perfil_e_atualizar_vaga():
     get, patch = s.chamadas
     assert get["params"] == {"perfil_id": "eq.p1", "select": "id,status"}
     assert patch["metodo"] == "PATCH" and patch["params"] == {"id": "eq.7"} and patch["json"] == {"status": "Nova"}
+
+
+# ---------------------------------------------------------------- reliable collection
+
+def test_collection_settings_and_source_history():
+    from datetime import timezone
+
+    b, s = _banco(Resposta([{"key": "window_max_days", "value": 7}]), Resposta([{"source": "lever"}]))
+    assert b.collection_settings() == [{"key": "window_max_days", "value": 7}]
+    since = datetime(2026, 12, 1, tzinfo=timezone.utc)
+    assert b.source_history(since) == [{"source": "lever"}]
+    assert s.chamadas[0]["url"] == f"{REST}/collection_settings"
+    assert s.chamadas[1]["url"] == f"{REST}/source_runs"
+    assert s.chamadas[1]["params"] == {"run_started_at": "gte.2026-12-01T00:00:00+00:00",
+                                       "select": "source,run_started_at,found,error,alert"}
+
+
+def test_recent_sightings_leave_the_backlog_out():
+    from datetime import timezone
+
+    b, s = _banco(Resposta([{"chave_url": "a/1", "first_seen_at": "2026-12-16T11:00:00Z"}]))
+    seen = b.recent_sightings(datetime(2026, 12, 16, tzinfo=timezone.utc))
+    assert seen == {"a/1": datetime(2026, 12, 16, 11, tzinfo=timezone.utc)}
+    assert s.chamadas[0]["url"] == f"{REST}/job_sightings"
+    assert s.chamadas[0]["params"]["backlog"] == "is.false"
+    assert s.chamadas[0]["params"]["first_seen_at"] == "gte.2026-12-16T00:00:00+00:00"
+
+
+def test_record_sightings_keeps_existing_rows_and_returns_only_the_new_ones():
+    rows = [{"chave_url": f"a/{i}", "source": "ibm", "backlog": False} for i in range(250)]
+    b, s = _banco(Resposta([{"chave_url": "a/1", "backlog": False}]), Resposta([{"chave_url": "a/240", "backlog": True}]))
+    assert b.record_sightings(rows) == {"a/1": False, "a/240": True}
+    assert [len(c["json"]) for c in s.chamadas] == [200, 50]
+    assert s.chamadas[0]["params"] == {"on_conflict": "chave_url", "select": "chave_url,backlog"}
+    assert s.chamadas[0]["headers"]["Prefer"] == "resolution=ignore-duplicates,return=representation"
+
+
+def test_record_source_runs_and_sample_checks_skip_empty_lists():
+    b, s = _banco()
+    b.record_source_runs([])
+    b.record_sample_checks([])
+    assert s.chamadas == []
+    b.record_source_runs([{"source": "lever"}])
+    b.record_sample_checks([{"site_url": "u"}])
+    assert [(c["url"], c["json"]) for c in s.chamadas] == [(f"{REST}/source_runs", [{"source": "lever"}]),
+                                                         (f"{REST}/sample_checks", [{"site_url": "u"}])]
+    b, s = _banco(Resposta(status_code=500))
+    with pytest.raises(requests.HTTPError):
+        b.record_source_runs([{"source": "lever"}])

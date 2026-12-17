@@ -53,8 +53,10 @@ def _para_vagas(itens: list[dict]) -> list[Vaga]:
     return vagas
 
 
-def paginas_carreira(paginas: list[dict], por_chamada: int = 5) -> list[Vaga]:
-    """Lê as páginas em lotes (poucas por chamada, para o Claude abrir todas com calma)."""
+def paginas_carreira(paginas: list[dict], por_chamada: int = 5, erros: dict[str, str] | None = None) -> list[Vaga]:
+    """Lê as páginas em lotes (poucas por chamada, para o Claude abrir todas com calma).
+
+    erros: when given, receives {page url: error} for the pages of a batch Claude could not read."""
     vagas: list[Vaga] = []
     for i in range(0, len(paginas), por_chamada):
         lote = paginas[i : i + por_chamada]

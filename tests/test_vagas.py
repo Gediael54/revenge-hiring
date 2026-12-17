@@ -72,7 +72,8 @@ def test_filtro():
     assert not f.passa(_vaga("Estágio em Dados", fonte="Gupy"))
     assert not f.passa(_vaga("Data Engineer", local="Berlin, Germany"))
     assert f.passa(_vaga("Data Engineer", local="Berlin", fonte="LinkedIn Vagas"))
-    assert not f.passa(_vaga("Data Engineer", dias=30))
+    # how recent a job is belongs to the collection window (vagas.collection), not to the profile filter
+    assert f.passa(_vaga("Data Engineer", dias=30)) and not f.recente(_vaga("Data Engineer", dias=30))
 
 
 def test_pdf(tmp_path):

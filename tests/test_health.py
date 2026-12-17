@@ -151,3 +151,20 @@ def test_save_patches_each_row_by_url():
         }),
         "checked",
     ]
+
+
+@pytest.mark.parametrize("site,family", [
+    ({"url": "https://jobs.lever.co/acme", "sistema": "Lever"}, "lever"),
+    ({"url": "https://acme.gupy.io/", "sistema": "Gupy"}, "gupy"),
+    ({"url": "https://careers.microsoft.com/v2", "sistema": "Portal próprio"}, "eightfold"),
+    ({"url": "https://www.amazon.jobs/en", "sistema": "Portal próprio"}, "amazon"),
+    ({"url": "https://www.ibm.com/careers", "sistema": "Portal próprio"}, "ibm"),
+    ({"url": "https://acme.com/careers", "sistema": "Portal próprio"}, None),
+    ({"url": "https://ey.com/careers", "sistema": PAGINA}, None),
+])
+def test_family_of_maps_a_site_to_the_daily_run_source(site, family):
+    assert health.family_of(site) == family
+
+
+def test_list_jobs_returns_the_jobs_themselves(collectors):
+    assert health.list_jobs({"url": "https://jobs.lever.co/acme", "sistema": "Lever"}, {}) == ["job"]

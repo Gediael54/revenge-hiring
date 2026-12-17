@@ -14,6 +14,7 @@ from urllib.parse import urlsplit
 from .catalogo_sites import PAGINA, sites_da_base
 from .fontes import ats, corporativos, gupy, inhire
 from .http import pedir
+from .modelos import Vaga
 
 log = logging.getLogger(__name__)
 
@@ -31,41 +32,66 @@ def _subdomain(url: str) -> str:
     return urlsplit(url).netloc.split(".")[0]
 
 
-def count_jobs(site: dict, cfg: dict) -> int:
-    """Number of jobs the robot can read from this site right now. Raises on failure."""
+# system shown on the "Sites de carreira" screen -> the robot's source family (python -m vagas --fontes)
+SYSTEM_FAMILY = {
+    "Greenhouse": "greenhouse", "Lever": "lever", "Ashby": "ashby", "SmartRecruiters": "smartrecruiters",
+    "Workable": "workable", "Recruitee": "recruitee", "InHire": "inhire", "Gupy": "gupy", "Workday": "workday",
+}
+
+
+def family_of(site: dict) -> str | None:
+    """The source family that collects this site in the daily run; None for pages read by Claude."""
+    system = site["sistema"]
+    if system in SYSTEM_FAMILY:
+        return SYSTEM_FAMILY[system]
+    if system != "Portal próprio":
+        return None
+    host = urlsplit(site["url"]).netloc
+    if "eightfold" in host or "careers.microsoft" in host:
+        return "eightfold"
+    return next((name for name in ("amazon", "capgemini", "ibm") if name in host), None)
+
+
+def list_jobs(site: dict, cfg: dict) -> list[Vaga]:
+    """The jobs the robot can read from this site right now. Raises on failure."""
     url, system = site["url"], site["sistema"]
     if system == "Greenhouse":
-        return len(ats.greenhouse([_token(url)]))
+        return ats.greenhouse([_token(url)])
     if system == "Lever":
-        return len(ats.lever([_token(url)]))
+        return ats.lever([_token(url)])
     if system == "Ashby":
-        return len(ats.ashby([_token(url)]))
+        return ats.ashby([_token(url)])
     if system == "SmartRecruiters":
-        return len(ats.smartrecruiters([_token(url)]))
+        return ats.smartrecruiters([_token(url)])
     if system == "Workable":
-        return len(ats.workable([_token(url)]))
+        return ats.workable([_token(url)])
     if system == "Recruitee":
-        return len(ats.recruitee([_subdomain(url)]))
+        return ats.recruitee([_subdomain(url)])
     if system == "InHire":
-        return len(inhire.coletar([_subdomain(url)]))
+        return inhire.coletar([_subdomain(url)])
     if system == "Gupy":
-        return len(gupy.coletar_empresas([_subdomain(url)]))
+        return gupy.coletar_empresas([_subdomain(url)])
     if system == "Workday":
         match = [w for w in cfg.get("workday", []) if w["host"] in url]
-        return len(ats.workday(match, cfg.get("workday_termos", ["data"])[:1])) if match else 0
+        return ats.workday(match, cfg.get("workday_termos", ["data"])[:1]) if match else []
     if system == "Portal próprio":
-        host = urlsplit(url).netloc
-        if "eightfold" in host or "careers.microsoft" in host:
-            match = [e for e in cfg.get("eightfold", []) if e["host"] == host]
-            return len(corporativos.eightfold(match, ["python"]))
-        if "amazon" in host:
-            return len(corporativos.amazon(["software"]))
-        if "capgemini" in host:
-            return len(corporativos.capgemini())
-        if "ibm" in host:
-            return len(corporativos.ibm())
-        return 0
+        family = family_of(site)
+        if family == "eightfold":
+            host = urlsplit(url).netloc
+            return corporativos.eightfold([e for e in cfg.get("eightfold", []) if e["host"] == host], ["python"])
+        if family == "amazon":
+            return corporativos.amazon(["software"])
+        if family == "capgemini":
+            return corporativos.capgemini()
+        if family == "ibm":
+            return corporativos.ibm()
+        return []
     raise ValueError(f"unknown system {system}")
+
+
+def count_jobs(site: dict, cfg: dict) -> int:
+    """Number of jobs the robot can read from this site right now. Raises on failure."""
+    return len(list_jobs(site, cfg))
 
 
 def check_page(url: str) -> tuple[int | None, str | None]:
