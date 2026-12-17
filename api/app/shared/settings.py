@@ -2,8 +2,10 @@
 
 from functools import lru_cache
 
-from pydantic import Field, SecretStr
+from pydantic import Field, HttpUrl, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+JWKS_PATH = "/auth/v1/.well-known/jwks.json"
 
 
 class Settings(BaseSettings):
@@ -11,10 +13,19 @@ class Settings(BaseSettings):
 
     model_config = SettingsConfigDict(frozen=True, extra="ignore")
 
-    # Same secret the database uses to check tokens (Supabase: Project Settings -> API -> JWT secret).
-    supabase_jwt_secret: SecretStr = Field(min_length=1)
+    # Project URL (public). Its JWKS holds the public keys that sign user tokens (ES256/RS256).
+    supabase_url: HttpUrl
+    # Legacy HS256 secret. Only the local Supabase (development, CI) signs with it; unset in production.
+    supabase_jwt_secret: SecretStr | None = Field(default=None, min_length=1)
     # Audience Supabase Auth puts in tokens of signed-in users.
     supabase_jwt_audience: str = Field(default="authenticated", min_length=1)
+    # How long the fetched JWKS is trusted before it is fetched again.
+    supabase_jwks_ttl_seconds: float = Field(default=600, gt=0)
+
+    @property
+    def jwks_url(self) -> str:
+        """Where the project publishes its signing keys."""
+        return str(self.supabase_url).rstrip("/") + JWKS_PATH
 
 
 @lru_cache(maxsize=1)
