@@ -169,6 +169,21 @@ Built on branch `feature/posts-engine` (2026-12-16), details in `docs/posts.md`;
 Only the previous day's jobs; sources returning 0 without an error raise an alert; sample check of what the source
 shows against what arrived; slow layout sweep; React key warning.
 
+Built on branch `feature/reliable-collection` (2026-12-17), code in `src/vagas/collection.py`, thresholds in the
+table `collection_settings` (migration `20261217110000_reliable_collection.sql`):
+
+- Window [#20]: each source keeps the jobs published since its last good run (`source_runs`) minus
+  `window_overlap_hours`; `window_fallback_days` (1) when it never ran; never older than `window_max_days` (7). A date
+  without a time counts for the whole day. Jobs without a date (IBM, career pages, web search, InHire/Workday before
+  the detail) count from the first time the robot saw them (`job_sightings`); the first read of a source new to the
+  robot is its backlog: recorded, never kept.
+- Alerts [#19]: a configured source (or career page) with fewer than `min_jobs_per_source` jobs and no error becomes
+  a GitHub Actions warning, a "Alertas da coleta" section of the run summary, a `source_runs.alert` and, for career
+  pages, the status on "Sites de carreira". Errors are listed there too.
+- Sample check [#21]: `sample_sites_per_run` sites (daily rotation) of the sources read are read again on their own;
+  `sample_jobs_per_site` jobs some profile would search for (fixed sample by link hash) must have arrived (collected
+  now or already stored). Below `sample_min_coverage_pct` it alerts; every check goes to `sample_checks`.
+
 ## Step 13 - Configuration and security [#1, #3, #4, #5, #6, #9, #7]
 
 VERCEL_TOKEN so CI deploys by itself; Google login; own SMTP; dedicated GitHub and Supabase tokens; preview

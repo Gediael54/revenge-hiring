@@ -37,7 +37,9 @@ filtro:
   excluir: '(est[aá]gi|internship|aprendiz|trainee|vendedor|sales representative|sales executive|account executive|executiv[oa] de contas|consultor[ae]? comercial|banco de talentos|^copy of|recepcionista|motorista|almoxarife)'
 # Para fontes que não são só do Brasil (Greenhouse, Lever, Ashby, Workday), a vaga precisa citar um destes termos na localização.
   localizacao_ok: '(brasil|brazil|\bbr\b|latam|latin america|am[eé]rica latina|south america|s[aã]o paulo|rio de janeiro|recife|pernambuco|belo horizonte|curitiba|florian[oó]polis|porto alegre|campinas|bras[ií]lia|remoto|remote - brazil)'
-  # Vagas publicadas há mais de N dias são ignoradas (quando a fonte informa a data).
+  # Só nas execuções sem banco (--seco, --so-coletar): vagas publicadas há mais de N dias são ignoradas.
+  # Na busca diária vale a janela da tabela collection_settings: cada fonte traz só o que saiu desde a sua última
+  # execução boa (src/vagas/collection.py).
   dias_max: 7
 
 # Áreas do catálogo config/nomenclaturas.yaml cujos termos_busca entram nas buscas por palavra-chave
