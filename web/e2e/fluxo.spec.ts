@@ -103,6 +103,7 @@ test("fluxo completo: vagas, currículo editado, PDF, status, perfil, pedido e s
   await page.getByRole("link", { name: "Vagas" }).click();
   await page.getByRole("link", { name: "+ Adicionar vaga" }).click();
   await expect(page.getByRole("heading", { name: "Adicionar vaga" })).toBeVisible();
+  await page.waitForLoadState("networkidle"); // see minha-base.spec.ts: a submit right after navigating can be lost
   await page.getByRole("button", { name: "Enviar para o robô" }).click();
   await expect(page.getByText("Cole o link da vaga ou a descrição")).toBeVisible();
   await page.getByLabel("Link da vaga").fill("https://exemplo.com/vagas/123");
