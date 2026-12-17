@@ -1,15 +1,18 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import PostActions from "@/components/PostActions";
-import PostCarousel from "@/components/PostCarousel";
+import CarouselStudio from "@/components/CarouselStudio";
 import PostChips from "@/components/PostChips";
 import PostImage from "@/components/PostImage";
-import { makePostImage } from "@/app/publicacoes/acoes";
+import { makeCarouselSet, makePostImage, redoCarouselSlide, savePublicationTitle } from "@/app/publicacoes/acoes";
+import { scriptOfPost } from "@/lib/posts/styles/script";
+import { publicationTitle, startStyle, studioSets } from "@/lib/posts/styles/sets";
 import type { Post } from "@/lib/posts/types";
 import { downloadName, imageUrl, postDate } from "@/lib/posts/view";
 import { supabaseServidor } from "@/lib/supabase/server";
 
-// making the image (AI calls + drawing + upload; a carousel makes 6 to 8 slides and a PDF) runs in this function
+// making the image (AI calls + drawing + upload; a carousel set draws, re-checks and uploads 3 to 10 slides) runs in
+// this function
 export const maxDuration = 60;
 
 export default async function Publicacao({ params }: { params: Promise<{ id: string }> }) {
@@ -25,24 +28,13 @@ export default async function Publicacao({ params }: { params: Promise<{ id: str
   const height = post.image_height ?? size?.height ?? 1350;
   const src = post.image_path ? imageUrl(post.image_path) : null;
   const make = makePostImage.bind(null, post.id);
-  const script = post.format === "carousel" && post.carousel?.slides.length ? post.carousel : null;
-  const slides = script && post.slide_paths?.length ? post.slide_paths.map((p) => imageUrl(p)) : null;
+  const script = post.format === "carousel" && post.carousel?.slides.length ? scriptOfPost(post.carousel, post.title) : null;
+  const legacy = script && post.slide_paths?.length ? post.slide_paths.map((p) => imageUrl(p)) : null;
+  const { data: perfil } = script ? await supabase.from("perfis").select("carousel_style").eq("id", post.perfil_id).maybeSingle() : { data: null };
 
   const text = (
     <section className="min-w-0 space-y-3">
-      <PostActions
-        text={post.body}
-        download={src ? { href: src, name: downloadName(post.created_on, post.topic_label) } : null}
-        carousel={
-          script
-            ? {
-                pdf: post.pdf_path ? { href: imageUrl(post.pdf_path), name: downloadName(post.created_on, post.topic_label, "pdf") } : null,
-                slides,
-                zipName: downloadName(post.created_on, post.topic_label, "zip"),
-              }
-            : undefined
-        }
-      />
+      <PostActions text={post.body} download={script ? undefined : src ? { href: src, name: downloadName(post.created_on, post.topic_label) } : null} />
       <div className="painel-leve max-w-[75ch] whitespace-pre-line break-words p-4 text-[15px] leading-relaxed">{post.body}</div>
       <PostChips
         label="Boas práticas:"
@@ -65,13 +57,26 @@ export default async function Publicacao({ params }: { params: Promise<{ id: str
         <h1 className="titulo-pagina break-words">{post.title}</h1>
         <p className="suave">
           Rascunho de {postDate(post.created_on)} · tema {post.topic_label}
-          {script ? ` · carrossel de ${script.slides.length} slides: “${script.metaphor}”` : ""}
+          {script ? ` · carrossel de ${script.slides.length} quadros: “${publicationTitle(post)}”` : ""}
         </p>
         <PostChips label="Por que este tema:" chips={post.reasons.map((text) => ({ text, tone: "green" as const }))} />
       </header>
       {script ? (
         <div className="space-y-5">
-          <PostCarousel slides={slides} count={script.slides.length} captions={script.slides.map((s) => s.caption)} width={width} height={height} make={make} />
+          <CarouselStudio
+            count={script.slides.length}
+            captions={script.slides.map((s) => s.caption)}
+            width={1080}
+            height={1350}
+            initialStyle={startStyle(post, perfil?.carousel_style)}
+            sets={studioSets(post, imageUrl)}
+            legacy={legacy}
+            title={publicationTitle(post)}
+            zipName={downloadName(post.created_on, post.topic_label, "zip")}
+            generate={makeCarouselSet.bind(null, post.id)}
+            redo={redoCarouselSlide.bind(null, post.id)}
+            saveTitle={savePublicationTitle.bind(null, post.id)}
+          />
           {text}
         </div>
       ) : (

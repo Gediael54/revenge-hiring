@@ -9,7 +9,7 @@ export const SHOWN = 6;
 /**
  * The one list-of-options control of the site (docs/ui-rules.md, rule 10): title, how many are marked, a search
  * field, a drawn check mark, the count per option, the marked ones first, the first 6 and "Mostrar mais" (never
- * an inner scrollbar), and a footer with "Limpar" and "Ver N vagas". It only draws the list: the filter pill's
+ * an inner scrollbar), and a footer with "Limpar" and "Ver N vagas" (or the given label). It only draws the list: the filter pill's
  * popover, the phone's bottom sheet and the "Todos os filtros" panel all hold this same component.
  */
 export default function OptionPicker({
@@ -19,7 +19,8 @@ export default function OptionPicker({
   onToggle,
   onClear,
   onDone,
-  resultCount,
+  resultCount = 0,
+  doneLabel,
   single = false,
   note,
   extra,
@@ -30,10 +31,13 @@ export default function OptionPicker({
   options: Option[];
   selected: string[];
   onToggle: (value: string) => void;
-  onClear: () => void;
+  /** "Limpar"; left out where a choice is always needed (the carousel design) */
+  onClear?: () => void;
   /** "Ver N vagas": closes whatever holds the list */
   onDone: () => void;
-  resultCount: number;
+  resultCount?: number;
+  /** the footer button's text when the list does not filter jobs ("Usar este design") */
+  doneLabel?: string;
   /** one choice only (radio): "Publicada", "Ordenar" */
   single?: boolean;
   /** a short line above the options ("A vaga precisa pedir todas as marcadas.") */
@@ -113,11 +117,13 @@ export default function OptionPicker({
         )}
       </div>
       <div className="option-picker-foot">
-        <button type="button" className="botao-perigo-texto" onClick={onClear}>
-          Limpar
-        </button>
-        <button type="button" className="botao botao-primario" onClick={onDone}>
-          Ver {resultCount} {resultCount === 1 ? "vaga" : "vagas"}
+        {onClear && (
+          <button type="button" className="botao-perigo-texto" onClick={onClear}>
+            Limpar
+          </button>
+        )}
+        <button type="button" className="botao botao-primario ml-auto" onClick={onDone}>
+          {doneLabel ?? `Ver ${resultCount} ${resultCount === 1 ? "vaga" : "vagas"}`}
         </button>
       </div>
     </div>

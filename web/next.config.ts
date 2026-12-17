@@ -25,7 +25,8 @@ const nextConfig: NextConfig = {
     // the images never change (new name on change): keep the resized copies for a year
     minimumCacheTTL: 31536000,
   },
-  // the fonts the post image is drawn with are read from disk at run time (lib/posts/compose.tsx)
+  // the fonts the post image and the carousel slides are drawn with are read from disk at run time
+  // (lib/posts/compose.tsx, lib/posts/styles/text.ts)
   outputFileTracingIncludes: { "/publicacoes/**": ["./lib/posts/fonts/*.ttf"] },
   env: { NEXT_PUBLIC_COMMIT: commit },
   // Browser-side cache of visited pages: going back to a screen seen less than 30 s ago (3 min for back/forward and
@@ -33,8 +34,9 @@ const nextConfig: NextConfig = {
   // and every server action calls revalidatePath, which clears it right after a change.
   // resumes sent to "Minha base" (up to 4 MB, checked in lerArquivo)
   experimental: { staleTimes: { dynamic: 30, static: 180 }, serverActions: { bodySizeLimit: "5mb" } },
-  // pdfjs reads PDFs on the server: loaded from node_modules as is, not bundled
-  serverExternalPackages: ["pdfjs-dist"],
+  // pdfjs reads PDFs and resvg rasterises the carousel slides on the server (resvg is a native module): loaded from
+  // node_modules as is, not bundled
+  serverExternalPackages: ["pdfjs-dist", "@resvg/resvg-js"],
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
   },

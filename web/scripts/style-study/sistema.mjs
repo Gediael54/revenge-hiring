@@ -1,5 +1,5 @@
 // Direction 5, "sistema": the Revenge Hiring site identity + iso data blocks + diagram precision + ink annotations.
-import { page, iso, isoBox, poly, isoPt, wobble, sketchArrow, sketchCircle, markerBand, rng } from "./lib.mjs";
+import { page, iso, isoBox, isoPt, wobble, sketchArrow, markerBand } from "./lib.mjs";
 
 const K = {
   forest: "#163b2b", leaf: "#1f5e3b", deep: "#0e271c", paper: "#f2f0e4", panel: "#fbfaf3",

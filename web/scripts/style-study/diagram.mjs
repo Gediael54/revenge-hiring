@@ -30,7 +30,6 @@ function capa() {
     svg += `<path d="M${hub[0]},${hub[1]} C${mx},${hub[1]} ${mx},${y} ${x + (x < hub[0] ? 8 : -8)},${y}" fill="none" stroke="${C.ink}" stroke-width="3.5" marker-end="url(#a)"/>`;
   }
   const nd = [["extract", "extract", C.blue], ["clean", "clean", C.violet], ["validate", "validate", C.teal], ["load", "load", C.amber]];
-  const hubX = (y) => y;
   const body = `<div class="slide">
 <div class="eyebrow"><i></i>Airflow</div><div class="counter">1/8</div>
 <svg class="layer" viewBox="0 0 1080 1350">${svg}</svg>
