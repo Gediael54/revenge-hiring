@@ -2,14 +2,14 @@
 
 import Notice from "@/components/Notice";
 
-import { useActionState } from "react";
+import { useServerForm } from "@/components/useServerForm";
 import { adicionarSite, type Retorno } from "@/app/acoes";
 import HelpTip from "@/components/HelpTip";
 
 export default function FormSite({ empresas = [] }: { empresas?: string[] }) {
-  const [estado, acao, pendente] = useActionState<Retorno, FormData>(adicionarSite, {});
+  const [estado, acao, pendente] = useServerForm<Retorno>(adicionarSite, {});
   return (
-    <form action={acao} className="painel formulario flex flex-wrap items-end gap-3 p-4">
+    <form onSubmit={acao} className="painel formulario flex flex-wrap items-end gap-3 p-4">
 
       <label className="text-sm">
         Empresa
