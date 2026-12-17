@@ -11,11 +11,8 @@ export function firstLine(body: string): string {
   return body.split("\n").find((l) => l.trim())?.trim() ?? "";
 }
 
-/** "2026-12-16" -> "16/12/2026" (date only, no time zone shift). */
-export function postDate(isoDay: string): string {
-  const [y, m, d] = isoDay.slice(0, 10).split("-");
-  return `${d}/${m}/${y}`;
-}
+// in its own module so client components can use it without pulling in the image code (next/og)
+export { postDate } from "./day";
 
 /** A safe file name for the downloads: "publicacao-2026-12-16-airflow.png" (or .pdf, .zip). */
 export function downloadName(createdOn: string, topic: string, ext = "png"): string {
@@ -38,6 +35,11 @@ export function rejectedNote(n: number): string {
   return n === 1
     ? "1 rascunho não passou nas regras de boas práticas e ficou de fora."
     : `${n} rascunhos não passaram nas regras de boas práticas e ficaram de fora.`;
+}
+
+/** The note under the list about drafts the person discarded. */
+export function discardedNote(n: number): string {
+  return n === 1 ? "1 rascunho descartado por você." : `${n} rascunhos descartados por você.`;
 }
 
 /** "carrossel · 6": the chip of a carousel post in the list. */

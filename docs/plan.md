@@ -144,7 +144,12 @@ Built on branch `feature/posts-engine` (2026-12-16), details in `docs/posts.md`;
       changes) and through `next/image` (resized, WebP/AVIF, lazy below the fold, fixed size so nothing jumps); the
       list shows thumbnails, the full image only on the draft
 - [x] "Publicações" screen: list (history) and the post with copy/download and "Por que este tema" chips
-- [ ] Edit and approve on the screen; measure likes, comments and views
+- [x] Edit and approve on the screen; measure likes, comments and views (branch `feature/posts-edit-approve`):
+      text edited on a draft with the post rules checked live and on save (TypeScript port of `rules.py`, both run
+      on the same rows and the same cases in `tests/fixtures/post_rules/cases.json`); statuses draft -> approved ->
+      published or rejected along `post_transitions` (rows), owner only (column grants + RLS + trigger); numbers
+      typed in per day in `post_metrics` (history), shown on the post and as the latest in the list
+- [ ] Import the numbers instead of typing them (LinkedIn export or API), then use them to rank topics and tune rules
 - [x] Carousel format (branch `feature/posts-carousel`): a story in 6-8 slides with a metaphor, script by Claude
       checked by `carousel_rules`, slides drawn by code (or AI with a fixed style), PDF for LinkedIn's document post;
       off until `post_settings.carousel_weekdays` lists a day
