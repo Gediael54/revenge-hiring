@@ -19,7 +19,7 @@ Each phase is a GitHub issue under the milestone "Delivery 5: Professional archi
 ## Target
 
 ```
-web/  (TypeScript, Next.js)          api/  (Python 3.12, FastAPI)
+web/  (TypeScript, Next.js)          api/app/  (Python 3.12, FastAPI)
   screens                               modules/
   BFF: server actions and route   ───►    rules/      frentes, technologies, areas (tables + cache)
   handlers that call the API with         profiles/   structured profile, raw text and resume import
@@ -35,10 +35,10 @@ web/  (TypeScript, Next.js)          api/  (Python 3.12, FastAPI)
 - **web** renders and validates input; every read and write goes through the API (BFF style). The browser
   never talks to the API directly.
 - **api** checks the Supabase JWT and queries as that user, so Row Level Security keeps applying.
-- **collection** runs from GitHub Actions on a schedule (`python -m api.modules.collection run`); the same
+- **collection** runs from GitHub Actions on a schedule (`python -m app.modules.collection run` from `api/`); the same
   code is reachable from the API for "add this job" requests.
-- **Deploy:** both on Vercel. Next.js as today; FastAPI as Python functions (same project through Vercel
-  Services, or a second project). Database migrations through the Supabase CLI in CI, as today.
+- **Deploy:** both on Vercel. Next.js as today; FastAPI as a second Vercel project (decided in phase 2, see
+  "Backend skeleton" below). Database migrations through the Supabase CLI in CI, as today.
 
 ## Why Python for the backend
 
@@ -46,6 +46,82 @@ The collectors (17 sources), the engines and their tests already exist in Python
 the strongest libraries for scraping and for reading PDF/.docx files. FastAPI with Pydantic and mypy in strict
 mode gives typed contracts. Go would be faster, but the bottleneck is the job sites, not our code, and a
 rewrite would cost weeks without changing results.
+
+## Backend skeleton (phase 2, decided 2026-12-17)
+
+### Layout
+
+```
+api/
+  pyproject.toml        dependencies (pinned), ruff, mypy strict, pytest with --cov-fail-under=100
+  app/
+    main.py             ASGI entrypoint: `app = create_app()`; Vercel detects this file
+    system.py           GET /health (no auth), GET /me (the caller's user id)
+    shared/             settings.py (environment), auth.py (Supabase JWT dependency)
+    modules/            collection, content, jobs, matching, profiles, resumes, rules (empty until steps 7-10)
+  tests/                pytest + Starlette TestClient; test_module_boundaries.py checks the import rules
+```
+
+The import package is `app` (FastAPI's convention and one of the entrypoints Vercel detects); `api/` is the
+deployable. Module boundary, enforced by a test: a module imports another only as `app.modules.<name>` (its
+public interface in `__init__`), never `app.modules.<name>.<internal>`; `app.shared` never imports a module.
+
+### Auth
+
+`app.shared.auth.get_current_user` is a FastAPI dependency (`CurrentUser` type alias). It reads
+`Authorization: Bearer <token>`, verifies it with PyJWT: HS256 only, signed with `SUPABASE_JWT_SECRET`, audience
+`authenticated` (`SUPABASE_JWT_AUDIENCE`, default `authenticated`), `exp`, `sub` and `aud` required. Anything
+else is a 401 with `WWW-Authenticate: Bearer`. The token is kept on the user object so later database calls run
+as that user and RLS keeps applying. These are the same tokens `tests/integracao` builds by hand. No CORS: the
+browser never calls the API, the site's server does.
+
+Caveat: Supabase projects created or migrated to asymmetric "JWT signing keys" (ES256/RS256, checked through the
+project's JWKS) stop issuing HS256 user tokens. If production uses them, verification must move to the JWKS
+endpoint (`<SUPABASE_URL>/auth/v1/.well-known/jwks.json`); that is a change inside `auth.py` only.
+
+### Deploy: a second Vercel project, `revenge-hiring-api`, with root directory `api/`
+
+Options weighed:
+- **Vercel Services in the site's project.** One deployment for both, and the API could be private (reachable
+  only through a binding from the site's server), which fits the BFF. But Services is in beta, and it needs the
+  existing project's root directory moved from `web/` to the repository root with a root `vercel.json`: a change
+  to the working site deploy for an API that serves nothing yet. Revisit at phase 5 (jobs + BFF, step 9 of `docs/plan.md`), when the site
+  starts calling the API.
+- **Python functions inside the site's project.** They would have to live under `web/`, mixing the two stacks.
+- **Second project (chosen).** Independent of the site, zero configuration (FastAPI is detected from
+  `app/main.py`, Python from `.python-version`), `api/.vercelignore` keeps tests out of the bundle. The API is
+  public, but every endpoint other than `/health` requires a valid Supabase token.
+
+What the owner creates (nothing exists yet, nothing was deployed):
+1. **The Vercel project.** From the repository root, with the Vercel CLI logged in to the team of
+   `revenge-hiring`: `npx vercel project add revenge-hiring-api`, then in the dashboard set
+   Settings -> Build and Deployment -> Root Directory = `api`. (Or Add New -> Project -> import the repository ->
+   Root Directory `api`; then turn off automatic Git deploys if CI should be the only publisher, as for the site.)
+   Note its Project ID (Settings -> General).
+2. **Its environment variable** `SUPABASE_JWT_SECRET` (Production and Preview): Supabase dashboard -> Project
+   Settings -> JWT Keys -> "Legacy JWT secret". On the same page, check which key signs new tokens; if it is not
+   the legacy HS256 secret, see the caveat above before deploying.
+   `npx vercel env add SUPABASE_JWT_SECRET production --cwd api` after linking (`npx vercel link --cwd api`).
+3. **GitHub secret** `VERCEL_API_PROJECT_ID` (`gh secret set VERCEL_API_PROJECT_ID`), and the `VERCEL_TOKEN`
+   already pending for the site (issue #1). `VERCEL_ORG_ID` is shared with the site.
+4. **Deploy step** in the `deploy` job of `.github/workflows/ci.yml`, after the site's, and `api` added to its
+   `needs`:
+
+```yaml
+      - name: Publish the API on Vercel
+        if: env.VERCEL_API_PROJECT_ID != ''
+        env:
+          VERCEL_API_PROJECT_ID: ${{ secrets.VERCEL_API_PROJECT_ID }}
+        run: |
+          export VERCEL_PROJECT_ID="$VERCEL_API_PROJECT_ID"
+          vercel pull --yes --environment=production --token="$VERCEL_TOKEN"
+          vercel build --prod --token="$VERCEL_TOKEN"
+          vercel deploy --prebuilt --prod --token="$VERCEL_TOKEN"
+          curl -fsS --retry 10 --retry-delay 6 --retry-all-errors https://revenge-hiring-api.vercel.app/health
+```
+
+Done when `GET https://revenge-hiring-api.vercel.app/health` answers `{"status":"ok"}` and `GET /me` with a
+signed-in user's access token answers that user's id.
 
 ## Phases
 
