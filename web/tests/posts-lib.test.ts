@@ -4,7 +4,7 @@ import { GATEWAY_URL, generateBackground, imagePrompt, sniff } from "@/lib/posts
 import { supabaseCarouselStore, supabaseStore, CACHE_SECONDS } from "@/lib/posts/store";
 import type { ImageSet } from "@/lib/posts/styles/sets";
 import type { ImageModel } from "@/lib/posts/types";
-import { carouselChip, downloadName, firstLine, gatewayToken, imageUrl, postDate, rejectedNote } from "@/lib/posts/view";
+import { carouselChip, discardedNote, downloadName, firstLine, gatewayToken, imageUrl, postDate, rejectedNote } from "@/lib/posts/view";
 
 const PNG = Uint8Array.from([0x89, 0x50, 0x4e, 0x47, 0, 0, 0, 0]);
 const STATS = [
@@ -133,6 +133,8 @@ describe("view helpers", () => {
     expect(carouselChip(6)).toBe("carrossel · 6");
     expect(rejectedNote(1)).toBe("1 rascunho não passou nas regras de boas práticas e ficou de fora.");
     expect(rejectedNote(3)).toBe("3 rascunhos não passaram nas regras de boas práticas e ficaram de fora.");
+    expect(discardedNote(1)).toBe("1 rascunho descartado por você.");
+    expect(discardedNote(2)).toBe("2 rascunhos descartados por você.");
   });
 
   it("gateway credential: the request's OIDC header first, then the env vars", () => {

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import PostCard, { type PostSummary } from "@/components/PostCard";
-import { rejectedNote } from "@/lib/posts/view";
+import { discardedNote, rejectedNote } from "@/lib/posts/view";
 import { supabaseServidor } from "@/lib/supabase/server";
 
 /** How many posts the list shows at first and adds on each "Mostrar mais" (docs/ui-rules.md, rule 1). */
@@ -10,14 +10,19 @@ export default async function Publicacoes({ searchParams }: { searchParams: Prom
   const { ver } = await searchParams;
   const shown = Math.max(PAGE, Math.min(Number(ver) || PAGE, 600));
   const supabase = await supabaseServidor();
-  const [{ data, count }, { count: rejected }] = await Promise.all([
+  const [{ data, count }, { count: rejected }, { count: discarded }] = await Promise.all([
     supabase
       .from("posts")
-      .select("id, created_on, title, body, topic_label, image_path, format, slides:carousel->slides", { count: "exact" })
-      .eq("status", "draft")
+      .select(
+        "id, created_on, title, body, topic_label, image_path, format, status, published_on, slides:carousel->slides, metrics:post_metrics(post_id, measured_on, likes, comments, views)",
+        { count: "exact" },
+      )
+      .in("status", ["draft", "approved", "published"])
       .order("created_on", { ascending: false })
       .limit(shown),
-    supabase.from("posts").select("id", { count: "exact", head: true }).eq("status", "rejected"),
+    // the robot's rejections (failed the rules) and the person's (discarded on the screen) are told apart
+    supabase.from("posts").select("id", { count: "exact", head: true }).eq("status", "rejected").is("status_changed_at", null),
+    supabase.from("posts").select("id", { count: "exact", head: true }).eq("status", "rejected").not("status_changed_at", "is", null),
   ]);
   const posts = (data ?? []) as PostSummary[];
   const total = count ?? posts.length;
@@ -27,8 +32,8 @@ export default async function Publicacoes({ searchParams }: { searchParams: Prom
       <header className="space-y-1">
         <h1 className="titulo-pagina">Publicações do LinkedIn</h1>
         <p className="suave max-w-[75ch]">
-          Um rascunho por dia sobre um tema que as suas vagas pedem e que você já fez. Abra, copie o texto, baixe a imagem
-          e publique no LinkedIn.
+          Um rascunho por dia sobre um tema que as suas vagas pedem e que você já fez. Abra, ajuste o texto, aprove, copie
+          o texto, baixe a imagem e publique no LinkedIn. Depois, anote as curtidas, os comentários e as visualizações.
         </p>
       </header>
       {posts.length ? (
@@ -50,6 +55,7 @@ export default async function Publicacoes({ searchParams }: { searchParams: Prom
         </Link>
       )}
       {rejected ? <p className="suave text-xs">{rejectedNote(rejected)}</p> : null}
+      {discarded ? <p className="suave text-xs">{discardedNote(discarded)}</p> : null}
     </div>
   );
 }

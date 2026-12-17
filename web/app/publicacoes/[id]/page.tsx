@@ -4,10 +4,24 @@ import PostActions from "@/components/PostActions";
 import CarouselStudio from "@/components/CarouselStudio";
 import PostChips from "@/components/PostChips";
 import PostImage from "@/components/PostImage";
-import { makeCarouselSet, makePostImage, redoCarouselSlide, savePublicationTitle } from "@/app/publicacoes/acoes";
+import PostMetrics from "@/components/PostMetrics";
+import PostReview from "@/components/PostReview";
+import PostText from "@/components/PostText";
+import {
+  deletePostMetric,
+  makeCarouselSet,
+  makePostImage,
+  movePost,
+  redoCarouselSlide,
+  savePostMetric,
+  savePostText,
+  savePublicationTitle,
+} from "@/app/publicacoes/acoes";
+import { movesFrom, today } from "@/lib/posts/review";
+import type { PostRuleRow } from "@/lib/posts/rules";
 import { scriptOfPost } from "@/lib/posts/styles/script";
 import { publicationTitle, startStyle, studioSets } from "@/lib/posts/styles/sets";
-import type { Post } from "@/lib/posts/types";
+import type { Metric, Post, Transition } from "@/lib/posts/types";
 import { downloadName, imageUrl, postDate } from "@/lib/posts/view";
 import { supabaseServidor } from "@/lib/supabase/server";
 
@@ -18,12 +32,17 @@ export const maxDuration = 60;
 export default async function Publicacao({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const supabase = await supabaseServidor();
-  const [{ data }, { data: size }] = await Promise.all([
+  const [{ data }, { data: size }, { data: transitions }, { data: ruleRows }, { data: metricRows }] = await Promise.all([
     supabase.from("posts").select("*").eq("id", Number(id)).maybeSingle(),
     supabase.from("image_settings").select("width, height").maybeSingle(),
+    supabase.from("post_transitions").select("from_status, to_status, position, label"),
+    supabase.from("post_rules").select("id, position, kind, params, label, active, applies_to"),
+    supabase.from("post_metrics").select("*").eq("post_id", Number(id)).order("measured_on", { ascending: false }),
   ]);
   if (!data) notFound();
   const post = data as Post;
+  const metrics = (metricRows ?? []) as Metric[];
+  const day = today();
   const width = post.image_width ?? size?.width ?? 1080;
   const height = post.image_height ?? size?.height ?? 1350;
   const src = post.image_path ? imageUrl(post.image_path) : null;
@@ -35,10 +54,12 @@ export default async function Publicacao({ params }: { params: Promise<{ id: str
   const text = (
     <section className="min-w-0 space-y-3">
       <PostActions text={post.body} download={script ? undefined : src ? { href: src, name: downloadName(post.created_on, post.topic_label) } : null} />
-      <div className="painel-leve max-w-[75ch] whitespace-pre-line break-words p-4 text-[15px] leading-relaxed">{post.body}</div>
-      <PostChips
-        label="Boas práticas:"
-        chips={post.rule_results.map((r) => ({ text: `${r.passed ? "✓" : "✗"} ${r.label}`, tone: r.passed ? ("" as const) : ("flower" as const) }))}
+      <PostText
+        post={post}
+        text={{ title: post.title, subtitle: post.subtitle, body: post.body }}
+        rules={(ruleRows ?? []) as PostRuleRow[]}
+        editable={post.status === "draft"}
+        save={savePostText.bind(null, post.id)}
       />
       {post.image_source === "code" && post.image_error ? (
         <p className="suave text-xs">
@@ -56,10 +77,18 @@ export default async function Publicacao({ params }: { params: Promise<{ id: str
       <header className="space-y-2">
         <h1 className="titulo-pagina break-words">{post.title}</h1>
         <p className="suave">
-          Rascunho de {postDate(post.created_on)} · tema {post.topic_label}
+          Criada em {postDate(post.created_on)} · tema {post.topic_label}
           {script ? ` · carrossel de ${script.slides.length} quadros: “${publicationTitle(post)}”` : ""}
         </p>
         <PostChips label="Por que este tema:" chips={post.reasons.map((text) => ({ text, tone: "green" as const }))} />
+        <PostReview
+          status={post.status}
+          publishedOn={post.published_on ?? null}
+          moves={movesFrom(post.status, (transitions ?? []) as Transition[])}
+          createdOn={post.created_on}
+          today={day}
+          move={movePost.bind(null, post.id)}
+        />
       </header>
       {script ? (
         <div className="space-y-5">
@@ -85,6 +114,16 @@ export default async function Publicacao({ params }: { params: Promise<{ id: str
           {text}
         </div>
       )}
+      {post.status === "published" || metrics.length ? (
+        <PostMetrics
+          metrics={metrics}
+          publishedOn={post.published_on ?? post.created_on}
+          today={day}
+          canAdd={post.status === "published"}
+          save={savePostMetric.bind(null, post.id)}
+          remove={deletePostMetric.bind(null, post.id)}
+        />
+      ) : null}
     </div>
   );
 }

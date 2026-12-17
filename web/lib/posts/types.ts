@@ -1,6 +1,12 @@
 /** Rows of the posts tables (supabase/migrations/20261216140000_posts.sql). */
 
 export type RuleResult = { id: string; label: string; passed: boolean };
+/** draft -> approved -> published, or rejected (by the robot's rules or discarded by the person). */
+export type PostStatus = "draft" | "approved" | "published" | "rejected";
+/** A row of post_transitions: a status change the person may make, and its button. */
+export type Transition = { from_status: PostStatus; to_status: PostStatus; position: number; label: string };
+/** A row of post_metrics: the numbers LinkedIn showed on a day, typed in by the person. */
+export type Metric = { id: number; post_id: number; measured_on: string; likes: number; comments: number; views: number };
 export type Stat = { label: string; share: number };
 
 /** The story beats of a carousel, in the order the script tells them (src/vagas/content/carousel.py, KINDS). */
@@ -21,7 +27,7 @@ export type Post = {
   subtitle: string;
   body: string;
   rule_results: RuleResult[];
-  status: "draft" | "rejected";
+  status: PostStatus;
   image_path: string | null;
   image_source: "ai" | "code" | null;
   image_model: string;
@@ -39,6 +45,12 @@ export type Post = {
   image_sets?: Record<string, unknown> | null;
   /** the style of the set shown */
   image_style?: string | null;
+  /** the tip a tip carousel used (null for the other drafts) */
+  tip_id?: string | null;
+  /** the day the person published it on LinkedIn (only when status is "published") */
+  published_on?: string | null;
+  /** last time the person edited the text */
+  edited_at?: string | null;
 };
 
 export type ImageModel = { id: string; provider: "vercel_ai_gateway"; price_usd: number; request_params: Record<string, unknown> };

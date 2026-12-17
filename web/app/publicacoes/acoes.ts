@@ -6,6 +6,18 @@ import { ensurePostImage, type ImageOutcome } from "@/lib/posts/image";
 import { supabaseCarouselStore, supabaseStore } from "@/lib/posts/store";
 import { isStyle } from "@/lib/posts/styles/script";
 import { cleanTitle, generateSet, redoSlide, type SetResult } from "@/lib/posts/styles/sets";
+import {
+  changeStatus,
+  guarded,
+  saveMetric,
+  saveText,
+  supabaseReviewStore,
+  type Answer,
+  type MetricInput,
+  type TextAnswer,
+  type TextInput,
+} from "@/lib/posts/review";
+import type { PostStatus } from "@/lib/posts/types";
 import { gatewayToken } from "@/lib/posts/view";
 import { supabaseServidor } from "@/lib/supabase/server";
 
@@ -51,4 +63,44 @@ export async function savePublicationTitle(id: number, title: string): Promise<{
   }
   revalidatePath(`/publicacoes/${id}`);
   return { ok: true, title: clean };
+}
+
+async function reviewStore() {
+  return supabaseReviewStore(await supabaseServidor());
+}
+
+function refresh(id: number) {
+  revalidatePath(`/publicacoes/${id}`);
+  revalidatePath("/publicacoes");
+}
+
+/** "Salvar texto": the draft's title, subtitle and body, checked again against post_rules. */
+export async function savePostText(id: number, input: TextInput): Promise<TextAnswer> {
+  const answer = await guarded(async () => saveText(id, input, await reviewStore()));
+  if (answer.ok) refresh(id);
+  return answer;
+}
+
+/** "Aprovar", "Descartar", "Marcar como publicada", "Voltar a editar" (rows of post_transitions). */
+export async function movePost(id: number, to: PostStatus, publishedOn: string | null): Promise<Answer> {
+  const answer = await guarded(async () => changeStatus(id, to, publishedOn, await reviewStore()));
+  if (answer.ok) refresh(id);
+  return answer;
+}
+
+/** "Salvar números": likes, comments and views of a day, typed in by the person. */
+export async function savePostMetric(id: number, input: MetricInput): Promise<Answer> {
+  const answer = await guarded(async () => saveMetric(id, input, await reviewStore()));
+  if (answer.ok) refresh(id);
+  return answer;
+}
+
+/** "Apagar" a measurement typed in by mistake. */
+export async function deletePostMetric(id: number, metricId: number): Promise<Answer> {
+  const answer = await guarded(async () => {
+    await (await reviewStore()).deleteMetric(id, metricId);
+    return { ok: true as const };
+  });
+  if (answer.ok) refresh(id);
+  return answer;
 }
