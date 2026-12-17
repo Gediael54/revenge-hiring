@@ -32,6 +32,9 @@ test("raw text becomes stories, a question gets answered, the editor shows the c
   await loggedIn(page);
   await page.goto(`/perfis/${PERFIL}`);
   await page.getByRole("link", { name: /Colar texto bruto na Minha base/ }).click();
+  // the page must finish loading (chunks, RSC payload, hydration) before a form is used: on the slow CI runner a
+  // submit right after a navigation was sometimes lost
+  await page.waitForLoadState("networkidle");
   await expect(page.getByRole("heading", { name: "Minha base" })).toBeVisible();
 
   await page.getByLabel("Texto bruto").fill(
@@ -87,6 +90,7 @@ test("a resume file fills the box and each part goes to its place", async ({ pag
 
   await loggedIn(page);
   await page.goto(`/perfis/${PERFIL}/base`);
+  await page.waitForLoadState("networkidle"); // the file input works only once the page is hydrated
   await page.locator("input[type=file]").setInputFiles({ name: "cv.docx", mimeType: "application/octet-stream", buffer: docx });
   await expect(page.getByText(/Texto de “cv.docx” na caixa/)).toBeVisible();
   await expect(page.getByLabel("Texto bruto")).toHaveValue(/Gama Saúde - Janeiro de 2023/);
