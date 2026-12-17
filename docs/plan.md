@@ -125,8 +125,10 @@ Built on branch `feature/backend-skeleton` (2026-12-17); layout, auth and the de
 - [x] CI job `api`: ruff, ruff format, mypy --strict, pytest at 100%
 - [x] **Decision:** deploy as a second Vercel project (`revenge-hiring-api`, root `api/`); Vercel Services
       revisited at step 9
-- [ ] Owner: create the Vercel project, its `SUPABASE_JWT_SECRET`, the `VERCEL_API_PROJECT_ID` secret and
-      `VERCEL_TOKEN` (#1); check production's JWT signing key type (HS256 vs. asymmetric)
+- [x] Production signs user tokens with ES256 (checked 2026-12-17): the API verifies them against the
+      project's JWKS; HS256 only with `SUPABASE_JWT_SECRET`, which production does not set
+- [ ] Owner: create the Vercel project, its `SUPABASE_URL` env (no secret), the `VERCEL_API_PROJECT_ID` secret
+      and `VERCEL_TOKEN` (#1)
 - [ ] Add the deploy step (written in `docs/architecture.md`), pull request, merge, `/health` live
 
 ## Step 6 - LinkedIn posts, one a day, with AI images (new `content` module)
