@@ -408,7 +408,7 @@ describe("ListaVagas cards", () => {
 describe("ListaVagas keys (issue #13)", () => {
   it("renders the page's header action and lists without React key warnings", async () => {
     const errors = vi.spyOn(console, "error").mockImplementation(() => {});
-    // a fragment as the header action (app/page.tsx passed one with the profile picker before step 3)
+    // a fragment in the header action (app/page.tsx passes a single link since each account has one profile)
     render(
       <ListaVagas
         vagas={jobs}
@@ -417,7 +417,7 @@ describe("ListaVagas keys (issue #13)", () => {
         acao={
           <>
             <a href="/adicionar">+ Adicionar vaga</a>
-            <a href="/sites">Sites</a>
+            <a href="/sites">Sites de carreira</a>
           </>
         }
       />,

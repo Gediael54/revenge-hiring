@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { apagarEntrada, lerArquivo, organizarBase, type RetornoBase } from "@/app/acoes";
 import ConfirmButton from "@/components/ConfirmButton";
 import HelpTip from "@/components/HelpTip";
@@ -10,6 +10,7 @@ import PageHeader from "@/components/PageHeader";
 import Notice from "@/components/Notice";
 import type { InterviewReport, MapItem, Question } from "@/lib/interview";
 import type { Pergunta, Relatorio } from "@/lib/organizar";
+import { useServerForm } from "@/components/useServerForm";
 import { ehHistoria, linhaXYZ, type PerfilEstruturado } from "@/lib/perfil";
 
 type Entrada = { id: number; texto: string; relatorio: Partial<InterviewReport>; criado_em: string };
@@ -46,10 +47,9 @@ export default function MinhaBase({
   map: MapItem[];
   entradas: Entrada[];
 }) {
-  const [estado, enviar, enviando] = useActionState<RetornoBase, FormData>(organizarBase, {});
+  const [estado, enviar, enviando] = useServerForm<RetornoBase>(organizarBase, {});
   const [destino, setDestino] = useState("");
   const caixa = useRef<HTMLTextAreaElement>(null);
-  const form = useRef<HTMLFormElement>(null);
   const [lendo, setLendo] = useState(false);
   const [avisoArquivo, setAvisoArquivo] = useState<{ ok: boolean; texto: string } | null>(null);
 
@@ -68,18 +68,12 @@ export default function MinhaBase({
     caixa.current?.focus();
   }
 
-  // after a successful send: clear the box
+  // after a successful send (the form itself is cleared by useServerForm): drop the file notice
   useEffect(() => {
     if (estado.em && !estado.erro) {
-      form.current?.reset();
       setAvisoArquivo(null);
     }
   }, [estado.em, estado.erro]);
-
-  // after a failed send: React has already cleared the form, so the typed text goes back into the box
-  useEffect(() => {
-    if (estado.erro && estado.texto && caixa.current) caixa.current.value = estado.texto;
-  }, [estado]);
 
   const historias = base.experiencias.flatMap((e) => e.conquistas.filter(ehHistoria));
   const semNumero = historias.filter((h) => !/\d/.test(`${h.resultado} ${h.metrica} ${h.acao}`)).length;
@@ -136,7 +130,7 @@ export default function MinhaBase({
         done="Sem perguntas por agora. Cole mais coisas abaixo ou volte depois que o robô coletar vagas novas."
       />
 
-      <form ref={form} action={enviar} className="painel formulario space-y-3 p-4" aria-label="Colar qualquer coisa">
+      <form onSubmit={enviar} className="painel formulario space-y-3 p-4" aria-label="Colar qualquer coisa">
         <h2 className="m-0 text-lg font-semibold">Colar qualquer coisa</h2>
         <input type="hidden" name="perfil_id" value={perfilId} />
         <label className="block text-sm">

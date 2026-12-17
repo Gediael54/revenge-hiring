@@ -165,8 +165,7 @@ export async function apagarSite(id: number) {
 }
 
 // ------------------------------------------------------------------ Minha base (texto bruto → histórias)
-/** `texto`: on an error, what the person typed, so the box can be filled again (React clears the form after an action). */
-export type RetornoBase = { erro?: string; relatorio?: Relatorio; em?: number; texto?: string };
+export type RetornoBase = { erro?: string; relatorio?: Relatorio; em?: number };
 
 /**
  * Organizes raw text into the profile with rules only (lib/organizar.ts), saves the profile (structure and the
@@ -178,8 +177,8 @@ export async function organizarBase(_: RetornoBase, fd: FormData): Promise<Retor
   const digitado = String(fd.get("texto") ?? "");
   const texto = `${resposta}${digitado}`.trim();
   // the answer mark names a story id or "exp:<name>", and an experience name has spaces
-  if (!texto.replace(/^\[#.+?\s+\w+\]/, "").trim()) return { erro: "Escreva ou cole algum texto.", texto: digitado };
-  if (texto.length > 20000) return { erro: "Texto grande demais: mande em partes de até 20 mil caracteres.", texto: digitado };
+  if (!texto.replace(/^\[#.+?\s+\w+\]/, "").trim()) return { erro: "Escreva ou cole algum texto." };
+  if (texto.length > 20000) return { erro: "Texto grande demais: mande em partes de até 20 mil caracteres." };
   const escolha = String(fd.get("destino") ?? "");
   const destino: Destino =
     escolha === "nova"
@@ -190,14 +189,14 @@ export async function organizarBase(_: RetornoBase, fd: FormData): Promise<Retor
 
   const supabase = await supabaseServidor();
   const { data: perfil } = await supabase.from("perfis").select("id, perfil, perfil_estruturado").eq("id", perfilId).maybeSingle();
-  if (!perfil) return { erro: "Perfil não encontrado.", texto: digitado };
+  if (!perfil) return { erro: "Perfil não encontrado." };
   const base = perfil.perfil_estruturado ? normalizarPerfil(perfil.perfil_estruturado) : deTexto(perfil.perfil ?? "");
   // a whole resume (sections like "Experiência", "Formação") goes through the document reader; notes and answers
   // through the organizer
   const { perfil: novo, relatorio } = !resposta && ehDocumento(texto) ? lerDocumento(texto, base) : organizar(texto, base, destino);
 
   const { error } = await supabase.from("perfis").update({ perfil_estruturado: novo, perfil: paraTexto(novo) }).eq("id", perfilId);
-  if (error) return { erro: error.message, texto: digitado };
+  if (error) return { erro: error.message };
   await supabase.from("entradas_perfil").insert({ perfil_id: perfilId, texto, relatorio });
   revalidatePath("/perfil");
   revalidatePath("/perfil/base");
