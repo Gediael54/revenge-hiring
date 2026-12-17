@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import AcoesVaga from "@/components/AcoesVaga";
 import EditorCurriculo from "@/components/EditorCurriculo";
 import Interview from "@/components/Interview";
+import ResumeFromStories from "@/components/ResumeFromStories";
 import { loadInterviewData } from "@/app/interviewData";
 import { jobQuestions } from "@/lib/interview";
 import JobFacts from "@/components/JobFacts";
@@ -109,12 +110,15 @@ export default async function PaginaVaga({ params }: { params: Promise<{ id: str
         </div>
       </div>
 
+      {interview && <ResumeFromStories vagaId={v.id} replaces={Boolean(v.curriculo_editado)} />}
       {v.curriculo || v.curriculo_editado ? (
-        <EditorCurriculo vaga={v} />
+        // a new edited resume (e.g. assembled from the stories) starts the editor over
+        <EditorCurriculo key={v.atualizada_em} vaga={v} />
       ) : (
         <p className="painel suave p-4 text-sm">
           Esta vaga não tem currículo gerado pelo robô{v.status === "Não aderente" ? " (foi considerada não aderente)" : ""}.
-          Para gerar, adicione o link em <Link href="/adicionar" className="underline">Adicionar vaga</Link>.
+          Monte um das suas histórias acima ou, para o robô gerar, adicione o link em{" "}
+          <Link href="/adicionar" className="underline">Adicionar vaga</Link>.
         </p>
       )}
     </div>
