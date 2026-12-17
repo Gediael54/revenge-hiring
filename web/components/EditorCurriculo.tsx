@@ -10,6 +10,7 @@ import { baixar } from "@/components/AcoesVaga";
 import { gerarPdf } from "@/components/CurriculoPdf";
 import { BotoesItem, Campo, ListaTextos, Secao } from "@/components/PecasEditor";
 import { limpar, mover, nomeArquivo, normalizar } from "@/lib/curriculo";
+import { stableJson } from "@/lib/stableJson";
 import type { CompleteResume, Vaga } from "@/lib/tipos";
 
 type Props = { vaga: Pick<Vaga, "id" | "empresa" | "titulo" | "idioma" | "curriculo" | "curriculo_editado"> };
@@ -23,6 +24,22 @@ export default function EditorCurriculo({ vaga }: Props) {
   const [aviso, setAviso] = useState("");
   const [salvando, iniciar] = useTransition();
   const urlAnterior = useRef<string>("");
+
+  // The page sends the stored resume again after every save; it only replaces what is on screen when it is not the
+  // one this editor saved (e.g. "Montar das minhas histórias" rebuilt it), so the save message and badge stay.
+  const chegou = stableJson(vaga.curriculo_editado ?? null);
+  const [visto, setVisto] = useState(chegou);
+  const [meu, setMeu] = useState(chegou);
+  if (chegou !== visto) {
+    setVisto(chegou);
+    if (chegou !== meu) {
+      setMeu(chegou);
+      setCv(normalizar(vaga.curriculo_editado ?? vaga.curriculo));
+      setEditado(Boolean(vaga.curriculo_editado));
+      setSujo(false);
+      setAviso("");
+    }
+  }
 
   // pré-visualização: gera o PDF 600 ms depois da última edição
   useEffect(() => {
@@ -48,6 +65,8 @@ export default function EditorCurriculo({ vaga }: Props) {
   }
 
   function salvar() {
+    // marked before the call: the revalidated page can arrive before the action's answer
+    setMeu(stableJson(limpar(normalizar(cv))));
     iniciar(async () => {
       const r = await salvarCurriculo(vaga.id, cv);
       setAviso(r.erro ?? r.ok ?? "");
@@ -59,6 +78,7 @@ export default function EditorCurriculo({ vaga }: Props) {
   }
 
   function restaurar() {
+    setMeu("null");
     iniciar(async () => {
       const r = await salvarCurriculo(vaga.id, null);
       setAviso(r.erro ?? r.ok ?? "");
