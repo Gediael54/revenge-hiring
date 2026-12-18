@@ -383,6 +383,35 @@ for (const [width, height] of SIZES) {
   });
 }
 
+// the filter bar is sticky: an open filter list must stay under its pill while the page scrolls (it floated away)
+test("an open filter list follows its pill when the page scrolls", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 700 });
+  await loggedIn(page);
+  await page.goto("/");
+  // needs a list long enough for the bar to stick: run after semear-volume.sql (as CI does for this file)
+  const pill = page.getByRole("button", { name: "Stack", exact: true });
+  const gap = async () => {
+    const p = (await pill.boundingBox())!;
+    const l = (await page.getByRole("dialog", { name: "Stack" }).boundingBox())!;
+    return l.y - (p.y + p.height);
+  };
+  await expect(pill).toBeVisible();
+  const tall = await page.evaluate(() => document.documentElement.scrollHeight > 4 * window.innerHeight);
+  test.skip(!tall, "the small seed: runs again after semear-volume.sql");
+  await page.mouse.move(800, 400);
+  await page.mouse.wheel(0, 1500);
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(1000);
+  // the bar is stuck at the top
+  expect((await pill.boundingBox())!.y).toBeLessThan(60);
+  await pill.click();
+  expect(await gap()).toBeCloseTo(8, 0);
+  await page.mouse.wheel(0, -600);
+  await expect.poll(gap).toBeCloseTo(8, 0);
+  await page.mouse.wheel(0, -2000);
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+  await expect.poll(gap).toBeCloseTo(8, 0);
+});
+
 // the checks themselves: a page with planted defects must be reported, a clean one must not
 test("the sweep catches covered, cut off and overlapping things", async ({ page }) => {
   await page.setViewportSize({ width: 600, height: 400 });

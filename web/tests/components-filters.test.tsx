@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import FilterPill from "@/components/FilterPill";
+import FilterPill, { followTop } from "@/components/FilterPill";
 import MatchChips from "@/components/MatchChips";
 import OptionPicker from "@/components/OptionPicker";
 import PageHeader from "@/components/PageHeader";
@@ -115,6 +115,37 @@ describe("FilterPill", () => {
     expect(screen.getByRole("dialog")).toBeTruthy();
     rerender(<Pill open={false} />);
     expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("follows the pill of the sticky bar on scroll instead of floating away from it", () => {
+    const { rerender } = render(<Pill open={false} />);
+    const pill = screen.getByRole("button", { name: /Empresa/ });
+    const rect = vi.spyOn(pill, "getBoundingClientRect").mockReturnValue({ left: 20, bottom: 60 } as DOMRect);
+    Object.assign(window, { innerWidth: 1000, innerHeight: 800, scrollY: 1000, scrollX: 0 });
+    rerender(<Pill open />);
+    const list = screen.getByRole("dialog", { name: "Empresa" });
+    expect(list.style.top).toBe("1068px");
+    // scrolling up while the bar stays stuck at the top: the list goes up with the pill
+    Object.assign(window, { scrollY: 400 });
+    act(() => void window.dispatchEvent(new Event("scroll")));
+    expect(list.style.top).toBe("468px");
+    // the bar back in its place lower on the page: still right under the pill
+    rect.mockReturnValue({ left: 20, bottom: 300 } as DOMRect);
+    Object.assign(window, { scrollY: 0 });
+    act(() => void window.dispatchEvent(new Event("scroll")));
+    expect(list.style.top).toBe("308px");
+  });
+
+  it("followTop: a short list stays under the pill; a tall one scrolls to its end, never below the pill", () => {
+    expect(followTop(null, 500, 2000, 0, 800)).toBe(500);
+    // a list that fits on screen under the pill: always under it
+    expect(followTop(900, 500, 300, 400, 800)).toBe(500);
+    // tall list (2000px), page scrolled down: stays put until its end is in view...
+    expect(followTop(500, 900, 2000, 400, 800)).toBe(500);
+    // ...then keeps its end at the bottom of the screen
+    expect(followTop(500, 2900, 2000, 2000, 800)).toBe(786);
+    // scrolling back up: never below the pill
+    expect(followTop(786, 300, 2000, 0, 800)).toBe(300);
   });
 
   it("on phones is a bottom sheet over a dimmed page, scrolling with the page when taller than the screen", () => {
