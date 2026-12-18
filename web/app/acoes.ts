@@ -3,7 +3,8 @@
 import { revalidatePath } from "next/cache";
 import { textoDoArquivo } from "@/lib/arquivo";
 import { ehDocumento, lerDocumento } from "@/lib/documento";
-import { answerQuestion, type Exchange, parseQuestion, profileState, summarize } from "@/lib/interview";
+import { answerQuestion, type Exchange, type MapItem, parseQuestion, profileState, type Question, summarize } from "@/lib/interview";
+import { loadScopeQuestions, parseScope } from "@/app/interviewData";
 import { type Destino, organizar, type Relatorio } from "@/lib/organizar";
 import { deTexto, normalizar as normalizarPerfil, paraTexto } from "@/lib/perfil";
 import { headers } from "next/headers";
@@ -84,7 +85,8 @@ export async function salvarCurriculo(id: number, curriculo: Curriculo | null): 
  * The resume for one job assembled from the stories of Minha base (#17, lib/resumeFromStories.ts, no AI), saved as
  * the job's edited resume: the editor and the PDF are the ones the robot's resume already uses.
  */
-export async function buildResumeForJob(id: number): Promise<Retorno> {
+/** The built resume comes back with the answer, so the editor shows it without waiting for the page (issue #37). */
+export async function buildResumeForJob(id: number): Promise<Retorno & { curriculo?: Curriculo }> {
   const supabase = await supabaseServidor();
   const [{ data: vaga }, { data: perfil }] = await Promise.all([
     supabase.from("vagas").select("id, titulo, requisitos, atividades, idioma").eq("id", id).maybeSingle(),
@@ -93,7 +95,9 @@ export async function buildResumeForJob(id: number): Promise<Retorno> {
   if (!vaga || !perfil) return { erro: "Vaga ou perfil não encontrado." };
   const base = perfil.perfil_estruturado ? normalizarPerfil(perfil.perfil_estruturado) : deTexto(perfil.perfil ?? "");
   if (!base.experiencias.some((e) => e.conquistas.length)) return { erro: "Sua base ainda não tem histórias: responda a entrevista na Minha base." };
-  return salvarCurriculo(id, buildResumeFromStories(base, vaga));
+  const curriculo = limpar(normalizar(buildResumeFromStories(base, vaga)));
+  const r = await salvarCurriculo(id, curriculo);
+  return r.erro ? r : { ...r, curriculo };
 }
 
 // ------------------------------------------------------------------ perfil
@@ -106,7 +110,8 @@ export async function salvarPerfil(_: Retorno, fd: FormData): Promise<Retorno> {
   const { error } = await supabase.from("perfis").update(lido.dados).eq("id", String(fd.get("id") ?? "")).select("id").single();
   if (error) return { erro: error.message };
   revalidatePath("/perfil");
-  redirect("/perfil?salvo=1");
+  // an answer, not a redirect: the message must not wait for a router navigation (issue #37)
+  return { ok: "Perfil salvo." };
 }
 
 // ------------------------------------------------------------------ vagas adicionadas à mão
@@ -205,7 +210,8 @@ export async function organizarBase(_: RetornoBase, fd: FormData): Promise<Retor
 
 /** `history`: the exchanges of this visit, carried from the previous state; `texto`: the answer back on an error. */
 const MAX_EXCHANGES = 3;
-export type InterviewReturn = { history: Exchange[]; erro?: string; texto?: string };
+/** `questions` and `map`: the scope's questions read again after the answer, so the next one shows at once. */
+export type InterviewReturn = { history: Exchange[]; erro?: string; texto?: string; questions?: Question[]; map?: MapItem[] };
 
 /**
  * One answer of the interview (Minha base and the job page): parsed by rules (lib/interview.ts), added to the
@@ -240,7 +246,12 @@ export async function answerInterview(prev: InterviewReturn, fd: FormData): Prom
   revalidatePath("/perfil");
   revalidatePath("/perfil/base");
   revalidatePath("/vagas/[id]", "page");
-  return { history: [...history, { question: report.question, answer: texto, summary: summarize(report) }].slice(-MAX_EXCHANGES) };
+  const scope = parseScope(String(fd.get("scope") ?? ""));
+  const fresh = scope ? await loadScopeQuestions(supabase, scope) : null;
+  return {
+    history: [...history, { question: report.question, answer: texto, summary: summarize(report) }].slice(-MAX_EXCHANGES),
+    ...fresh,
+  };
 }
 
 export async function apagarEntrada(id: number) {
