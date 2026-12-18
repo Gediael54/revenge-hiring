@@ -22,7 +22,7 @@ from typing import Callable, Protocol
 import requests
 
 from ..engines import profile as prof
-from ..engines.text import plain
+from app.modules.rules import plain
 from .contracts import PROBLEM_KINDS, Problem
 
 log = logging.getLogger(__name__)

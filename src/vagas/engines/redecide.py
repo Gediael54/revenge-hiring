@@ -10,7 +10,9 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
-from .catalog import Catalog, default_catalog
+from app.modules.rules import Catalog
+
+from .catalog import default_catalog
 from .compare import job_from_row
 from .scoring import MatchSettings, decide
 

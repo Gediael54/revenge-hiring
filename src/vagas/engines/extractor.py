@@ -12,8 +12,8 @@ from dataclasses import dataclass, field
 
 from ..filtros import modalidade_normalizada
 from ..modelos import Vaga
-from .catalog import Catalog, default_catalog
-from .text import Doc, clean_item, cut, key, plain, sentences, skill_key, strip_version
+from app.modules.rules import Catalog, clean_item, cut, Doc, key, plain, sentences, skill_key, strip_version
+from .catalog import default_catalog
 
 NOT_INFORMED = "Não informado"
 REMOTE, HYBRID, ONSITE = "Remoto", "Híbrido", "Presencial"

@@ -1,4 +1,9 @@
-"""Text helpers shared by the engines: accent-free normalization, term matching with synonyms, sentences."""
+"""Text helpers shared by the engines: accent-free normalization, term matching with synonyms, sentences.
+
+SYNONYMS, IMPLIES and CASE_SENSITIVE are still constants here; they become tables with the technologies
+(docs/plan.md, step 1, "Technologies and areas as tables").
+"""
+
 from __future__ import annotations
 
 import re
@@ -87,7 +92,7 @@ def forms(term_key: str) -> list[str]:
 
 
 @lru_cache(maxsize=4096)
-def _pattern(form: str, case_sensitive: bool) -> re.Pattern:
+def _pattern(form: str, case_sensitive: bool) -> re.Pattern[str]:
     body = re.escape(form).replace(r"\ ", r"[\s\-]+")
     if case_sensitive:
         return re.compile(r"(?<![A-Za-z0-9])" + body + r"(?![A-Za-z0-9])")
@@ -110,17 +115,19 @@ def _variants(form: str, display: str) -> set[str]:
 class Doc:
     """A piece of text prepared for repeated term lookups."""
 
-    def __init__(self, text: str):
+    def __init__(self, text: str) -> None:
         self.text = text or ""
         self.raw = _base(self.text)
         self.low = "".join(c.lower()[0] for c in self.raw)
 
     def spans(self, term_key: str, display: str = "") -> list[tuple[int, int]]:
         """(start, end) of every occurrence of any form of the term, sorted; positions are in self.text."""
-        out = []
+        out: list[tuple[int, int]] = []
         for form in forms(term_key):
             if form in CASE_SENSITIVE:
-                out += [m.span() for v in _variants(form, display) for m in _pattern(v, True).finditer(self.raw)]
+                out += [
+                    m.span() for v in _variants(form, display) for m in _pattern(v, True).finditer(self.raw)
+                ]
             else:
                 out += [m.span() for m in _pattern(form, False).finditer(self.low)]
         # "Apache Airflow" also contains "Airflow": keep only the longest of overlapping matches
@@ -162,7 +169,7 @@ def find_terms(doc: Doc, candidates: dict[str, str]) -> list[str]:
     return [k for _, k in sorted(found)]
 
 
-_BULLET = re.compile(r"^\s*(?:[-•*·–—▪●◦]|\d{1,2}[.)])\s*")
+_BULLET = re.compile(r"^\s*(?:[-•*·–—▪●◦]|\d{1,2}[.)])\s*")  # noqa: RUF001 (the en dash is a bullet)
 
 
 def clean_item(line: str) -> str:
@@ -172,8 +179,8 @@ def clean_item(line: str) -> str:
 def sentences(text: str) -> list[str]:
     """Lines and sentences of a text, without bullets and empty pieces."""
     out: list[str] = []
-    for line in (text or "").splitlines():
-        line = clean_item(line)
+    for raw in (text or "").splitlines():
+        line = clean_item(raw)
         if not line:
             continue
         # the line is already stripped and the separator takes the whole run of spaces: no piece is empty

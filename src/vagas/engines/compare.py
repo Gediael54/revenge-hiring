@@ -14,7 +14,8 @@ import requests
 
 from ..modelos import PORTAL_DIRETO, Vaga
 from ..perfis import Perfil
-from .catalog import Catalog, default_catalog
+from app.modules.rules import Catalog
+from .catalog import default_catalog
 from .scoring import MatchDecision, MatchSettings, decide
 
 # stored columns that make up the description the engine reads

@@ -8,7 +8,7 @@ import re
 from dataclasses import dataclass
 from datetime import date
 
-from ..engines.text import plain
+from app.modules.rules import plain
 from .rules import RuleResult
 
 # the story's beats, in the order a script tells them; the site draws one scene per kind

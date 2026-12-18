@@ -7,8 +7,7 @@ from __future__ import annotations
 import re
 from datetime import date
 
-from .catalog import Catalog
-from .text import IMPLIES, Doc, find_terms, key, plain, skill_key, strip_version
+from app.modules.rules import IMPLIES, Catalog, Doc, find_terms, key, plain, skill_key, strip_version
 
 PLACEHOLDER = re.compile(r"\[[^\]]*PREENCHER[^\]]*\]", re.I)
 
