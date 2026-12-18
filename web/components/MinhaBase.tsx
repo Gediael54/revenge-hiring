@@ -123,6 +123,7 @@ export default function MinhaBase({
 
       <Interview
         perfilId={perfilId}
+        scope="base"
         questions={questions}
         map={map}
         title="Entrevista"

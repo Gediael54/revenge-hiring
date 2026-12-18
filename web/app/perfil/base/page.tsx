@@ -1,7 +1,6 @@
 import { notFound } from "next/navigation";
 import MinhaBase from "@/components/MinhaBase";
-import { loadDemandJobs, loadInterviewData } from "@/app/interviewData";
-import { buildQuestions, findGaps, jobDemand, profileMap } from "@/lib/interview";
+import { baseQuestions, loadDemandJobs, loadInterviewData } from "@/app/interviewData";
 import { supabaseServidor } from "@/lib/supabase/server";
 
 /**
@@ -17,14 +16,14 @@ export default async function Base() {
     supabase.from("entradas_perfil").select("id, texto, relatorio, criado_em").order("criado_em", { ascending: false }).limit(30),
   ]);
   if (!data) notFound();
-  const gaps = findGaps(data.state, jobDemand(jobs, data.state.base));
+  const { questions, map } = baseQuestions(data, jobs);
   return (
     <MinhaBase
       perfilId={data.perfilId}
       nome={data.nome}
       base={data.state.base}
-      questions={buildQuestions(gaps, data.rows, data.dismissed)}
-      map={profileMap(gaps, data.rows)}
+      questions={questions}
+      map={map}
       entradas={entradas ?? []}
     />
   );

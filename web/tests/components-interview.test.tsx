@@ -21,8 +21,11 @@ const MAP: MapItem[] = [
   { kind: "roles", label: "Cargos", missing: 1, enabled: true },
   { kind: "city", label: "Cidade", missing: 0, enabled: true },
 ];
+const view = (questions: Question[], map?: MapItem[]) => (
+  <Interview perfilId="p1" scope="base" questions={questions} map={map} title="Entrevista" intro="Uma por vez." done="Nada a perguntar." />
+);
 function setup(questions = QUESTIONS, map?: MapItem[]) {
-  render(<Interview perfilId="p1" questions={questions} map={map} title="Entrevista" intro="Uma por vez." done="Nada a perguntar." />);
+  render(view(questions, map));
   const region = screen.getByRole("region", { name: "Entrevista" });
   const box = () => within(region).getByRole("textbox", { name: "Sua resposta" }) as HTMLTextAreaElement;
   const hidden = (name: string) => region.querySelector<HTMLInputElement>(`input[name=${name}]`)!.value;
@@ -38,7 +41,34 @@ describe("Interview", () => {
     expect(within(region).getByText("3 perguntas")).toBeTruthy();
     expect(within(region).getByRole("list", { name: "Mapa do perfil" }).textContent).toBe("Cargos: falta 1Cidade ✓");
     expect(hidden("perfil_id")).toBe("p1");
+    expect(hidden("scope")).toBe("base");
     expect(JSON.parse(hidden("question")).key).toBe("roles:");
+  });
+
+  it("shows the next question the answer brings, and a page revalidated later wins", async () => {
+    const after = [QUESTIONS[2]];
+    answerInterview.mockResolvedValueOnce({ history: [], questions: after, map: [{ kind: "roles", label: "Cargos", missing: 0, enabled: true }] });
+    const { rerender } = render(view(QUESTIONS, MAP));
+    const region = screen.getByRole("region", { name: "Entrevista" });
+    fireEvent.change(within(region).getByRole("textbox", { name: "Sua resposta" }), { target: { value: "Engenheiro de Dados" } });
+    await submit();
+    // no new page yet: the answer itself carries the next question and the map
+    expect(within(region).getByText("Você tem história com dbt?")).toBeTruthy();
+    expect(within(region).getByRole("list", { name: "Mapa do perfil" }).textContent).toBe("Cargos ✓");
+    // the revalidated page arrives afterwards: it is the newest, so it is shown
+    const later = [QUESTIONS[1]];
+    rerender(view(later, MAP));
+    expect(within(region).getByText("Você tem história com Kafka?")).toBeTruthy();
+    expect(within(region).getByRole("list", { name: "Mapa do perfil" }).textContent).toBe("Cargos: falta 1Cidade ✓");
+  });
+
+  it("keeps the page's map when the answer brings questions without one (a job page)", async () => {
+    answerInterview.mockResolvedValueOnce({ history: [], questions: [QUESTIONS[2]] });
+    const { region, box } = setup(QUESTIONS, MAP);
+    fireEvent.change(box(), { target: { value: "x" } });
+    await submit();
+    expect(within(region).getByText("Você tem história com dbt?")).toBeTruthy();
+    expect(within(region).getByRole("list", { name: "Mapa do perfil" }).textContent).toBe("Cargos: falta 1Cidade ✓");
   });
 
   it("skips to the next question for this visit, and says when nothing is left", () => {
