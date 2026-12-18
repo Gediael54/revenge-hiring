@@ -18,7 +18,7 @@ import requests
 
 from vagas.banco import Banco
 from vagas.engines.catalog import default_catalog
-from vagas.engines.tracks import TrackRules, job_track, job_tracks, near, profile_tracks, serves, title_track
+from app.modules.rules import TrackRules, job_track, job_tracks, near, profile_tracks, serves, title_track
 
 URL = os.environ.get("SUPABASE_URL", "")
 ANON = os.environ.get("SUPABASE_ANON_KEY", "")

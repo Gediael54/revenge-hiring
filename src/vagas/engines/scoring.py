@@ -15,10 +15,24 @@ from dataclasses import dataclass
 
 from ..modelos import Vaga
 from . import profile as prof
-from .tracks import TrackRules, job_track, job_tracks, near, profile_tracks, serves, title_track
-from .catalog import TRACK_OF_AREA, Catalog, default_catalog, normalize_title
+from app.modules.rules import (
+    TRACK_OF_AREA,
+    Catalog,
+    Doc,
+    find_terms,
+    job_track,
+    job_tracks,
+    key,
+    near,
+    normalize_title,
+    plain,
+    profile_tracks,
+    serves,
+    title_track,
+    TrackRules,
+)
+from .catalog import default_catalog
 from .extractor import NOT_INFORMED, ExtractedJob, extract_fields
-from .text import Doc, find_terms, key, plain
 
 DEFAULT_THRESHOLD = 25
 

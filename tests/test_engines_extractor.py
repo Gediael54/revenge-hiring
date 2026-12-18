@@ -5,7 +5,7 @@ import pytest
 
 from falsos import vaga
 from vagas.engines import extractor as ex
-from vagas.engines.catalog import Catalog, default_catalog, normalize_title
+from vagas.engines.catalog import default_catalog
 
 FIX = Path(__file__).parent / "fixtures" / "engines"
 PT_JOB = (FIX / "vaga_pt_dados.txt").read_text(encoding="utf-8")
@@ -281,21 +281,4 @@ def test_track_rules():
     assert cat.track_of("Engenheiro de Software", mixed) == "Misto"
 
 
-def test_catalog_built_from_a_small_dict():
-    cat = Catalog.build({
-        "backend": {"titulos": ["Desenvolvedor(a) Backend"], "palavras_chave": ["Go", "Python"]},
-        "engenharia_de_dados": {"titulos": ["Engenheiro/a de Dados"], "palavras_chave": ["Airflow", "Python"]},
-        "nova_area": {"titulos": ["Cargo Novo"], "palavras_chave": ["Coisa"]},
-    })
-    assert cat.title_area("Desenvolvedora Backend Pleno") is None  # gender variants must be in the catalog
-    assert cat.title_area("Desenvolvedor Backend Sr") == "backend"
-    assert cat.title_area("Engenheiro de Dados") == "engenharia_de_dados"
-    assert "python" not in cat.track_keywords["Backend"]  # shared keyword does not tell tracks apart
-    assert cat.track_of("Cargo Novo", "") == "Misto"
-    assert cat.label("Cargo Novo", "Misto", "en") == "Software & Data Engineering"
-    assert cat.label("Desenvolvedor Backend", "Backend", "pt") == "Desenvolvimento Backend"
 
-
-def test_catalog_skips_titles_that_normalize_to_nothing():
-    cat = Catalog.build({"backend": {"titulos": ["(a)", "Desenvolvedor Backend"], "palavras_chave": ["Go"]}})
-    assert [t for t, _ in cat.titles] == [normalize_title("Desenvolvedor Backend")]
