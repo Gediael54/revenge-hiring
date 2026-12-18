@@ -4,8 +4,8 @@ import { describe, expect, it } from "vitest";
 import { discardChip, isRelatedTrack, RULE_LABELS, shorten } from "@/lib/matchRules";
 
 describe("RULE_LABELS", () => {
-  it("mirrors RULE_LABELS of the robot's scoring engine", () => {
-    const py = readFileSync(resolve(process.cwd(), "../src/vagas/engines/scoring.py"), "utf8");
+  it("mirrors RULE_LABELS of the backend's matching module", () => {
+    const py = readFileSync(resolve(process.cwd(), "../api/app/modules/matching/decision.py"), "utf8");
     const block = /RULE_LABELS = \{([\s\S]*?)\n\}/.exec(py)![1];
     const robot = Object.fromEntries([...block.matchAll(/"(\w+)": "([^"]*)"/g)].map((m) => [m[1], m[2]]));
     expect(RULE_LABELS).toEqual(robot);

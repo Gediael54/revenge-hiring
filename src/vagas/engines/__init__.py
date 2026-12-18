@@ -11,19 +11,19 @@ from datetime import date
 
 from ..enriquecer import VagaEnriquecida
 from ..modelos import Vaga
-from . import profile as prof
+from app.modules import profiles as prof
+from app.modules.matching import DEFAULT_THRESHOLD, RULE_LABELS, MatchDecision, MatchSettings
+from app.modules.profiles import match_skills
 from .about_me import write_about_me
 from app.modules.rules import Catalog
 from .catalog import default_catalog
-from .extractor import ExtractedJob, extract_fields, job_skills
-from .profile import match_skills
+from .adapters import ExtractedJob, decide, extract_fields, job_skills, posting, profile_view
 from .resume import SkillMatch, build_resume, compose_achievement, skill_match
-from .scoring import DEFAULT_THRESHOLD, RULE_LABELS, MatchDecision, MatchSettings, decide, score_job
 
 __all__ = [
     "DEFAULT_THRESHOLD", "MissingStructuredProfile", "SkillMatch", "build_resume", "compose_achievement",
     "enrich_without_ai", "extract_fields", "has_structured_profile", "job_skills", "job_skills_for", "match_skills",
-    "score_job", "skill_match", "write_about_me", "MatchSettings", "MatchDecision", "RULE_LABELS", "decide",
+    "posting", "profile_view", "skill_match", "write_about_me", "MatchSettings", "MatchDecision", "RULE_LABELS", "decide",
 ]
 
 
