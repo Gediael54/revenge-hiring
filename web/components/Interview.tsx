@@ -8,11 +8,13 @@ import type { MapItem, Question } from "@/lib/interview";
 
 /**
  * The interview without AI: one question at a time, from the gaps of the profile map, highest priority first
- * (lib/interview.ts, wording in the table interview_questions). The answer goes through the rules and the page
- * comes back with the next questions; "Pular" moves on for this visit only, "não tenho" is not asked again.
+ * (lib/interview.ts, wording in the table interview_questions). The answer goes through the rules and comes back
+ * with the scope's questions read again, so the next one shows without waiting for the revalidated page (issue #37);
+ * a page that arrives later still wins. "Pular" moves on for this visit only, "não tenho" is not asked again.
  */
 export default function Interview({
   perfilId,
+  scope,
   questions,
   map,
   title,
@@ -20,6 +22,8 @@ export default function Interview({
   done,
 }: {
   perfilId: string;
+  /** "base" or "job:<id>": which questions the answer brings back (app/interviewData.ts) */
+  scope: string;
   questions: Question[];
   map?: MapItem[];
   title: string;
@@ -33,8 +37,16 @@ export default function Interview({
     (prev, fd) => answerInterview(prev, fd).catch(() => ({ history: prev.history, erro: SEND_FAILED })),
     { history: [] },
   );
+  // the newest of the two sources: the page's props or the action's answer
+  const [shown, setShown] = useState({ questions, map });
+  const [seen, setSeen] = useState({ questions, chat });
+  if (questions !== seen.questions || chat !== seen.chat) {
+    setSeen({ questions, chat });
+    if (questions !== seen.questions) setShown({ questions, map });
+    else if (chat.questions) setShown({ questions: chat.questions, map: chat.map ?? map });
+  }
   const [skipped, setSkipped] = useState<string[]>([]);
-  const open = questions.filter((q) => !skipped.includes(q.key));
+  const open = shown.questions.filter((q) => !skipped.includes(q.key));
   const current = open[0];
 
   return (
@@ -45,9 +57,9 @@ export default function Interview({
       </div>
       <p className="suave m-0 text-sm">{intro}</p>
 
-      {map && (
+      {shown.map && (
         <ul className="m-0 flex list-none flex-wrap gap-1.5 p-0" aria-label="Mapa do perfil">
-          {map.map((m) => (
+          {shown.map.map((m) => (
             <li key={m.kind} className={`etiqueta ${m.missing ? "etiqueta-descarte" : "etiqueta-verde"}`}>
               {m.missing ? `${m.label}: falta ${m.missing}` : `${m.label} ✓`}
             </li>
@@ -70,6 +82,7 @@ export default function Interview({
       {current ? (
         <form onSubmit={send} className="formulario space-y-2">
           <input type="hidden" name="perfil_id" value={perfilId} />
+          <input type="hidden" name="scope" value={scope} />
           <input type="hidden" name="question" value={JSON.stringify(current)} />
           <label className="block">
             <span className="block font-semibold">{current.text}</span>

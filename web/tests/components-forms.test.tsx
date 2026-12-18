@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Retorno } from "@/app/acoes";
 import { vazio } from "@/lib/perfil";
@@ -147,10 +147,10 @@ describe("FormPerfil", () => {
 
   it("opens an existing profile with its values, saves it and shows the result", async () => {
     const pending = deferred();
-    salvarPerfil.mockReturnValueOnce(pending.promise).mockResolvedValueOnce({});
-    render(<FormPerfil perfil={{ ...saved, perfil: "Experiência | Empresa: Acme | Cargo: Dev" }} salvo />);
+    salvarPerfil.mockReturnValueOnce(pending.promise).mockResolvedValueOnce({ ok: "Perfil salvo." });
+    render(<FormPerfil perfil={{ ...saved, perfil: "Experiência | Empresa: Acme | Cargo: Dev" }} />);
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Dados");
-    expect(screen.getByRole("status").textContent).toContain("Perfil salvo.");
+    expect(screen.queryByRole("status")).toBeNull();
     expect(screen.getByRole("link", { name: "Colar texto bruto na Minha base →" }).getAttribute("href")).toBe("/perfil/base");
     expect(value("Cargos")).toBe("Engenheiro de Dados");
     expect(value("Não quero")).toBe("Vendas");
@@ -176,6 +176,13 @@ describe("FormPerfil", () => {
     expect(screen.getAllByRole("alert").map((a) => a.textContent)).toEqual(["!Atenção: Nome obrigatório.", "!Atenção: Nome obrigatório."]);
     expect(screen.queryByText("Perfil salvo.")).toBeNull();
     expect(screen.queryByText("As mudanças só valem depois de salvar.")).toBeNull();
+
+    // saved: the message in the bar that stays on screen, and the fields keep what was saved
+    fireEvent.change(document.querySelector("textarea[name=cargos]")!, { target: { value: "Engenheiro de Dados, Backend" } });
+    await submit(bottom);
+    expect(within(screen.getByRole("region", { name: "Salvar perfil" })).getByRole("status").textContent).toContain("Perfil salvo.");
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(value("Cargos")).toBe("Engenheiro de Dados, Backend");
   });
 
   it("opens the structured sections and has nothing to create or delete", () => {
