@@ -15,9 +15,14 @@ export const SEND_FAILED = "Não foi possível enviar. Confira a conexão e tent
  * "Enviando…" for good. Here the result is set by an ordinary update once the action's promise resolves, which always
  * commits (and makes React retry the stranded router update).
  *
- * The form is cleared after a success only: on an error, what the person typed stays in the boxes.
+ * The form is cleared after a success only: on an error, what the person typed stays in the boxes. A form whose
+ * fields are the saved record itself (Meu perfil) passes `reset: false`, so they keep the values just saved.
  */
-export function useServerForm<S extends { erro?: string }>(action: (prev: S, fd: FormData) => Promise<S>, initial: S) {
+export function useServerForm<S extends { erro?: string }>(
+  action: (prev: S, fd: FormData) => Promise<S>,
+  initial: S,
+  { reset = true }: { reset?: boolean } = {},
+) {
   const [state, setState] = useState(initial);
   const [pending, setPending] = useState(false);
   const latest = useRef(initial);
@@ -37,7 +42,7 @@ export function useServerForm<S extends { erro?: string }>(action: (prev: S, fd:
     }
     latest.current = next;
     busy.current = false;
-    if (!next.erro) form.reset();
+    if (!next.erro && reset) form.reset();
     setState(next);
     setPending(false);
   }

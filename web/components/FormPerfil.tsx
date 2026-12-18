@@ -3,23 +3,25 @@
 import Link from "next/link";
 import Notice from "@/components/Notice";
 
-import { useActionState, useState } from "react";
+import { useState } from "react";
 import { salvarPerfil, type Retorno } from "@/app/acoes";
 import EditorMeuPerfil from "@/components/EditorMeuPerfil";
+import { useServerForm } from "@/components/useServerForm";
 import { deTexto, normalizar } from "@/lib/perfil";
 import HelpTip from "@/components/HelpTip";
 import { MODALIDADES, type Perfil } from "@/lib/tipos";
 
 /** "Meu perfil": the account's only profile (created with the account, so there is nothing to create or delete here). */
-type Props = { perfil: Perfil; salvo?: boolean };
+type Props = { perfil: Perfil };
 
-export default function FormPerfil({ perfil: p, salvo }: Props) {
-  const [estado, acao, pendente] = useActionState<Retorno, FormData>(salvarPerfil, {});
+export default function FormPerfil({ perfil: p }: Props) {
+  // useServerForm (issue #37); the fields are the profile itself, so they stay as saved
+  const [estado, acao, pendente] = useServerForm<Retorno>(salvarPerfil, {}, { reset: false });
   // perfis antigos só têm o texto: o editor abre com o que deTexto conseguir ler dele
   const [meuPerfil] = useState(() => (p.perfil_estruturado ? normalizar(p.perfil_estruturado) : deTexto(p.perfil ?? "")));
   return (
     <div>
-    <form action={acao} className="formulario space-y-5">
+    <form onSubmit={acao} className="formulario space-y-5">
       <div className="page-head flex-row flex-wrap items-center gap-3">
         <h1 className="titulo-pagina">{p.nome}</h1>
         <div className="ml-auto flex gap-2">
@@ -29,7 +31,6 @@ export default function FormPerfil({ perfil: p, salvo }: Props) {
         </div>
       </div>
       {estado.erro && <Notice tone="error">{estado.erro}</Notice>}
-      {salvo && !estado.erro && <Notice tone="success">Perfil salvo.</Notice>}
       <input type="hidden" name="id" value={p.id} />
 
       <div className="painel grid gap-3 p-4 sm:grid-cols-2">
@@ -120,6 +121,9 @@ export default function FormPerfil({ perfil: p, salvo }: Props) {
       >
         {estado.erro ? (
           <Notice tone="error">{estado.erro}</Notice>
+        ) : estado.ok ? (
+          // in the bar that stays on screen: no navigation brings the page back to the top any more
+          <Notice tone="success">{estado.ok}</Notice>
         ) : (
           <p className="suave m-0 text-sm">As mudanças só valem depois de salvar.</p>
         )}

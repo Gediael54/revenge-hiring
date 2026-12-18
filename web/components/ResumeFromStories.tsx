@@ -1,25 +1,38 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState } from "react";
 import { buildResumeForJob } from "@/app/acoes";
 import ConfirmButton from "@/components/ConfirmButton";
 import Notice from "@/components/Notice";
+import { SEND_FAILED } from "@/components/useServerForm";
+import type { Curriculo } from "@/lib/tipos";
 
 /**
  * "Montar das minhas histórias" (#17): the resume for this job from the stories of Minha base, without AI
  * (lib/resumeFromStories.ts). It becomes the job's edited resume, so the editor and the PDF below show it; an
- * edited resume is only replaced after confirming.
+ * edited resume is only replaced after confirming. The built resume goes to `onBuilt` (JobResume hands it to the
+ * editor); plain state, no transition, so nothing waits for the router (issue #37).
  */
-export default function ResumeFromStories({ vagaId, replaces }: { vagaId: number; replaces: boolean }) {
-  const [busy, start] = useTransition();
+export default function ResumeFromStories({
+  vagaId,
+  replaces,
+  onBuilt,
+}: {
+  vagaId: number;
+  replaces: boolean;
+  onBuilt: (curriculo: Curriculo) => void;
+}) {
+  const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
   const label = busy ? "Montando…" : "Montar currículo das minhas histórias";
 
-  function build() {
-    start(async () => {
-      const r = await buildResumeForJob(vagaId);
-      setMessage(r.erro ? { ok: false, text: r.erro } : { ok: true, text: "Currículo montado das suas histórias, com as palavras da vaga. Revise abaixo." });
-    });
+  async function build() {
+    setBusy(true);
+    // a failed request must not leave the button on "Montando…" (issue #37)
+    const r = await buildResumeForJob(vagaId).catch(() => ({ erro: SEND_FAILED, curriculo: undefined }));
+    setBusy(false);
+    if (r.curriculo) onBuilt(r.curriculo);
+    setMessage(r.erro ? { ok: false, text: r.erro } : { ok: true, text: "Currículo montado das suas histórias, com as palavras da vaga. Revise abaixo." });
   }
 
   return (
