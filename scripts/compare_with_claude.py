@@ -23,7 +23,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 from vagas.banco import Banco  # noqa: E402
 from vagas.engines import MatchSettings  # noqa: E402
 from vagas.engines.compare import as_markdown, as_summary, compare_stored  # noqa: E402
-from vagas.engines.tracks import TrackRules  # noqa: E402
+from app.modules.rules import TrackRules  # noqa: E402
 
 TRACK_TABLES = ("tracks", "track_rules", "track_neighbors", "track_promotions", "track_settings")
 

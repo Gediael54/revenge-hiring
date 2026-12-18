@@ -34,7 +34,7 @@ const LINE_BREAK = /\r\n|[\n\r\v\f\x1c-\x1e\x85\u2028\u2029]/;
 /** Characters as Python counts them (code points). */
 const size = (s: string) => [...s].length;
 
-/** Lowercase, accent-free, single spaces (vagas.engines.text.plain). */
+/** Lowercase, accent-free, single spaces (app.modules.rules.plain). */
 export function plain(text: string): string {
   return text.normalize("NFKD").replace(/\p{Mn}/gu, "").toLowerCase().replace(/\s+/g, " ").trim();
 }

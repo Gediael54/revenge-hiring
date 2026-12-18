@@ -1,23 +1,32 @@
 """Job tracks: which area a job title belongs to, and whether it serves a profile. No LLM.
 
 The rules are data (tables tracks, track_rules, track_neighbors, track_promotions and track_settings, see
-supabase/migrations/20261215230000_track_rules.sql). They are loaded once per run with TrackRules.from_rows and
-passed to the functions below; nothing here reads files or the database. The site runs the same algorithm in
-web/lib/tracks.ts over the same tables.
+supabase/migrations/20261215230000_track_rules.sql). They are loaded once per run with
+TrackRules.from_rows and passed to the functions below; nothing here reads files or the database. The site
+runs the same algorithm in web/lib/tracks.ts over the same tables.
 """
+
 from __future__ import annotations
 
 import re
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
+from typing import Any
 
 from .catalog import Catalog
 from .text import Doc, find_terms, key, plain
 
+# one row of a rules table, as PostgREST returns it
+Row = Mapping[str, Any]
+
+# a vague title takes the catalog area of its stack only when the stack names at least this many of its terms
+MIN_STACK_TERMS = 2
+
 
 @dataclass(frozen=True)
 class Rule:
-    track: str            # track label
-    pattern: re.Pattern
+    track: str  # track label
+    pattern: re.Pattern[str]
     exclusive: bool = False
 
 
@@ -25,7 +34,7 @@ class Rule:
 class Promotion:
     from_track: str
     to_track: str
-    pattern: re.Pattern
+    pattern: re.Pattern[str]
 
 
 @dataclass(frozen=True)
@@ -33,21 +42,27 @@ class TrackRules:
     title_rules: list[Rule]
     generic_rules: list[Rule]
     fallback: str
-    tech_role: re.Pattern
-    neighbors: dict[str, frozenset[str]] = field(default_factory=dict)   # job track -> wanted tracks it serves
-    related: dict[str, frozenset[str]] = field(default_factory=dict)     # job track -> wanted tracks it is near
-    related_penalty: int = 0          # points a job only near the wanted tracks loses (setting related_penalty)
+    tech_role: re.Pattern[str]
+    neighbors: dict[str, frozenset[str]] = field(default_factory=dict)  # job track -> wanted tracks it serves
+    related: dict[str, frozenset[str]] = field(default_factory=dict)  # job track -> wanted tracks it is near
+    related_penalty: int = 0  # points a job only near the wanted tracks loses (setting related_penalty)
     promotions: list[Promotion] = field(default_factory=list)
-    area_track: dict[str, str] = field(default_factory=dict)   # catalog area -> track label
+    area_track: dict[str, str] = field(default_factory=dict)  # catalog area -> track label
 
     @classmethod
-    def from_rows(cls, tracks: list[dict], rules: list[dict], neighbors: list[dict], promotions: list[dict],
-                  settings: list[dict]) -> "TrackRules":
+    def from_rows(
+        cls,
+        tracks: Sequence[Row],
+        rules: Sequence[Row],
+        neighbors: Sequence[Row],
+        promotions: Sequence[Row],
+        settings: Sequence[Row],
+    ) -> TrackRules:
         """Builds the rules from the rows of the five tables (as PostgREST returns them)."""
         label = {t["id"]: t["label"] for t in tracks}
         ordered = sorted(rules, key=lambda r: r["position"])
 
-        def rule(r: dict) -> Rule:
+        def rule(r: Row) -> Rule:
             return Rule(label[r["track_id"]], re.compile(r["pattern"]), bool(r.get("exclusive")))
 
         by_closeness: dict[str, dict[str, set[str]]] = {"serves": {}, "related": {}}
@@ -63,8 +78,10 @@ class TrackRules:
             neighbors={k: frozenset(v) for k, v in by_closeness["serves"].items()},
             related={k: frozenset(v) for k, v in by_closeness["related"].items()},
             related_penalty=int(values.get("related_penalty") or 0),
-            promotions=[Promotion(label[p["from_track_id"]], label[p["to_track_id"]], re.compile(p["pattern"]))
-                        for p in promotions],
+            promotions=[
+                Promotion(label[p["from_track_id"]], label[p["to_track_id"]], re.compile(p["pattern"]))
+                for p in promotions
+            ],
             area_track={t["catalog_area"]: t["label"] for t in tracks if t.get("catalog_area")},
         )
 
@@ -107,15 +124,15 @@ def job_track(title: str, text: str, catalog: Catalog, rules: TrackRules) -> str
             votes[track_label] = count
     if votes:
         best, count = max(votes.items(), key=lambda x: x[1])
-        if count >= 2:
+        if count >= MIN_STACK_TERMS:
             return best
     whole, _ = _normalize(title)
     return next((r.track for r in rules.generic_rules if r.pattern.search(whole)), rules.fallback)
 
 
 def job_tracks(title: str, text: str, catalog: Catalog, rules: TrackRules) -> set[str]:
-    """Every track the title names ("Software Engineer (AI)" is Backend and AI). An exclusive main track stands
-    alone, and a promoted track replaces the one it came from."""
+    """Every track the title names ("Software Engineer (AI)" is Backend and AI). An exclusive main track
+    stands alone, and a promoted track replaces the one it came from."""
     main = title_track(title, rules)
     if main is None:
         return {job_track(title, text, catalog, rules)}
@@ -128,7 +145,8 @@ def job_tracks(title: str, text: str, catalog: Catalog, rules: TrackRules) -> se
 
 
 def profile_tracks(roles: str, search_terms: list[str] | None, rules: TrackRules) -> set[str]:
-    """Tracks of the roles a profile wants: "Analista de Dados, Engenheiro de Dados; AI Engineer" -> 3 tracks."""
+    """Tracks of the roles a profile wants: "Analista de Dados, Engenheiro de Dados; AI Engineer" -> 3
+    tracks."""
     parts = re.split(r"[,;\n]|\s+e\s+(?=[A-ZÁ-Úa-z])|\s+ou\s+", roles or "") + list(search_terms or [])
     return {t for p in parts if p.strip() and (t := title_track(p, rules))}
 

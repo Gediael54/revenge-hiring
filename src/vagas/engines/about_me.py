@@ -12,10 +12,10 @@ from datetime import date
 
 from ..modelos import Vaga
 from . import profile as prof
-from .catalog import Catalog, default_catalog
+from app.modules.rules import Catalog, cut, join_list
+from .catalog import default_catalog
 from .resume import SkillMatch, _lower_first, compose_achievement, job_wording, relevance, skill_match
 from .scoring import job_terms
-from .text import cut, join_list
 
 MAX_CHARS = 900
 

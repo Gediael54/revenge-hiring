@@ -16,7 +16,7 @@ from typing import Callable
 from urllib.parse import urlsplit
 
 from .. import llm
-from ..engines.text import plain, skill_key
+from app.modules.rules import plain, skill_key
 from .contracts import STYLES, Problem, Term, Tip
 from .problems import NO_FOCUS, Focus
 

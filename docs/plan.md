@@ -206,6 +206,10 @@ Built on branch `feature/posts-engine` (2026-12-16), details in `docs/posts.md`;
 ## Steps 7-11 - Architecture phases [#24-#28]
 
 7. matching + rules modules (step 2's engine moves here) [#24]
+   - [x] `rules` module (2026-12-18): text helpers, catalog and track rules in `api/app/modules/rules`, strict types,
+         100% tests; the robot imports them (`-e ./api` in `requirements.txt`) and its copies are deleted
+   - [ ] `matching` module: job fields (extractor), profile terms and `decide()` as a pipeline of named rules;
+         same decisions as today on the production jobs
 8. profiles module (step 4's engine in Python; TypeScript engines deleted) [#25]
 9. jobs module + site as BFF [#26]
 10. collection, resumes and content modules [#27]

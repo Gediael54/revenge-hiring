@@ -17,7 +17,7 @@ import yaml
 
 RAIZ = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(RAIZ / "src"))
-from vagas.engines.text import IMPLIES, SYNONYMS, key, plain  # noqa: E402
+from app.modules.rules import IMPLIES, SYNONYMS, key, plain  # noqa: E402
 
 DESTINO = RAIZ / "web" / "lib" / "tecnologias.json"
 

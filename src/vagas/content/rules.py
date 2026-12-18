@@ -5,7 +5,7 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 
-from ..engines.text import plain
+from app.modules.rules import plain
 
 HASHTAG = re.compile(r"(?<![\w#])#[^\s#]+")
 # a URL or a bare domain; ".net" and ".js" are left out on purpose ("ASP.NET", "Node.js" are not links)
