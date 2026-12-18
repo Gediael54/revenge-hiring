@@ -11,11 +11,12 @@ from __future__ import annotations
 from datetime import date
 
 from ..modelos import Vaga
-from . import profile as prof
+from app.modules import profiles as prof
+from app.modules.matching import job_terms as _job_terms
 from app.modules.rules import Catalog, cut, join_list
 from .catalog import default_catalog
 from .resume import SkillMatch, _lower_first, compose_achievement, job_wording, relevance, skill_match
-from .scoring import job_terms
+from .adapters import posting
 
 MAX_CHARS = 900
 
@@ -73,7 +74,7 @@ def write_about_me(
     t = _T[lang]
     match = match or skill_match(structured, job, catalog)
     terms = prof.terms(p, catalog)
-    jt = job_terms(job, fields, terms, catalog)
+    jt = _job_terms(posting(job), fields, terms, catalog)
 
     parts = []
     recent = prof.most_recent(p["experiencias"], today)

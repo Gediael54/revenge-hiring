@@ -14,7 +14,9 @@ from app.modules.rules import Catalog
 
 from .catalog import default_catalog
 from .compare import job_from_row
-from .scoring import MatchSettings, decide
+from app.modules.matching import MatchSettings
+
+from .adapters import decide
 
 UNTOUCHED_BY_PERSON = ("Nova", "Não aderente")
 

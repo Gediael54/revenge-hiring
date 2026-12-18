@@ -7,8 +7,8 @@ import pytest
 
 from falsos import perfil_estruturado, vaga
 from vagas import curriculo_pdf
-from vagas.engines import extract_fields, job_skills, match_skills
-from vagas.engines import profile as prof
+from vagas.engines import extract_fields, job_skills
+from app.modules import profiles as prof
 from vagas.engines.about_me import MAX_CHARS, write_about_me
 from vagas.engines.resume import MAX_BULLETS, build_resume, compose_achievement, job_wording, skill_match
 
@@ -48,61 +48,15 @@ def _story(**kw):
     return prof.normalize_achievement({"contexto": "", "acao": "", "resultado": "", "metrica": "", "tecnologias": [], **kw})
 
 
-# ---------------- job skills ----------------
-
-def test_job_skills_pt_in_importance_order_and_job_wording():
-    skills = job_skills(_job("Engenheiro(a) de Dados Pleno", PT_JOB))
-    assert skills[:7] == ["Python", "Pandas", "Polars", "SQL avançado", "Airflow", "Git", "CI/CD"]  # requirements first
-    assert skills.index("pipelines de dados") > skills.index("CI/CD")  # then activities
-    assert skills[-1] == "dbt"  # nice-to-have last
-    assert "Gympass" not in skills and "SaúdeTech" not in skills  # benefits are not skills
-
-
-def test_job_skills_en():
-    skills = job_skills(_job("Senior AI Engineer", EN_JOB, empresa="FinAI"))
-    assert skills[:4] == ["Python", "LLM", "APIs", "OpenAI"]
-    for s in ("Anthropic Claude", "prompt engineering", "Docker", "tool calling", "RAG", "FastAPI", "PostgreSQL",
-              "pgvector", "evals", "guardrails", "MCP", "LangGraph"):
-        assert s in skills, s
-    assert "Model" not in skills and "Model Context Protocol" not in skills  # synonym of MCP, counted once
-
-
-def test_job_skills_generic_detector_versions_and_products():
-    text = ("Requisitos:\n- Java 17 e Spring Boot\n- Experiência com Terraform, Snowflake e dbt Cloud\n"
-            "- Node.js, C# e .NET\n- Postgres e SQL Server\n- 3 anos com Python\nDiferenciais:\n- AWS Lambda e k8s\n"
-            "Benefícios:\n- VR, PLR e Gympass")
-    skills = job_skills(_job("Desenvolvedor Java", text, empresa="Acme Snowflakes"))
-    assert skills == ["Java 17", "Spring Boot", "Terraform", "Snowflake", "dbt Cloud", "Node.js", "C#", ".NET",
-                      "Postgres", "SQL Server", "Python", "AWS", "Lambda", "k8s"]
-
-
-def test_job_skills_without_sections_and_from_source_extra():
-    assert job_skills(_job("Dev", "Buscamos alguém com Kafka e Redis para o time.")) == ["Kafka", "Redis"]
-    j = vaga("Dev Go", empresa="X", descricao="", extra={"skills": ["gRPC", "Kubernetes"]})
-    assert job_skills(j) == ["Go", "gRPC", "Kubernetes"]
-
-
-# ---------------- have / missing ----------------
-
-def test_match_skills_with_synonyms_versions_tags_and_implied_skills():
-    data = {"skills": [{"categoria": "", "itens": "Postgres, JS, Apache Airflow, Java"}],
-            "experiencias": [{"cargo": "Dev", "conquistas": [
-                "Configurei pipelines no GitLab CI",
-                {"resultado": "Migrei a carga", "tecnologias": ["Golang"]}]}],
-            "certificacoes": ["AWS Certified Cloud Practitioner"], "projetos": [{"nome": "Bot", "descricao": "usa Redis"}]}
-    asked = ["PostgreSQL", "JavaScript", "Airflow", "CI/CD", "Java 17", "Go", "AWS", "Redis", "SQL", "Rust"]
-    have, missing = match_skills(asked, data)
-    assert have == ["PostgreSQL", "JavaScript", "Airflow", "CI/CD", "Java 17", "Go", "AWS", "Redis", "SQL"]
-    assert missing == ["Rust"]
-    # text-only profile
-    assert match_skills(["Python", "Kafka"], "Sei Python e SQL") == (["Python"], ["Kafka"])
-
 
 def test_competencias_vaga_shape():
     job = _job("Engenheiro de Dados", PT_JOB)
     lista = skill_match(perfil_estruturado(), job).as_list()
     assert lista[0] == {"nome": "Python", "tem": True}
-    assert {"nome": "Delta Lake", "tem": False} in lista and {"nome": "pipelines de dados", "tem": False} in lista
+    assert {"nome": "Delta Lake", "tem": False} in lista and {
+        "nome": "pipelines de dados",
+        "tem": False,
+    } in lista
 
 
 # ---------------- competencies ----------------

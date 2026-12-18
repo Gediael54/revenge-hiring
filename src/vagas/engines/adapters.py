@@ -1,0 +1,42 @@
+"""The robot's side of the backend engines (api/app/modules): its Vaga and Perfil become the modules' JobPosting
+and ProfileView, and the catalog defaults to the robot's (config/nomenclaturas.yaml). The signatures are the ones
+the robot already used, so its callers do not change until the robot moves into the backend (docs/plan.md,
+step 10)."""
+from __future__ import annotations
+
+from app.modules.jobs import ExtractedJob, JobPosting
+from app.modules.jobs import extract_fields as _extract_fields
+from app.modules.jobs import job_skills as _job_skills
+from app.modules.matching import DEFAULT_THRESHOLD, MatchDecision, MatchSettings
+from app.modules.matching import decide as _decide
+from app.modules.profiles import ProfileView
+from app.modules.rules import Catalog, TrackRules
+
+from ..modelos import Vaga
+from .catalog import default_catalog
+
+
+def posting(job: Vaga) -> JobPosting:
+    return JobPosting(title=job.titulo, company=job.empresa, description=job.descricao or "",
+                      location=job.localizacao, work_mode=job.modalidade, extra=dict(job.extra))
+
+
+def profile_view(perfil) -> ProfileView:
+    """Any object with the robot's Perfil attributes (preferencias, structured, texto, termos_busca)."""
+    return ProfileView(preferences=getattr(perfil, "preferencias", None) or {},
+                       structured=getattr(perfil, "structured", None), text=getattr(perfil, "texto", None) or "",
+                       search_terms=tuple(getattr(perfil, "termos_busca", None) or ()))
+
+
+def extract_fields(job: Vaga, catalog: Catalog | None = None) -> ExtractedJob:
+    return _extract_fields(posting(job), catalog or default_catalog())
+
+
+def job_skills(job: Vaga, catalog: Catalog | None = None) -> list[str]:
+    return _job_skills(posting(job), catalog or default_catalog())
+
+
+def decide(job: Vaga, perfil, fields: ExtractedJob | None = None, threshold: int = DEFAULT_THRESHOLD,
+           catalog: Catalog | None = None, tracks: TrackRules | None = None) -> MatchDecision:
+    return _decide(posting(job), profile_view(perfil), catalog or default_catalog(),
+                   MatchSettings(threshold=threshold, tracks=tracks), fields)
