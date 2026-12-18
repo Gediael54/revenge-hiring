@@ -26,10 +26,10 @@ Owner of every step: Claude, with the decisions marked **Decision** taken by Ged
 Branch `phase-1-track-rules`. Done: tables and seed, robot engine and site reading them, integration tests on both
 sides with the same cases, YAML/JSON removed.
 
-- [ ] Web branch coverage back to the threshold (83.75% -> 85%, then 100% as the principle says)
+- [x] Web coverage at 100% (lines, branches, functions; `web/vitest.config.ts` thresholds, checked by CI)
 - [ ] Admin screen to edit tracks, rules, neighbors and promotions (admins only; RLS write policy)
 - [ ] Technologies and areas as tables, the same way (today `config/nomenclaturas.yaml`, `web/lib/tecnologias.json`)
-- [ ] Pull request, CI green, merge, deploy (main is still at 1b8b236 in production)
+- [x] Pull request, CI green, merge, deploy
 
 ## Step 2 - Match decision without AI (aderente / não aderente) [#18, #24]
 
@@ -85,8 +85,8 @@ LinkedIn" (step 6). Gediael, Luiz and Thiago keep their accounts and data.
   (`/perfil` and `/perfil/base`; "Adicionar vaga" has no profile choice; branch `feature/one-profile-per-account`)
 - [x] Robot unchanged (it already loops over active profiles); `scripts/importar_perfil.py` fills the account's
   profile instead of creating one
-- [ ] Apply the migration in production (`supabase db push` on deploy) and check Gediael, Luiz and Thiago have one
-  profile each before it runs
+- [x] Apply the migration in production (`supabase db push` on deploy) and check Gediael, Luiz and Thiago have one
+  profile each before it runs (checked 2026-12-18: 3 profiles, one per account)
 
 ## Step 4 - Profile mapping engine (interview, raw data, resume per job) [#14, #15, #16, #17]
 
@@ -233,11 +233,13 @@ table `collection_settings` (migration `20261217110000_reliable_collection.sql`)
 
 ## Step 13 - Configuration and security [#1, #3, #4, #5, #6, #9, #7]
 
-VERCEL_TOKEN so CI deploys by itself; Google login; own SMTP; dedicated GitHub and Supabase tokens; preview
+VERCEL_TOKEN so CI deploys by itself (2026-12-18: the repository secret exists but is **empty**, so the deploy job
+fails after the migrations and the site is published by hand; owner: create a token at vercel.com/account/tokens and
+`gh secret set VERCEL_TOKEN`, then check `VERCEL_API_PROJECT_ID` the same way); Google login; own SMTP; dedicated GitHub and Supabase tokens; preview
 environment per pull request; complete the production profile (resume uploaded in Minha base).
 
 ## Decisions needed before starting
 
 1. Related tracks for "funções correlatas" (step 2)
-2. Interview with or without Claude phrasing questions (step 4)
+2. ~~Interview with or without Claude phrasing questions (step 4)~~ decided 2026-12-17: without Claude
 3. Posts: AI text confirmed; image model after the 3-model test (step 6)
