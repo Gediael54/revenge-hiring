@@ -17,8 +17,7 @@ import pytest
 import requests
 
 from vagas.banco import Banco
-from vagas.engines.catalog import default_catalog
-from app.modules.rules import TrackRules, job_track, job_tracks, near, profile_tracks, serves, title_track
+from app.modules.rules import Catalog, TrackRules, job_track, job_tracks, near, profile_tracks, serves, title_track
 
 URL = os.environ.get("SUPABASE_URL", "")
 ANON = os.environ.get("SUPABASE_ANON_KEY", "")
@@ -40,6 +39,11 @@ def user_token() -> str:
                             "exp": int(time.time()) + 600}).encode())
     signature = hmac.new(SECRET.encode(), f"{head}.{body}".encode(), hashlib.sha256).digest()
     return f"{head}.{body}.{_b64(signature)}"
+
+
+@pytest.fixture(scope="module")
+def catalog() -> Catalog:
+    return Banco(URL, SERVICE).catalog()
 
 
 @pytest.fixture(scope="module")
@@ -80,16 +84,14 @@ def test_a_title_no_rule_matches_has_no_title_track(rules):
     assert title_track("Gerente de Negócios PJ", rules) is None
 
 
-def test_vague_title_takes_the_stack_area_then_generic_rules_then_fallback(rules):
-    catalog = default_catalog()
+def test_vague_title_takes_the_stack_area_then_generic_rules_then_fallback(rules, catalog):
     assert job_track("Especialista I", "Airflow, Spark, dbt e Databricks", catalog, rules) == "Engenharia de Dados"
     assert job_track("Especialista de Dados", "comunicação", catalog, rules) == "Análise de Dados e BI"
     assert job_track("Especialista II", "comunicação", catalog, rules) == "Outras áreas"
     assert job_track("Gerente de Negócios PJ", "", catalog, rules) == "Outras áreas"
 
 
-def test_a_title_can_name_several_tracks(rules):
-    catalog = default_catalog()
+def test_a_title_can_name_several_tracks(rules, catalog):
     assert job_tracks("Tech Lead | AI Security", "", catalog, rules) == {"Segurança", "IA e Agentes"}
     full = job_tracks("Senior Full-stack Engineer (Java/React)", "", catalog, rules)
     assert "Full Stack" in full and "Front-end" not in full
@@ -115,9 +117,8 @@ def test_related_tracks_are_near_but_do_not_serve(rules):
     assert not serves({"DevOps, SRE e Cloud"}, {"Backend"}, rules) and near({"DevOps, SRE e Cloud"}, {"Backend"}, rules) == set()
 
 
-def test_a_platform_developer_is_platform_work_only(rules):
-    cat = default_catalog()
-    assert job_tracks("Desenvolvedor/Desenvolvedora ServiceNow (ITOM)", "", cat, rules) == {"ERP e Plataformas (SAP, ServiceNow…)"}
+def test_a_platform_developer_is_platform_work_only(rules, catalog):
+    assert job_tracks("Desenvolvedor/Desenvolvedora ServiceNow (ITOM)", "", catalog, rules) == {"ERP e Plataformas (SAP, ServiceNow…)"}
 
 
 def test_the_seed_has_one_fallback_track_and_every_rule():

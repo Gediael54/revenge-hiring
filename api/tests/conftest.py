@@ -1,8 +1,10 @@
 """Shared fixtures: an app with fixed settings, a JWKS served without network, and a factory of Supabase-like
 tokens (HS256 like the local Supabase, ES256/RS256 like production)."""
 
+import json
 import time
 from collections.abc import Callable, Iterator
+from pathlib import Path
 from typing import Any
 
 import jwt
@@ -13,9 +15,19 @@ from jwt.algorithms import ECAlgorithm, RSAAlgorithm
 from pydantic import HttpUrl, SecretStr
 
 from app.main import create_app
+from app.modules.rules import Catalog, install
 from app.shared.auth import get_jwks
 from app.shared.jwks import JwksCache, JwksUnavailableError
 from app.shared.settings import Settings, get_settings
+
+CATALOG_ROWS = Path(__file__).parent / "fixtures" / "catalog_rows.json"
+
+
+# the catalog of the seed migration (supabase/migrations/20261218100000_catalog_tables.sql), installed
+# before any test module is imported; the robot's integration tests check this snapshot against the database
+CATALOG = Catalog.from_rows(json.loads(CATALOG_ROWS.read_text(encoding="utf-8")))
+install(CATALOG)
+
 
 SECRET = "test-secret-" + "x" * 64  # long enough for HS512 too, so PyJWT raises no key warning
 USER_ID = "00000000-0000-0000-0000-000000000001"

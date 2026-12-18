@@ -1,57 +1,58 @@
-"""What the engines know about job families, built from the catalog areas the caller loads (today the robot
-reads config/nomenclaturas.yaml; the areas become tables in docs/plan.md, step 1).
+"""What the engines know about job families: the catalog areas (titles, ATS keywords, search terms), the track
+groups they sort into and the technology vocabulary, all data (tables catalog_* and technology_*, see
+supabase/migrations/20261218100000_catalog_tables.sql). Built once per process with Catalog.from_rows and
+installed with ``install``; nothing here reads files or the database.
 
-- vocabulary: every ATS keyword of every area ({key: display}).
-- title_area: which area a job title belongs to (longest catalog title contained in it).
-- track_scores / track_of: the "frente" (Backend / Engenharia de Dados / Agentes de IA / Misto).
-"""
+- keywords: every ATS keyword of every area ({key: display}). - title_area: which area a job title belongs
+to (longest catalog title contained in it). - track_scores / track_of: the track group, the "frente"
+(Backend / Engenharia de Dados / Agentes de IA / Misto)."""
 
 from __future__ import annotations
 
 import re
 from collections import Counter
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import Any
 
-from .text import Doc, find_terms, key, plain
+from .text import Doc, Vocabulary, VocabularyNotInstalledError, find_terms, install_vocabulary, plain
 
-BACKEND, DATA, AI, MIXED = "Backend", "Engenharia de Dados", "Agentes de IA", "Misto"
-
-# Catalog area -> track shown in the "frente" column (the schema only has these four values).
-TRACK_OF_AREA = {
-    "backend": BACKEND,
-    "plataforma_devops_sre": BACKEND,
-    "arquitetura": BACKEND,
-    "engenharia_de_dados": DATA,
-    "analytics_engineering": DATA,
-    "analise_de_dados_bi": DATA,
-    "ciencia_de_dados_ml": DATA,
-    "ia_agentes_llm": AI,
-}
-
-# Neutral (gender-free) labels used in the resume subtitle and in the "Sobre Mim" text.
-AREA_LABEL = {
-    "backend": ("Desenvolvimento Backend", "Backend Engineering"),
-    "plataforma_devops_sre": ("Plataforma, DevOps e SRE", "Platform, DevOps & SRE"),
-    "arquitetura": ("Arquitetura de Software", "Software Architecture"),
-    "engenharia_de_dados": ("Engenharia de Dados", "Data Engineering"),
-    "analytics_engineering": ("Analytics Engineering", "Analytics Engineering"),
-    "analise_de_dados_bi": ("Análise de Dados e BI", "Data Analytics & BI"),
-    "ciencia_de_dados_ml": ("Ciência de Dados e Machine Learning", "Data Science & Machine Learning"),
-    "ia_agentes_llm": ("Engenharia de IA e Agentes", "AI Engineering & Agents"),
-}
-TRACK_LABEL = {
-    BACKEND: AREA_LABEL["backend"],
-    DATA: AREA_LABEL["engenharia_de_dados"],
-    AI: AREA_LABEL["ia_agentes_llm"],
-    MIXED: ("Engenharia de Software e Dados", "Software & Data Engineering"),
-}
+# the tables a catalog is built from, in the order Catalog.from_rows reads them
+CATALOG_TABLES = (
+    "catalog_track_groups",
+    "catalog_areas",
+    "catalog_area_titles",
+    "catalog_area_keywords",
+    "catalog_area_search_terms",
+    "technology_synonyms",
+    "technology_implications",
+    "technology_case_sensitive",
+)
 
 TITLE_BONUS = 5  # a title match weighs as much as five track-specific keywords
 # "Misto" when the second track has at least this many keywords and this share of the first one
 MIXED_MIN_KEYWORDS = 3
 MIXED_RATIO = 0.6
+
+
+@dataclass(frozen=True)
+class TrackGroup:
+    """One value of vagas.frente; the fallback one ("Misto") is the job of no single group."""
+
+    name: str
+    resume_label: tuple[str, str]  # (pt, en)
+    is_fallback: bool = False
+
+
+@dataclass(frozen=True)
+class Area:
+    id: str
+    label: str  # the site's skills group for the area
+    track_group: str
+    resume_label: tuple[str, str]  # (pt, en), gender-free
+    titles: tuple[str, ...] = ()
+    keywords: tuple[str, ...] = ()
+    search_terms: tuple[str, ...] = ()
 
 
 def normalize_title(title: str) -> str:
@@ -61,33 +62,98 @@ def normalize_title(title: str) -> str:
     return re.sub(r"[^a-z0-9+#. ]+", " ", plain(t)).strip()
 
 
+def _ordered(rows: Sequence[Mapping[str, Any]], column: str) -> dict[str, tuple[str, ...]]:
+    """{area_id: values of column in position order}."""
+    out: dict[str, list[str]] = {}
+    for r in sorted(rows, key=lambda r: (str(r["area_id"]), int(r["position"]))):
+        out.setdefault(str(r["area_id"]), []).append(str(r[column]))
+    return {k: tuple(v) for k, v in out.items()}
+
+
 @dataclass
 class Catalog:
-    areas: Mapping[str, Mapping[str, Any]]
-    vocabulary: dict[str, str] = field(default_factory=dict)  # key -> display
+    areas: dict[str, Area]
+    groups: dict[str, TrackGroup]
+    vocabulary: Vocabulary
+    keywords: dict[str, str] = field(default_factory=dict)  # key -> display
     titles: list[tuple[str, str]] = field(default_factory=list)  # (normalized title, area), longest first
-    track_keywords: dict[str, dict[str, str]] = field(default_factory=dict)  # track -> {key: display}
+    track_keywords: dict[str, dict[str, str]] = field(default_factory=dict)  # track group -> {key: display}
 
     @classmethod
-    def build(cls, areas: Mapping[str, Mapping[str, Any]]) -> Catalog:
-        c = cls(areas)
-        tracks_of_key: dict[str, set[str]] = {}
-        for area, data in areas.items():
-            track = TRACK_OF_AREA.get(area, MIXED)
-            for kw in data.get("palavras_chave") or []:
-                k = key(str(kw))
-                c.vocabulary.setdefault(k, str(kw))
-                tracks_of_key.setdefault(k, set()).add(track)
-            for t in data.get("titulos") or []:
-                n = normalize_title(str(t))
+    def build(cls, areas: Sequence[Area], groups: Sequence[TrackGroup], vocabulary: Vocabulary) -> Catalog:
+        if sum(g.is_fallback for g in groups) != 1:
+            raise ValueError("the catalog needs exactly one fallback track group")
+        c = cls({a.id: a for a in areas}, {g.name: g for g in groups}, vocabulary)
+        groups_of_key: dict[str, set[str]] = {}
+        for area in areas:
+            for kw in area.keywords:
+                k = c.vocabulary.key(kw)
+                c.keywords.setdefault(k, kw)
+                groups_of_key.setdefault(k, set()).add(area.track_group)
+            for t in area.titles:
+                n = normalize_title(t)
                 if n:
-                    c.titles.append((n, area))
+                    c.titles.append((n, area.id))
         c.titles.sort(key=lambda x: -len(x[0]))
-        # only keywords that belong to a single track help tell the tracks apart (Python, SQL, Docker do not)
-        for k, tracks in tracks_of_key.items():
-            if len(tracks) == 1:
-                c.track_keywords.setdefault(next(iter(tracks)), {})[k] = c.vocabulary[k]
+        # only keywords that belong to a single group help tell the groups apart (Python, SQL, Docker do not)
+        for k, found in groups_of_key.items():
+            if len(found) == 1:
+                c.track_keywords.setdefault(next(iter(found)), {})[k] = c.keywords[k]
         return c
+
+    @classmethod
+    def from_rows(cls, tables: Mapping[str, Sequence[Mapping[str, Any]]]) -> Catalog:
+        """From the rows of CATALOG_TABLES ({table: rows}, as PostgREST returns them)."""
+        titles = _ordered(tables["catalog_area_titles"], "title")
+        keywords = _ordered(tables["catalog_area_keywords"], "keyword")
+        terms = _ordered(tables["catalog_area_search_terms"], "term")
+        areas = [
+            Area(
+                id=str(r["id"]),
+                label=str(r["label"]),
+                track_group=str(r["track_group"]),
+                resume_label=(str(r["resume_label_pt"]), str(r["resume_label_en"])),
+                titles=titles.get(str(r["id"]), ()),
+                keywords=keywords.get(str(r["id"]), ()),
+                search_terms=terms.get(str(r["id"]), ()),
+            )
+            for r in sorted(tables["catalog_areas"], key=lambda r: int(r["position"]))
+        ]
+        groups = [
+            TrackGroup(
+                str(r["name"]), (str(r["resume_label_pt"]), str(r["resume_label_en"])), bool(r["is_fallback"])
+            )
+            for r in sorted(tables["catalog_track_groups"], key=lambda r: int(r["position"]))
+        ]
+        vocabulary = Vocabulary.from_rows(
+            tables["technology_synonyms"],
+            tables["technology_implications"],
+            tables["technology_case_sensitive"],
+        )
+        return cls.build(areas, groups, vocabulary)
+
+    @property
+    def fallback_group(self) -> str:
+        """The group of a job no single group claims ("Misto")."""
+        return next(g.name for g in self.groups.values() if g.is_fallback)  # build checked there is one
+
+    def group_of(self, area: str) -> str:
+        """The track group of an area; the fallback group for an area not in the catalog."""
+        return self.areas[area].track_group if area in self.areas else self.fallback_group
+
+    def group_label(self, group: str, language: str) -> str:
+        """How the resume names a track group; the fallback group's label for an unknown group."""
+        pt, en = (self.groups.get(group) or self.groups[self.fallback_group]).resume_label
+        return en if language == "en" else pt
+
+    def search_terms(self, areas: Sequence[str]) -> list[str]:
+        """The search terms of the given areas, in order, without repeats (case ignored); unknown areas
+        skipped."""
+        seen: dict[str, str] = {}
+        for area in areas:
+            for term in self.areas[area].search_terms if area in self.areas else ():
+                seen.setdefault(term.casefold(), term)
+        return list(seen.values())
 
     def title_areas(self, text: str) -> list[str]:
         """Areas whose catalog titles appear in the text, the longest match first, without repeats."""
@@ -109,20 +175,40 @@ class Catalog:
         )
         area = self.title_area(title)
         if area:
-            scores[TRACK_OF_AREA.get(area, MIXED)] += TITLE_BONUS
+            scores[self.group_of(area)] += TITLE_BONUS
         return scores
 
     def track_of(self, title: str, text: str) -> str:
-        """Top track; 'Misto' when nothing matches or when a second track is nearly as strong."""
-        ranked = [(n, t) for t, n in self.track_scores(title, text).most_common() if t != MIXED]
+        """Top track group; the fallback ('Misto') when nothing matches or when a second group is nearly as
+        strong."""
+        mixed = self.fallback_group
+        ranked = [(n, t) for t, n in self.track_scores(title, text).most_common() if t != mixed]
         if not ranked or ranked[0][0] == 0:
-            return MIXED
+            return mixed
         runner_up = ranked[1][0] if len(ranked) > 1 else 0
         if runner_up >= MIXED_MIN_KEYWORDS and runner_up >= MIXED_RATIO * ranked[0][0]:
-            return MIXED
+            return mixed
         return ranked[0][1]
 
     def label(self, title: str, track: str, language: str) -> str:
+        """The resume subtitle: the title's area label, else the track group's."""
         area = self.title_area(title)
-        pt, en = AREA_LABEL[area] if area in AREA_LABEL else TRACK_LABEL.get(track, TRACK_LABEL[MIXED])
+        if area is None:
+            return self.group_label(track, language)
+        pt, en = self.areas[area].resume_label
         return en if language == "en" else pt
+
+
+_installed: list[Catalog] = []  # at most one
+
+
+def install(catalog: Catalog) -> None:
+    """Make the catalog (and its vocabulary) the one the engines use in this process."""
+    _installed[:] = [catalog]
+    install_vocabulary(catalog.vocabulary)
+
+
+def active_catalog() -> Catalog:
+    if not _installed:
+        raise VocabularyNotInstalledError("load the catalog (Catalog.from_rows) and install it first")
+    return _installed[0]

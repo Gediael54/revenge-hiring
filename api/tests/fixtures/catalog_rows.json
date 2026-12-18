@@ -1,0 +1,3461 @@
+{
+ "catalog_track_groups": [
+  {
+   "name": "Backend",
+   "position": 1,
+   "is_fallback": false,
+   "resume_label_pt": "Desenvolvimento Backend",
+   "resume_label_en": "Backend Engineering"
+  },
+  {
+   "name": "Engenharia de Dados",
+   "position": 2,
+   "is_fallback": false,
+   "resume_label_pt": "Engenharia de Dados",
+   "resume_label_en": "Data Engineering"
+  },
+  {
+   "name": "Agentes de IA",
+   "position": 3,
+   "is_fallback": false,
+   "resume_label_pt": "Engenharia de IA e Agentes",
+   "resume_label_en": "AI Engineering & Agents"
+  },
+  {
+   "name": "Misto",
+   "position": 4,
+   "is_fallback": true,
+   "resume_label_pt": "Engenharia de Software e Dados",
+   "resume_label_en": "Software & Data Engineering"
+  }
+ ],
+ "catalog_areas": [
+  {
+   "id": "backend",
+   "position": 1,
+   "label": "Backend",
+   "description": "Desenvolvimento backend / engenharia de software (Python, Go, Java/Spring), APIs e serviços.",
+   "track_group": "Backend",
+   "resume_label_pt": "Desenvolvimento Backend",
+   "resume_label_en": "Backend Engineering"
+  },
+  {
+   "id": "engenharia_de_dados",
+   "position": 2,
+   "label": "Engenharia de Dados",
+   "description": "Pipelines, ETL/ELT, orquestração, data lake/lakehouse, processamento em lote e streaming.",
+   "track_group": "Engenharia de Dados",
+   "resume_label_pt": "Engenharia de Dados",
+   "resume_label_en": "Data Engineering"
+  },
+  {
+   "id": "analytics_engineering",
+   "position": 3,
+   "label": "Analytics Engineering",
+   "description": "Camada de transformação e modelagem (dbt, SQL), entre engenharia de dados e BI.",
+   "track_group": "Engenharia de Dados",
+   "resume_label_pt": "Analytics Engineering",
+   "resume_label_en": "Analytics Engineering"
+  },
+  {
+   "id": "analise_de_dados_bi",
+   "position": 4,
+   "label": "Análise de Dados e BI",
+   "description": "Análise de dados, BI, dashboards e indicadores de negócio.",
+   "track_group": "Engenharia de Dados",
+   "resume_label_pt": "Análise de Dados e BI",
+   "resume_label_en": "Data Analytics & BI"
+  },
+  {
+   "id": "ciencia_de_dados_ml",
+   "position": 5,
+   "label": "Ciência de Dados e ML",
+   "description": "Ciência de dados, modelagem estatística, machine learning e MLOps.",
+   "track_group": "Engenharia de Dados",
+   "resume_label_pt": "Ciência de Dados e Machine Learning",
+   "resume_label_en": "Data Science & Machine Learning"
+  },
+  {
+   "id": "ia_agentes_llm",
+   "position": 6,
+   "label": "IA e Agentes",
+   "description": "IA generativa aplicada, agentes, LLM em produção, RAG, MCP e tool calling.",
+   "track_group": "Agentes de IA",
+   "resume_label_pt": "Engenharia de IA e Agentes",
+   "resume_label_en": "AI Engineering & Agents"
+  },
+  {
+   "id": "plataforma_devops_sre",
+   "position": 7,
+   "label": "Plataforma, DevOps e SRE",
+   "description": "Plataforma, DevOps, SRE e cloud (infraestrutura como código, CI/CD, confiabilidade).",
+   "track_group": "Backend",
+   "resume_label_pt": "Plataforma, DevOps e SRE",
+   "resume_label_en": "Platform, DevOps & SRE"
+  },
+  {
+   "id": "arquitetura",
+   "position": 8,
+   "label": "Arquitetura",
+   "description": "Arquitetura de software, de soluções e de dados.",
+   "track_group": "Backend",
+   "resume_label_pt": "Arquitetura de Software",
+   "resume_label_en": "Software Architecture"
+  }
+ ],
+ "catalog_area_titles": [
+  {
+   "area_id": "backend",
+   "position": 1,
+   "title": "Desenvolvedor Backend"
+  },
+  {
+   "area_id": "backend",
+   "position": 2,
+   "title": "Desenvolvedor Back-end"
+  },
+  {
+   "area_id": "backend",
+   "position": 3,
+   "title": "Desenvolvedor(a) Back-end"
+  },
+  {
+   "area_id": "backend",
+   "position": 4,
+   "title": "Desenvolvedora Back-end"
+  },
+  {
+   "area_id": "backend",
+   "position": 5,
+   "title": "Pessoa Desenvolvedora Back-end"
+  },
+  {
+   "area_id": "backend",
+   "position": 6,
+   "title": "Desenvolvedor Python"
+  },
+  {
+   "area_id": "backend",
+   "position": 7,
+   "title": "Desenvolvedor(a) Python"
+  },
+  {
+   "area_id": "backend",
+   "position": 8,
+   "title": "Desenvolvedor Backend Python"
+  },
+  {
+   "area_id": "backend",
+   "position": 9,
+   "title": "Desenvolvedor Go"
+  },
+  {
+   "area_id": "backend",
+   "position": 10,
+   "title": "Desenvolvedor Golang"
+  },
+  {
+   "area_id": "backend",
+   "position": 11,
+   "title": "Desenvolvedor Java"
+  },
+  {
+   "area_id": "backend",
+   "position": 12,
+   "title": "Desenvolvedor Java Spring Boot"
+  },
+  {
+   "area_id": "backend",
+   "position": 13,
+   "title": "Desenvolvedor Full Stack"
+  },
+  {
+   "area_id": "backend",
+   "position": 14,
+   "title": "Programador Python"
+  },
+  {
+   "area_id": "backend",
+   "position": 15,
+   "title": "Analista Desenvolvedor"
+  },
+  {
+   "area_id": "backend",
+   "position": 16,
+   "title": "Analista de Sistemas"
+  },
+  {
+   "area_id": "backend",
+   "position": 17,
+   "title": "Engenheiro de Software"
+  },
+  {
+   "area_id": "backend",
+   "position": 18,
+   "title": "Engenheiro(a) de Software"
+  },
+  {
+   "area_id": "backend",
+   "position": 19,
+   "title": "Pessoa Engenheira de Software"
+  },
+  {
+   "area_id": "backend",
+   "position": 20,
+   "title": "Engenheiro de Software Backend"
+  },
+  {
+   "area_id": "backend",
+   "position": 21,
+   "title": "Backend Developer"
+  },
+  {
+   "area_id": "backend",
+   "position": 22,
+   "title": "Back-end Developer"
+  },
+  {
+   "area_id": "backend",
+   "position": 23,
+   "title": "Backend Engineer"
+  },
+  {
+   "area_id": "backend",
+   "position": 24,
+   "title": "Python Developer"
+  },
+  {
+   "area_id": "backend",
+   "position": 25,
+   "title": "Python Engineer"
+  },
+  {
+   "area_id": "backend",
+   "position": 26,
+   "title": "Golang Developer"
+  },
+  {
+   "area_id": "backend",
+   "position": 27,
+   "title": "Go Engineer"
+  },
+  {
+   "area_id": "backend",
+   "position": 28,
+   "title": "Java Developer"
+  },
+  {
+   "area_id": "backend",
+   "position": 29,
+   "title": "Software Engineer"
+  },
+  {
+   "area_id": "backend",
+   "position": 30,
+   "title": "Software Engineer - Backend"
+  },
+  {
+   "area_id": "backend",
+   "position": 31,
+   "title": "Software Developer"
+  },
+  {
+   "area_id": "backend",
+   "position": 32,
+   "title": "SWE"
+  },
+  {
+   "area_id": "engenharia_de_dados",
+   "position": 1,
+   "title": "Engenheiro de Dados"
+  },
+  {
+   "area_id": "engenharia_de_dados",
+   "position": 2,
+   "title": "Engenheira de Dados"
+  },
+  {
+   "area_id": "engenharia_de_dados",
+   "position": 3,
+   "title": "Engenheiro(a) de Dados"
+  },
+  {
+   "area_id": "engenharia_de_dados",
+   "position": 4,
+   "title": "Engenheiro/a de Dados"
+  },
+  {
+   "area_id": "engenharia_de_dados",
+   "position": 5,
+   "title": "Pessoa Engenheira de Dados"
+  },
+  {
+   "area_id": "engenharia_de_dados",
+   "position": 6,
+   "title": "Engenheiro de Dados Python"
+  },
+  {
+   "area_id": "engenharia_de_dados",
+   "position": 7,
+   "title": "Engenheiro de Dados AWS"
+  },
+  {
+   "area_id": "engenharia_de_dados",
+   "position": 8,
+   "title": "Engenheiro de Dados GCP"
+  },
+  {
+   "area_id": "engenharia_de_dados",
+   "position": 9,
+   "title": "Engenheiro de Dados Azure"
+  },
+  {
+   "area_id": "engenharia_de_dados",
+   "position": 10,
+   "title": "Engenheiro de Dados Databricks"
+  },
+  {
+   "area_id": "engenharia_de_dados",
+   "position": 11,
+   "title": "Engenheiro de Big Data"
+  },
+  {
+   "area_id": "engenharia_de_dados",
+   "position": 12,
+   "title": "Desenvolvedor ETL"
+  },
+  {
+   "area_id": "engenharia_de_dados",
+   "position": 13,
+   "title": "Desenvolvedor de Dados"
+  },
+  {
+   "area_id": "engenharia_de_dados",
+   "position": 14,
+   "title": "Analista de Engenharia de Dados"
+  },
+  {
+   "area_id": "engenharia_de_dados",
+   "position": 15,
+   "title": "Especialista em Engenharia de Dados"
+  },
+  {
+   "area_id": "engenharia_de_dados",
+   "position": 16,
+   "title": "Data Engineer"
+  },
+  {
+   "area_id": "engenharia_de_dados",
+   "position": 17,
+   "title": "Data Engineer Python"
+  },
+  {
+   "area_id": "engenharia_de_dados",
+   "position": 18,
+   "title": "Big Data Engineer"
+  },
+  {
+   "area_id": "engenharia_de_dados",
+   "position": 19,
+   "title": "Data Platform Engineer"
+  },
+  {
+   "area_id": "engenharia_de_dados",
+   "position": 20,
+   "title": "Data Developer"
+  },
+  {
+   "area_id": "engenharia_de_dados",
+   "position": 21,
+   "title": "ETL Developer"
+  },
+  {
+   "area_id": "engenharia_de_dados",
+   "position": 22,
+   "title": "Data Integration Engineer"
+  },
+  {
+   "area_id": "engenharia_de_dados",
+   "position": 23,
+   "title": "DataOps Engineer"
+  },
+  {
+   "area_id": "analytics_engineering",
+   "position": 1,
+   "title": "Analytics Engineer"
+  },
+  {
+   "area_id": "analytics_engineering",
+   "position": 2,
+   "title": "Engenheiro de Analytics"
+  },
+  {
+   "area_id": "analytics_engineering",
+   "position": 3,
+   "title": "Engenheiro(a) de Analytics"
+  },
+  {
+   "area_id": "analytics_engineering",
+   "position": 4,
+   "title": "Pessoa Engenheira de Analytics"
+  },
+  {
+   "area_id": "analytics_engineering",
+   "position": 5,
+   "title": "Engenheiro de Dados Analytics"
+  },
+  {
+   "area_id": "analytics_engineering",
+   "position": 6,
+   "title": "Analista de Engenharia de Analytics"
+  },
+  {
+   "area_id": "analytics_engineering",
+   "position": 7,
+   "title": "Analytics Engineer / dbt Developer"
+  },
+  {
+   "area_id": "analytics_engineering",
+   "position": 8,
+   "title": "dbt Developer"
+  },
+  {
+   "area_id": "analytics_engineering",
+   "position": 9,
+   "title": "dbt Modelling Engineer"
+  },
+  {
+   "area_id": "analytics_engineering",
+   "position": 10,
+   "title": "Data Modeler"
+  },
+  {
+   "area_id": "analytics_engineering",
+   "position": 11,
+   "title": "Modelador de Dados"
+  },
+  {
+   "area_id": "analytics_engineering",
+   "position": 12,
+   "title": "Data Developer (Analytics Engineer)"
+  },
+  {
+   "area_id": "analytics_engineering",
+   "position": 13,
+   "title": "BI Engineer"
+  },
+  {
+   "area_id": "analytics_engineering",
+   "position": 14,
+   "title": "Engenheiro de BI"
+  },
+  {
+   "area_id": "analise_de_dados_bi",
+   "position": 1,
+   "title": "Analista de Dados"
+  },
+  {
+   "area_id": "analise_de_dados_bi",
+   "position": 2,
+   "title": "Analista de Dados Pleno"
+  },
+  {
+   "area_id": "analise_de_dados_bi",
+   "position": 3,
+   "title": "Analista de Dados - BI"
+  },
+  {
+   "area_id": "analise_de_dados_bi",
+   "position": 4,
+   "title": "Pessoa Analista de Dados"
+  },
+  {
+   "area_id": "analise_de_dados_bi",
+   "position": 5,
+   "title": "Analista de BI"
+  },
+  {
+   "area_id": "analise_de_dados_bi",
+   "position": 6,
+   "title": "Analista de Business Intelligence"
+  },
+  {
+   "area_id": "analise_de_dados_bi",
+   "position": 7,
+   "title": "Pessoa Analista de Business Intelligence"
+  },
+  {
+   "area_id": "analise_de_dados_bi",
+   "position": 8,
+   "title": "Analista de Inteligência de Negócios"
+  },
+  {
+   "area_id": "analise_de_dados_bi",
+   "position": 9,
+   "title": "Analista de Inteligência de Dados"
+  },
+  {
+   "area_id": "analise_de_dados_bi",
+   "position": 10,
+   "title": "Analista de Planejamento e Dados"
+  },
+  {
+   "area_id": "analise_de_dados_bi",
+   "position": 11,
+   "title": "Analista de Dados Python"
+  },
+  {
+   "area_id": "analise_de_dados_bi",
+   "position": 12,
+   "title": "Desenvolvedor BI"
+  },
+  {
+   "area_id": "analise_de_dados_bi",
+   "position": 13,
+   "title": "Desenvolvedor Power BI"
+  },
+  {
+   "area_id": "analise_de_dados_bi",
+   "position": 14,
+   "title": "Especialista em BI"
+  },
+  {
+   "area_id": "analise_de_dados_bi",
+   "position": 15,
+   "title": "Data Analyst"
+  },
+  {
+   "area_id": "analise_de_dados_bi",
+   "position": 16,
+   "title": "BI Analyst"
+  },
+  {
+   "area_id": "analise_de_dados_bi",
+   "position": 17,
+   "title": "BI Data Analyst"
+  },
+  {
+   "area_id": "analise_de_dados_bi",
+   "position": 18,
+   "title": "Business Intelligence Analyst"
+  },
+  {
+   "area_id": "analise_de_dados_bi",
+   "position": 19,
+   "title": "Business Analyst (Data)"
+  },
+  {
+   "area_id": "analise_de_dados_bi",
+   "position": 20,
+   "title": "Power BI Developer"
+  },
+  {
+   "area_id": "analise_de_dados_bi",
+   "position": 21,
+   "title": "Power BI Data Analyst"
+  },
+  {
+   "area_id": "analise_de_dados_bi",
+   "position": 22,
+   "title": "Product Analyst"
+  },
+  {
+   "area_id": "analise_de_dados_bi",
+   "position": 23,
+   "title": "Analytics Analyst"
+  },
+  {
+   "area_id": "ciencia_de_dados_ml",
+   "position": 1,
+   "title": "Cientista de Dados"
+  },
+  {
+   "area_id": "ciencia_de_dados_ml",
+   "position": 2,
+   "title": "Cientista de Dados Pleno"
+  },
+  {
+   "area_id": "ciencia_de_dados_ml",
+   "position": 3,
+   "title": "Pessoa Cientista de Dados"
+  },
+  {
+   "area_id": "ciencia_de_dados_ml",
+   "position": 4,
+   "title": "Engenheiro de Machine Learning"
+  },
+  {
+   "area_id": "ciencia_de_dados_ml",
+   "position": 5,
+   "title": "Engenheiro(a) de Machine Learning"
+  },
+  {
+   "area_id": "ciencia_de_dados_ml",
+   "position": 6,
+   "title": "Pessoa Engenheira de Machine Learning"
+  },
+  {
+   "area_id": "ciencia_de_dados_ml",
+   "position": 7,
+   "title": "Engenheiro de ML"
+  },
+  {
+   "area_id": "ciencia_de_dados_ml",
+   "position": 8,
+   "title": "Engenheiro de MLOps"
+  },
+  {
+   "area_id": "ciencia_de_dados_ml",
+   "position": 9,
+   "title": "Especialista em Machine Learning"
+  },
+  {
+   "area_id": "ciencia_de_dados_ml",
+   "position": 10,
+   "title": "Analista de Ciência de Dados"
+  },
+  {
+   "area_id": "ciencia_de_dados_ml",
+   "position": 11,
+   "title": "Data Scientist"
+  },
+  {
+   "area_id": "ciencia_de_dados_ml",
+   "position": 12,
+   "title": "Machine Learning Engineer"
+  },
+  {
+   "area_id": "ciencia_de_dados_ml",
+   "position": 13,
+   "title": "ML Engineer"
+  },
+  {
+   "area_id": "ciencia_de_dados_ml",
+   "position": 14,
+   "title": "MLOps Engineer"
+  },
+  {
+   "area_id": "ciencia_de_dados_ml",
+   "position": 15,
+   "title": "Applied Scientist"
+  },
+  {
+   "area_id": "ciencia_de_dados_ml",
+   "position": 16,
+   "title": "Research Scientist"
+  },
+  {
+   "area_id": "ciencia_de_dados_ml",
+   "position": 17,
+   "title": "Machine Learning AI Engineer"
+  },
+  {
+   "area_id": "ciencia_de_dados_ml",
+   "position": 18,
+   "title": "Decision Scientist"
+  },
+  {
+   "area_id": "ia_agentes_llm",
+   "position": 1,
+   "title": "Engenheiro de IA"
+  },
+  {
+   "area_id": "ia_agentes_llm",
+   "position": 2,
+   "title": "Engenheira de IA"
+  },
+  {
+   "area_id": "ia_agentes_llm",
+   "position": 3,
+   "title": "Engenheiro(a) de IA"
+  },
+  {
+   "area_id": "ia_agentes_llm",
+   "position": 4,
+   "title": "Pessoa Engenheira de IA"
+  },
+  {
+   "area_id": "ia_agentes_llm",
+   "position": 5,
+   "title": "Engenheiro de Inteligência Artificial"
+  },
+  {
+   "area_id": "ia_agentes_llm",
+   "position": 6,
+   "title": "Engenheiro(a) de Inteligência Artificial"
+  },
+  {
+   "area_id": "ia_agentes_llm",
+   "position": 7,
+   "title": "Pessoa Engenheira de Inteligência Artificial"
+  },
+  {
+   "area_id": "ia_agentes_llm",
+   "position": 8,
+   "title": "Engenheiro(a) de IA Generativa"
+  },
+  {
+   "area_id": "ia_agentes_llm",
+   "position": 9,
+   "title": "Engenheiro(a) de IA / GenAI"
+  },
+  {
+   "area_id": "ia_agentes_llm",
+   "position": 10,
+   "title": "Engenheiro(a) de IA [Agents & LLM]"
+  },
+  {
+   "area_id": "ia_agentes_llm",
+   "position": 11,
+   "title": "Engenheiro Full Stack de IA"
+  },
+  {
+   "area_id": "ia_agentes_llm",
+   "position": 12,
+   "title": "Desenvolvedor de IA"
+  },
+  {
+   "area_id": "ia_agentes_llm",
+   "position": 13,
+   "title": "Desenvolvedor(a) Python - Agentes de IA"
+  },
+  {
+   "area_id": "ia_agentes_llm",
+   "position": 14,
+   "title": "Especialista em Engenharia de Inteligência Artificial"
+  },
+  {
+   "area_id": "ia_agentes_llm",
+   "position": 15,
+   "title": "Especialista em IA Generativa"
+  },
+  {
+   "area_id": "ia_agentes_llm",
+   "position": 16,
+   "title": "AI Engineer"
+  },
+  {
+   "area_id": "ia_agentes_llm",
+   "position": 17,
+   "title": "Applied AI Engineer"
+  },
+  {
+   "area_id": "ia_agentes_llm",
+   "position": 18,
+   "title": "GenAI Engineer"
+  },
+  {
+   "area_id": "ia_agentes_llm",
+   "position": 19,
+   "title": "Generative AI Engineer"
+  },
+  {
+   "area_id": "ia_agentes_llm",
+   "position": 20,
+   "title": "LLM Engineer"
+  },
+  {
+   "area_id": "ia_agentes_llm",
+   "position": 21,
+   "title": "AI Agent Engineer"
+  },
+  {
+   "area_id": "ia_agentes_llm",
+   "position": 22,
+   "title": "Agentic AI Engineer"
+  },
+  {
+   "area_id": "ia_agentes_llm",
+   "position": 23,
+   "title": "AI Software Engineer"
+  },
+  {
+   "area_id": "ia_agentes_llm",
+   "position": 24,
+   "title": "Software Engineer, AI"
+  },
+  {
+   "area_id": "ia_agentes_llm",
+   "position": 25,
+   "title": "AI/ML Engineer"
+  },
+  {
+   "area_id": "ia_agentes_llm",
+   "position": 26,
+   "title": "Forward Deployed Engineer"
+  },
+  {
+   "area_id": "ia_agentes_llm",
+   "position": 27,
+   "title": "AI Solutions Engineer"
+  },
+  {
+   "area_id": "ia_agentes_llm",
+   "position": 28,
+   "title": "Prompt Engineer"
+  },
+  {
+   "area_id": "plataforma_devops_sre",
+   "position": 1,
+   "title": "Engenheiro DevOps"
+  },
+  {
+   "area_id": "plataforma_devops_sre",
+   "position": 2,
+   "title": "Engenheiro(a) DevOps"
+  },
+  {
+   "area_id": "plataforma_devops_sre",
+   "position": 3,
+   "title": "Pessoa Engenheira DevOps"
+  },
+  {
+   "area_id": "plataforma_devops_sre",
+   "position": 4,
+   "title": "Analista DevOps"
+  },
+  {
+   "area_id": "plataforma_devops_sre",
+   "position": 5,
+   "title": "Engenheiro de Plataforma"
+  },
+  {
+   "area_id": "plataforma_devops_sre",
+   "position": 6,
+   "title": "Pessoa Engenheira de Plataforma"
+  },
+  {
+   "area_id": "plataforma_devops_sre",
+   "position": 7,
+   "title": "Engenheiro de Confiabilidade (SRE)"
+  },
+  {
+   "area_id": "plataforma_devops_sre",
+   "position": 8,
+   "title": "Engenheiro de Confiabilidade de Site"
+  },
+  {
+   "area_id": "plataforma_devops_sre",
+   "position": 9,
+   "title": "Engenheiro de Cloud"
+  },
+  {
+   "area_id": "plataforma_devops_sre",
+   "position": 10,
+   "title": "Engenheiro(a) de Infraestrutura Cloud"
+  },
+  {
+   "area_id": "plataforma_devops_sre",
+   "position": 11,
+   "title": "Analista de Cloud"
+  },
+  {
+   "area_id": "plataforma_devops_sre",
+   "position": 12,
+   "title": "Especialista em Cloud"
+  },
+  {
+   "area_id": "plataforma_devops_sre",
+   "position": 13,
+   "title": "DevOps Engineer"
+  },
+  {
+   "area_id": "plataforma_devops_sre",
+   "position": 14,
+   "title": "Platform Engineer"
+  },
+  {
+   "area_id": "plataforma_devops_sre",
+   "position": 15,
+   "title": "Site Reliability Engineer"
+  },
+  {
+   "area_id": "plataforma_devops_sre",
+   "position": 16,
+   "title": "SRE"
+  },
+  {
+   "area_id": "plataforma_devops_sre",
+   "position": 17,
+   "title": "Cloud Engineer"
+  },
+  {
+   "area_id": "plataforma_devops_sre",
+   "position": 18,
+   "title": "Cloud Platform Engineer"
+  },
+  {
+   "area_id": "plataforma_devops_sre",
+   "position": 19,
+   "title": "Infrastructure Engineer"
+  },
+  {
+   "area_id": "plataforma_devops_sre",
+   "position": 20,
+   "title": "DevSecOps Engineer"
+  },
+  {
+   "area_id": "plataforma_devops_sre",
+   "position": 21,
+   "title": "Production Engineer"
+  },
+  {
+   "area_id": "arquitetura",
+   "position": 1,
+   "title": "Arquiteto de Software"
+  },
+  {
+   "area_id": "arquitetura",
+   "position": 2,
+   "title": "Arquiteto(a) de Software"
+  },
+  {
+   "area_id": "arquitetura",
+   "position": 3,
+   "title": "Pessoa Arquiteta de Software"
+  },
+  {
+   "area_id": "arquitetura",
+   "position": 4,
+   "title": "Arquiteto de Soluções"
+  },
+  {
+   "area_id": "arquitetura",
+   "position": 5,
+   "title": "Arquiteto(a) de Soluções"
+  },
+  {
+   "area_id": "arquitetura",
+   "position": 6,
+   "title": "Arquiteto de Dados"
+  },
+  {
+   "area_id": "arquitetura",
+   "position": 7,
+   "title": "Arquiteto(a) de Dados"
+  },
+  {
+   "area_id": "arquitetura",
+   "position": 8,
+   "title": "Pessoa Arquiteta de Dados"
+  },
+  {
+   "area_id": "arquitetura",
+   "position": 9,
+   "title": "Arquiteto de Aplicações"
+  },
+  {
+   "area_id": "arquitetura",
+   "position": 10,
+   "title": "Arquiteto de Sistemas"
+  },
+  {
+   "area_id": "arquitetura",
+   "position": 11,
+   "title": "Arquiteto Cloud"
+  },
+  {
+   "area_id": "arquitetura",
+   "position": 12,
+   "title": "Arquiteto de Integração"
+  },
+  {
+   "area_id": "arquitetura",
+   "position": 13,
+   "title": "Arquiteto Corporativo"
+  },
+  {
+   "area_id": "arquitetura",
+   "position": 14,
+   "title": "Software Architect"
+  },
+  {
+   "area_id": "arquitetura",
+   "position": 15,
+   "title": "Solutions Architect"
+  },
+  {
+   "area_id": "arquitetura",
+   "position": 16,
+   "title": "Solution Architect"
+  },
+  {
+   "area_id": "arquitetura",
+   "position": 17,
+   "title": "Data Architect"
+  },
+  {
+   "area_id": "arquitetura",
+   "position": 18,
+   "title": "Cloud Architect"
+  },
+  {
+   "area_id": "arquitetura",
+   "position": 19,
+   "title": "Enterprise Architect"
+  },
+  {
+   "area_id": "arquitetura",
+   "position": 20,
+   "title": "Technical Architect"
+  },
+  {
+   "area_id": "arquitetura",
+   "position": 21,
+   "title": "AI Architect"
+  }
+ ],
+ "catalog_area_keywords": [
+  {
+   "area_id": "backend",
+   "position": 1,
+   "keyword": "Python"
+  },
+  {
+   "area_id": "backend",
+   "position": 2,
+   "keyword": "Go"
+  },
+  {
+   "area_id": "backend",
+   "position": 3,
+   "keyword": "Golang"
+  },
+  {
+   "area_id": "backend",
+   "position": 4,
+   "keyword": "Java"
+  },
+  {
+   "area_id": "backend",
+   "position": 5,
+   "keyword": "Spring Boot"
+  },
+  {
+   "area_id": "backend",
+   "position": 6,
+   "keyword": "Spring"
+  },
+  {
+   "area_id": "backend",
+   "position": 7,
+   "keyword": "Keycloak"
+  },
+  {
+   "area_id": "backend",
+   "position": 8,
+   "keyword": "Flyway"
+  },
+  {
+   "area_id": "backend",
+   "position": 9,
+   "keyword": "FastAPI"
+  },
+  {
+   "area_id": "backend",
+   "position": 10,
+   "keyword": "Django"
+  },
+  {
+   "area_id": "backend",
+   "position": 11,
+   "keyword": "Flask"
+  },
+  {
+   "area_id": "backend",
+   "position": 12,
+   "keyword": "REST"
+  },
+  {
+   "area_id": "backend",
+   "position": 13,
+   "keyword": "API REST"
+  },
+  {
+   "area_id": "backend",
+   "position": 14,
+   "keyword": "gRPC"
+  },
+  {
+   "area_id": "backend",
+   "position": 15,
+   "keyword": "GraphQL"
+  },
+  {
+   "area_id": "backend",
+   "position": 16,
+   "keyword": "microsserviços"
+  },
+  {
+   "area_id": "backend",
+   "position": 17,
+   "keyword": "microservices"
+  },
+  {
+   "area_id": "backend",
+   "position": 18,
+   "keyword": "arquitetura orientada a eventos"
+  },
+  {
+   "area_id": "backend",
+   "position": 19,
+   "keyword": "Kafka"
+  },
+  {
+   "area_id": "backend",
+   "position": 20,
+   "keyword": "RabbitMQ"
+  },
+  {
+   "area_id": "backend",
+   "position": 21,
+   "keyword": "SQS"
+  },
+  {
+   "area_id": "backend",
+   "position": 22,
+   "keyword": "PostgreSQL"
+  },
+  {
+   "area_id": "backend",
+   "position": 23,
+   "keyword": "MySQL"
+  },
+  {
+   "area_id": "backend",
+   "position": 24,
+   "keyword": "Oracle"
+  },
+  {
+   "area_id": "backend",
+   "position": 25,
+   "keyword": "SQL"
+  },
+  {
+   "area_id": "backend",
+   "position": 26,
+   "keyword": "PL/SQL"
+  },
+  {
+   "area_id": "backend",
+   "position": 27,
+   "keyword": "MongoDB"
+  },
+  {
+   "area_id": "backend",
+   "position": 28,
+   "keyword": "Redis"
+  },
+  {
+   "area_id": "backend",
+   "position": 29,
+   "keyword": "ORM"
+  },
+  {
+   "area_id": "backend",
+   "position": 30,
+   "keyword": "SQLAlchemy"
+  },
+  {
+   "area_id": "backend",
+   "position": 31,
+   "keyword": "Docker"
+  },
+  {
+   "area_id": "backend",
+   "position": 32,
+   "keyword": "Kubernetes"
+  },
+  {
+   "area_id": "backend",
+   "position": 33,
+   "keyword": "CI/CD"
+  },
+  {
+   "area_id": "backend",
+   "position": 34,
+   "keyword": "GitHub Actions"
+  },
+  {
+   "area_id": "backend",
+   "position": 35,
+   "keyword": "GitLab CI"
+  },
+  {
+   "area_id": "backend",
+   "position": 36,
+   "keyword": "Git"
+  },
+  {
+   "area_id": "backend",
+   "position": 37,
+   "keyword": "testes unitários"
+  },
+  {
+   "area_id": "backend",
+   "position": 38,
+   "keyword": "testes de integração"
+  },
+  {
+   "area_id": "backend",
+   "position": 39,
+   "keyword": "pytest"
+  },
+  {
+   "area_id": "backend",
+   "position": 40,
+   "keyword": "JUnit"
+  },
+  {
+   "area_id": "backend",
+   "position": 41,
+   "keyword": "TDD"
+  },
+  {
+   "area_id": "backend",
+   "position": 42,
+   "keyword": "Clean Code"
+  },
+  {
+   "area_id": "backend",
+   "position": 43,
+   "keyword": "SOLID"
+  },
+  {
+   "area_id": "backend",
+   "position": 44,
+   "keyword": "Clean Architecture"
+  },
+  {
+   "area_id": "backend",
+   "position": 45,
+   "keyword": "arquitetura hexagonal"
+  },
+  {
+   "area_id": "backend",
+   "position": 46,
+   "keyword": "DDD"
+  },
+  {
+   "area_id": "backend",
+   "position": 47,
+   "keyword": "design patterns"
+  },
+  {
+   "area_id": "backend",
+   "position": 48,
+   "keyword": "observabilidade"
+  },
+  {
+   "area_id": "backend",
+   "position": 49,
+   "keyword": "OpenTelemetry"
+  },
+  {
+   "area_id": "backend",
+   "position": 50,
+   "keyword": "AWS"
+  },
+  {
+   "area_id": "backend",
+   "position": 51,
+   "keyword": "GCP"
+  },
+  {
+   "area_id": "backend",
+   "position": 52,
+   "keyword": "Azure"
+  },
+  {
+   "area_id": "backend",
+   "position": 53,
+   "keyword": "Linux"
+  },
+  {
+   "area_id": "backend",
+   "position": 54,
+   "keyword": "concorrência"
+  },
+  {
+   "area_id": "backend",
+   "position": 55,
+   "keyword": "escalabilidade"
+  },
+  {
+   "area_id": "backend",
+   "position": 56,
+   "keyword": "code review"
+  },
+  {
+   "area_id": "backend",
+   "position": 57,
+   "keyword": "Scrum"
+  },
+  {
+   "area_id": "backend",
+   "position": 58,
+   "keyword": "Kanban"
+  },
+  {
+   "area_id": "engenharia_de_dados",
+   "position": 1,
+   "keyword": "ETL"
+  },
+  {
+   "area_id": "engenharia_de_dados",
+   "position": 2,
+   "keyword": "ELT"
+  },
+  {
+   "area_id": "engenharia_de_dados",
+   "position": 3,
+   "keyword": "pipelines de dados"
+  },
+  {
+   "area_id": "engenharia_de_dados",
+   "position": 4,
+   "keyword": "data pipelines"
+  },
+  {
+   "area_id": "engenharia_de_dados",
+   "position": 5,
+   "keyword": "Python"
+  },
+  {
+   "area_id": "engenharia_de_dados",
+   "position": 6,
+   "keyword": "SQL"
+  },
+  {
+   "area_id": "engenharia_de_dados",
+   "position": 7,
+   "keyword": "PySpark"
+  },
+  {
+   "area_id": "engenharia_de_dados",
+   "position": 8,
+   "keyword": "Spark"
+  },
+  {
+   "area_id": "engenharia_de_dados",
+   "position": 9,
+   "keyword": "Apache Airflow"
+  },
+  {
+   "area_id": "engenharia_de_dados",
+   "position": 10,
+   "keyword": "orquestração"
+  },
+  {
+   "area_id": "engenharia_de_dados",
+   "position": 11,
+   "keyword": "Databricks"
+  },
+  {
+   "area_id": "engenharia_de_dados",
+   "position": 12,
+   "keyword": "Delta Lake"
+  },
+  {
+   "area_id": "engenharia_de_dados",
+   "position": 13,
+   "keyword": "Apache Iceberg"
+  },
+  {
+   "area_id": "engenharia_de_dados",
+   "position": 14,
+   "keyword": "lakehouse"
+  },
+  {
+   "area_id": "engenharia_de_dados",
+   "position": 15,
+   "keyword": "arquitetura Medallion"
+  },
+  {
+   "area_id": "engenharia_de_dados",
+   "position": 16,
+   "keyword": "bronze/silver/gold"
+  },
+  {
+   "area_id": "engenharia_de_dados",
+   "position": 17,
+   "keyword": "data lake"
+  },
+  {
+   "area_id": "engenharia_de_dados",
+   "position": 18,
+   "keyword": "data warehouse"
+  },
+  {
+   "area_id": "engenharia_de_dados",
+   "position": 19,
+   "keyword": "Snowflake"
+  },
+  {
+   "area_id": "engenharia_de_dados",
+   "position": 20,
+   "keyword": "BigQuery"
+  },
+  {
+   "area_id": "engenharia_de_dados",
+   "position": 21,
+   "keyword": "Redshift"
+  },
+  {
+   "area_id": "engenharia_de_dados",
+   "position": 22,
+   "keyword": "Synapse"
+  },
+  {
+   "area_id": "engenharia_de_dados",
+   "position": 23,
+   "keyword": "Azure Data Factory"
+  },
+  {
+   "area_id": "engenharia_de_dados",
+   "position": 24,
+   "keyword": "AWS Glue"
+  },
+  {
+   "area_id": "engenharia_de_dados",
+   "position": 25,
+   "keyword": "EMR"
+  },
+  {
+   "area_id": "engenharia_de_dados",
+   "position": 26,
+   "keyword": "S3"
+  },
+  {
+   "area_id": "engenharia_de_dados",
+   "position": 27,
+   "keyword": "Lambda"
+  },
+  {
+   "area_id": "engenharia_de_dados",
+   "position": 28,
+   "keyword": "Kafka"
+  },
+  {
+   "area_id": "engenharia_de_dados",
+   "position": 29,
+   "keyword": "streaming"
+  },
+  {
+   "area_id": "engenharia_de_dados",
+   "position": 30,
+   "keyword": "CDC"
+  },
+  {
+   "area_id": "engenharia_de_dados",
+   "position": 31,
+   "keyword": "Debezium"
+  },
+  {
+   "area_id": "engenharia_de_dados",
+   "position": 32,
+   "keyword": "batch"
+  },
+  {
+   "area_id": "engenharia_de_dados",
+   "position": 33,
+   "keyword": "Parquet"
+  },
+  {
+   "area_id": "engenharia_de_dados",
+   "position": 34,
+   "keyword": "Polars"
+  },
+  {
+   "area_id": "engenharia_de_dados",
+   "position": 35,
+   "keyword": "DuckDB"
+  },
+  {
+   "area_id": "engenharia_de_dados",
+   "position": 36,
+   "keyword": "Pandas"
+  },
+  {
+   "area_id": "engenharia_de_dados",
+   "position": 37,
+   "keyword": "dbt"
+  },
+  {
+   "area_id": "engenharia_de_dados",
+   "position": 38,
+   "keyword": "modelagem dimensional"
+  },
+  {
+   "area_id": "engenharia_de_dados",
+   "position": 39,
+   "keyword": "Oracle"
+  },
+  {
+   "area_id": "engenharia_de_dados",
+   "position": 40,
+   "keyword": "PostgreSQL"
+  },
+  {
+   "area_id": "engenharia_de_dados",
+   "position": 41,
+   "keyword": "qualidade de dados"
+  },
+  {
+   "area_id": "engenharia_de_dados",
+   "position": 42,
+   "keyword": "data quality"
+  },
+  {
+   "area_id": "engenharia_de_dados",
+   "position": 43,
+   "keyword": "Great Expectations"
+  },
+  {
+   "area_id": "engenharia_de_dados",
+   "position": 44,
+   "keyword": "governança de dados"
+  },
+  {
+   "area_id": "engenharia_de_dados",
+   "position": 45,
+   "keyword": "catálogo de dados"
+  },
+  {
+   "area_id": "engenharia_de_dados",
+   "position": 46,
+   "keyword": "linhagem de dados"
+  },
+  {
+   "area_id": "engenharia_de_dados",
+   "position": 47,
+   "keyword": "LGPD"
+  },
+  {
+   "area_id": "engenharia_de_dados",
+   "position": 48,
+   "keyword": "Terraform"
+  },
+  {
+   "area_id": "engenharia_de_dados",
+   "position": 49,
+   "keyword": "Docker"
+  },
+  {
+   "area_id": "engenharia_de_dados",
+   "position": 50,
+   "keyword": "CI/CD"
+  },
+  {
+   "area_id": "engenharia_de_dados",
+   "position": 51,
+   "keyword": "Git"
+  },
+  {
+   "area_id": "engenharia_de_dados",
+   "position": 52,
+   "keyword": "otimização de consultas"
+  },
+  {
+   "area_id": "engenharia_de_dados",
+   "position": 53,
+   "keyword": "particionamento"
+  },
+  {
+   "area_id": "analytics_engineering",
+   "position": 1,
+   "keyword": "dbt"
+  },
+  {
+   "area_id": "analytics_engineering",
+   "position": 2,
+   "keyword": "dbt Core"
+  },
+  {
+   "area_id": "analytics_engineering",
+   "position": 3,
+   "keyword": "dbt Cloud"
+  },
+  {
+   "area_id": "analytics_engineering",
+   "position": 4,
+   "keyword": "SQL avançado"
+  },
+  {
+   "area_id": "analytics_engineering",
+   "position": 5,
+   "keyword": "modelagem de dados"
+  },
+  {
+   "area_id": "analytics_engineering",
+   "position": 6,
+   "keyword": "modelagem dimensional"
+  },
+  {
+   "area_id": "analytics_engineering",
+   "position": 7,
+   "keyword": "Kimball"
+  },
+  {
+   "area_id": "analytics_engineering",
+   "position": 8,
+   "keyword": "star schema"
+  },
+  {
+   "area_id": "analytics_engineering",
+   "position": 9,
+   "keyword": "data vault"
+  },
+  {
+   "area_id": "analytics_engineering",
+   "position": 10,
+   "keyword": "camada semântica"
+  },
+  {
+   "area_id": "analytics_engineering",
+   "position": 11,
+   "keyword": "semantic layer"
+  },
+  {
+   "area_id": "analytics_engineering",
+   "position": 12,
+   "keyword": "métricas"
+  },
+  {
+   "area_id": "analytics_engineering",
+   "position": 13,
+   "keyword": "data marts"
+  },
+  {
+   "area_id": "analytics_engineering",
+   "position": 14,
+   "keyword": "testes de dados"
+  },
+  {
+   "area_id": "analytics_engineering",
+   "position": 15,
+   "keyword": "documentação de dados"
+  },
+  {
+   "area_id": "analytics_engineering",
+   "position": 16,
+   "keyword": "Jinja"
+  },
+  {
+   "area_id": "analytics_engineering",
+   "position": 17,
+   "keyword": "Snowflake"
+  },
+  {
+   "area_id": "analytics_engineering",
+   "position": 18,
+   "keyword": "BigQuery"
+  },
+  {
+   "area_id": "analytics_engineering",
+   "position": 19,
+   "keyword": "Databricks"
+  },
+  {
+   "area_id": "analytics_engineering",
+   "position": 20,
+   "keyword": "Redshift"
+  },
+  {
+   "area_id": "analytics_engineering",
+   "position": 21,
+   "keyword": "DuckDB"
+  },
+  {
+   "area_id": "analytics_engineering",
+   "position": 22,
+   "keyword": "Airflow"
+  },
+  {
+   "area_id": "analytics_engineering",
+   "position": 23,
+   "keyword": "Dagster"
+  },
+  {
+   "area_id": "analytics_engineering",
+   "position": 24,
+   "keyword": "Fivetran"
+  },
+  {
+   "area_id": "analytics_engineering",
+   "position": 25,
+   "keyword": "Airbyte"
+  },
+  {
+   "area_id": "analytics_engineering",
+   "position": 26,
+   "keyword": "lakehouse"
+  },
+  {
+   "area_id": "analytics_engineering",
+   "position": 27,
+   "keyword": "arquitetura Medallion"
+  },
+  {
+   "area_id": "analytics_engineering",
+   "position": 28,
+   "keyword": "Git"
+  },
+  {
+   "area_id": "analytics_engineering",
+   "position": 29,
+   "keyword": "CI/CD"
+  },
+  {
+   "area_id": "analytics_engineering",
+   "position": 30,
+   "keyword": "Python"
+  },
+  {
+   "area_id": "analytics_engineering",
+   "position": 31,
+   "keyword": "Looker"
+  },
+  {
+   "area_id": "analytics_engineering",
+   "position": 32,
+   "keyword": "LookML"
+  },
+  {
+   "area_id": "analytics_engineering",
+   "position": 33,
+   "keyword": "Power BI"
+  },
+  {
+   "area_id": "analytics_engineering",
+   "position": 34,
+   "keyword": "qualidade de dados"
+  },
+  {
+   "area_id": "analytics_engineering",
+   "position": 35,
+   "keyword": "data contracts"
+  },
+  {
+   "area_id": "analise_de_dados_bi",
+   "position": 1,
+   "keyword": "SQL"
+  },
+  {
+   "area_id": "analise_de_dados_bi",
+   "position": 2,
+   "keyword": "Power BI"
+  },
+  {
+   "area_id": "analise_de_dados_bi",
+   "position": 3,
+   "keyword": "DAX"
+  },
+  {
+   "area_id": "analise_de_dados_bi",
+   "position": 4,
+   "keyword": "Power Query"
+  },
+  {
+   "area_id": "analise_de_dados_bi",
+   "position": 5,
+   "keyword": "linguagem M"
+  },
+  {
+   "area_id": "analise_de_dados_bi",
+   "position": 6,
+   "keyword": "Qlik Sense"
+  },
+  {
+   "area_id": "analise_de_dados_bi",
+   "position": 7,
+   "keyword": "QlikView"
+  },
+  {
+   "area_id": "analise_de_dados_bi",
+   "position": 8,
+   "keyword": "Tableau"
+  },
+  {
+   "area_id": "analise_de_dados_bi",
+   "position": 9,
+   "keyword": "Looker Studio"
+  },
+  {
+   "area_id": "analise_de_dados_bi",
+   "position": 10,
+   "keyword": "Metabase"
+  },
+  {
+   "area_id": "analise_de_dados_bi",
+   "position": 11,
+   "keyword": "Excel avançado"
+  },
+  {
+   "area_id": "analise_de_dados_bi",
+   "position": 12,
+   "keyword": "Python"
+  },
+  {
+   "area_id": "analise_de_dados_bi",
+   "position": 13,
+   "keyword": "Pandas"
+  },
+  {
+   "area_id": "analise_de_dados_bi",
+   "position": 14,
+   "keyword": "Polars"
+  },
+  {
+   "area_id": "analise_de_dados_bi",
+   "position": 15,
+   "keyword": "DuckDB"
+  },
+  {
+   "area_id": "analise_de_dados_bi",
+   "position": 16,
+   "keyword": "dashboards"
+  },
+  {
+   "area_id": "analise_de_dados_bi",
+   "position": 17,
+   "keyword": "KPIs"
+  },
+  {
+   "area_id": "analise_de_dados_bi",
+   "position": 18,
+   "keyword": "indicadores"
+  },
+  {
+   "area_id": "analise_de_dados_bi",
+   "position": 19,
+   "keyword": "storytelling com dados"
+  },
+  {
+   "area_id": "analise_de_dados_bi",
+   "position": 20,
+   "keyword": "visualização de dados"
+  },
+  {
+   "area_id": "analise_de_dados_bi",
+   "position": 21,
+   "keyword": "análise exploratória"
+  },
+  {
+   "area_id": "analise_de_dados_bi",
+   "position": 22,
+   "keyword": "estatística descritiva"
+  },
+  {
+   "area_id": "analise_de_dados_bi",
+   "position": 23,
+   "keyword": "testes A/B"
+  },
+  {
+   "area_id": "analise_de_dados_bi",
+   "position": 24,
+   "keyword": "modelagem dimensional"
+  },
+  {
+   "area_id": "analise_de_dados_bi",
+   "position": 25,
+   "keyword": "star schema"
+  },
+  {
+   "area_id": "analise_de_dados_bi",
+   "position": 26,
+   "keyword": "ETL"
+  },
+  {
+   "area_id": "analise_de_dados_bi",
+   "position": 27,
+   "keyword": "data warehouse"
+  },
+  {
+   "area_id": "analise_de_dados_bi",
+   "position": 28,
+   "keyword": "Databricks"
+  },
+  {
+   "area_id": "analise_de_dados_bi",
+   "position": 29,
+   "keyword": "BigQuery"
+  },
+  {
+   "area_id": "analise_de_dados_bi",
+   "position": 30,
+   "keyword": "dbt"
+  },
+  {
+   "area_id": "analise_de_dados_bi",
+   "position": 31,
+   "keyword": "Airflow"
+  },
+  {
+   "area_id": "analise_de_dados_bi",
+   "position": 32,
+   "keyword": "relatórios gerenciais"
+  },
+  {
+   "area_id": "analise_de_dados_bi",
+   "position": 33,
+   "keyword": "self-service BI"
+  },
+  {
+   "area_id": "analise_de_dados_bi",
+   "position": 34,
+   "keyword": "governança de dados"
+  },
+  {
+   "area_id": "analise_de_dados_bi",
+   "position": 35,
+   "keyword": "levantamento de requisitos"
+  },
+  {
+   "area_id": "analise_de_dados_bi",
+   "position": 36,
+   "keyword": "stakeholders"
+  },
+  {
+   "area_id": "ciencia_de_dados_ml",
+   "position": 1,
+   "keyword": "Python"
+  },
+  {
+   "area_id": "ciencia_de_dados_ml",
+   "position": 2,
+   "keyword": "SQL"
+  },
+  {
+   "area_id": "ciencia_de_dados_ml",
+   "position": 3,
+   "keyword": "machine learning"
+  },
+  {
+   "area_id": "ciencia_de_dados_ml",
+   "position": 4,
+   "keyword": "aprendizado de máquina"
+  },
+  {
+   "area_id": "ciencia_de_dados_ml",
+   "position": 5,
+   "keyword": "scikit-learn"
+  },
+  {
+   "area_id": "ciencia_de_dados_ml",
+   "position": 6,
+   "keyword": "XGBoost"
+  },
+  {
+   "area_id": "ciencia_de_dados_ml",
+   "position": 7,
+   "keyword": "LightGBM"
+  },
+  {
+   "area_id": "ciencia_de_dados_ml",
+   "position": 8,
+   "keyword": "PyTorch"
+  },
+  {
+   "area_id": "ciencia_de_dados_ml",
+   "position": 9,
+   "keyword": "TensorFlow"
+  },
+  {
+   "area_id": "ciencia_de_dados_ml",
+   "position": 10,
+   "keyword": "estatística"
+  },
+  {
+   "area_id": "ciencia_de_dados_ml",
+   "position": 11,
+   "keyword": "inferência estatística"
+  },
+  {
+   "area_id": "ciencia_de_dados_ml",
+   "position": 12,
+   "keyword": "regressão"
+  },
+  {
+   "area_id": "ciencia_de_dados_ml",
+   "position": 13,
+   "keyword": "classificação"
+  },
+  {
+   "area_id": "ciencia_de_dados_ml",
+   "position": 14,
+   "keyword": "clusterização"
+  },
+  {
+   "area_id": "ciencia_de_dados_ml",
+   "position": 15,
+   "keyword": "séries temporais"
+  },
+  {
+   "area_id": "ciencia_de_dados_ml",
+   "position": 16,
+   "keyword": "forecasting"
+  },
+  {
+   "area_id": "ciencia_de_dados_ml",
+   "position": 17,
+   "keyword": "feature engineering"
+  },
+  {
+   "area_id": "ciencia_de_dados_ml",
+   "position": 18,
+   "keyword": "feature store"
+  },
+  {
+   "area_id": "ciencia_de_dados_ml",
+   "position": 19,
+   "keyword": "validação de modelos"
+  },
+  {
+   "area_id": "ciencia_de_dados_ml",
+   "position": 20,
+   "keyword": "MLOps"
+  },
+  {
+   "area_id": "ciencia_de_dados_ml",
+   "position": 21,
+   "keyword": "MLflow"
+  },
+  {
+   "area_id": "ciencia_de_dados_ml",
+   "position": 22,
+   "keyword": "deploy de modelos"
+  },
+  {
+   "area_id": "ciencia_de_dados_ml",
+   "position": 23,
+   "keyword": "monitoramento de modelos"
+  },
+  {
+   "area_id": "ciencia_de_dados_ml",
+   "position": 24,
+   "keyword": "data drift"
+  },
+  {
+   "area_id": "ciencia_de_dados_ml",
+   "position": 25,
+   "keyword": "SageMaker"
+  },
+  {
+   "area_id": "ciencia_de_dados_ml",
+   "position": 26,
+   "keyword": "Vertex AI"
+  },
+  {
+   "area_id": "ciencia_de_dados_ml",
+   "position": 27,
+   "keyword": "Azure ML"
+  },
+  {
+   "area_id": "ciencia_de_dados_ml",
+   "position": 28,
+   "keyword": "Databricks"
+  },
+  {
+   "area_id": "ciencia_de_dados_ml",
+   "position": 29,
+   "keyword": "Spark"
+  },
+  {
+   "area_id": "ciencia_de_dados_ml",
+   "position": 30,
+   "keyword": "Pandas"
+  },
+  {
+   "area_id": "ciencia_de_dados_ml",
+   "position": 31,
+   "keyword": "Polars"
+  },
+  {
+   "area_id": "ciencia_de_dados_ml",
+   "position": 32,
+   "keyword": "NLP"
+  },
+  {
+   "area_id": "ciencia_de_dados_ml",
+   "position": 33,
+   "keyword": "visão computacional"
+  },
+  {
+   "area_id": "ciencia_de_dados_ml",
+   "position": 34,
+   "keyword": "deep learning"
+  },
+  {
+   "area_id": "ciencia_de_dados_ml",
+   "position": 35,
+   "keyword": "testes A/B"
+  },
+  {
+   "area_id": "ciencia_de_dados_ml",
+   "position": 36,
+   "keyword": "experimentação"
+  },
+  {
+   "area_id": "ciencia_de_dados_ml",
+   "position": 37,
+   "keyword": "modelos de crédito e risco"
+  },
+  {
+   "area_id": "ciencia_de_dados_ml",
+   "position": 38,
+   "keyword": "Docker"
+  },
+  {
+   "area_id": "ciencia_de_dados_ml",
+   "position": 39,
+   "keyword": "Git"
+  },
+  {
+   "area_id": "ia_agentes_llm",
+   "position": 1,
+   "keyword": "LLM"
+  },
+  {
+   "area_id": "ia_agentes_llm",
+   "position": 2,
+   "keyword": "IA generativa"
+  },
+  {
+   "area_id": "ia_agentes_llm",
+   "position": 3,
+   "keyword": "GenAI"
+  },
+  {
+   "area_id": "ia_agentes_llm",
+   "position": 4,
+   "keyword": "agentes de IA"
+  },
+  {
+   "area_id": "ia_agentes_llm",
+   "position": 5,
+   "keyword": "AI agents"
+  },
+  {
+   "area_id": "ia_agentes_llm",
+   "position": 6,
+   "keyword": "multiagentes"
+  },
+  {
+   "area_id": "ia_agentes_llm",
+   "position": 7,
+   "keyword": "sistemas agênticos"
+  },
+  {
+   "area_id": "ia_agentes_llm",
+   "position": 8,
+   "keyword": "agentic"
+  },
+  {
+   "area_id": "ia_agentes_llm",
+   "position": 9,
+   "keyword": "tool calling"
+  },
+  {
+   "area_id": "ia_agentes_llm",
+   "position": 10,
+   "keyword": "function calling"
+  },
+  {
+   "area_id": "ia_agentes_llm",
+   "position": 11,
+   "keyword": "MCP"
+  },
+  {
+   "area_id": "ia_agentes_llm",
+   "position": 12,
+   "keyword": "Model Context Protocol"
+  },
+  {
+   "area_id": "ia_agentes_llm",
+   "position": 13,
+   "keyword": "RAG"
+  },
+  {
+   "area_id": "ia_agentes_llm",
+   "position": 14,
+   "keyword": "embeddings"
+  },
+  {
+   "area_id": "ia_agentes_llm",
+   "position": 15,
+   "keyword": "banco vetorial"
+  },
+  {
+   "area_id": "ia_agentes_llm",
+   "position": 16,
+   "keyword": "vector database"
+  },
+  {
+   "area_id": "ia_agentes_llm",
+   "position": 17,
+   "keyword": "pgvector"
+  },
+  {
+   "area_id": "ia_agentes_llm",
+   "position": 18,
+   "keyword": "Pinecone"
+  },
+  {
+   "area_id": "ia_agentes_llm",
+   "position": 19,
+   "keyword": "Qdrant"
+  },
+  {
+   "area_id": "ia_agentes_llm",
+   "position": 20,
+   "keyword": "LangChain"
+  },
+  {
+   "area_id": "ia_agentes_llm",
+   "position": 21,
+   "keyword": "LangGraph"
+  },
+  {
+   "area_id": "ia_agentes_llm",
+   "position": 22,
+   "keyword": "LlamaIndex"
+  },
+  {
+   "area_id": "ia_agentes_llm",
+   "position": 23,
+   "keyword": "CrewAI"
+  },
+  {
+   "area_id": "ia_agentes_llm",
+   "position": 24,
+   "keyword": "AutoGen"
+  },
+  {
+   "area_id": "ia_agentes_llm",
+   "position": 25,
+   "keyword": "OpenAI API"
+  },
+  {
+   "area_id": "ia_agentes_llm",
+   "position": 26,
+   "keyword": "Anthropic Claude"
+  },
+  {
+   "area_id": "ia_agentes_llm",
+   "position": 27,
+   "keyword": "Gemini"
+  },
+  {
+   "area_id": "ia_agentes_llm",
+   "position": 28,
+   "keyword": "AWS Bedrock"
+  },
+  {
+   "area_id": "ia_agentes_llm",
+   "position": 29,
+   "keyword": "Azure OpenAI"
+  },
+  {
+   "area_id": "ia_agentes_llm",
+   "position": 30,
+   "keyword": "Vertex AI"
+  },
+  {
+   "area_id": "ia_agentes_llm",
+   "position": 31,
+   "keyword": "engenharia de prompt"
+  },
+  {
+   "area_id": "ia_agentes_llm",
+   "position": 32,
+   "keyword": "prompt engineering"
+  },
+  {
+   "area_id": "ia_agentes_llm",
+   "position": 33,
+   "keyword": "avaliação de LLM"
+  },
+  {
+   "area_id": "ia_agentes_llm",
+   "position": 34,
+   "keyword": "evals"
+  },
+  {
+   "area_id": "ia_agentes_llm",
+   "position": 35,
+   "keyword": "LLM-as-a-Judge"
+  },
+  {
+   "area_id": "ia_agentes_llm",
+   "position": 36,
+   "keyword": "guardrails"
+  },
+  {
+   "area_id": "ia_agentes_llm",
+   "position": 37,
+   "keyword": "LLMOps"
+  },
+  {
+   "area_id": "ia_agentes_llm",
+   "position": 38,
+   "keyword": "observabilidade de LLM"
+  },
+  {
+   "area_id": "ia_agentes_llm",
+   "position": 39,
+   "keyword": "Langfuse"
+  },
+  {
+   "area_id": "ia_agentes_llm",
+   "position": 40,
+   "keyword": "LangSmith"
+  },
+  {
+   "area_id": "ia_agentes_llm",
+   "position": 41,
+   "keyword": "fine-tuning"
+  },
+  {
+   "area_id": "ia_agentes_llm",
+   "position": 42,
+   "keyword": "Hugging Face"
+  },
+  {
+   "area_id": "ia_agentes_llm",
+   "position": 43,
+   "keyword": "structured output"
+  },
+  {
+   "area_id": "ia_agentes_llm",
+   "position": 44,
+   "keyword": "streaming"
+  },
+  {
+   "area_id": "ia_agentes_llm",
+   "position": 45,
+   "keyword": "Python"
+  },
+  {
+   "area_id": "ia_agentes_llm",
+   "position": 46,
+   "keyword": "FastAPI"
+  },
+  {
+   "area_id": "ia_agentes_llm",
+   "position": 47,
+   "keyword": "Docker"
+  },
+  {
+   "area_id": "ia_agentes_llm",
+   "position": 48,
+   "keyword": "APIs"
+  },
+  {
+   "area_id": "ia_agentes_llm",
+   "position": 49,
+   "keyword": "custo e latência de inferência"
+  },
+  {
+   "area_id": "plataforma_devops_sre",
+   "position": 1,
+   "keyword": "DevOps"
+  },
+  {
+   "area_id": "plataforma_devops_sre",
+   "position": 2,
+   "keyword": "SRE"
+  },
+  {
+   "area_id": "plataforma_devops_sre",
+   "position": 3,
+   "keyword": "CI/CD"
+  },
+  {
+   "area_id": "plataforma_devops_sre",
+   "position": 4,
+   "keyword": "GitHub Actions"
+  },
+  {
+   "area_id": "plataforma_devops_sre",
+   "position": 5,
+   "keyword": "GitLab CI"
+  },
+  {
+   "area_id": "plataforma_devops_sre",
+   "position": 6,
+   "keyword": "Jenkins"
+  },
+  {
+   "area_id": "plataforma_devops_sre",
+   "position": 7,
+   "keyword": "ArgoCD"
+  },
+  {
+   "area_id": "plataforma_devops_sre",
+   "position": 8,
+   "keyword": "GitOps"
+  },
+  {
+   "area_id": "plataforma_devops_sre",
+   "position": 9,
+   "keyword": "Docker"
+  },
+  {
+   "area_id": "plataforma_devops_sre",
+   "position": 10,
+   "keyword": "Kubernetes"
+  },
+  {
+   "area_id": "plataforma_devops_sre",
+   "position": 11,
+   "keyword": "Helm"
+  },
+  {
+   "area_id": "plataforma_devops_sre",
+   "position": 12,
+   "keyword": "Terraform"
+  },
+  {
+   "area_id": "plataforma_devops_sre",
+   "position": 13,
+   "keyword": "infraestrutura como código"
+  },
+  {
+   "area_id": "plataforma_devops_sre",
+   "position": 14,
+   "keyword": "IaC"
+  },
+  {
+   "area_id": "plataforma_devops_sre",
+   "position": 15,
+   "keyword": "Ansible"
+  },
+  {
+   "area_id": "plataforma_devops_sre",
+   "position": 16,
+   "keyword": "AWS"
+  },
+  {
+   "area_id": "plataforma_devops_sre",
+   "position": 17,
+   "keyword": "GCP"
+  },
+  {
+   "area_id": "plataforma_devops_sre",
+   "position": 18,
+   "keyword": "Azure"
+  },
+  {
+   "area_id": "plataforma_devops_sre",
+   "position": 19,
+   "keyword": "Linux"
+  },
+  {
+   "area_id": "plataforma_devops_sre",
+   "position": 20,
+   "keyword": "shell script"
+  },
+  {
+   "area_id": "plataforma_devops_sre",
+   "position": 21,
+   "keyword": "Bash"
+  },
+  {
+   "area_id": "plataforma_devops_sre",
+   "position": 22,
+   "keyword": "Python"
+  },
+  {
+   "area_id": "plataforma_devops_sre",
+   "position": 23,
+   "keyword": "Go"
+  },
+  {
+   "area_id": "plataforma_devops_sre",
+   "position": 24,
+   "keyword": "observabilidade"
+  },
+  {
+   "area_id": "plataforma_devops_sre",
+   "position": 25,
+   "keyword": "Prometheus"
+  },
+  {
+   "area_id": "plataforma_devops_sre",
+   "position": 26,
+   "keyword": "Grafana"
+  },
+  {
+   "area_id": "plataforma_devops_sre",
+   "position": 27,
+   "keyword": "Datadog"
+  },
+  {
+   "area_id": "plataforma_devops_sre",
+   "position": 28,
+   "keyword": "OpenTelemetry"
+  },
+  {
+   "area_id": "plataforma_devops_sre",
+   "position": 29,
+   "keyword": "SLO"
+  },
+  {
+   "area_id": "plataforma_devops_sre",
+   "position": 30,
+   "keyword": "SLI"
+  },
+  {
+   "area_id": "plataforma_devops_sre",
+   "position": 31,
+   "keyword": "SLA"
+  },
+  {
+   "area_id": "plataforma_devops_sre",
+   "position": 32,
+   "keyword": "incident response"
+  },
+  {
+   "area_id": "plataforma_devops_sre",
+   "position": 33,
+   "keyword": "gestão de incidentes"
+  },
+  {
+   "area_id": "plataforma_devops_sre",
+   "position": 34,
+   "keyword": "postmortem"
+  },
+  {
+   "area_id": "plataforma_devops_sre",
+   "position": 35,
+   "keyword": "alta disponibilidade"
+  },
+  {
+   "area_id": "plataforma_devops_sre",
+   "position": 36,
+   "keyword": "escalabilidade"
+  },
+  {
+   "area_id": "plataforma_devops_sre",
+   "position": 37,
+   "keyword": "FinOps"
+  },
+  {
+   "area_id": "plataforma_devops_sre",
+   "position": 38,
+   "keyword": "redes"
+  },
+  {
+   "area_id": "plataforma_devops_sre",
+   "position": 39,
+   "keyword": "segurança em cloud"
+  },
+  {
+   "area_id": "plataforma_devops_sre",
+   "position": 40,
+   "keyword": "DevSecOps"
+  },
+  {
+   "area_id": "plataforma_devops_sre",
+   "position": 41,
+   "keyword": "plataforma interna de desenvolvimento"
+  },
+  {
+   "area_id": "plataforma_devops_sre",
+   "position": 42,
+   "keyword": "Backstage"
+  },
+  {
+   "area_id": "arquitetura",
+   "position": 1,
+   "keyword": "arquitetura de software"
+  },
+  {
+   "area_id": "arquitetura",
+   "position": 2,
+   "keyword": "arquitetura de soluções"
+  },
+  {
+   "area_id": "arquitetura",
+   "position": 3,
+   "keyword": "arquitetura de dados"
+  },
+  {
+   "area_id": "arquitetura",
+   "position": 4,
+   "keyword": "microsserviços"
+  },
+  {
+   "area_id": "arquitetura",
+   "position": 5,
+   "keyword": "arquitetura orientada a eventos"
+  },
+  {
+   "area_id": "arquitetura",
+   "position": 6,
+   "keyword": "event-driven"
+  },
+  {
+   "area_id": "arquitetura",
+   "position": 7,
+   "keyword": "DDD"
+  },
+  {
+   "area_id": "arquitetura",
+   "position": 8,
+   "keyword": "Clean Architecture"
+  },
+  {
+   "area_id": "arquitetura",
+   "position": 9,
+   "keyword": "arquitetura hexagonal"
+  },
+  {
+   "area_id": "arquitetura",
+   "position": 10,
+   "keyword": "padrões de integração"
+  },
+  {
+   "area_id": "arquitetura",
+   "position": 11,
+   "keyword": "APIs"
+  },
+  {
+   "area_id": "arquitetura",
+   "position": 12,
+   "keyword": "API Gateway"
+  },
+  {
+   "area_id": "arquitetura",
+   "position": 13,
+   "keyword": "mensageria"
+  },
+  {
+   "area_id": "arquitetura",
+   "position": 14,
+   "keyword": "Kafka"
+  },
+  {
+   "area_id": "arquitetura",
+   "position": 15,
+   "keyword": "cloud"
+  },
+  {
+   "area_id": "arquitetura",
+   "position": 16,
+   "keyword": "AWS"
+  },
+  {
+   "area_id": "arquitetura",
+   "position": 17,
+   "keyword": "Azure"
+  },
+  {
+   "area_id": "arquitetura",
+   "position": 18,
+   "keyword": "GCP"
+  },
+  {
+   "area_id": "arquitetura",
+   "position": 19,
+   "keyword": "AWS Well-Architected"
+  },
+  {
+   "area_id": "arquitetura",
+   "position": 20,
+   "keyword": "lakehouse"
+  },
+  {
+   "area_id": "arquitetura",
+   "position": 21,
+   "keyword": "arquitetura Medallion"
+  },
+  {
+   "area_id": "arquitetura",
+   "position": 22,
+   "keyword": "data mesh"
+  },
+  {
+   "area_id": "arquitetura",
+   "position": 23,
+   "keyword": "data warehouse"
+  },
+  {
+   "area_id": "arquitetura",
+   "position": 24,
+   "keyword": "modelagem de dados"
+  },
+  {
+   "area_id": "arquitetura",
+   "position": 25,
+   "keyword": "governança de dados"
+  },
+  {
+   "area_id": "arquitetura",
+   "position": 26,
+   "keyword": "segurança"
+  },
+  {
+   "area_id": "arquitetura",
+   "position": 27,
+   "keyword": "escalabilidade"
+  },
+  {
+   "area_id": "arquitetura",
+   "position": 28,
+   "keyword": "alta disponibilidade"
+  },
+  {
+   "area_id": "arquitetura",
+   "position": 29,
+   "keyword": "resiliência"
+  },
+  {
+   "area_id": "arquitetura",
+   "position": 30,
+   "keyword": "requisitos não funcionais"
+  },
+  {
+   "area_id": "arquitetura",
+   "position": 31,
+   "keyword": "ADR"
+  },
+  {
+   "area_id": "arquitetura",
+   "position": 32,
+   "keyword": "C4 model"
+  },
+  {
+   "area_id": "arquitetura",
+   "position": 33,
+   "keyword": "documentação de arquitetura"
+  },
+  {
+   "area_id": "arquitetura",
+   "position": 34,
+   "keyword": "TOGAF"
+  },
+  {
+   "area_id": "arquitetura",
+   "position": 35,
+   "keyword": "modernização de legado"
+  },
+  {
+   "area_id": "arquitetura",
+   "position": 36,
+   "keyword": "migração para cloud"
+  },
+  {
+   "area_id": "arquitetura",
+   "position": 37,
+   "keyword": "custo de cloud"
+  }
+ ],
+ "catalog_area_search_terms": [
+  {
+   "area_id": "backend",
+   "position": 1,
+   "term": "desenvolvedor python"
+  },
+  {
+   "area_id": "backend",
+   "position": 2,
+   "term": "python backend"
+  },
+  {
+   "area_id": "backend",
+   "position": 3,
+   "term": "engenheiro de software python"
+  },
+  {
+   "area_id": "backend",
+   "position": 4,
+   "term": "desenvolvedor backend"
+  },
+  {
+   "area_id": "backend",
+   "position": 5,
+   "term": "backend developer"
+  },
+  {
+   "area_id": "backend",
+   "position": 6,
+   "term": "desenvolvedor golang"
+  },
+  {
+   "area_id": "backend",
+   "position": 7,
+   "term": "desenvolvedor java spring"
+  },
+  {
+   "area_id": "engenharia_de_dados",
+   "position": 1,
+   "term": "engenheiro de dados"
+  },
+  {
+   "area_id": "engenharia_de_dados",
+   "position": 2,
+   "term": "data engineer"
+  },
+  {
+   "area_id": "engenharia_de_dados",
+   "position": 3,
+   "term": "engenheiro de dados python"
+  },
+  {
+   "area_id": "engenharia_de_dados",
+   "position": 4,
+   "term": "data engineer python"
+  },
+  {
+   "area_id": "engenharia_de_dados",
+   "position": 5,
+   "term": "ETL python"
+  },
+  {
+   "area_id": "engenharia_de_dados",
+   "position": 6,
+   "term": "airflow"
+  },
+  {
+   "area_id": "engenharia_de_dados",
+   "position": 7,
+   "term": "databricks"
+  },
+  {
+   "area_id": "analytics_engineering",
+   "position": 1,
+   "term": "analytics engineer"
+  },
+  {
+   "area_id": "analytics_engineering",
+   "position": 2,
+   "term": "engenheiro de analytics"
+  },
+  {
+   "area_id": "analytics_engineering",
+   "position": 3,
+   "term": "dbt"
+  },
+  {
+   "area_id": "analytics_engineering",
+   "position": 4,
+   "term": "data warehouse"
+  },
+  {
+   "area_id": "analytics_engineering",
+   "position": 5,
+   "term": "modelagem de dados"
+  },
+  {
+   "area_id": "analise_de_dados_bi",
+   "position": 1,
+   "term": "analista de dados"
+  },
+  {
+   "area_id": "analise_de_dados_bi",
+   "position": 2,
+   "term": "data analyst"
+  },
+  {
+   "area_id": "analise_de_dados_bi",
+   "position": 3,
+   "term": "analista de bi"
+  },
+  {
+   "area_id": "analise_de_dados_bi",
+   "position": 4,
+   "term": "business intelligence"
+  },
+  {
+   "area_id": "analise_de_dados_bi",
+   "position": 5,
+   "term": "power bi"
+  },
+  {
+   "area_id": "analise_de_dados_bi",
+   "position": 6,
+   "term": "analista de dados python"
+  },
+  {
+   "area_id": "ciencia_de_dados_ml",
+   "position": 1,
+   "term": "cientista de dados"
+  },
+  {
+   "area_id": "ciencia_de_dados_ml",
+   "position": 2,
+   "term": "data scientist"
+  },
+  {
+   "area_id": "ciencia_de_dados_ml",
+   "position": 3,
+   "term": "machine learning engineer"
+  },
+  {
+   "area_id": "ciencia_de_dados_ml",
+   "position": 4,
+   "term": "engenheiro de machine learning"
+  },
+  {
+   "area_id": "ciencia_de_dados_ml",
+   "position": 5,
+   "term": "mlops"
+  },
+  {
+   "area_id": "ia_agentes_llm",
+   "position": 1,
+   "term": "AI engineer"
+  },
+  {
+   "area_id": "ia_agentes_llm",
+   "position": 2,
+   "term": "engenheiro de IA"
+  },
+  {
+   "area_id": "ia_agentes_llm",
+   "position": 3,
+   "term": "engenheiro de inteligencia artificial"
+  },
+  {
+   "area_id": "ia_agentes_llm",
+   "position": 4,
+   "term": "agentes de IA"
+  },
+  {
+   "area_id": "ia_agentes_llm",
+   "position": 5,
+   "term": "LLM engineer"
+  },
+  {
+   "area_id": "ia_agentes_llm",
+   "position": 6,
+   "term": "IA generativa"
+  },
+  {
+   "area_id": "ia_agentes_llm",
+   "position": 7,
+   "term": "GenAI engineer"
+  },
+  {
+   "area_id": "plataforma_devops_sre",
+   "position": 1,
+   "term": "engenheiro devops"
+  },
+  {
+   "area_id": "plataforma_devops_sre",
+   "position": 2,
+   "term": "devops engineer"
+  },
+  {
+   "area_id": "plataforma_devops_sre",
+   "position": 3,
+   "term": "site reliability engineer"
+  },
+  {
+   "area_id": "plataforma_devops_sre",
+   "position": 4,
+   "term": "platform engineer"
+  },
+  {
+   "area_id": "plataforma_devops_sre",
+   "position": 5,
+   "term": "engenheiro de plataforma"
+  },
+  {
+   "area_id": "plataforma_devops_sre",
+   "position": 6,
+   "term": "cloud engineer"
+  },
+  {
+   "area_id": "arquitetura",
+   "position": 1,
+   "term": "arquiteto de software"
+  },
+  {
+   "area_id": "arquitetura",
+   "position": 2,
+   "term": "software architect"
+  },
+  {
+   "area_id": "arquitetura",
+   "position": 3,
+   "term": "arquiteto de dados"
+  },
+  {
+   "area_id": "arquitetura",
+   "position": 4,
+   "term": "data architect"
+  },
+  {
+   "area_id": "arquitetura",
+   "position": 5,
+   "term": "arquiteto de solucoes"
+  },
+  {
+   "area_id": "arquitetura",
+   "position": 6,
+   "term": "solutions architect"
+  }
+ ],
+ "technology_synonyms": [
+  {
+   "canonical": "go",
+   "position": 1,
+   "form": "go"
+  },
+  {
+   "canonical": "go",
+   "position": 2,
+   "form": "golang"
+  },
+  {
+   "canonical": "microsservicos",
+   "position": 1,
+   "form": "microsservicos"
+  },
+  {
+   "canonical": "microsservicos",
+   "position": 2,
+   "form": "microservices"
+  },
+  {
+   "canonical": "microsservicos",
+   "position": 3,
+   "form": "microsservico"
+  },
+  {
+   "canonical": "microsservicos",
+   "position": 4,
+   "form": "microservice"
+  },
+  {
+   "canonical": "airflow",
+   "position": 1,
+   "form": "airflow"
+  },
+  {
+   "canonical": "airflow",
+   "position": 2,
+   "form": "apache airflow"
+  },
+  {
+   "canonical": "spark",
+   "position": 1,
+   "form": "spark"
+  },
+  {
+   "canonical": "spark",
+   "position": 2,
+   "form": "apache spark"
+  },
+  {
+   "canonical": "kafka",
+   "position": 1,
+   "form": "kafka"
+  },
+  {
+   "canonical": "kafka",
+   "position": 2,
+   "form": "apache kafka"
+  },
+  {
+   "canonical": "pipelines de dados",
+   "position": 1,
+   "form": "pipelines de dados"
+  },
+  {
+   "canonical": "pipelines de dados",
+   "position": 2,
+   "form": "data pipelines"
+  },
+  {
+   "canonical": "pipelines de dados",
+   "position": 3,
+   "form": "pipeline de dados"
+  },
+  {
+   "canonical": "pipelines de dados",
+   "position": 4,
+   "form": "data pipeline"
+  },
+  {
+   "canonical": "postgresql",
+   "position": 1,
+   "form": "postgresql"
+  },
+  {
+   "canonical": "postgresql",
+   "position": 2,
+   "form": "postgres"
+  },
+  {
+   "canonical": "kubernetes",
+   "position": 1,
+   "form": "kubernetes"
+  },
+  {
+   "canonical": "kubernetes",
+   "position": 2,
+   "form": "k8s"
+  },
+  {
+   "canonical": "rest",
+   "position": 1,
+   "form": "rest"
+  },
+  {
+   "canonical": "rest",
+   "position": 2,
+   "form": "api rest"
+  },
+  {
+   "canonical": "rest",
+   "position": 3,
+   "form": "rest api"
+  },
+  {
+   "canonical": "rest",
+   "position": 4,
+   "form": "apis rest"
+  },
+  {
+   "canonical": "rest",
+   "position": 5,
+   "form": "rest apis"
+  },
+  {
+   "canonical": "rest",
+   "position": 6,
+   "form": "restful"
+  },
+  {
+   "canonical": "ci/cd",
+   "position": 1,
+   "form": "ci/cd"
+  },
+  {
+   "canonical": "ci/cd",
+   "position": 2,
+   "form": "ci cd"
+  },
+  {
+   "canonical": "javascript",
+   "position": 1,
+   "form": "javascript"
+  },
+  {
+   "canonical": "javascript",
+   "position": 2,
+   "form": "js"
+  },
+  {
+   "canonical": "node.js",
+   "position": 1,
+   "form": "node.js"
+  },
+  {
+   "canonical": "node.js",
+   "position": 2,
+   "form": "nodejs"
+  },
+  {
+   "canonical": "mcp",
+   "position": 1,
+   "form": "mcp"
+  },
+  {
+   "canonical": "mcp",
+   "position": 2,
+   "form": "model context protocol"
+  },
+  {
+   "canonical": "anthropic claude",
+   "position": 1,
+   "form": "anthropic claude"
+  },
+  {
+   "canonical": "anthropic claude",
+   "position": 2,
+   "form": "claude"
+  },
+  {
+   "canonical": "gcp",
+   "position": 1,
+   "form": "gcp"
+  },
+  {
+   "canonical": "gcp",
+   "position": 2,
+   "form": "google cloud"
+  },
+  {
+   "canonical": "gcp",
+   "position": 3,
+   "form": "google cloud platform"
+  },
+  {
+   "canonical": "aws",
+   "position": 1,
+   "form": "aws"
+  },
+  {
+   "canonical": "aws",
+   "position": 2,
+   "form": "amazon web services"
+  },
+  {
+   "canonical": "azure",
+   "position": 1,
+   "form": "azure"
+  },
+  {
+   "canonical": "azure",
+   "position": 2,
+   "form": "microsoft azure"
+  },
+  {
+   "canonical": "testes unitarios",
+   "position": 1,
+   "form": "testes unitarios"
+  },
+  {
+   "canonical": "testes unitarios",
+   "position": 2,
+   "form": "unit tests"
+  },
+  {
+   "canonical": "testes unitarios",
+   "position": 3,
+   "form": "unit testing"
+  },
+  {
+   "canonical": "testes unitarios",
+   "position": 4,
+   "form": "testes de unidade"
+  },
+  {
+   "canonical": "testes de integracao",
+   "position": 1,
+   "form": "testes de integracao"
+  },
+  {
+   "canonical": "testes de integracao",
+   "position": 2,
+   "form": "integration tests"
+  },
+  {
+   "canonical": "testes de integracao",
+   "position": 3,
+   "form": "integration testing"
+  },
+  {
+   "canonical": "machine learning",
+   "position": 1,
+   "form": "machine learning"
+  },
+  {
+   "canonical": "machine learning",
+   "position": 2,
+   "form": "aprendizado de maquina"
+  },
+  {
+   "canonical": "ia generativa",
+   "position": 1,
+   "form": "ia generativa"
+  },
+  {
+   "canonical": "ia generativa",
+   "position": 2,
+   "form": "genai"
+  },
+  {
+   "canonical": "ia generativa",
+   "position": 3,
+   "form": "gen ai"
+  },
+  {
+   "canonical": "ia generativa",
+   "position": 4,
+   "form": "generative ai"
+  },
+  {
+   "canonical": "agentes de ia",
+   "position": 1,
+   "form": "agentes de ia"
+  },
+  {
+   "canonical": "agentes de ia",
+   "position": 2,
+   "form": "ai agents"
+  },
+  {
+   "canonical": "agentes de ia",
+   "position": 3,
+   "form": "agentes ia"
+  },
+  {
+   "canonical": "llm",
+   "position": 1,
+   "form": "llm"
+  },
+  {
+   "canonical": "llm",
+   "position": 2,
+   "form": "llms"
+  },
+  {
+   "canonical": "engenharia de prompt",
+   "position": 1,
+   "form": "engenharia de prompt"
+  },
+  {
+   "canonical": "engenharia de prompt",
+   "position": 2,
+   "form": "prompt engineering"
+  },
+  {
+   "canonical": "qualidade de dados",
+   "position": 1,
+   "form": "qualidade de dados"
+  },
+  {
+   "canonical": "qualidade de dados",
+   "position": 2,
+   "form": "data quality"
+  },
+  {
+   "canonical": "governanca de dados",
+   "position": 1,
+   "form": "governanca de dados"
+  },
+  {
+   "canonical": "governanca de dados",
+   "position": 2,
+   "form": "data governance"
+  },
+  {
+   "canonical": "modelagem de dados",
+   "position": 1,
+   "form": "modelagem de dados"
+  },
+  {
+   "canonical": "modelagem de dados",
+   "position": 2,
+   "form": "data modeling"
+  },
+  {
+   "canonical": "modelagem de dados",
+   "position": 3,
+   "form": "data modelling"
+  },
+  {
+   "canonical": "observabilidade",
+   "position": 1,
+   "form": "observabilidade"
+  },
+  {
+   "canonical": "observabilidade",
+   "position": 2,
+   "form": "observability"
+  },
+  {
+   "canonical": "mensageria",
+   "position": 1,
+   "form": "mensageria"
+  },
+  {
+   "canonical": "mensageria",
+   "position": 2,
+   "form": "messaging"
+  }
+ ],
+ "technology_implications": [
+  {
+   "skill": "github actions",
+   "implied": "ci/cd"
+  },
+  {
+   "skill": "gitlab ci",
+   "implied": "ci/cd"
+  },
+  {
+   "skill": "jenkins",
+   "implied": "ci/cd"
+  },
+  {
+   "skill": "azure devops",
+   "implied": "ci/cd"
+  },
+  {
+   "skill": "pyspark",
+   "implied": "spark"
+  },
+  {
+   "skill": "postgresql",
+   "implied": "sql"
+  },
+  {
+   "skill": "mysql",
+   "implied": "sql"
+  },
+  {
+   "skill": "oracle",
+   "implied": "sql"
+  },
+  {
+   "skill": "pl/sql",
+   "implied": "sql"
+  },
+  {
+   "skill": "sql server",
+   "implied": "sql"
+  },
+  {
+   "skill": "anthropic claude",
+   "implied": "llm"
+  },
+  {
+   "skill": "openai api",
+   "implied": "llm"
+  },
+  {
+   "skill": "langgraph",
+   "implied": "agentes de ia"
+  },
+  {
+   "skill": "tool calling",
+   "implied": "agentes de ia"
+  }
+ ],
+ "technology_case_sensitive": [
+  {
+   "term": "ai"
+  },
+  {
+   "term": "bi"
+  },
+  {
+   "term": "c"
+  },
+  {
+   "term": "dax"
+  },
+  {
+   "term": "go"
+  },
+  {
+   "term": "ia"
+  },
+  {
+   "term": "ml"
+  },
+  {
+   "term": "r"
+  },
+  {
+   "term": "rest"
+  }
+ ]
+}

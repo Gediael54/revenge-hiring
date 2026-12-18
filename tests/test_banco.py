@@ -227,6 +227,19 @@ def test_track_rules_reads_the_five_tables():
     assert rules.related_penalty == 10
 
 
+def test_catalog_reads_the_catalog_tables():
+    import json
+
+    from app.modules.rules import CATALOG_TABLES
+    from conftest import CATALOG_ROWS
+
+    rows = json.loads(CATALOG_ROWS.read_text(encoding="utf-8"))
+    b, s = _banco(*(Resposta(rows[t]) for t in CATALOG_TABLES))
+    catalog = b.catalog()
+    assert [c["url"].rsplit("/", 1)[1] for c in s.chamadas] == list(CATALOG_TABLES)
+    assert catalog.fallback_group == "Misto" and len(catalog.areas) == 8
+
+
 def test_vagas_do_perfil_e_atualizar_vaga():
     b, s = _banco(Resposta([{"id": 1}]), Resposta(None))
     assert b.vagas_do_perfil("p1", "id,status") == [{"id": 1}]

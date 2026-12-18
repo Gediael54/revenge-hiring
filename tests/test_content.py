@@ -265,10 +265,13 @@ def test_job_default_day_is_today(monkeypatch):
 def test_main_runs_against_the_database(monkeypatch):
     import vagas.banco
 
+    from falsos import LeitorDoCatalogo
+
     seen = []
-    monkeypatch.setattr(vagas.banco, "Banco", lambda: "banco")
-    monkeypatch.setattr(job, "run", lambda banco: seen.append(banco) or 3)
-    assert job.main() == 0 and seen == ["banco"]
+    banco = LeitorDoCatalogo()
+    monkeypatch.setattr(vagas.banco, "Banco", lambda: banco)
+    monkeypatch.setattr(job, "run", lambda b: seen.append(b) or 3)
+    assert job.main() == 0 and seen == [banco] and banco.lidos == 1
 
 
 def test_module_entry_point(monkeypatch):

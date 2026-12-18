@@ -13,8 +13,7 @@ from datetime import date
 from ..modelos import Vaga
 from app.modules import profiles as prof
 from app.modules.matching import job_terms as _job_terms
-from app.modules.rules import Catalog, cut, join_list
-from .catalog import default_catalog
+from app.modules.rules import Catalog, active_catalog, cut, join_list
 from .resume import SkillMatch, _lower_first, compose_achievement, job_wording, relevance, skill_match
 from .adapters import posting
 
@@ -68,7 +67,7 @@ def write_about_me(
     structured: dict, job: Vaga, fields: dict, today: date | None = None, catalog: Catalog | None = None,
     match: SkillMatch | None = None,
 ) -> str:
-    catalog = catalog or default_catalog()
+    catalog = catalog or active_catalog()
     p = prof.normalize(structured)
     lang = "en" if fields.get("idioma") == "en" else "pt"
     t = _T[lang]

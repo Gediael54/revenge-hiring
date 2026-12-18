@@ -2,31 +2,21 @@
 
 Public interface (other modules import only from here):
 
-- text: ``plain``, ``key``, ``skill_key``, ``strip_version``, ``forms``, ``Doc``, ``find_terms``,
-  ``sentences``, ``clean_item``, ``cut``, ``join_list``, ``SYNONYMS``, ``IMPLIES``;
-- catalog: ``Catalog`` (areas -> vocabulary, title areas, track keywords), ``normalize_title`` and the area
-  labels;
-- tracks: ``TrackRules`` (built from the rows of the track tables) and the functions that place a job or a
-  profile in tracks: ``title_track``, ``job_track``, ``job_tracks``, ``profile_tracks``, ``serves``, ``near``.
+- catalog: ``Catalog.from_rows`` (the rows of ``CATALOG_TABLES``: areas, titles, keywords, search terms,
+track groups and the technology ``Vocabulary``), ``install`` / ``active_catalog`` (the catalog of this
+process), ``normalize_title``; - text: ``plain``, ``key``, ``skill_key``, ``strip_version``, ``forms``,
+``Doc``, ``find_terms``, ``sentences``, ``clean_item``, ``cut``, ``join_list``; ``key``, ``forms`` and
+``Doc`` use the installed vocabulary (``vocabulary()``); - tracks: ``TrackRules`` (built from the rows of
+the track tables) and the functions that place a job or a profile in tracks: ``title_track``, ``job_track``,
+``job_tracks``, ``profile_tracks``, ``serves``, ``near``.
 
-Nothing here reads files or the database: the caller loads the rows and passes them in.
-"""
+Nothing here reads files or the database: the caller loads the rows and passes them in."""
 
-from .catalog import (
-    AI,
-    AREA_LABEL,
-    BACKEND,
-    DATA,
-    MIXED,
-    TRACK_LABEL,
-    TRACK_OF_AREA,
-    Catalog,
-    normalize_title,
-)
+from .catalog import CATALOG_TABLES, Area, Catalog, TrackGroup, active_catalog, install, normalize_title
 from .text import (
-    IMPLIES,
-    SYNONYMS,
     Doc,
+    Vocabulary,
+    VocabularyNotInstalledError,
     clean_item,
     cut,
     find_terms,
@@ -37,6 +27,7 @@ from .text import (
     sentences,
     skill_key,
     strip_version,
+    vocabulary,
 )
 from .tracks import (
     Promotion,
@@ -52,25 +43,23 @@ from .tracks import (
 )
 
 __all__ = [
-    "AI",
-    "AREA_LABEL",
-    "BACKEND",
-    "DATA",
-    "IMPLIES",
-    "MIXED",
-    "SYNONYMS",
-    "TRACK_LABEL",
-    "TRACK_OF_AREA",
+    "CATALOG_TABLES",
+    "Area",
     "Catalog",
     "Doc",
     "Promotion",
     "Row",
     "Rule",
+    "TrackGroup",
     "TrackRules",
+    "Vocabulary",
+    "VocabularyNotInstalledError",
+    "active_catalog",
     "clean_item",
     "cut",
     "find_terms",
     "forms",
+    "install",
     "job_track",
     "job_tracks",
     "join_list",
@@ -84,4 +73,5 @@ __all__ = [
     "skill_key",
     "strip_version",
     "title_track",
+    "vocabulary",
 ]

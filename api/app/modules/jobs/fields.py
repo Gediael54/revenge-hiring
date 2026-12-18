@@ -667,7 +667,7 @@ def _extend(text: str, end: int, catalog: Catalog) -> int:
     if m:
         return m.end()
     m = _SUFFIX.match(text, end)
-    if m and plain(m.group(1)) not in _NOT_SKILLS and key(m.group(1)) not in catalog.vocabulary:
+    if m and plain(m.group(1)) not in _NOT_SKILLS and key(m.group(1)) not in catalog.keywords:
         return m.end()
     return end
 
@@ -679,7 +679,7 @@ def _skills_in(text: str, catalog: Catalog, blocked: set[str], loose: bool) -> l
     found: list[tuple[int, str]] = []
     taken: list[tuple[int, int]] = []
     # catalog first, longest keys first, so "Spring Boot" wins over "Spring"
-    for k, display in sorted(catalog.vocabulary.items(), key=lambda kv: -len(kv[0])):
+    for k, display in sorted(catalog.keywords.items(), key=lambda kv: -len(kv[0])):
         first = True
         for span in doc.spans(k, display):
             if not _free(span, taken):

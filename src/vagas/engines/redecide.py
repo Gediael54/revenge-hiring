@@ -10,9 +10,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
-from app.modules.rules import Catalog
+from app.modules.rules import Catalog, active_catalog
 
-from .catalog import default_catalog
 from .compare import job_from_row
 from app.modules.matching import MatchSettings
 
@@ -34,7 +33,7 @@ class Plan:
 
 def plan(perfil, rows: list[dict], match: MatchSettings | None = None, catalog: Catalog | None = None) -> Plan:
     match = match or MatchSettings()
-    catalog = catalog or default_catalog()
+    catalog = catalog or active_catalog()
     out = Plan()
     for row in rows:
         if row.get("status") not in UNTOUCHED_BY_PERSON:

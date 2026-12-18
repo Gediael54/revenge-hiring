@@ -1,7 +1,7 @@
 """Busca diária de vagas para todos os perfis ativos.
 
     python -m vagas                                  # completo: perfis e vagas no Supabase
-    python -m vagas --seco --perfil perfil.md        # sem banco: grava PDFs e linhas em ./saida
+    python -m vagas --seco --perfil perfil.md        # não grava no banco: PDFs e linhas em ./saida
     python -m vagas --so-coletar                     # só lista o que as fontes trazem, sem Claude
 """
 from __future__ import annotations
@@ -20,14 +20,14 @@ from pathlib import Path
 
 import yaml
 
-from . import catalogo_sites, collection, curriculo_pdf, health, nomenclaturas
+from . import catalogo_sites, collection, curriculo_pdf, health
 from . import engines
 from .enriquecer import RAIZ, VagaEnriquecida, enriquecer, write_parts
 from .fontes import ats, corporativos, gupy, inhire, linkedin, solides, web
 from . import llm, triagem
 from .llm import ErroLLM
 from .modelos import Vaga
-from .perfis import Perfil, juntar_termos
+from .perfis import Perfil, juntar_areas, juntar_termos
 
 log = logging.getLogger("vagas")
 
@@ -418,7 +418,7 @@ def registrar_coleta(banco, cfg: dict, iniciada: str, relatorio: dict[str, colle
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="vagas")
     ap.add_argument("--config", default=str(RAIZ / "config" / "fontes.yaml"))
-    ap.add_argument("--seco", action="store_true", help="não usa o banco: grava tudo em ./saida")
+    ap.add_argument("--seco", action="store_true", help="não grava no banco (só lê o catálogo): grava tudo em ./saida")
     ap.add_argument("--perfil", help="arquivo com o perfil (obrigatório com --seco)")
     ap.add_argument("--so-coletar", action="store_true", help="só coleta e filtra, sem Claude")
     ap.add_argument("--fontes", help="lista separada por vírgula: " + ",".join(TODAS_AS_FONTES))
@@ -437,6 +437,12 @@ def main(argv: list[str] | None = None) -> int:
     saida = Path(args.saida)
     saida.mkdir(parents=True, exist_ok=True)
 
+    from .banco import Banco
+
+    leitor = Banco()
+    # the engines' catalog is data in the database (catalog_* and technology_* tables), read once per run; --seco
+    # and --so-coletar read it too and write nothing
+    catalog = engines.use_catalog(leitor)
     banco = None
     if args.seco or args.so_coletar:
         texto = Path(args.perfil).read_text(encoding="utf-8") if args.perfil else ""
@@ -448,9 +454,7 @@ def main(argv: list[str] | None = None) -> int:
         perfis = [Perfil.local(texto, cfg, structured)]
         ja = {"local": (set(), set())}
     else:
-        from .banco import Banco
-
-        banco = Banco()
+        banco = leitor
         # the track rules come from the database (editable without a deploy), once per run
         match = engines.MatchSettings(threshold=match.threshold, tracks=banco.track_rules())
         perfis = [Perfil.do_banco(l, cfg["filtro"]) for l in banco.perfis_ativos()]
@@ -477,10 +481,9 @@ def main(argv: list[str] | None = None) -> int:
     desconhecidas = (fontes or set()) - set(TODAS_AS_FONTES)
     if desconhecidas:
         ap.error(f"fonte desconhecida: {', '.join(sorted(desconhecidas))}. Válidas: {', '.join(TODAS_AS_FONTES)}")
-    # áreas de areas_padrao (config/nomenclaturas.yaml, ao lado do fontes.yaml) somam termos às buscas
-    catalogo = nomenclaturas.carregar(Path(args.config).with_name("nomenclaturas.yaml"))
+    # as áreas de areas_padrao somam os termos de busca do catálogo às buscas
     relatorio: dict[str, collection.SourceResult] = {}
-    brutas = coletar(juntar_termos(nomenclaturas.juntar_areas(cfg, catalogo), perfis), fontes, perfis, relatorio)
+    brutas = coletar(juntar_termos(juntar_areas(cfg, catalog), perfis), fontes, perfis, relatorio)
     log.info("coletadas %d vagas", len(brutas))
 
     janela, historico, ajustes, amostra = None, [], collection.Settings(), []
