@@ -197,6 +197,9 @@ jobs:
           done
           echo "::error::A produção não está servindo o commit ${GITHUB_SHA::7}"; exit 1
 
+      # vercel build installs the API's Python dependencies with uv
+      - uses: astral-sh/setup-uv@v6
+        if: env.VERCEL_API_PROJECT_ID != ''
       - name: Publicar a API na Vercel
         # second Vercel project, root api/ (docs/architecture.md, "Backend skeleton"); skipped until its id is a secret
         if: env.VERCEL_API_PROJECT_ID != ''
