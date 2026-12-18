@@ -86,7 +86,7 @@ def perfil_engines(structured="padrao", texto="perfil em texto", **pref):
 def track_rules():
     """A small, synthetic set of track rules for unit tests (the real ones are data, tested in
     tests/integracao/test_track_rules.py against the database)."""
-    from vagas.engines.tracks import TrackRules
+    from app.modules.rules import TrackRules
 
     tracks = [
         {"id": "other", "label": "Other", "catalog_area": None, "is_fallback": True},

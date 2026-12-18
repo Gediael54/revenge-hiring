@@ -7,7 +7,7 @@ import type { Vaga } from "./tipos";
  * Job tracks: which area a job title belongs to, by deterministic rules (no AI).
  * The rules are data, in the tables tracks, track_rules, track_neighbors, track_promotions and track_settings
  * (supabase/migrations/20261215230000_track_rules.sql). The robot runs the same algorithm over the same rows in
- * src/vagas/engines/tracks.py, so the site and the match decision agree.
+ * api/app/modules/rules/tracks.py, so the site and the match decision agree.
  */
 
 export type TrackRow = { id: string; label: string; catalog_area: string | null; is_fallback: boolean };

@@ -15,11 +15,22 @@ from dataclasses import dataclass
 
 from ..modelos import Vaga
 from . import profile as prof
-from .catalog import AREA_LABEL, TRACK_LABEL, Catalog, default_catalog
+from app.modules.rules import (
+    AREA_LABEL,
+    TRACK_LABEL,
+    Catalog,
+    cut,
+    Doc,
+    join_list,
+    key,
+    plain,
+    skill_key,
+    strip_version,
+)
+from .catalog import default_catalog
 from .extractor import job_skills as extract_job_skills
 from .extractor import language as text_language
 from .scoring import JobTerms, job_terms
-from .text import strip_version, Doc, cut, join_list, key, plain, skill_key
 
 MAX_BULLETS = 5
 MAX_SKILL_GROUPS = 4

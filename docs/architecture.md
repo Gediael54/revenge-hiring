@@ -58,13 +58,17 @@ api/
     main.py             ASGI entrypoint: `app = create_app()`; Vercel detects this file
     system.py           GET /health (no auth), GET /me (the caller's user id)
     shared/             settings.py (environment), auth.py (Supabase JWT dependency), jwks.py (key cache)
-    modules/            collection, content, jobs, matching, profiles, resumes, rules (empty until steps 7-10)
+    modules/            collection, content, jobs, matching, profiles, resumes, rules (filled by steps 7-10;
+                        rules holds the text helpers, catalog and track rules since 2026-12-18)
   tests/                pytest + Starlette TestClient; test_module_boundaries.py checks the import rules
 ```
 
 The import package is `app` (FastAPI's convention and one of the entrypoints Vercel detects); `api/` is the
 deployable. Module boundary, enforced by a test: a module imports another only as `app.modules.<name>` (its
 public interface in `__init__`), never `app.modules.<name>.<internal>`; `app.shared` never imports a module.
+
+Until the robot moves into the backend (phase 6), `src/vagas` imports the engines from `app.modules.*`: the root
+`requirements.txt` installs `api/` in editable mode, so there is one copy of each rule.
 
 ### Auth
 

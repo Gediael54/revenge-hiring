@@ -9,7 +9,6 @@ from falsos import perfil_engines, track_rules, perfil_estruturado, vaga
 from vagas.engines import profile as prof
 from vagas.engines import scoring as sc
 from vagas.engines.catalog import default_catalog
-from vagas.engines.text import Doc, cut, find_terms, join_list, key, sentences
 
 FIX = Path(__file__).parent / "fixtures" / "engines"
 PT_JOB = (FIX / "vaga_pt_dados.txt").read_text(encoding="utf-8")
@@ -164,23 +163,8 @@ def test_most_recent_experience():
 
 # ---------------- text helpers ----------------
 
-def test_term_matching_with_synonyms_and_case_sensitive_short_terms():
-    doc = Doc("Experiência com Apache Airflow, Golang e APIs REST; vamos go-live em k8s.")
-    assert doc.has(key("airflow")) and doc.has(key("Go")) and doc.has(key("kubernetes"))
-    assert doc.has(key("REST"), "REST")
-    assert not Doc("the rest of the team will go home").has(key("Go"), "Go")
-    assert not Doc("the rest of the team").has(key("REST"), "REST")
-    assert Doc("Go, Go and GO").count(key("Go"), "Go") == 3
-    assert Doc("Use Go").has("go", "Go")
-    assert find_terms(Doc("SQL e depois Python"), {"python": "Python", "sql": "SQL", "java": "Java"}) == ["sql", "python"]
 
 
-def test_sentences_join_list_and_cut():
-    assert sentences("- Primeira. Segunda frase.\n\n• Terceira") == ["Primeira.", "Segunda frase.", "Terceira"]
-    assert join_list(["a"], "pt") == "a" and join_list(["a", "b", "c"], "en") == "a, b and c"
-    assert join_list(["a", "", "b"]) == "a e b"
-    assert cut("curto", 10) == "curto"
-    assert cut("uma frase bem longa aqui", 12) == "uma frase…"
 
 
 
@@ -249,6 +233,3 @@ def test_without_a_structured_profile_the_score_alone_rules_nothing_out():
     assert d.is_match and d.rule == "match" and d.score < 100
     assert sc.decide(_job("Engenheiro de Dados", "Requisitos:\n- Scala\n- Spark"), perfil_engines(), threshold=100).rule == "score"
 
-
-def test_sentences_drop_empty_pieces_between_splits():
-    assert sentences("Primeiro.   \nSegundo! Terceiro") == ["Primeiro.", "Segundo!", "Terceiro"]

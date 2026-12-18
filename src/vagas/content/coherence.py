@@ -12,7 +12,7 @@ from dataclasses import dataclass
 from difflib import SequenceMatcher
 from itertools import combinations
 
-from ..engines.text import plain
+from app.modules.rules import plain
 from . import carousel
 from .contracts import SCENE_IDS
 from .rules import RuleResult

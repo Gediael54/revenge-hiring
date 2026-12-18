@@ -12,7 +12,7 @@ from collections import Counter
 from dataclasses import dataclass, field
 
 from ..engines import profile as prof
-from ..engines.text import plain, skill_key
+from app.modules.rules import plain, skill_key
 
 STATS_SIZE = 5
 

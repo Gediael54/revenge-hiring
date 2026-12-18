@@ -14,7 +14,7 @@ import requests
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
-    from .engines.tracks import TrackRules
+    from app.modules.rules import TrackRules
 
 log = logging.getLogger(__name__)
 
@@ -46,7 +46,7 @@ class Banco:
 
     def track_rules(self) -> "TrackRules":
         """The job track rules (tables tracks, track_rules, track_neighbors, track_promotions, track_settings)."""
-        from .engines.tracks import TrackRules
+        from app.modules.rules import TrackRules
 
         tables = ("tracks", "track_rules", "track_neighbors", "track_promotions", "track_settings")
         return TrackRules.from_rows(*(self._get_tudo(t, {"select": "*"}) for t in tables))

@@ -13,7 +13,8 @@ from ..enriquecer import VagaEnriquecida
 from ..modelos import Vaga
 from . import profile as prof
 from .about_me import write_about_me
-from .catalog import Catalog, default_catalog
+from app.modules.rules import Catalog
+from .catalog import default_catalog
 from .extractor import ExtractedJob, extract_fields, job_skills
 from .profile import match_skills
 from .resume import SkillMatch, build_resume, compose_achievement, skill_match
