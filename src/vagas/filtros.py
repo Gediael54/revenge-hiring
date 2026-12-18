@@ -3,21 +3,12 @@ from __future__ import annotations
 import re
 from datetime import datetime, timedelta, timezone
 
+from app.modules.jobs import work_mode_of
+
 from .modelos import Vaga
 
-# Como cada fonte escreve a modalidade -> Remoto / Híbrido / Presencial
-_MODALIDADE = [
-    (re.compile(r"remot|remote|home ?office|teletrabalho", re.I), "Remoto"),
-    (re.compile(r"h[ií]brid|hybrid", re.I), "Híbrido"),
-    (re.compile(r"presencial|on-?site|in-?office", re.I), "Presencial"),
-]
-
-
-def modalidade_normalizada(texto: str) -> str:
-    for padrao, nome in _MODALIDADE:
-        if padrao.search(texto or ""):
-            return nome
-    return ""
+# how each source writes the work mode -> Remoto / Híbrido / Presencial (one table, in the jobs module)
+modalidade_normalizada = work_mode_of
 
 
 # Fontes que já trazem só vagas do Brasil; nas demais a localização precisa casar.

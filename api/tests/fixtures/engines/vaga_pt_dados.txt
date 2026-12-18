@@ -1,0 +1,27 @@
+Somos uma healthtech que conecta operadoras de saúde a milhões de beneficiários. Nosso time de dados cresce e buscamos uma pessoa para fortalecer a plataforma analítica.
+
+Responsabilidades:
+- Construir e manter pipelines de dados em Python e SQL orquestrados no Apache Airflow;
+- Modelar camadas bronze, silver e gold no lakehouse (Databricks e Delta Lake);
+- Garantir qualidade de dados com testes automatizados e monitoramento;
+- Apoiar o time de produto com dados confiáveis e documentados.
+
+Requisitos:
+- Experiência com Python (Pandas ou Polars) e SQL avançado;
+- Vivência com Airflow e processamento em lote;
+- Conhecimento em Git e CI/CD;
+- 3+ anos de experiência em engenharia de dados.
+
+Diferenciais:
+- dbt;
+- Experiência no setor de saúde suplementar.
+
+Benefícios:
+- Plano de saúde e odontológico;
+- Vale-refeição de R$ 1.200 por mês;
+- Gympass;
+- Auxílio home office de R$ 150.
+
+Modelo de trabalho: 100% remoto. Contratação CLT.
+Faixa salarial: R$ 9.000 a R$ 12.000 por mês.
+Inscrições até 20/12/2026.

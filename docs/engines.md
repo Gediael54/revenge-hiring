@@ -1,20 +1,25 @@
-# Deterministic engines (`src/vagas/engines/`)
+# Deterministic engines
 
 The engines do, without any LLM, what the Claude calls do today: extract the job fields, decide whether the job
 matches the profile, assemble a job-tailored resume and write the "Sobre Mim" text. They return the same dict as
 the Claude path (`enriquecer.SCHEMA`), so `linha_banco`, `resumo_markdown` and `curriculo_pdf` work unchanged.
 AI becomes optional per step through `config/fontes.yaml`.
 
-| Module | Entry point | What it does |
+Since 2026-12-18 the rules and the match decision live in the backend's modules (`api/app/modules`, see
+`docs/architecture.md`); the robot (`src/vagas/engines`) reaches them through `adapters.py` and keeps the resume
+and "Sobre Mim" until step 10.
+
+| Where | Entry point | What it does |
 |---|---|---|
-| `extractor.py` | `extract_fields(job)`, `job_skills(job)` | job fields; skills the job asks for |
-| `scoring.py` | `score_job(job, perfil) -> (is_match, score, reason)` | 0–100 match score and eliminatory rules |
-| `resume.py` | `build_resume(structured, job, fields)`, `compose_achievement(...)` | resume content (`SCHEMA_CURRICULO` shape) |
-| `about_me.py` | `write_about_me(structured, job, fields)` | "Sobre Mim", 3–4 sentences, ≤ 900 chars |
-| `profile.py` | `normalize`, `match_skills(job_skills, profile)` | structured profile helpers, have/missing |
-| `catalog.py` | `default_catalog()` | job families and keywords from `config/nomenclaturas.yaml` |
-| `text.py` | `Doc`, `SYNONYMS`, `IMPLIES` | accent-free term matching with synonyms |
-| `__init__.py` | `enrich_without_ai(job, perfil)` | everything together; raises `MissingStructuredProfile` |
+| `api/app/modules/jobs` | `extract_fields(job, catalog)`, `job_skills(job, catalog)` | job fields; skills the job asks for |
+| `api/app/modules/matching` | `decide(job, profile, catalog, settings)` | 0–100 score, eliminatory rules, the rule that decided |
+| `api/app/modules/profiles` | `normalize`, `terms`, `match_skills(job_skills, profile)` | structured profile helpers, have/missing |
+| `api/app/modules/rules` | `Catalog`, `TrackRules`, `Doc`, `SYNONYMS`, `IMPLIES` | catalog, tracks, accent-free term matching |
+| `src/vagas/engines/adapters.py` | `posting(vaga)`, `profile_view(perfil)`, `decide(vaga, perfil)` | the robot's Vaga/Perfil to the modules' types |
+| `src/vagas/engines/catalog.py` | `default_catalog()` | the catalog from `config/nomenclaturas.yaml` |
+| `src/vagas/engines/resume.py` | `build_resume(structured, job, fields)`, `compose_achievement(...)` | resume content (`SCHEMA_CURRICULO` shape) |
+| `src/vagas/engines/about_me.py` | `write_about_me(structured, job, fields)` | "Sobre Mim", 3–4 sentences, ≤ 900 chars |
+| `src/vagas/engines/__init__.py` | `enrich_without_ai(job, perfil)` | everything together; raises `MissingStructuredProfile` |
 
 Everything is pure and deterministic: no network, no randomness; `today` can be passed for reproducible years.
 Values shown on screen ("Remoto", "Não informado", the reason, the resume and "Sobre Mim") are in Portuguese

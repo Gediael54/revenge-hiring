@@ -14,8 +14,12 @@ import re
 from dataclasses import dataclass
 
 from ..modelos import Vaga
-from . import profile as prof
+from app.modules import profiles as prof
+from app.modules.jobs import language as text_language
+from app.modules.matching import JobTerms
+from app.modules.matching import job_terms as _job_terms
 from app.modules.rules import (
+    IMPLIES,
     AREA_LABEL,
     TRACK_LABEL,
     Catalog,
@@ -28,9 +32,8 @@ from app.modules.rules import (
     strip_version,
 )
 from .catalog import default_catalog
-from .extractor import job_skills as extract_job_skills
-from .extractor import language as text_language
-from .scoring import JobTerms, job_terms
+from .adapters import job_skills as extract_job_skills
+from .adapters import posting
 
 MAX_BULLETS = 5
 MAX_SKILL_GROUPS = 4
@@ -211,7 +214,7 @@ def skills(p: dict, match: SkillMatch, jt: JobTerms, catalog: Catalog, language:
     covered: set[str] = set()
     for skill in match.have:
         k = skill_key(skill)
-        implied_by = {p_ for p_, implied in prof.IMPLIES.items() if k in implied}
+        implied_by = {p_ for p_, implied in IMPLIES.items() if k in implied}
         category = next((c for c, atom in atoms if skill_key(atom) == k), None)
         # "servidores MCP" holds the job's "MCP": the job's wording replaces the profile item
         holder = next(((c, atom) for c, atom in atoms if Doc(atom).has(k, skill)), None) if category is None else None
@@ -288,7 +291,7 @@ def build_resume(structured: dict, job: Vaga, fields: dict, catalog: Catalog | N
     p = prof.normalize(structured)
     language = "en" if fields.get("idioma") == "en" else "pt"
     match = match or skill_match(structured, job, catalog)
-    jt = job_terms(job, fields, prof.terms(p, catalog), catalog)
+    jt = _job_terms(posting(job), fields, prof.terms(p, catalog), catalog)
 
     label = catalog.label(fields.get("titulo") or job.titulo, fields.get("frente", ""), language)
     subtitle = " | ".join(x for x in (label, " · ".join(match.have[:SUBTITLE_TERMS])) if x)

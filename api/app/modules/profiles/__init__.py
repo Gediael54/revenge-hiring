@@ -1,3 +1,45 @@
-"""Structured profile, raw-text organizer and resume import.
+"""Profiles: the structured profile (normalization, skill terms, skills a job asks that the profile has, years
+of experience) and ``ProfileView``, what the match decision reads. The raw-text organizer and the resume
+import move here in step 8 (docs/plan.md)."""
 
-Empty until its phase moves the code in (docs/plan.md, steps 7-10)."""
+from .structured import (
+    STORY_KEYS,
+    ProfileData,
+    achievement_text,
+    atoms,
+    clean,
+    evidence_text,
+    has_skill,
+    is_usable,
+    match_skills,
+    most_recent,
+    normalize,
+    normalize_achievement,
+    period_months,
+    split_items,
+    terms,
+    text_of,
+    years_of_experience,
+)
+from .view import ProfileView
+
+__all__ = [
+    "STORY_KEYS",
+    "ProfileData",
+    "ProfileView",
+    "achievement_text",
+    "atoms",
+    "clean",
+    "evidence_text",
+    "has_skill",
+    "is_usable",
+    "match_skills",
+    "most_recent",
+    "normalize",
+    "normalize_achievement",
+    "period_months",
+    "split_items",
+    "terms",
+    "text_of",
+    "years_of_experience",
+]
