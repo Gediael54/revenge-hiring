@@ -15,8 +15,7 @@ from app.modules import profiles as prof
 from app.modules.matching import DEFAULT_THRESHOLD, RULE_LABELS, MatchDecision, MatchSettings
 from app.modules.profiles import match_skills
 from .about_me import write_about_me
-from app.modules.rules import Catalog
-from .catalog import default_catalog
+from app.modules.rules import Catalog, active_catalog, install
 from .adapters import ExtractedJob, decide, extract_fields, job_skills, posting, profile_view
 from .resume import SkillMatch, build_resume, compose_achievement, skill_match
 
@@ -24,7 +23,16 @@ __all__ = [
     "DEFAULT_THRESHOLD", "MissingStructuredProfile", "SkillMatch", "build_resume", "compose_achievement",
     "enrich_without_ai", "extract_fields", "has_structured_profile", "job_skills", "job_skills_for", "match_skills",
     "posting", "profile_view", "skill_match", "write_about_me", "MatchSettings", "MatchDecision", "RULE_LABELS", "decide",
+    "use_catalog",
 ]
+
+
+def use_catalog(db) -> Catalog:
+    """Read the catalog from the database (Banco.catalog) and make it the engines' catalog for this process. Every
+    entry point that runs the engines calls it once, before anything else: no catalog, no term is matched."""
+    catalog = db.catalog()
+    install(catalog)
+    return catalog
 
 
 class MissingStructuredProfile(ValueError):
@@ -52,7 +60,7 @@ def enrich_without_ai(
 ) -> VagaEnriquecida:
     if not has_structured_profile(perfil):
         raise MissingStructuredProfile(f"perfil {getattr(perfil, 'nome', '?')} sem perfil_estruturado utilizável")
-    catalog = catalog or default_catalog()
+    catalog = catalog or active_catalog()
     fields: ExtractedJob = extract_fields(job, catalog)
     match = match or MatchSettings()
     decision = decide(job, perfil, fields, match.threshold, catalog, match.tracks)

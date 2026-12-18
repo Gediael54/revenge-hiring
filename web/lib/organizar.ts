@@ -8,7 +8,7 @@
  *   starts at "com", "usando", "trocando", "reescrevendo"…; the situation is a "quando/porque/num cenário em que"
  *   clause or a problem sentence right before.
  * - Technologies come from the same dictionary the resume engine uses (lib/tecnologias.json, generated from
- *   config/nomenclaturas.yaml) plus the profile's own skills.
+ *   the catalog tables by scripts/gerar_tecnologias.py) plus the profile's own skills.
  * - Nothing is deleted and nothing is invented: new stories are added (repeated ones are skipped), lines that did
  *   not become anything are listed back, and the gaps become questions. An answer to a question
  *   ("[#id metrica] …") fills that field of that story.

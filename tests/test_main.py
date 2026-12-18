@@ -261,6 +261,11 @@ class BancoFalso:
         from falsos import track_rules
         return track_rules()
 
+    def catalog(self):
+        from conftest import CATALOG
+        self.catalogos_lidos = getattr(self, "catalogos_lidos", 0) + 1
+        return CATALOG
+
     def chaves(self, perfil_id):
         return self._chaves.get(perfil_id, (set(), set()))
 
@@ -495,7 +500,11 @@ def ambiente(tmp_path, monkeypatch):
     monkeypatch.setattr(m.curriculo_pdf, "gerar", falso_gerar)
     # triagem: deixa tudo passar (os testes de triagem ficam em test_triagem.py)
     monkeypatch.setattr(m.triagem, "triar", lambda vagas, pref: {i: (True, "") for i in range(len(vagas))})
-    estado.update(config=config, perfil=perfil, saida=tmp_path / "saida")
+    # --seco and --so-coletar still read the catalog from the database; the tests that use it replace this one
+    import vagas.banco
+    leitor = BancoFalso()
+    monkeypatch.setattr(vagas.banco, "Banco", lambda: leitor)
+    estado.update(config=config, perfil=perfil, saida=tmp_path / "saida", leitor=leitor)
     return estado
 
 

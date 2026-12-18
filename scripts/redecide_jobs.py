@@ -15,7 +15,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
 from vagas.banco import Banco  # noqa: E402
-from vagas.engines import MatchSettings  # noqa: E402
+from vagas.engines import MatchSettings, use_catalog  # noqa: E402
 from vagas.engines.redecide import plan  # noqa: E402
 from vagas.perfis import Perfil  # noqa: E402
 
@@ -29,6 +29,7 @@ def main() -> int:
     ap.add_argument("--threshold", type=int, default=MatchSettings().threshold)
     args = ap.parse_args()
     db = Banco()
+    use_catalog(db)
     match = MatchSettings(threshold=args.threshold, tracks=db.track_rules())
     for row in db.perfis_ativos():
         perfil = Perfil.do_banco(row, {"incluir": ".", "excluir": "^$", "localizacao_ok": "."})

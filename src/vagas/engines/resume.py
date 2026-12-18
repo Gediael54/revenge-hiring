@@ -19,9 +19,8 @@ from app.modules.jobs import language as text_language
 from app.modules.matching import JobTerms
 from app.modules.matching import job_terms as _job_terms
 from app.modules.rules import (
-    IMPLIES,
-    AREA_LABEL,
-    TRACK_LABEL,
+    active_catalog,
+    vocabulary,
     Catalog,
     cut,
     Doc,
@@ -31,7 +30,6 @@ from app.modules.rules import (
     skill_key,
     strip_version,
 )
-from .catalog import default_catalog
 from .adapters import job_skills as extract_job_skills
 from .adapters import posting
 
@@ -196,8 +194,7 @@ def _fallback_category(skill: str, catalog: Catalog, language: str) -> str:
     k = skill_key(skill)
     for track, kws in catalog.track_keywords.items():
         if k in kws:
-            pt, en = TRACK_LABEL.get(track, AREA_LABEL["backend"])
-            return en if language == "en" else pt
+            return catalog.group_label(track, language)
     return _OTHER_SKILLS[language]
 
 
@@ -214,7 +211,7 @@ def skills(p: dict, match: SkillMatch, jt: JobTerms, catalog: Catalog, language:
     covered: set[str] = set()
     for skill in match.have:
         k = skill_key(skill)
-        implied_by = {p_ for p_, implied in IMPLIES.items() if k in implied}
+        implied_by = {p_ for p_, implied in vocabulary().implies.items() if k in implied}
         category = next((c for c, atom in atoms if skill_key(atom) == k), None)
         # "servidores MCP" holds the job's "MCP": the job's wording replaces the profile item
         holder = next(((c, atom) for c, atom in atoms if Doc(atom).has(k, skill)), None) if category is None else None
@@ -287,7 +284,7 @@ def build_resume(structured: dict, job: Vaga, fields: dict, catalog: Catalog | N
                  match: SkillMatch | None = None) -> dict:
     """Resume dict for curriculo_pdf.gerar. `fields` uses the enriquecer.SCHEMA keys (from the extractor or from
     Claude), of which titulo, requisitos, atividades, frente and idioma are read."""
-    catalog = catalog or default_catalog()
+    catalog = catalog or active_catalog()
     p = prof.normalize(structured)
     language = "en" if fields.get("idioma") == "en" else "pt"
     match = match or skill_match(structured, job, catalog)

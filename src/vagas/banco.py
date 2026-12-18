@@ -14,7 +14,7 @@ import requests
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
-    from app.modules.rules import TrackRules
+    from app.modules.rules import Catalog, TrackRules
 
 log = logging.getLogger(__name__)
 
@@ -50,6 +50,12 @@ class Banco:
 
         tables = ("tracks", "track_rules", "track_neighbors", "track_promotions", "track_settings")
         return TrackRules.from_rows(*(self._get_tudo(t, {"select": "*"}) for t in tables))
+
+    def catalog(self) -> "Catalog":
+        """The engines' catalog: areas, track groups and the technology vocabulary (tables in CATALOG_TABLES)."""
+        from app.modules.rules import CATALOG_TABLES, Catalog
+
+        return Catalog.from_rows({t: self._get_tudo(t, {"select": "*"}) for t in CATALOG_TABLES})
 
     def perfis_ativos(self) -> list[dict]:
         return self._get_tudo("perfis", {"ativo": "eq.true", "select": "*", "order": "criado_em"})

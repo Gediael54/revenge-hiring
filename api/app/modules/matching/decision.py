@@ -21,7 +21,6 @@ from app.modules.jobs import NOT_INFORMED, ExtractedJob, JobPosting, extract_fie
 from app.modules.profiles import ProfileData, ProfileView, is_usable, normalize
 from app.modules.profiles import terms as profile_terms_of
 from app.modules.rules import (
-    TRACK_OF_AREA,
     Catalog,
     Doc,
     TrackRules,
@@ -69,7 +68,7 @@ class JobTerms:
 def job_terms(
     job: JobPosting, fields: Mapping[str, Any], profile_terms: dict[str, str], catalog: Catalog
 ) -> JobTerms:
-    candidates = {**catalog.vocabulary, **profile_terms}
+    candidates = {**catalog.keywords, **profile_terms}
     req_text = "\n".join(
         x
         for x in (job.title, fields.get("requisitos", ""), fields.get("atividades", ""))
@@ -96,8 +95,7 @@ def profile_areas(
         texts += [e["cargo"] for e in structured["experiencias"]]
     areas = {a for t in texts for a in catalog.title_areas(t)}
     counts = {
-        area: sum(1 for kw in data.get("palavras_chave") or [] if key(str(kw)) in terms)
-        for area, data in catalog.areas.items()
+        area_id: sum(1 for kw in area.keywords if key(kw) in terms) for area_id, area in catalog.areas.items()
     }
     best = max(counts.values(), default=0)
     if best >= MIN_AREA_KEYWORDS:
@@ -246,13 +244,15 @@ RULES = (
 )
 
 
-def _family(job_area: str | None, areas: set[str], near_tracks: set[str]) -> tuple[str, str]:
+def _family(
+    catalog: Catalog, job_area: str | None, areas: set[str], near_tracks: set[str]
+) -> tuple[str, str]:
     """(family, the reason's words) of the job title against the profile's areas."""
     if job_area is None:
         family, reason = "unknown", "título fora do catálogo"
     elif job_area in areas:
         family, reason = "same_area", "título na área do perfil"
-    elif TRACK_OF_AREA.get(job_area) in {TRACK_OF_AREA.get(a) for a in areas}:
+    elif catalog.group_of(job_area) in {catalog.group_of(a) for a in areas}:
         family, reason = "same_track", "título em área vizinha à do perfil"
     else:
         family, reason = "other", "título fora das áreas do perfil"
@@ -290,7 +290,7 @@ def decide(
     overlap = round(OVERLAP_POINTS * (len(jt.matched) + 1) / (len(jt.required) + 2))
     near_tracks = _near(job, profile, catalog, tracks)
     areas = profile_areas(profile, structured, terms, catalog)
-    family, family_reason = _family(catalog.title_area(job.title), areas, near_tracks)
+    family, family_reason = _family(catalog, catalog.title_area(job.title), areas, near_tracks)
     score = overlap + FAMILY_POINTS[family]
 
     unwanted = unwanted_hit(job.title, str(pref.get("nao_quero", "")), catalog)

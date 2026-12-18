@@ -14,9 +14,9 @@ and "Sobre Mim" until step 10.
 | `api/app/modules/jobs` | `extract_fields(job, catalog)`, `job_skills(job, catalog)` | job fields; skills the job asks for |
 | `api/app/modules/matching` | `decide(job, profile, catalog, settings)` | 0–100 score, eliminatory rules, the rule that decided |
 | `api/app/modules/profiles` | `normalize`, `terms`, `match_skills(job_skills, profile)` | structured profile helpers, have/missing |
-| `api/app/modules/rules` | `Catalog`, `TrackRules`, `Doc`, `SYNONYMS`, `IMPLIES` | catalog, tracks, accent-free term matching |
+| `api/app/modules/rules` | `Catalog.from_rows`, `install`, `active_catalog`, `TrackRules`, `Doc`, `Vocabulary` | catalog and vocabulary (tables `catalog_*`, `technology_*`), tracks, accent-free term matching |
 | `src/vagas/engines/adapters.py` | `posting(vaga)`, `profile_view(perfil)`, `decide(vaga, perfil)` | the robot's Vaga/Perfil to the modules' types |
-| `src/vagas/engines/catalog.py` | `default_catalog()` | the catalog from `config/nomenclaturas.yaml` |
+| `src/vagas/banco.py` | `Banco.catalog()` | the catalog tables, read once per run and installed (`rules.install`) |
 | `src/vagas/engines/resume.py` | `build_resume(structured, job, fields)`, `compose_achievement(...)` | resume content (`SCHEMA_CURRICULO` shape) |
 | `src/vagas/engines/about_me.py` | `write_about_me(structured, job, fields)` | "Sobre Mim", 3–4 sentences, ≤ 900 chars |
 | `src/vagas/engines/__init__.py` | `enrich_without_ai(job, perfil)` | everything together; raises `MissingStructuredProfile` |
@@ -156,9 +156,9 @@ and for a job that asks only Python: "…, reescrevendo a carga incremental com 
 ### Have / missing (`competencias_vaga`)
 
 A job skill is "have" when the profile's skills, achievements (text and tags), projects or certifications mention
-it, a synonym (`text.SYNONYMS`: Postgres/PostgreSQL, JS/JavaScript, Apache Airflow/Airflow, Golang/Go, k8s/Kubernetes,
+it, a synonym (table `technology_synonyms`: Postgres/PostgreSQL, JS/JavaScript, Apache Airflow/Airflow, Golang/Go, k8s/Kubernetes,
 MCP/Model Context Protocol, Claude/Anthropic Claude, …), the same skill without the version, or a skill that implies
-it (`text.IMPLIES`: GitHub Actions/GitLab CI/Jenkins → CI/CD; PostgreSQL/MySQL/Oracle → SQL; PySpark → Spark; …).
+it (table `technology_implications`: GitHub Actions/GitLab CI/Jenkins → CI/CD; PostgreSQL/MySQL/Oracle → SQL; PySpark → Spark; …).
 The profile summary (`resumo`) is not used as evidence.
 
 Every enriched job (Claude or engines) carries `competencias_vaga`: `[{"nome": str, "tem": bool}]`, the full list
