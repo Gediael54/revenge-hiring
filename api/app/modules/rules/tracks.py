@@ -118,7 +118,7 @@ def job_track(title: str, text: str, catalog: Catalog, rules: TrackRules) -> str
     doc = Doc(f"{title}\n{text}")
     votes: dict[str, int] = {}
     for area, track_label in rules.area_track.items():
-        words = {key(str(k)): str(k) for k in (catalog.areas.get(area) or {}).get("palavras_chave") or []}
+        words = {key(k): k for k in (catalog.areas[area].keywords if area in catalog.areas else ())}
         count = len(find_terms(doc, words))
         if count:
             votes[track_label] = count

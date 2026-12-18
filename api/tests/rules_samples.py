@@ -1,7 +1,7 @@
 """Small, synthetic rules for the unit tests of the rules module. The real rules are data: the robot's
 integration tests (tests/integracao/test_track_rules.py) check them against the database."""
 
-from app.modules.rules import Catalog, Row, TrackRules
+from app.modules.rules import Area, Catalog, Row, TrackGroup, TrackRules, vocabulary
 
 
 def track_rules() -> TrackRules:
@@ -47,20 +47,50 @@ def track_rules() -> TrackRules:
     return TrackRules.from_rows(tracks, rules, neighbors, promotions, settings)
 
 
+GROUPS = [
+    TrackGroup("Backend", ("Desenvolvimento Backend", "Backend Development")),
+    TrackGroup("Engenharia de Dados", ("Engenharia de Dados", "Data Engineering")),
+    TrackGroup("Agentes de IA", ("Engenharia de IA", "AI Engineering")),
+    TrackGroup("Misto", ("Engenharia de Software e Dados", "Software & Data Engineering"), is_fallback=True),
+]
+
+
+def area(
+    area_id: str,
+    group: str,
+    titles: tuple[str, ...] = (),
+    keywords: tuple[str, ...] = (),
+    terms: tuple[str, ...] = (),
+) -> Area:
+    label = area_id.replace("_", " ").title()
+    return Area(area_id, label, group, (label, f"{label} (en)"), titles, keywords, terms)
+
+
+def build(*areas: Area) -> Catalog:
+    """A catalog of the given areas over the sample groups and the installed vocabulary."""
+    return Catalog.build(areas, GROUPS, vocabulary())
+
+
 def catalog() -> Catalog:
-    return Catalog.build(
-        {
-            "backend": {
-                "titulos": ["Desenvolvedor Backend", "Backend Developer"],
-                "palavras_chave": ["Go", "gRPC", "RabbitMQ", "Python", "SQL"],
-            },
-            "engenharia_de_dados": {
-                "titulos": ["Engenheiro de Dados", "Data Engineer"],
-                "palavras_chave": ["Airflow", "Spark", "dbt", "Databricks", "Python", "SQL"],
-            },
-            "ia_agentes_llm": {
-                "titulos": ["AI Engineer"],
-                "palavras_chave": ["LangChain", "RAG", "embeddings", "agentes de IA", "LangGraph"],
-            },
-        }
+    return build(
+        area(
+            "backend",
+            "Backend",
+            ("Desenvolvedor Backend", "Backend Developer"),
+            ("Go", "gRPC", "RabbitMQ", "Python", "SQL"),
+            ("desenvolvedor backend", "backend developer"),
+        ),
+        area(
+            "engenharia_de_dados",
+            "Engenharia de Dados",
+            ("Engenheiro de Dados", "Data Engineer"),
+            ("Airflow", "Spark", "dbt", "Databricks", "Python", "SQL"),
+            ("engenheiro de dados", "Backend Developer"),
+        ),
+        area(
+            "ia_agentes_llm",
+            "Agentes de IA",
+            ("AI Engineer",),
+            ("LangChain", "RAG", "embeddings", "agentes de IA", "LangGraph"),
+        ),
     )

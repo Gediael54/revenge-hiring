@@ -1,13 +1,14 @@
 # Nomenclaturas de cargo e palavras-chave de ATS
 
-Resumo para revisão do catálogo `config/nomenclaturas.yaml`. Para mudar algo, edite o YAML (este arquivo é só leitura humana; atualize os dois juntos).
+Resumo para revisão do catálogo, que é dado no banco: tabelas `catalog_*` e `technology_*` (migração `supabase/migrations/20261218100000_catalog_tables.sql`). Este arquivo retrata a semente de 18/12/2026 e é só leitura humana; a fonte é o banco. Até a tela de administração existir, mude por migração e atualize `api/tests/fixtures/catalog_rows.json` (o teste de integração `tests/integracao/test_catalog.py` falha se os dois divergirem).
 
 ## Como o robô usa
 
 - **termos_busca**: as áreas listadas em `areas_padrao` no `config/fontes.yaml` têm esses termos somados às buscas por palavra-chave (LinkedIn, Gupy, Solides, Workday e portais), depois dos termos fixos do config e antes dos termos de cada perfil. Termo repetido entra uma vez só (sem diferenciar maiúsculas).
 - **Áreas ativas hoje**: `analytics_engineering`, `analise_de_dados_bi`. Cada termo novo custa requisições em todas as fontes (no Workday, uma por empresa), então ative só o que algum perfil procura.
-- **titulos**: variantes reais de título, para revisão, filtro e currículo.
-- **palavras_chave**: o que o ATS e o recrutador filtram. Em código: `vagas.nomenclaturas.palavras_chave(["engenharia_de_dados", "ia_agentes_llm"])`.
+- **titulos** (`catalog_area_titles`): variantes reais de título; o maior título contido no título da vaga diz a área dela.
+- **palavras_chave** (`catalog_area_keywords`): o que o ATS e o recrutador filtram; viram o vocabulário dos motores e o dicionário do site.
+- **termos_busca** (`catalog_area_search_terms`). Em código: `Catalog.search_terms(["engenharia_de_dados"])`.
 
 ## Senioridade e gênero
 

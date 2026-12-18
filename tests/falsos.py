@@ -113,3 +113,14 @@ def track_rules():
     settings = [{"key": "tech_role_pattern", "value": r"analista de dados|developer"},
                 {"key": "related_penalty", "value": "15"}]
     return TrackRules.from_rows(tracks, rules, neighbors, promotions, settings)
+
+
+class LeitorDoCatalogo:
+    """vagas.banco.Banco as --seco and --so-coletar use it: they only read the catalog."""
+
+    lidos = 0
+
+    def catalog(self):
+        from conftest import CATALOG
+        self.lidos += 1
+        return CATALOG

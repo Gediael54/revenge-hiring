@@ -11,7 +11,7 @@ from collections.abc import Mapping
 from datetime import date
 from typing import Any
 
-from app.modules.rules import IMPLIES, Catalog, Doc, find_terms, key, plain, skill_key, strip_version
+from app.modules.rules import Catalog, Doc, find_terms, key, plain, skill_key, strip_version, vocabulary
 
 # the stored JSON of a structured profile (keys in Portuguese: they are the data)
 ProfileData = dict[str, Any]
@@ -183,8 +183,8 @@ def terms(p: ProfileData | None, catalog: Catalog, fallback_text: str = "") -> d
     else:
         text = fallback_text
     doc = Doc(text)
-    for k in find_terms(doc, catalog.vocabulary):
-        out.setdefault(k, catalog.vocabulary[k])
+    for k in find_terms(doc, catalog.keywords):
+        out.setdefault(k, catalog.keywords[k])
     return out
 
 
@@ -204,7 +204,7 @@ def has_skill(doc: Doc, skill: str) -> bool:
     k = skill_key(skill)
     if doc.has(k, strip_version(skill)) or doc.has(key(skill), skill):
         return True
-    return any(doc.has(p) for p, implied in IMPLIES.items() if k in implied)
+    return any(doc.has(p) for p, implied in vocabulary().implies.items() if k in implied)
 
 
 def match_skills(job_skills: list[str], profile: str | Mapping[str, Any]) -> tuple[list[str], list[str]]:

@@ -14,8 +14,7 @@ import requests
 
 from ..modelos import PORTAL_DIRETO, Vaga
 from ..perfis import Perfil
-from app.modules.rules import Catalog
-from .catalog import default_catalog
+from app.modules.rules import Catalog, active_catalog
 from app.modules.matching import MatchDecision, MatchSettings
 
 from .adapters import decide
@@ -79,7 +78,7 @@ def claude_decided(row: dict) -> bool:
 def compare(perfil, rows: list[dict], match: MatchSettings | None = None,
             catalog: Catalog | None = None) -> ProfileReport:
     match = match or MatchSettings()
-    catalog = catalog or default_catalog()
+    catalog = catalog or active_catalog()
     report = ProfileReport(perfil.nome)
     for row in rows:
         if not claude_decided(row):

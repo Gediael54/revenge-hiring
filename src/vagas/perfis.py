@@ -1,10 +1,15 @@
 """Perfil de busca: quem procura, o que procura e como filtrar."""
 from __future__ import annotations
 
+import logging
 import re
 from dataclasses import dataclass, field
 
+from app.modules.rules import Catalog
+
 from .filtros import Filtro
+
+log = logging.getLogger(__name__)
 
 
 def palavras_para_regex(palavras: list[str]) -> str:
@@ -65,6 +70,18 @@ class Perfil:
             max_vagas=cfg.get("max_vagas_por_execucao", 60),
             structured=structured,
         )
+
+
+def juntar_areas(cfg: dict, catalog: Catalog) -> dict:
+    """Soma às fontes por palavra-chave os termos de busca das áreas do catálogo listadas em cfg['areas_padrao'].
+
+    Área que o catálogo não tem é ignorada com um aviso; sem `areas_padrao`, devolve o cfg como veio.
+    """
+    areas = cfg.get("areas_padrao") or []
+    for area in areas:
+        if area not in catalog.areas:
+            log.warning("área desconhecida no catálogo: %s", area)
+    return somar_termos(cfg, catalog.search_terms(areas)) if areas else cfg
 
 
 def juntar_termos(cfg: dict, perfis: list[Perfil]) -> dict:

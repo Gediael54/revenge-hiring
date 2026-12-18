@@ -21,7 +21,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
 from vagas.banco import Banco  # noqa: E402
-from vagas.engines import MatchSettings  # noqa: E402
+from vagas.engines import MatchSettings, use_catalog  # noqa: E402
 from vagas.engines.compare import as_markdown, as_summary, compare_stored  # noqa: E402
 from app.modules.rules import TrackRules  # noqa: E402
 
@@ -44,6 +44,8 @@ def run(args) -> str:
         jobs_db = Banco(env["SUPABASE_URL"], env["SUPABASE_SERVICE_ROLE_KEY"])
     else:
         jobs_db = Banco()
+    # the catalog lives with the rules: in the environment's database
+    use_catalog(Banco())
     if args.rules_json:
         data = json.loads(Path(args.rules_json).read_text(encoding="utf-8"))
         rules = TrackRules.from_rows(*(data.get(t) or [] for t in TRACK_TABLES))

@@ -28,7 +28,8 @@ sides with the same cases, YAML/JSON removed.
 
 - [x] Web coverage at 100% (lines, branches, functions; `web/vitest.config.ts` thresholds, checked by CI)
 - [ ] Admin screen to edit tracks, rules, neighbors and promotions (admins only; RLS write policy)
-- [ ] Technologies and areas as tables, the same way (today `config/nomenclaturas.yaml`, `web/lib/tecnologias.json`)
+- [x] Technologies and areas as tables (`catalog_*`, `technology_*`): backend and robot read them, YAML removed
+- [ ] The site reads the technology tables too (today `web/lib/tecnologias.json`, generated from them)
 - [x] Pull request, CI green, merge, deploy
 
 ## Step 2 - Match decision without AI (aderente / não aderente) [#18, #24]

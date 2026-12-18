@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 import yaml
 
-from falsos import bloquear_rede, perfil_engines, perfil_estruturado, vaga  # noqa: F401
+from falsos import LeitorDoCatalogo, bloquear_rede, perfil_engines, perfil_estruturado, vaga  # noqa: F401
 from vagas import __main__ as m
 from vagas import enriquecer as enr
 from vagas import engines
@@ -233,6 +233,8 @@ def test_main_seco_with_json_profile_and_engines_only(tmp_path, monkeypatch):
     monkeypatch.setattr(m, "coletar", lambda *a: [_job(url="https://boa/1", localizacao="Brasil")])
     monkeypatch.setattr(m, "enriquecer", lambda *a, **k: pytest.fail("no Claude"))
     monkeypatch.setattr(m.triagem, "triar", lambda *a: pytest.fail("no Haiku"))
+    import vagas.banco
+    monkeypatch.setattr(vagas.banco, "Banco", LeitorDoCatalogo)
     pdfs = []
     monkeypatch.setattr(m.curriculo_pdf, "gerar", lambda cv, idioma, destino: pdfs.append(cv["nome"]))
 

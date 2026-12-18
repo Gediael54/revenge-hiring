@@ -21,8 +21,8 @@ def test_plain_and_keys_collapse_accents_case_and_synonyms() -> None:
     assert plain("  Ciência   de DADOS ") == "ciencia de dados"
     assert key("Apache Airflow") == key("airflow") == "airflow"
     assert key("Rust") == "rust"
-    assert forms("kubernetes") == ["kubernetes", "k8s"]
-    assert forms("rust") == ["rust"]
+    assert forms("kubernetes") == ("kubernetes", "k8s")
+    assert forms("rust") == ("rust",)
 
 
 @pytest.mark.parametrize(

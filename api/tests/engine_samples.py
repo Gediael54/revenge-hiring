@@ -1,28 +1,22 @@
 """Shared samples for the engine tests (jobs, profiles, matching): the real catalog, a job and a profile built
 the way the robot builds them, and the decision with that catalog.
 
-The catalog is read from config/nomenclaturas.yaml here, in the tests only: the app itself reads no files (the
-areas become tables in docs/plan.md, step 1)."""
+The catalog is the one tests/conftest.py installs (the seed of the catalog tables)."""
 
 import json
 from pathlib import Path
 from typing import Any
 
-import yaml
-
 from app.modules import matching
 from app.modules.jobs import JobPosting
 from app.modules.profiles import ProfileView
-from app.modules.rules import Catalog, TrackRules
+from app.modules.rules import TrackRules, active_catalog
 
-ROOT = Path(__file__).resolve().parents[2]
 FIXTURES = Path(__file__).parent / "fixtures" / "engines"
 PT_JOB = (FIXTURES / "vaga_pt_dados.txt").read_text(encoding="utf-8")
 EN_JOB = (FIXTURES / "vaga_en_ai.txt").read_text(encoding="utf-8")
 
-CATALOG = Catalog.build(
-    yaml.safe_load((ROOT / "config" / "nomenclaturas.yaml").read_text(encoding="utf-8"))["areas"]
-)
+CATALOG = active_catalog()
 
 # the stored preferences of the sample profile (keys as the "perfis" table stores them)
 PREFERENCES: dict[str, Any] = {

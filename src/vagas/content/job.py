@@ -170,7 +170,10 @@ def run(banco, today: date | None = None, call: Callable[..., dict] = llm.claude
 
 def main() -> int:
     from ..banco import Banco
+    from ..engines import use_catalog
 
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
-    log.info("posts: %d drafts created", run(Banco()))
+    banco = Banco()
+    use_catalog(banco)  # the topics and tips match technologies with the catalog's vocabulary
+    log.info("posts: %d drafts created", run(banco))
     return 0

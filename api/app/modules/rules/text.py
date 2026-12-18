@@ -1,69 +1,19 @@
 """Text helpers shared by the engines: accent-free normalization, term matching with synonyms, sentences.
 
-SYNONYMS, IMPLIES and CASE_SENSITIVE are still constants here; they become tables with the technologies
-(docs/plan.md, step 1, "Technologies and areas as tables").
+The technology vocabulary (synonyms, implied skills, case-sensitive terms) is data: the tables
+technology_synonyms, technology_implications and technology_case_sensitive, loaded with the catalog
+(Catalog.from_rows) and installed once per process with ``install``. ``key``, ``forms`` and ``Doc`` read the
+installed vocabulary and fail loudly when there is none, so a term is never matched without its synonyms.
 """
 
 from __future__ import annotations
 
 import re
 import unicodedata
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass, field
 from functools import lru_cache
-
-# Surface forms that mean the same skill. The first one is the canonical key.
-SYNONYMS: list[list[str]] = [
-    ["go", "golang"],
-    ["microsservicos", "microservices", "microsservico", "microservice"],
-    ["airflow", "apache airflow"],
-    ["spark", "apache spark"],
-    ["kafka", "apache kafka"],
-    ["pipelines de dados", "data pipelines", "pipeline de dados", "data pipeline"],
-    ["postgresql", "postgres"],
-    ["kubernetes", "k8s"],
-    ["rest", "api rest", "rest api", "apis rest", "rest apis", "restful"],
-    ["ci/cd", "ci cd"],
-    ["javascript", "js"],
-    ["node.js", "nodejs"],
-    ["mcp", "model context protocol"],
-    ["anthropic claude", "claude"],
-    ["gcp", "google cloud", "google cloud platform"],
-    ["aws", "amazon web services"],
-    ["azure", "microsoft azure"],
-    ["testes unitarios", "unit tests", "unit testing", "testes de unidade"],
-    ["testes de integracao", "integration tests", "integration testing"],
-    ["machine learning", "aprendizado de maquina"],
-    ["ia generativa", "genai", "gen ai", "generative ai"],
-    ["agentes de ia", "ai agents", "agentes ia"],
-    ["llm", "llms"],
-    ["engenharia de prompt", "prompt engineering"],
-    ["qualidade de dados", "data quality"],
-    ["governanca de dados", "data governance"],
-    ["modelagem de dados", "data modeling", "data modelling"],
-    ["observabilidade", "observability"],
-    ["mensageria", "messaging"],
-]
-
-# One-way equivalences for the have/missing check: knowing the key implies knowing each listed skill
-# (a GitHub Actions user does CI/CD; a PostgreSQL user writes SQL). Never used to rename anything.
-IMPLIES: dict[str, list[str]] = {
-    "github actions": ["ci/cd"],
-    "gitlab ci": ["ci/cd"],
-    "jenkins": ["ci/cd"],
-    "azure devops": ["ci/cd"],
-    "pyspark": ["spark"],
-    "postgresql": ["sql"],
-    "mysql": ["sql"],
-    "oracle": ["sql"],
-    "pl/sql": ["sql"],
-    "sql server": ["sql"],
-    "anthropic claude": ["llm"],
-    "openai api": ["llm"],
-    "langgraph": ["agentes de ia"],
-    "tool calling": ["agentes de ia"],
-}
-
-# Short or common-word terms only count when written with the same capitalization (e.g. "Go", not "go").
-CASE_SENSITIVE = {"go", "rest", "r", "c", "ai", "ia", "ml", "bi", "dax"}
+from typing import Any
 
 _BEFORE = r"(?<![a-z0-9])"
 _AFTER = r"(?![a-z0-9])"
@@ -78,17 +28,73 @@ def plain(text: str) -> str:
     return re.sub(r"\s+", " ", strip_accents(text).lower()).strip()
 
 
-_GROUP_OF: dict[str, list[str]] = {form: group for group in SYNONYMS for form in group}
+class VocabularyNotInstalledError(RuntimeError):
+    """A term lookup ran before the vocabulary was loaded (rules.install)."""
+
+
+@dataclass(frozen=True)
+class Vocabulary:
+    """synonyms: groups of surface forms that mean the same skill, the canonical key first; implies: knowing
+    the key implies knowing each listed skill (never used to rename); case_sensitive: terms that only count
+    written with the same capitalization ("Go", not "go")."""
+
+    synonyms: tuple[tuple[str, ...], ...] = ()
+    implies: Mapping[str, tuple[str, ...]] = field(default_factory=dict)
+    case_sensitive: frozenset[str] = frozenset()
+    group_of: Mapping[str, tuple[str, ...]] = field(init=False, repr=False, compare=False)
+
+    def __post_init__(self) -> None:
+        object.__setattr__(self, "group_of", {form: group for group in self.synonyms for form in group})
+
+    @classmethod
+    def from_rows(
+        cls,
+        synonyms: Sequence[Mapping[str, Any]],
+        implications: Sequence[Mapping[str, Any]],
+        case_sensitive: Sequence[Mapping[str, Any]],
+    ) -> Vocabulary:
+        """From the rows of technology_synonyms, technology_implications and technology_case_sensitive."""
+        groups: dict[str, list[str]] = {}
+        for r in sorted(synonyms, key=lambda r: (str(r["canonical"]), int(r["position"]))):
+            groups.setdefault(str(r["canonical"]), []).append(str(r["form"]))
+        implies: dict[str, list[str]] = {}
+        for r in implications:
+            implies.setdefault(str(r["skill"]), []).append(str(r["implied"]))
+        return cls(
+            synonyms=tuple(tuple(forms) for forms in groups.values()),
+            implies={k: tuple(v) for k, v in implies.items()},
+            case_sensitive=frozenset(str(r["term"]) for r in case_sensitive),
+        )
+
+    def key(self, term: str) -> str:
+        """Canonical key of a term: 'Apache Airflow' and 'airflow' share the key 'airflow'."""
+        p = plain(term)
+        return self.group_of[p][0] if p in self.group_of else p
+
+    def forms(self, term_key: str) -> tuple[str, ...]:
+        return self.group_of.get(term_key, (term_key,))
+
+
+_installed: list[Vocabulary] = []  # at most one: the vocabulary of the installed catalog
+
+
+def install_vocabulary(vocabulary: Vocabulary) -> None:
+    _installed[:] = [vocabulary]
+
+
+def vocabulary() -> Vocabulary:
+    if not _installed:
+        raise VocabularyNotInstalledError("load the catalog (Catalog.from_rows) and install it first")
+    return _installed[0]
 
 
 def key(term: str) -> str:
-    """Canonical key of a term: 'Apache Airflow' and 'airflow' share the key 'airflow'."""
-    p = plain(term)
-    return _GROUP_OF[p][0] if p in _GROUP_OF else p
+    """Canonical key of a term in the installed vocabulary."""
+    return vocabulary().key(term)
 
 
-def forms(term_key: str) -> list[str]:
-    return _GROUP_OF.get(term_key, [term_key])
+def forms(term_key: str) -> tuple[str, ...]:
+    return vocabulary().forms(term_key)
 
 
 @lru_cache(maxsize=4096)
@@ -123,8 +129,9 @@ class Doc:
     def spans(self, term_key: str, display: str = "") -> list[tuple[int, int]]:
         """(start, end) of every occurrence of any form of the term, sorted; positions are in self.text."""
         out: list[tuple[int, int]] = []
-        for form in forms(term_key):
-            if form in CASE_SENSITIVE:
+        words = vocabulary()
+        for form in words.forms(term_key):
+            if form in words.case_sensitive:
                 out += [
                     m.span() for v in _variants(form, display) for m in _pattern(v, True).finditer(self.raw)
                 ]
