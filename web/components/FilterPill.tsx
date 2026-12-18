@@ -7,6 +7,17 @@ const WIDTH = 400;
 const MARGIN = 14;
 const PHONE = "(max-width: 767px)";
 
+/**
+ * Top of the list in page coordinates after a scroll. `anchor` is just under the pill (which a sticky bar keeps on
+ * screen); `prev` is where the list was. A list that fits on screen under the pill follows it; a taller one stays put while the page
+ * scrolls down to its end, then keeps its end at the bottom of the screen; going up it never sits below the pill.
+ */
+export function followTop(prev: number | null, anchor: number, height: number, scrollY: number, viewport: number): number {
+  if (prev === null || anchor - scrollY + height + MARGIN <= viewport) return anchor;
+  const endInView = scrollY + viewport - height - MARGIN;
+  return Math.min(anchor, Math.max(prev, endInView));
+}
+
 type Place = { phone: false; top: number; left: number; width: number } | { phone: true; top: number | null };
 
 /**
@@ -14,6 +25,8 @@ type Place = { phone: false; top: number; left: number; width: number } | { phon
  * outside, Esc and the ✕ of its content. On phones it is a sheet coming up from the bottom over a dimmed page.
  * The list is placed in page coordinates (not fixed), so a long list grows the page and the page's own scroll
  * reaches its end: no inner scrollbar. A phone sheet taller than the screen does the same.
+ * The pill sits in a sticky bar, so on scroll the list is placed again ({@link followTop}): it never drifts below
+ * the pill, and it only leaves the pill behind while a list taller than the screen scrolls to its end.
  */
 export default function FilterPill({
   label,
@@ -34,8 +47,10 @@ export default function FilterPill({
   const pill = useRef<HTMLButtonElement>(null);
   const pop = useRef<HTMLDivElement>(null);
   const [place, setPlace] = useState<Place | null>(null);
+  const lastTop = useRef<number | null>(null);
 
   useLayoutEffect(() => {
+    lastTop.current = null;
     if (!open) return setPlace(null);
     const measure = () => {
       const phone = typeof window.matchMedia === "function" && window.matchMedia(PHONE).matches;
@@ -47,14 +62,18 @@ export default function FilterPill({
       const r = pill.current!.getBoundingClientRect();
       const width = Math.min(WIDTH, window.innerWidth - 2 * MARGIN);
       const left = Math.max(MARGIN, Math.min(r.left, window.innerWidth - width - MARGIN));
-      setPlace({ phone: false, top: r.bottom + window.scrollY + 8, left: left + window.scrollX, width });
+      const top = followTop(lastTop.current, r.bottom + window.scrollY + 8, pop.current!.offsetHeight, window.scrollY, window.innerHeight);
+      lastTop.current = top;
+      setPlace({ phone: false, top, left: left + window.scrollX, width });
     };
     measure();
     window.addEventListener("resize", measure);
+    window.addEventListener("scroll", measure, { passive: true });
     const watch = typeof ResizeObserver === "function" ? new ResizeObserver(measure) : null;
     if (watch && pop.current) watch.observe(pop.current);
     return () => {
       window.removeEventListener("resize", measure);
+      window.removeEventListener("scroll", measure);
       watch?.disconnect();
     };
   }, [open]);
