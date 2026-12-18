@@ -59,7 +59,8 @@ api/
     system.py           GET /health (no auth), GET /me (the caller's user id)
     shared/             settings.py (environment), auth.py (Supabase JWT dependency), jwks.py (key cache)
     modules/            collection, content, jobs, matching, profiles, resumes, rules (filled by steps 7-10;
-                        rules holds the text helpers, catalog and track rules since 2026-12-18)
+                        since 2026-12-18: rules = text helpers, catalog, track rules; jobs = JobPosting and
+                        its fields; profiles = structured profile, ProfileView; matching = decide())
   tests/                pytest + Starlette TestClient; test_module_boundaries.py checks the import rules
 ```
 

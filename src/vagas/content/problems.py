@@ -21,7 +21,7 @@ from typing import Callable, Protocol
 
 import requests
 
-from ..engines import profile as prof
+from app.modules import profiles as prof
 from app.modules.rules import plain
 from .contracts import PROBLEM_KINDS, Problem
 

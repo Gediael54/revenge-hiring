@@ -1,0 +1,24 @@
+About us
+We are a fintech building AI products for Latin America. Our team is remote-first and works across Brazil, Mexico and Colombia.
+
+What you'll do
+- Design and ship LLM-powered agents that automate customer support workflows.
+- Build tool calling and RAG pipelines with Python, FastAPI and PostgreSQL (pgvector).
+- Create evals and guardrails to measure quality, cost and latency.
+- Collaborate with product managers and backend engineers.
+
+Requirements
+- 5+ years of experience as a software engineer, with strong Python skills.
+- Hands-on experience with LLM APIs (OpenAI, Anthropic Claude) and prompt engineering.
+- Experience with Docker and CI/CD.
+
+Nice to have
+- MCP (Model Context Protocol) servers.
+- LangGraph or similar agent frameworks.
+
+Benefits
+- Health insurance for you and your family.
+- Home office allowance.
+- Paid time off.
+
+Compensation: USD 4,000 - 6,000 per month, contractor (PJ) agreement.

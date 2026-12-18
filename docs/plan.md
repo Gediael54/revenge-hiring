@@ -208,8 +208,11 @@ Built on branch `feature/posts-engine` (2026-12-16), details in `docs/posts.md`;
 7. matching + rules modules (step 2's engine moves here) [#24]
    - [x] `rules` module (2026-12-18): text helpers, catalog and track rules in `api/app/modules/rules`, strict types,
          100% tests; the robot imports them (`-e ./api` in `requirements.txt`) and its copies are deleted
-   - [ ] `matching` module: job fields (extractor), profile terms and `decide()` as a pipeline of named rules;
-         same decisions as today on the production jobs
+   - [x] `matching` module (2026-12-18): `decide()` with its named rules in `api/app/modules/matching`, the job
+         fields in `jobs` (`JobPosting`, `extract_fields`, `job_skills`) and the structured profile in `profiles`
+         (`ProfileView`, `normalize`, `terms`, `match_skills`); the robot reaches them through
+         `src/vagas/engines/adapters.py`. Checked on the 2,481 production jobs: the old and the new engine agree
+         on every decision, score, rule, reason and extracted field
 8. profiles module (step 4's engine in Python; TypeScript engines deleted) [#25]
 9. jobs module + site as BFF [#26]
 10. collection, resumes and content modules [#27]

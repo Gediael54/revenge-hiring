@@ -11,7 +11,7 @@ import re
 from collections import Counter
 from dataclasses import dataclass, field
 
-from ..engines import profile as prof
+from app.modules import profiles as prof
 from app.modules.rules import plain, skill_key
 
 STATS_SIZE = 5

@@ -1,0 +1,126 @@
+{
+  "contatos": {
+    "nome": "Maria Exemplo",
+    "email": "maria.exemplo@example.com",
+    "telefone": "(81) 99999-0000",
+    "cidade": "Recife, PE",
+    "linkedin": "linkedin.com/in/maria-exemplo",
+    "github": "https://github.com/maria-exemplo",
+    "portfolio": ""
+  },
+  "resumo": "Engenheira de dados com foco em pipelines em Python e SQL para saúde suplementar. Gosto de transformar processos manuais em cargas automatizadas e confiáveis.",
+  "skills": [
+    {
+      "categoria": "Linguagens e Bancos",
+      "itens": "Python (Pandas, Polars, DuckDB), SQL, PL/SQL, Oracle, PostgreSQL"
+    },
+    {
+      "categoria": "Engenharia de Dados",
+      "itens": "Airflow, dbt, Spark, arquitetura Medallion, Git, CI/CD"
+    },
+    {
+      "categoria": "BI e Visualização",
+      "itens": "Power BI, Looker Studio"
+    },
+    {
+      "categoria": "Agentes de IA",
+      "itens": "servidores MCP, tool calling, Claude, orquestração multiagente"
+    }
+  ],
+  "experiencias": [
+    {
+      "empresa": "Operadora de Saúde Exemplo",
+      "cargo": "Analista de Dados",
+      "periodo": "03/2023 - atual",
+      "local": "Recife, PE",
+      "conquistas": [
+        {
+          "contexto": "As tabelas fato levavam 12 h para carregar e atrasavam os relatórios da diretoria",
+          "acao": "reescrevendo a carga incremental",
+          "resultado": "Reduzi o SLA das tabelas fato",
+          "metrica": "de 12 h para 11 min",
+          "tecnologias": [
+            "Python",
+            "Polars",
+            "DuckDB",
+            "Apache Airflow"
+          ]
+        },
+        "Montei o Data Lakehouse em arquitetura Medallion com camadas bronze, silver e gold",
+        "Criei painéis executivos de receitas x despesas em Power BI para a diretoria",
+        {
+          "contexto": "A conferência de guias médicas era manual e levava dias",
+          "acao": "criando um agente de IA com tool calling",
+          "resultado": "Automatizei a conferência de guias",
+          "metrica": "",
+          "tecnologias": [
+            "Python",
+            "MCP",
+            "Claude",
+            "Postgres"
+          ]
+        },
+        "[PREENCHER] resultado do projeto de auditoria"
+      ]
+    },
+    {
+      "empresa": "Software House Beta",
+      "cargo": "Desenvolvedora Python",
+      "periodo": "2020 - 2023",
+      "local": "Remoto",
+      "conquistas": [
+        {
+          "x": "Desenvolvi APIs REST para 40 clientes",
+          "y": "",
+          "z": "usando FastAPI",
+          "tecnologias": [
+            "FastAPI",
+            "Postgres",
+            "Docker"
+          ]
+        },
+        "Escrevi testes com pytest e configurei CI/CD no GitHub Actions"
+      ]
+    }
+  ],
+  "formacao": [
+    {
+      "curso": "Bacharelado em Ciência da Computação",
+      "instituicao": "Universidade Exemplo",
+      "periodo": "2016 - 2020",
+      "status": "Concluído"
+    },
+    {
+      "curso": "MBA em Data Science & Analytics",
+      "instituicao": "USP/ESALQ",
+      "periodo": "",
+      "status": "em andamento"
+    }
+  ],
+  "certificacoes": [
+    "Databricks Certified Data Engineer Associate"
+  ],
+  "idiomas": [
+    {
+      "idioma": "Inglês",
+      "nivel": "Intermediário"
+    },
+    {
+      "idioma": "Português",
+      "nivel": "Nativo"
+    }
+  ],
+  "projetos": [
+    {
+      "nome": "Painel de sinistralidade",
+      "descricao": "Dashboard em Power BI de sinistralidade por plano",
+      "link": ""
+    },
+    {
+      "nome": "mcp-oracle",
+      "descricao": "Servidor MCP em Python para consultar Oracle com tool calling",
+      "link": "https://github.com/maria-exemplo/mcp-oracle"
+    }
+  ],
+  "preferencias_texto": ""
+}

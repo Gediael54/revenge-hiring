@@ -16,7 +16,9 @@ from ..modelos import PORTAL_DIRETO, Vaga
 from ..perfis import Perfil
 from app.modules.rules import Catalog
 from .catalog import default_catalog
-from .scoring import MatchDecision, MatchSettings, decide
+from app.modules.matching import MatchDecision, MatchSettings
+
+from .adapters import decide
 
 # stored columns that make up the description the engine reads
 _TEXT_COLUMNS = ("atividades", "requisitos", "beneficios", "salario", "contrato", "plano_saude", "senioridade")

@@ -1,6 +1,6 @@
 /**
  * How the site names the match engine's rules. Data, not logic: it mirrors RULE_LABELS in
- * src/vagas/engines/scoring.py (a test keeps the two in step).
+ * api/app/modules/matching/decision.py (a test keeps the two in step).
  */
 export const RULE_LABELS: Record<string, string> = {
   closed: "vaga encerrada",
