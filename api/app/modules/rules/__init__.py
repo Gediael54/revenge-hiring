@@ -2,17 +2,19 @@
 
 Public interface (other modules import only from here):
 
-- catalog: ``Catalog.from_rows`` (the rows of ``CATALOG_TABLES``: areas, titles, keywords, search terms,
-track groups and the technology ``Vocabulary``), ``install`` / ``active_catalog`` (the catalog of this
-process), ``normalize_title``; - text: ``plain``, ``key``, ``skill_key``, ``strip_version``, ``forms``,
-``Doc``, ``find_terms``, ``sentences``, ``clean_item``, ``cut``, ``join_list``; ``key``, ``forms`` and
-``Doc`` use the installed vocabulary (``vocabulary()``); - tracks: ``TrackRules`` (built from the rows of
+- catalog: ``Catalog.from_rows`` (the rows of ``CATALOG_TABLES``: areas, titles, keywords, search terms, track
+groups and the technology ``Vocabulary``), ``install`` / ``active_catalog`` (the catalog of this process),
+``normalize_title``; - dictionary: ``TechDictionary.from_rows`` (every technology with its forms and area:
+what raw text about one's work is read with); - text: ``plain``, ``key``, ``skill_key``, ``strip_version``,
+``forms``, ``Doc``, ``find_terms``, ``sentences``, ``clean_item``, ``cut``, ``join_list``; ``key``, ``forms``
+and ``Doc`` use the installed vocabulary (``vocabulary()``); - tracks: ``TrackRules`` (built from the rows of
 the track tables) and the functions that place a job or a profile in tracks: ``title_track``, ``job_track``,
 ``job_tracks``, ``profile_tracks``, ``serves``, ``near``.
 
 Nothing here reads files or the database: the caller loads the rows and passes them in."""
 
 from .catalog import CATALOG_TABLES, Area, Catalog, TrackGroup, active_catalog, install, normalize_title
+from .dictionary import DICTIONARY_TABLES, TechDictionary, Term
 from .text import (
     Doc,
     Vocabulary,
@@ -44,12 +46,15 @@ from .tracks import (
 
 __all__ = [
     "CATALOG_TABLES",
+    "DICTIONARY_TABLES",
     "Area",
     "Catalog",
     "Doc",
     "Promotion",
     "Row",
     "Rule",
+    "TechDictionary",
+    "Term",
     "TrackGroup",
     "TrackRules",
     "Vocabulary",
