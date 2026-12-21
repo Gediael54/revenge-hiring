@@ -70,8 +70,9 @@ Tasks:
       (`20261221110000_city_and_affirmative_rules.sql`); 71 reserved titles among 3,268 production jobs, no false
       positive. Until each person declares their groups, the 18 exclusive jobs Claude accepted count as
       disagreements (Gediael 86% -> 85%, Thiago 90% -> 89%)
-- [ ] Then (decided 2026-12-21): show the measured agreement, set `ai.triage`/`ai.enrichment` false and re-decide
-      only the stored jobs still in status "Nova"
+- [x] Then (decided 2026-12-21): `ai.triage`/`ai.enrichment` false (the engines decide and read the fields; Claude
+      writes only the resume and "Sobre Mim"); `scripts/redecide_jobs.py --only-new` re-decides only the jobs
+      still in status "Nova" (dry run on production: 251 of 1,705 leave Nova)
 - [x] Each rule named (`match_rule`, `match_score` stored per job); the reason shown is the first rule the job fails
 - [x] `scripts/compare_with_claude.py`: agreement per profile and the disagreements grouped by rule; `--rules-json`
       to measure rules not yet deployed

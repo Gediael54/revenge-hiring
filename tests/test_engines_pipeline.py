@@ -88,9 +88,12 @@ def test_ai_settings_and_threshold_defaults():
     assert m.match_threshold({"engines": {"match_threshold": "40"}}) == 40
 
 
-def test_repository_config_lets_the_engine_decide_and_claude_write():
+def test_repository_config_lets_the_engines_decide_and_read_and_claude_only_write():
+    """Since 2026-12-21 (step 2 of docs/plan.md): the engines decide and read the job's fields; Claude writes
+    only the resume and the "Sobre Mim"."""
     cfg = yaml.safe_load((m.RAIZ / "config" / "fontes.yaml").read_text(encoding="utf-8"))
-    assert m.ai_settings(cfg) == {**ALL_AI, "decision": False} and m.match_threshold(cfg) == 25
+    expected = {**ALL_AI, "decision": False, "triage": False, "enrichment": False}
+    assert m.ai_settings(cfg) == expected and m.match_threshold(cfg) == 25
 
 
 def test_with_decision_off_the_engine_overrides_claudes_verdict(monkeypatch):
