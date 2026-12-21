@@ -1,6 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import dictionary from "./tecnologias.json";
-import { tecnologiasEm, termosDoDicionario } from "./organizar";
+import { tecnologiasEm } from "./organizar";
+import type { TechDictionary } from "./technologies";
 import type { Vaga } from "./tipos";
 
 /**
@@ -71,16 +71,23 @@ export function titleTrack(title: string, rules: TrackRules): string | undefined
   return track;
 }
 
-const TERM_AREA = new Map((dictionary.termos as { nome: string; area: string }[]).map((t) => [plain(t.nome), t.area]));
+const TERM_AREAS = new WeakMap<TechDictionary, Map<string, string>>();
+/** dictionary term name -> its catalog area, built once per dictionary */
+function termArea(dictionary: TechDictionary): Map<string, string> {
+  let areas = TERM_AREAS.get(dictionary);
+  if (!areas) TERM_AREAS.set(dictionary, (areas = new Map(dictionary.terms.map((t) => [plain(t.nome), t.area]))));
+  return areas;
+}
 
 /** The job's track: title rules; for a vague title, the catalog area most of its stack belongs to (2 terms or
  * more); then the generic title rules; otherwise the fallback track. */
-export function jobTrack(job: Pick<Vaga, "titulo" | "requisitos">, rules: TrackRules): string {
+export function jobTrack(job: Pick<Vaga, "titulo" | "requisitos">, rules: TrackRules, dictionary: TechDictionary): string {
   const byTitle = titleTrack(job.titulo ?? "", rules);
   if (byTitle) return byTitle;
   const votes = new Map<string, number>();
-  for (const term of tecnologiasEm(`${job.titulo ?? ""}. ${job.requisitos ?? ""}`, termosDoDicionario())) {
-    const track = rules.areaTrack.get(TERM_AREA.get(plain(term)) ?? "");
+  const areas = termArea(dictionary);
+  for (const term of tecnologiasEm(`${job.titulo ?? ""}. ${job.requisitos ?? ""}`, dictionary)) {
+    const track = rules.areaTrack.get(areas.get(plain(term)) ?? "");
     if (track) votes.set(track, (votes.get(track) ?? 0) + 1);
   }
   const [best] = [...votes.entries()].sort((a, b) => b[1] - a[1]);

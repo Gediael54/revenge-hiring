@@ -66,6 +66,9 @@ export type Vaga = {
   frente: string;
   /** the job's track, computed on the server from the track rules (lib/tracks.ts); not a column */
   track?: string;
+  /** the technologies the job asks for, computed on the server from the technology dictionary (lib/vagas.ts,
+   * stackDaVaga); not a column */
+  stack?: string[];
   origem: string;
   tipo_fonte: string;
   idioma: "pt" | "en";

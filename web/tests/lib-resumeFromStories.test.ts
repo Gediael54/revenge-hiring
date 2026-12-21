@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { historia, vazio, type PerfilEstruturado } from "@/lib/perfil";
 import { buildResumeFromStories, cut, joinList, MAX_BULLETS } from "@/lib/resumeFromStories";
+import { DICTIONARY } from "./support/dictionary";
 
 const base = (): PerfilEstruturado => ({
   ...vazio(),
@@ -61,7 +62,7 @@ describe("helpers", () => {
 });
 
 describe("buildResumeFromStories", () => {
-  const cv = buildResumeFromStories(base(), JOB);
+  const cv = buildResumeFromStories(base(), JOB, DICTIONARY);
 
   it("heads the resume with the job title and the job's technologies the base has", () => {
     expect(cv.nome).toBe("Ana Lima");
@@ -115,12 +116,12 @@ describe("buildResumeFromStories", () => {
   });
 
   it("an English job gets the summary tail in English; the bullets keep the language of the story", () => {
-    const en = buildResumeFromStories(base(), { ...JOB, idioma: "en" });
+    const en = buildResumeFromStories(base(), { ...JOB, idioma: "en" }, DICTIONARY);
     expect(en.resumo).toContain("Hands-on experience with Apache Airflow, Python, Kafka, Docker and SQL.");
     expect(en.experiencias[0].topicos).toContain("Ajustei consultas com Python e Docker.");
     const english = { ...vazio(), experiencias: [{ empresa: "X", cargo: "", periodo: "", local: "", conquistas: [historia({ acao: "Built the ingestion", tecnologias: ["Python", "Kafka"] })] }] };
-    expect(buildResumeFromStories(english, JOB).experiencias[0].topicos).toEqual(["Built the ingestion with Python and Kafka."]);
-    const plain = buildResumeFromStories({ ...base(), resumo: "" }, { titulo: " ", requisitos: "" });
+    expect(buildResumeFromStories(english, JOB, DICTIONARY).experiencias[0].topicos).toEqual(["Built the ingestion with Python and Kafka."]);
+    const plain = buildResumeFromStories({ ...base(), resumo: "" }, { titulo: " ", requisitos: "" }, DICTIONARY);
     expect(plain.subtitulo).toBe("");
     expect(plain.resumo).toBe("");
     // without job words the profile's order stays and a story with no words is left out
@@ -135,9 +136,9 @@ describe("buildResumeFromStories", () => {
 
   it("an action that already says how continues the list", () => {
     const b = { ...vazio(), experiencias: [{ empresa: "X", cargo: "", periodo: "", local: "", conquistas: [historia({ acao: "Automatizei a carga com scripts", tecnologias: ["Python"] })] }] };
-    expect(buildResumeFromStories(b, JOB).experiencias[0].topicos).toEqual(["Automatizei a carga com scripts, usando Python."]);
+    expect(buildResumeFromStories(b, JOB, DICTIONARY).experiencias[0].topicos).toEqual(["Automatizei a carga com scripts, usando Python."]);
     // a result without the "how": the tags say it; the job names Python twice and has no activities
     const r = { ...vazio(), experiencias: [{ empresa: "X", cargo: "", periodo: "", local: "", conquistas: [historia({ resultado: "Reduzi custos em 30%", tecnologias: ["Python"] })] }] };
-    expect(buildResumeFromStories(r, { titulo: "Dev Python", requisitos: "Python" }).experiencias[0].topicos).toEqual(["Reduzi custos em 30%, usando Python."]);
+    expect(buildResumeFromStories(r, { titulo: "Dev Python", requisitos: "Python" }, DICTIONARY).experiencias[0].topicos).toEqual(["Reduzi custos em 30%, usando Python."]);
   });
 });

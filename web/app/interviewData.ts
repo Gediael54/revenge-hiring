@@ -14,24 +14,34 @@ import {
   type Question,
   type QuestionRow,
 } from "@/lib/interview";
+import { loadTechDictionary, type TechDictionary } from "@/lib/technologies";
 
 /** How many collected jobs feed "technology the jobs ask for": the newest matching ones. */
 const DEMAND_JOBS = 300;
 
-export type InterviewData = { perfilId: string; nome: string; state: ProfileState; rows: QuestionRow[]; dismissed: Set<string> };
+export type InterviewData = {
+  perfilId: string;
+  nome: string;
+  state: ProfileState;
+  rows: QuestionRow[];
+  dismissed: Set<string>;
+  dictionary: TechDictionary;
+};
 
 /**
  * What the interview needs, read for the signed-in account (RLS shows each person only their profile, its entries
- * and its jobs): the profile, the question table and the gaps answered "não tenho" before. Null without a profile.
+ * and its jobs): the profile, the question table, the gaps answered "não tenho" before and the technology
+ * dictionary. Null without a profile.
  */
 export async function loadInterviewData(supabase: SupabaseClient): Promise<InterviewData | null> {
-  const [{ data: perfil }, rows, { data: dismissed }] = await Promise.all([
+  const [{ data: perfil }, rows, { data: dismissed }, dictionary] = await Promise.all([
     supabase.from("perfis").select("id, nome, perfil, perfil_estruturado, cargos, modalidades, salario_minimo").maybeSingle(),
     loadInterviewQuestions(supabase),
     supabase.from("entradas_perfil").select("relatorio").eq("relatorio->>dismissed", "true"),
+    loadTechDictionary(supabase),
   ]);
   if (!perfil) return null;
-  return { perfilId: perfil.id, nome: perfil.nome, state: profileState(perfil), rows, dismissed: dismissedKeys(dismissed ?? []) };
+  return { perfilId: perfil.id, nome: perfil.nome, state: profileState(perfil), rows, dismissed: dismissedKeys(dismissed ?? []), dictionary };
 }
 
 /** Title, requirements and activities of the newest jobs that matched, for the technologies they ask. */
@@ -55,13 +65,13 @@ export function parseScope(value: string): InterviewScope | null {
 
 /** Minha base's questions and map, from the profile and the jobs' demand. */
 export function baseQuestions(data: InterviewData, jobs: JobText[]): { questions: Question[]; map: MapItem[] } {
-  const gaps = findGaps(data.state, jobDemand(jobs, data.state.base));
+  const gaps = findGaps(data.state, jobDemand(jobs, data.state.base, data.dictionary));
   return { questions: buildQuestions(gaps, data.rows, data.dismissed), map: profileMap(gaps, data.rows) };
 }
 
 /** A job page's questions: the job's technologies the base lacks. */
 export function jobPageQuestions(data: InterviewData, job: JobText): Question[] {
-  return jobQuestions(job, data.state, data.rows, data.dismissed);
+  return jobQuestions(job, data.state, data.rows, data.dictionary, data.dismissed);
 }
 
 /**

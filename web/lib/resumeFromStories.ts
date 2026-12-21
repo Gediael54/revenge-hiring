@@ -3,8 +3,8 @@
  * AI: the same base and job always give the same resume.
  *
  * It is the site's twin of the robot's engine (src/vagas/engines/resume.py, build_resume and compose_achievement),
- * reduced to what the site has at hand: the technology dictionary (lib/tecnologias.json) instead of the robot's
- * catalog and synonym tables. The output is the same `Curriculo` the robot writes into vagas.curriculo, so the site
+ * reduced to what the site has at hand: the technology dictionary (lib/technologies.ts, read from the catalog
+ * tables) instead of the robot's whole catalog. The output is the same `Curriculo` the robot writes into vagas.curriculo, so the site
  * keeps one resume path: it is saved as vagas.curriculo_editado, edited in EditorCurriculo and turned into the PDF
  * by CurriculoPdf (gerarPdf), with no new PDF code.
  *
@@ -17,6 +17,7 @@
 import { canonical } from "./interview";
 import { chave, tecnologiasEm, termosDoPerfil } from "./organizar";
 import { ehHistoria, type Conquista, type Historia, type PerfilEstruturado } from "./perfil";
+import type { TechDictionary } from "./technologies";
 import type { Contato, Curriculo } from "./tipos";
 
 export const MAX_BULLETS = 5;
@@ -51,21 +52,21 @@ export function cut(text: string, limit: number): string {
 const noStop = (t: string) => t.trim().replace(/[.;]+$/, "");
 
 /** What the composer needs about the job: its technologies, in its wording and order, by key. */
-type JobWords = { byKey: Map<string, string>; terms: ReturnType<typeof termosDoPerfil> };
-const keyOf = (name: string) => chave(canonical(name));
+type JobWords = { byKey: Map<string, string>; terms: TechDictionary; keyOf: (name: string) => string };
 
-function jobWords(base: PerfilEstruturado, job: ResumeJob): JobWords {
-  const terms = termosDoPerfil(base);
+function jobWords(base: PerfilEstruturado, job: ResumeJob, dictionary: TechDictionary): JobWords {
+  const terms = termosDoPerfil(base, dictionary);
+  const keyOf = (name: string) => chave(canonical(name, dictionary));
   // one name per technology (tecnologiasEm already keeps one), in the job's order
   const named = tecnologiasEm(`${job.titulo}\n${job.requisitos}\n${job.atividades ?? ""}`, terms);
-  return { byKey: new Map(named.map((w) => [keyOf(w), w])), terms };
+  return { byKey: new Map(named.map((w) => [keyOf(w), w])), terms, keyOf };
 }
 
 /** Swaps a technology written another way for the job's wording; never adds words. */
 export function inJobWords(text: string, jw: JobWords): string {
   let out = text;
   for (const name of tecnologiasEm(text, jw.terms)) {
-    const wanted = jw.byKey.get(keyOf(name));
+    const wanted = jw.byKey.get(jw.keyOf(name));
     if (wanted && wanted !== name) out = out.replace(name, wanted);
   }
   return out;
@@ -73,7 +74,7 @@ export function inJobWords(text: string, jw: JobWords): string {
 
 /** How many of the job's technologies the text names; a number breaks ties. */
 function relevance(text: string, jw: JobWords): number {
-  const named = new Set(tecnologiasEm(text, jw.terms).map(keyOf));
+  const named = new Set(tecnologiasEm(text, jw.terms).map(jw.keyOf));
   return [...named].filter((k) => jw.byKey.has(k)).length + (/\d/.test(text) ? 0.1 : 0);
 }
 
@@ -89,7 +90,7 @@ function ranked<T>(items: T[], text: (x: T) => string, jw: JobWords): T[] {
 
 /** Up to MAX_TAGS story technologies the job asks for (job wording, job order); else the first two. */
 function tags(h: Historia, jw: JobWords): string[] {
-  const own = new Set(h.tecnologias.map(keyOf));
+  const own = new Set(h.tecnologias.map(jw.keyOf));
   const asked = [...jw.byKey].filter(([k]) => own.has(k)).map(([, w]) => w);
   return asked.length ? asked.slice(0, MAX_TAGS) : h.tecnologias.slice(0, 2);
 }
@@ -107,8 +108,8 @@ export function composeStory(h: Historia, jw: JobWords): string {
   if (!result && !action) return "";
   const lang = textLang(`${result} ${action}`);
   const w = WORDS[lang];
-  const said = new Set(tecnologiasEm(`${result} ${action}`, jw.terms).map(keyOf));
-  const extra = tags(h, jw).filter((t) => !said.has(keyOf(t)));
+  const said = new Set(tecnologiasEm(`${result} ${action}`, jw.terms).map(jw.keyOf));
+  const extra = tags(h, jw).filter((t) => !said.has(jw.keyOf(t)));
   if (extra.length) {
     const list = joinList(extra, lang);
     action = !action ? `${w.using} ${list}` : ` ${action} `.includes(` ${w.with} `) ? `${action}, ${w.using} ${list}` : `${action} ${w.with} ${list}`;
@@ -135,8 +136,8 @@ function skills(base: PerfilEstruturado, jw: JobWords) {
   const groups = base.skills
     .map((g, i) => {
       const atoms = g.itens.split(/[,;|]/).map((x) => x.trim()).filter(Boolean);
-      const asked = atoms.filter((a) => jw.byKey.has(keyOf(a)));
-      const items = [...asked.map((a) => jw.byKey.get(keyOf(a))!), ...atoms.filter((a) => !asked.includes(a))];
+      const asked = atoms.filter((a) => jw.byKey.has(jw.keyOf(a)));
+      const items = [...asked.map((a) => jw.byKey.get(jw.keyOf(a))!), ...atoms.filter((a) => !asked.includes(a))];
       return { categoria: g.categoria, itens: items.slice(0, MAX_SKILLS_PER_GROUP).join(", "), asked: asked.length, i };
     })
     .filter((g) => g.itens);
@@ -145,12 +146,12 @@ function skills(base: PerfilEstruturado, jw: JobWords) {
 }
 
 /** The resume for `job` from `base`, in the `Curriculo` shape the editor and the PDF use. */
-export function buildResumeFromStories(base: PerfilEstruturado, job: ResumeJob): Curriculo {
+export function buildResumeFromStories(base: PerfilEstruturado, job: ResumeJob, dictionary: TechDictionary): Curriculo {
   const lang: Lang = job.idioma === "en" ? "en" : "pt";
-  const jw = jobWords(base, job);
+  const jw = jobWords(base, job, dictionary);
   const all = base.experiencias.flatMap((e) => e.conquistas.map(storyText)).join("\n");
   const skillText = base.skills.map((g) => g.itens).join(", ");
-  const have = new Set(tecnologiasEm(`${all}\n${skillText}`, jw.terms).map(keyOf));
+  const have = new Set(tecnologiasEm(`${all}\n${skillText}`, jw.terms).map(jw.keyOf));
   const shown = [...jw.byKey].filter(([k]) => have.has(k)).map(([, w]) => w);
   const summary = cut(base.resumo, SUMMARY_CHARS);
   return {

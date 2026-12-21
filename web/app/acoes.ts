@@ -6,6 +6,7 @@ import { ehDocumento, lerDocumento } from "@/lib/documento";
 import { answerQuestion, type Exchange, type MapItem, parseQuestion, profileState, type Question, summarize } from "@/lib/interview";
 import { loadScopeQuestions, parseScope } from "@/app/interviewData";
 import { type Destino, organizar, type Relatorio } from "@/lib/organizar";
+import { loadTechDictionary } from "@/lib/technologies";
 import { deTexto, normalizar as normalizarPerfil, paraTexto } from "@/lib/perfil";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
@@ -88,14 +89,15 @@ export async function salvarCurriculo(id: number, curriculo: Curriculo | null): 
 /** The built resume comes back with the answer, so the editor shows it without waiting for the page (issue #37). */
 export async function buildResumeForJob(id: number): Promise<Retorno & { curriculo?: Curriculo }> {
   const supabase = await supabaseServidor();
-  const [{ data: vaga }, { data: perfil }] = await Promise.all([
+  const [{ data: vaga }, { data: perfil }, dictionary] = await Promise.all([
     supabase.from("vagas").select("id, titulo, requisitos, atividades, idioma").eq("id", id).maybeSingle(),
     supabase.from("perfis").select("perfil, perfil_estruturado").maybeSingle(),
+    loadTechDictionary(supabase),
   ]);
   if (!vaga || !perfil) return { erro: "Vaga ou perfil não encontrado." };
   const base = perfil.perfil_estruturado ? normalizarPerfil(perfil.perfil_estruturado) : deTexto(perfil.perfil ?? "");
   if (!base.experiencias.some((e) => e.conquistas.length)) return { erro: "Sua base ainda não tem histórias: responda a entrevista na Minha base." };
-  const curriculo = limpar(normalizar(buildResumeFromStories(base, vaga)));
+  const curriculo = limpar(normalizar(buildResumeFromStories(base, vaga, dictionary)));
   const r = await salvarCurriculo(id, curriculo);
   return r.erro ? r : { ...r, curriculo };
 }
@@ -193,12 +195,15 @@ export async function organizarBase(_: RetornoBase, fd: FormData): Promise<Retor
         : {};
 
   const supabase = await supabaseServidor();
-  const { data: perfil } = await supabase.from("perfis").select("id, perfil, perfil_estruturado").eq("id", perfilId).maybeSingle();
+  const [{ data: perfil }, dictionary] = await Promise.all([
+    supabase.from("perfis").select("id, perfil, perfil_estruturado").eq("id", perfilId).maybeSingle(),
+    loadTechDictionary(supabase),
+  ]);
   if (!perfil) return { erro: "Perfil não encontrado." };
   const base = perfil.perfil_estruturado ? normalizarPerfil(perfil.perfil_estruturado) : deTexto(perfil.perfil ?? "");
   // a whole resume (sections like "Experiência", "Formação") goes through the document reader; notes and answers
   // through the organizer
-  const { perfil: novo, relatorio } = !resposta && ehDocumento(texto) ? lerDocumento(texto, base) : organizar(texto, base, destino);
+  const { perfil: novo, relatorio } = !resposta && ehDocumento(texto) ? lerDocumento(texto, base, dictionary) : organizar(texto, base, dictionary, destino);
 
   const { error } = await supabase.from("perfis").update({ perfil_estruturado: novo, perfil: paraTexto(novo) }).eq("id", perfilId);
   if (error) return { erro: error.message };
@@ -227,14 +232,13 @@ export async function answerInterview(prev: InterviewReturn, fd: FormData): Prom
   if (texto.length > 20000) return { history, erro: "Resposta grande demais: mande em partes de até 20 mil caracteres.", texto };
 
   const supabase = await supabaseServidor();
-  const { data: perfil } = await supabase
-    .from("perfis")
-    .select("id, perfil, perfil_estruturado, cargos, modalidades, salario_minimo")
-    .eq("id", perfilId)
-    .maybeSingle();
+  const [{ data: perfil }, dictionary] = await Promise.all([
+    supabase.from("perfis").select("id, perfil, perfil_estruturado, cargos, modalidades, salario_minimo").eq("id", perfilId).maybeSingle(),
+    loadTechDictionary(supabase),
+  ]);
   if (!perfil) return { history, erro: "Perfil não encontrado.", texto };
   const before = profileState(perfil);
-  const { state, report, columns } = answerQuestion(question, texto, before);
+  const { state, report, columns } = answerQuestion(question, texto, before, dictionary);
   if (state !== before) {
     const { error } = await supabase
       .from("perfis")
