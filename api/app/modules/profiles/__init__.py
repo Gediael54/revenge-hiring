@@ -1,6 +1,7 @@
 """Profiles: the structured profile (normalization, skill terms, skills a job asks that the profile has, years
-of experience) and ``ProfileView``, what the match decision reads. The raw-text organizer and the resume
-import move here in step 8 (docs/plan.md)."""
+of experience) and ``ProfileView``, what the match decision reads. ``base`` is the profile as the site edits
+it (ported from web/lib/perfil.ts); the raw-text organizer and the resume import follow in step 8
+(docs/plan.md)."""
 
 from .structured import (
     STORY_KEYS,
