@@ -1,22 +1,24 @@
 import { describe, expect, it } from "vitest";
 import type { Vaga } from "@/lib/tipos";
+import { labeled } from "./support/apiJob";
 import { activeCount, contarPorStatus, curriculoEfetivo, dataBr, facetCounts, FILTROS_PADRAO, filtrarVagas, sortJobs } from "@/lib/vagas";
 
+// as GET /jobs answers it: with the labels the API computes
 function vaga(p: Partial<Vaga>): Vaga {
-  return {
+  return labeled({
     id: 1, perfil_id: "p", coletada_em: "2026-12-15", url: "https://x", titulo: "Engenheiro de Dados",
     empresa: "Itaú", tipo: "Remoto", localizacao: "Brasil", senioridade: "Pleno", atividades: "", requisitos: "Python",
     beneficios: "", salario: "", plano_saude: "Sim", contrato: "CLT", frente: "Engenharia de Dados", track: "Engenharia de Dados", origem: "Gupy",
     tipo_fonte: "", idioma: "pt", aderente: true, motivo: "", sobre_mim: "", curriculo: null, curriculo_editado: null,
     curriculo_link: null, status: "Nova", notas: "", ...p,
-  };
+  });
 }
 
 const vagas = [
   vaga({ id: 1 }),
   vaga({ id: 2, titulo: "Backend Go", empresa: "Nubank", tipo: "Híbrido", frente: "Backend", track: "Backend", plano_saude: "Não informado", status: "Candidatei" }),
   vaga({ id: 3, titulo: "Vendedor", status: "Não aderente" }),
-  vaga({ id: 4, titulo: "Analista", status: "Descartada", frente: "", track: "" }),
+  vaga({ id: 4, titulo: "Analista", status: "Descartada", frente: "", track: "Outras áreas" }),
 ];
 
 describe("filtrarVagas", () => {
@@ -38,9 +40,9 @@ describe("filtrarVagas", () => {
   });
   it("a list filter keeps the jobs with any of the marked options", () => {
     expect(filtrarVagas(vagas, { ...FILTROS_PADRAO, modalidade: ["Híbrido", "Remoto"] }).map((v) => v.id)).toEqual([1, 2]);
-    expect(filtrarVagas(vagas, { ...FILTROS_PADRAO, status: "Todas", frente: ["Não informada"] }).map((v) => v.id)).toEqual([4]);
+    expect(filtrarVagas(vagas, { ...FILTROS_PADRAO, status: "Todas", frente: ["Outras áreas"] }).map((v) => v.id)).toEqual([4]);
   });
-  it("work mode from raw text, contract and salary band", () => {
+  it("work mode, contract and salary band, as the API labels them", () => {
     const raw = [
       vaga({ id: 1, tipo: "100% Remoto (CLT)", contrato: "CLT ou PJ", salario: "R$ 9.000 a R$ 12.000" }),
       vaga({ id: 2, tipo: "", contrato: "", salario: "" }),

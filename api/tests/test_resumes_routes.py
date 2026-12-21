@@ -8,12 +8,15 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.modules.resumes import complete, drop_empty
-from tests.test_profiles_routes import HEADING, STORY, api, db_tables, profile, wire  # noqa: F401 - fixtures
-
-pytestmark = pytest.mark.usefixtures("wire")
+from tests.test_profiles_routes import HEADING, STORY, profile, tables
 
 
-def test_the_resume_is_built_from_the_stories_and_saved(api: TestClient, db_tables: dict[str, Any]) -> None:  # noqa: F811
+@pytest.fixture
+def db_tables() -> dict[str, list[dict[str, Any]]]:
+    return tables()
+
+
+def test_the_resume_is_built_from_the_stories_and_saved(api: TestClient, db_tables: dict[str, Any]) -> None:
     api.post("/profiles/raw-text", json={"text": f"{HEADING}\n{STORY}"})
     r = api.post("/resumes/from-stories", json={"job_id": 7})
     resume = r.json()["resume"]
@@ -22,7 +25,7 @@ def test_the_resume_is_built_from_the_stories_and_saved(api: TestClient, db_tabl
     assert db_tables["vagas"][0]["curriculo_editado"] == resume
 
 
-def test_without_stories_or_job_nothing_is_built(api: TestClient, db_tables: dict[str, Any]) -> None:  # noqa: F811
+def test_without_stories_or_job_nothing_is_built(api: TestClient, db_tables: dict[str, Any]) -> None:
     r = api.post("/resumes/from-stories", json={"job_id": 7})
     assert (r.status_code, r.json()["detail"]) == (
         422,

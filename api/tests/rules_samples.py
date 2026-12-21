@@ -4,7 +4,8 @@ integration tests (tests/integracao/test_track_rules.py) check them against the 
 from app.modules.rules import Area, Catalog, Row, TrackGroup, TrackRules, vocabulary
 
 
-def track_rules() -> TrackRules:
+def track_rows() -> dict[str, list[Row]]:
+    """The five track tables, as the database returns them."""
     tracks: list[Row] = [
         {"id": "other", "label": "Other", "catalog_area": None, "is_fallback": True},
         {"id": "front", "label": "Front", "catalog_area": None, "is_fallback": False},
@@ -44,7 +45,24 @@ def track_rules() -> TrackRules:
         {"key": "tech_role_pattern", "value": r"analista de dados|developer"},
         {"key": "related_penalty", "value": "15"},
     ]
-    return TrackRules.from_rows(tracks, rules, neighbors, promotions, settings)
+    return {
+        "tracks": tracks,
+        "track_rules": rules,
+        "track_neighbors": neighbors,
+        "track_promotions": promotions,
+        "track_settings": settings,
+    }
+
+
+def track_rules() -> TrackRules:
+    rows = track_rows()
+    return TrackRules.from_rows(
+        rows["tracks"],
+        rows["track_rules"],
+        rows["track_neighbors"],
+        rows["track_promotions"],
+        rows["track_settings"],
+    )
 
 
 GROUPS = [

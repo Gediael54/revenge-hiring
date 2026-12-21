@@ -118,3 +118,14 @@ def test_the_dependency_needs_the_public_key() -> None:
     assert error.value.status_code == 503
     ready = Settings(supabase_url=HttpUrl(SUPABASE_URL), supabase_anon_key="anon")
     assert isinstance(get_database(user, ready), Database)
+
+
+def test_several_reads_go_out_together_and_come_back_by_name() -> None:
+    wire = Wire(body=b'[{"id": 1}]')
+    database = Database(SUPABASE_URL, "anon", "t", wire)
+    got = database.select_many({"perfis": {"select": "id"}, "vagas#last": {"limit": "1"}})
+    assert got == {"perfis": [{"id": 1}], "vagas#last": [{"id": 1}]}
+    assert sorted(url for _, url, _, _ in wire.calls) == [
+        f"{SUPABASE_URL}/rest/v1/perfis?select=id",
+        f"{SUPABASE_URL}/rest/v1/vagas?limit=1",
+    ]

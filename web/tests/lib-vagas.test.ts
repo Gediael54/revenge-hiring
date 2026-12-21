@@ -1,10 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Vaga } from "@/lib/tipos";
-import { contagem, empresaDe, FILTROS_PADRAO, filtrarVagas, niveis, plataforma, sortJobs, stackDaVaga } from "@/lib/vagas";
-import { DICTIONARY } from "./support/dictionary";
-
-// the typed columns are strings, but rows coming from the database may carry null
-const NULL = null as unknown as string;
+import { contagem, FILTROS_PADRAO, filtrarVagas, sortJobs } from "@/lib/vagas";
 
 function job(p: Partial<Vaga>): Vaga {
   return {
@@ -15,52 +11,6 @@ function job(p: Partial<Vaga>): Vaga {
     curriculo_link: null, status: "Nova", notas: "", ...p,
   };
 }
-
-describe("plataforma", () => {
-  it("drops the parenthesized company and groups company sites", () => {
-    expect(plataforma({ origem: "Gupy (Itaú Unibanco)" })).toBe("Gupy");
-    expect(plataforma({ origem: "Portal Itaú" })).toBe("Portal da empresa");
-    expect(plataforma({ origem: "Página de carreiras do Nubank" })).toBe("Página de carreiras");
-    expect(plataforma({ origem: "pagina de carreiras" })).toBe("Página de carreiras");
-    expect(plataforma({ origem: "LinkedIn Jobs" })).toBe("LinkedIn");
-  });
-  it("reports a missing origin as not informed", () => {
-    expect(plataforma({ origem: "" })).toBe("Não informada");
-    expect(plataforma({ origem: NULL })).toBe("Não informada");
-    expect(plataforma({ origem: " (sem nome) " })).toBe("Não informada");
-  });
-});
-
-describe("niveis", () => {
-  it("finds every level the job states", () => {
-    expect(niveis({ senioridade: "Sênior (Tech Lead)" })).toEqual(["Sênior", "Liderança"]);
-    expect(niveis({ senioridade: "Estágio" })).toEqual(["Estágio"]);
-    expect(niveis({ senioridade: "Jr" })).toEqual(["Júnior"]);
-  });
-  it("says not informed when nothing is stated", () => {
-    expect(niveis({ senioridade: "" })).toEqual(["Não informado"]);
-    expect(niveis({ senioridade: NULL })).toEqual(["Não informado"]);
-  });
-});
-
-describe("empresaDe", () => {
-  it("trims the name and shows empty as not informed", () => {
-    expect(empresaDe({ empresa: "  Nubank " })).toBe("Nubank");
-    expect(empresaDe({ empresa: "   " })).toBe("Não informada");
-    expect(empresaDe({ empresa: NULL })).toBe("Não informada");
-  });
-});
-
-describe("stackDaVaga", () => {
-  it("reads technologies from title and requirements", () => {
-    expect(stackDaVaga({ titulo: "Engenheiro Python", requisitos: "Airflow e SQL" }, DICTIONARY)).toEqual(
-      expect.arrayContaining(["Python", "Airflow", "SQL"]),
-    );
-  });
-  it("tolerates missing title and requirements", () => {
-    expect(stackDaVaga({ titulo: NULL, requisitos: NULL }, DICTIONARY)).toEqual([]);
-  });
-});
 
 describe("contagem", () => {
   it("counts each option once per job, merging accents and case, most common first", () => {
@@ -74,11 +24,12 @@ describe("contagem", () => {
 });
 
 describe("filtrarVagas by platform, level and stack", () => {
+  // the labels come from the API (GET /jobs); the filters only compare them
   const jobs = [
-    job({ id: 1, origem: "Gupy (Itaú)", senioridade: "Sênior", requisitos: "Python e Airflow" }),
-    job({ id: 2, origem: "LinkedIn", senioridade: "Júnior", requisitos: "Python" }),
-    job({ id: 3, origem: "Gupy", senioridade: "Pleno", requisitos: "Java" }),
-  ].map((v) => ({ ...v, id: v.id + 9100, stack: stackDaVaga(v, DICTIONARY) }));
+    job({ id: 1, platform: "Gupy", levels: ["Sênior"], stack: ["Python", "Airflow"] }),
+    job({ id: 2, platform: "LinkedIn", levels: ["Júnior"], stack: ["Python"] }),
+    job({ id: 3, platform: "Gupy", levels: ["Pleno"], stack: ["Java"] }),
+  ].map((v) => ({ ...v, id: v.id + 9100 }));
   const ids = (f: Partial<typeof FILTROS_PADRAO>) => filtrarVagas(jobs, { ...FILTROS_PADRAO, ...f }).map((v) => v.id - 9100);
 
   it("keeps only the chosen platform", () => {
@@ -93,11 +44,13 @@ describe("filtrarVagas by platform, level and stack", () => {
     expect(ids({ stack: ["Python", "AIRFLOW"] })).toEqual([1]);
     expect(ids({ stack: ["Rust"] })).toEqual([]);
   });
-  it("treats a job without a computed stack as asking for nothing", () => {
-    expect(filtrarVagas([job({ id: 9200, requisitos: "Python" })], { ...FILTROS_PADRAO, stack: ["Python"] })).toEqual([]);
+  it("treats a job without labels as having none of them", () => {
+    const bare = [job({ id: 9200, requisitos: "Python" })];
+    for (const f of [{ stack: ["Python"] }, { nivel: ["Pleno"] }, { modalidade: ["Remoto"] }, { salario: ["Até R$ 5 mil"] }, { contrato: ["CLT"] }, { quero: ["saude"] }, { frente: ["Dados"] }, { plataforma: ["Gupy"] }])
+      expect(filtrarVagas(bare, { ...FILTROS_PADRAO, ...f })).toEqual([]);
   });
   it("shows only or hides the chosen companies", () => {
-    const mixed = [job({ id: 1, empresa: "Itaú" }), job({ id: 2, empresa: "Nubank" })];
+    const mixed = [job({ id: 1, company: "Itaú" }), job({ id: 2, company: "Nubank" })];
     expect(filtrarVagas(mixed, { ...FILTROS_PADRAO, empresas: ["Nubank"], empresasModo: "so" }).map((v) => v.id)).toEqual([2]);
     expect(filtrarVagas(mixed, { ...FILTROS_PADRAO, empresas: ["Nubank"], empresasModo: "sem" }).map((v) => v.id)).toEqual([1]);
   });
@@ -109,6 +62,11 @@ describe("sortJobs ties", () => {
     const newer = job({ id: 2, coletada_em: "2026-12-10", empresa: "alfa", titulo: "analista" });
     expect(sortJobs([older, newer], "empresa").map((v) => v.id)).toEqual([2, 1]);
     expect(sortJobs([older, newer], "titulo").map((v) => v.id)).toEqual([2, 1]);
+  });
+  it("puts the jobs with more benefits first", () => {
+    const few = job({ id: 1, benefits: ["saude"] });
+    const many = job({ id: 2, coletada_em: "2026-12-01", benefits: ["saude", "plr"] });
+    expect(sortJobs([few, many, job({ id: 3 })], "beneficios").map((v) => v.id)).toEqual([2, 1, 3]);
   });
   it("breaks equal collection dates by the higher id", () => {
     const a = job({ id: 1 });

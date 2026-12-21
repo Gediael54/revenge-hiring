@@ -64,11 +64,22 @@ export type Vaga = {
   plano_saude: string;
   contrato: string;
   frente: string;
-  /** the job's track, computed on the server from the track rules (lib/tracks.ts); not a column */
+  /** Labels the API computes from the rule tables (api/app/modules/jobs, GET /jobs); not columns. */
+  /** the match engine's track */
   track?: string;
-  /** the technologies the job asks for, computed on the server from the technology dictionary (lib/vagas.ts,
-   * stackDaVaga); not a column */
+  /** the technologies the job asks for (title and requirements) */
   stack?: string[];
+  /** seniority levels it states ("Sênior (Tech Lead)": Sênior and Liderança) */
+  levels?: string[];
+  work_mode?: string;
+  salary_band?: string;
+  contracts?: string[];
+  /** benefit keys (what the "Benefícios" filter keeps) and their names, in the same order */
+  benefits?: string[];
+  benefit_labels?: string[];
+  /** company name as the filter shows it; hiring platform ("Gupy", "LinkedIn"…) */
+  company?: string;
+  platform?: string;
   origem: string;
   tipo_fonte: string;
   idioma: "pt" | "en";
@@ -113,3 +124,13 @@ export type Perfil = {
 
 /** A row of affirmative_groups, for the profile screen. */
 export type AffirmativeGroup = { id: string; label: string };
+
+/** The filters' fixed options, in the API's order (GET /jobs). */
+export type JobOptions = {
+  track: string[];
+  level: string[];
+  work_mode: string[];
+  salary_band: string[];
+  contract: string[];
+  benefit: { value: string; label: string }[];
+};

@@ -8,7 +8,8 @@ import { supabaseServidor } from "@/lib/supabase/server";
 export const API_DOWN = "Não deu para falar com o servidor. Tente de novo.";
 export const SIGNED_OUT = "Entre de novo para continuar.";
 
-export type ApiResult<T> = { data: T; erro?: undefined } | { data?: undefined; erro: string };
+/** `status`: the API's HTTP status (404: not found); absent when the API did not answer or nobody is signed in. */
+export type ApiResult<T> = { data: T; erro?: undefined } | { data?: undefined; erro: string; status?: number };
 
 export async function callApi<T>(path: string, body?: unknown): Promise<ApiResult<T>> {
   const supabase = await supabaseServidor();
@@ -31,5 +32,5 @@ export async function callApi<T>(path: string, body?: unknown): Promise<ApiResul
   if (response.ok && answer !== null) return { data: answer as T };
   const detail = answer?.detail;
   // a message for the person comes as a string; anything else (validation lists, HTML of a proxy) is not shown
-  return { erro: response.status < 500 && typeof detail === "string" ? detail : API_DOWN };
+  return { erro: response.status < 500 && typeof detail === "string" ? detail : API_DOWN, status: response.status };
 }
