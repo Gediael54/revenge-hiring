@@ -236,7 +236,9 @@ Built on branch `feature/posts-engine` (2026-12-16), details in `docs/posts.md`;
          fields (`stories`, `not_understood`...); the site maps them when it calls the API
    - [x] `profiles.document` (2026-12-21): `documento.ts` (a whole resume into the profile); 20 fixture cases
          and the resume pasted in production give the same output
-   - [ ] `interview.ts` (gaps and answers), `resumeFromStories.ts` (one engine with the robot's `resume.py`)
+   - [x] `profiles.interview` (2026-12-21): `interview.ts` (gaps, questions, answers); 134 fixture cases, and
+         the gaps, job demand and questions of the 3 production profiles (200 jobs each) are the same
+   - [ ] `resumeFromStories.ts` (one engine with the robot's `resume.py`)
    - [ ] API routes the site calls (BFF); TypeScript engines and their tests deleted
 9. jobs module + site as BFF [#26]
 10. collection, resumes and content modules [#27]
