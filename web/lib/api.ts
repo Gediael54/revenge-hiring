@@ -11,7 +11,8 @@ export const SIGNED_OUT = "Entre de novo para continuar.";
 /** `status`: the API's HTTP status (404: not found); absent when the API did not answer or nobody is signed in. */
 export type ApiResult<T> = { data: T; erro?: undefined } | { data?: undefined; erro: string; status?: number };
 
-export async function callApi<T>(path: string, body?: unknown): Promise<ApiResult<T>> {
+/** GET without a body, POST with one; `method` for the others (PATCH saves part of a record). */
+export async function callApi<T>(path: string, body?: unknown, method?: "PATCH"): Promise<ApiResult<T>> {
   const supabase = await supabaseServidor();
   const {
     data: { session },
@@ -20,7 +21,7 @@ export async function callApi<T>(path: string, body?: unknown): Promise<ApiResul
   let response: Response;
   try {
     response = await fetch(`${process.env.API_URL}${path}`, {
-      method: body === undefined ? "GET" : "POST",
+      method: method ?? (body === undefined ? "GET" : "POST"),
       headers: { Authorization: `Bearer ${session.access_token}`, "Content-Type": "application/json" },
       body: body === undefined ? undefined : JSON.stringify(body),
       cache: "no-store",

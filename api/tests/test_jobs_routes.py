@@ -1,4 +1,5 @@
-"""The jobs endpoints (BFF): the account's list and one job, with the labels computed from the rule tables."""
+"""The jobs endpoints (BFF): the account's list and one job, with the labels computed from the rule tables,
+and the changes the job page saves (status, notes, edited resume)."""
 
 from __future__ import annotations
 
@@ -8,6 +9,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.modules.rules import track_options
+from app.shared.db import DatabaseError
 from tests.fake_postgrest import FakePostgrest
 from tests.listing_seed import seeded_listing_rows
 from tests.rules_samples import track_rows
@@ -122,3 +124,53 @@ def test_track_options_without_a_fallback() -> None:
         {"id": "b", "label": "B"},
     ]
     assert track_options(tracks, [{"track_id": "b", "position": 1}]) == ["B", "A"]
+
+
+def test_the_status_is_saved_when_the_database_accepts_it(api: TestClient, db_tables: dict[str, Any]) -> None:
+    r = api.patch("/jobs/7", json={"status": "Candidatei"})
+    assert (r.status_code, r.json()) == (200, {"message": "Status atualizado."})
+    assert db_tables["vagas"][0]["status"] == "Candidatei"
+    r = api.patch("/jobs/7", json={"status": "Contratado"})  # not in vagas_status_check
+    assert (r.status_code, r.json()) == (422, {"detail": "Status inválido."})
+    assert db_tables["vagas"][0]["status"] == "Candidatei"
+
+
+def test_the_notes_are_cut_at_the_limit_the_table_keeps(api: TestClient, db_tables: dict[str, Any]) -> None:
+    limit = next(s for s in db_tables["job_list_settings"] if s["key"] == "max_notes_chars")
+    assert limit["value"] == "5000"
+    limit["value"] = "5"
+    assert api.patch("/jobs/7", json={"notes": "ligar amanhã"}).json() == {"message": "Notas salvas."}
+    assert db_tables["vagas"][0]["notas"] == "ligar"
+
+
+def test_the_edited_resume_is_saved_complete_without_empty_items(
+    api: TestClient, db_tables: dict[str, Any]
+) -> None:
+    resume = {"nome": "Ana", "contatos": [{"texto": "ana@x"}, {"texto": " "}], "certificacoes": ["AWS", ""]}
+    assert api.patch("/jobs/7", json={"resume": resume}).json() == {"message": "Currículo salvo."}
+    saved = db_tables["vagas"][0]["curriculo_editado"]
+    assert (saved["nome"], saved["contatos"], saved["certificacoes"]) == (
+        "Ana",
+        [{"texto": "ana@x", "url": ""}],
+        ["AWS"],
+    )
+    assert saved["experiencias"] == []
+    # null: back to the robot's resume
+    assert api.patch("/jobs/7", json={"resume": None}).json() == {"message": "Currículo original restaurado."}
+    assert db_tables["vagas"][0]["curriculo_editado"] is None
+
+
+def test_a_change_needs_a_field_and_a_job_this_person_sees(api: TestClient) -> None:
+    r = api.patch("/jobs/7", json={})
+    assert (r.status_code, r.json()) == (422, {"detail": "Nada para salvar."})
+    r = api.patch("/jobs/99", json={"status": "Nova"})  # missing, or another person's (RLS changes nothing)
+    assert (r.status_code, r.json()) == (404, {"detail": "Vaga não encontrada."})
+
+
+def test_other_database_errors_are_not_taken_for_an_invalid_status(
+    api: TestClient, wire: FakePostgrest
+) -> None:
+    wire.down = True
+    with pytest.raises(DatabaseError) as error:
+        api.patch("/jobs/7", json={"status": "Nova"})
+    assert error.value.code is None

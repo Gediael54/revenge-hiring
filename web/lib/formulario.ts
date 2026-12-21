@@ -1,5 +1,5 @@
 import { normalizar, paraTexto, type PerfilEstruturado } from "./perfil";
-import { MODALIDADES, STATUS, type Modalidade, type Perfil, type Status } from "./tipos";
+import { MODALIDADES, type Modalidade, type Perfil } from "./tipos";
 
 /** "python, go\njava" -> ["python", "go", "java"] (vírgula ou quebra de linha, sem repetidos). */
 export function lista(texto: FormDataEntryValue | null): string[] {
@@ -70,10 +70,6 @@ export function perfilDoFormulario(fd: FormData): { dados: DadosPerfil } | { err
       grupos_afirmativos: [...new Set(fd.getAll("grupos_afirmativos").map(String).filter(Boolean))],
     },
   };
-}
-
-export function statusValido(s: unknown): s is Status {
-  return typeof s === "string" && (STATUS as readonly string[]).includes(s);
 }
 
 export function urlValida(texto: string): boolean {

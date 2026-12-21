@@ -6,11 +6,10 @@ import { callApi } from "@/lib/api";
 import type { Exchange, MapItem, Question, Relatorio } from "@/lib/interviewTypes";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { pedidoDoFormulario, perfilDoFormulario, statusValido, urlValida } from "@/lib/formulario";
+import { pedidoDoFormulario, perfilDoFormulario, urlValida } from "@/lib/formulario";
 import { checkPage, findDuplicate } from "@/lib/careerSites";
 import { dispararRobo } from "@/lib/github";
 import { supabaseServidor } from "@/lib/supabase/server";
-import { normalizar, limpar } from "@/lib/curriculo";
 import type { Curriculo } from "@/lib/tipos";
 
 export type Retorno = { erro?: string; ok?: string };
@@ -51,30 +50,30 @@ export async function sair() {
 }
 
 // ------------------------------------------------------------------ vagas
+/** Saves part of a job through the API (PATCH /jobs/{id}), which checks it and answers the message to show. */
+async function changeJob(id: number, change: { status?: string; notes?: string; resume?: Curriculo | null }) {
+  const r = await callApi<{ message: string }>(`/jobs/${id}`, change, "PATCH");
+  return r.erro !== undefined ? { erro: r.erro } : { ok: r.data.message };
+}
+
 export async function mudarStatus(id: number, status: string): Promise<Retorno> {
-  if (!statusValido(status)) return { erro: "Status inválido." };
-  const supabase = await supabaseServidor();
-  const { error } = await supabase.from("vagas").update({ status }).eq("id", id);
-  if (error) return { erro: error.message };
-  revalidatePath("/");
-  revalidatePath(`/vagas/${id}`);
-  return { ok: "Status atualizado." };
+  const r = await changeJob(id, { status });
+  if (r.ok) {
+    revalidatePath("/");
+    revalidatePath(`/vagas/${id}`);
+  }
+  return r;
 }
 
 export async function salvarNotas(id: number, notas: string): Promise<Retorno> {
-  const supabase = await supabaseServidor();
-  const { error } = await supabase.from("vagas").update({ notas: notas.slice(0, 5000) }).eq("id", id);
-  return error ? { erro: error.message } : { ok: "Notas salvas." };
+  return changeJob(id, { notes: notas });
 }
 
 /** null restaura o currículo gerado pelo robô. */
 export async function salvarCurriculo(id: number, curriculo: Curriculo | null): Promise<Retorno> {
-  const supabase = await supabaseServidor();
-  const valor = curriculo ? limpar(normalizar(curriculo)) : null;
-  const { error } = await supabase.from("vagas").update({ curriculo_editado: valor }).eq("id", id);
-  if (error) return { erro: error.message };
-  revalidatePath(`/vagas/${id}`);
-  return { ok: curriculo ? "Currículo salvo." : "Currículo original restaurado." };
+  const r = await changeJob(id, { resume: curriculo });
+  if (r.ok) revalidatePath(`/vagas/${id}`);
+  return r;
 }
 
 /**

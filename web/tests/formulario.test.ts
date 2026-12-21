@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { inteiro, lista, pedidoDoFormulario, perfilDoFormulario, perfilEstruturado, statusValido, urlValida } from "@/lib/formulario";
+import { inteiro, lista, pedidoDoFormulario, perfilDoFormulario, perfilEstruturado, urlValida } from "@/lib/formulario";
 import { vazio } from "@/lib/perfil";
 
 function form(campos: Record<string, string | string[]>): FormData {
@@ -86,10 +86,7 @@ describe("pedidoDoFormulario", () => {
 });
 
 describe("validadores", () => {
-  it("status e url", () => {
-    expect(statusValido("Candidatei")).toBe(true);
-    expect(statusValido("Qualquer")).toBe(false);
-    expect(statusValido(3)).toBe(false);
+  it("url", () => {
     expect(urlValida("https://a.com")).toBe(true);
     expect(urlValida("ftp://a.com")).toBe(false);
     expect(urlValida("nada")).toBe(false);

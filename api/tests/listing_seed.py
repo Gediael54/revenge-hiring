@@ -10,6 +10,7 @@ MIGRATIONS = Path(__file__).parents[2] / "supabase" / "migrations"
 MIGRATION = MIGRATIONS / "20261221150000_job_list_rules.sql"
 # later migrations that change the seeded work modes: (label, position, pattern or None to keep it)
 WORK_MODE_ORDER = MIGRATIONS / "20261221160000_work_mode_order.sql"
+NOTES_LIMIT = MIGRATIONS / "20261221170000_job_notes_limit.sql"
 _TEXT = r"'((?:[^']|'')*)'"
 _LABEL = re.compile(rf"\('(\w+)', (\d+), {_TEXT}, (null|'\w+'), {_TEXT}\)")
 _BAND = re.compile(rf"\((\d+), {_TEXT}, (\d+|null)\)")
@@ -57,5 +58,10 @@ def seeded_listing_rows() -> dict[str, list[dict[str, Any]]]:
             {"position": int(p), "label": _text(label), "max_monthly": None if m == "null" else int(m)}
             for p, label, m in _BAND.findall(bands_sql)
         ],
-        "job_list_settings": [{"key": k, "value": _text(v)} for k, v in _SETTING.findall(settings_sql)],
+        "job_list_settings": [
+            {"key": k, "value": _text(v)}
+            for k, v in _SETTING.findall(
+                settings_sql + NOTES_LIMIT.read_text(encoding="utf-8").split("values")[-1]
+            )
+        ],
     }
