@@ -256,6 +256,16 @@ Built on branch `feature/posts-engine` (2026-12-16), details in `docs/posts.md`;
          the "Meu perfil" form's text format (`lib/perfil.ts`, `lib/formulario.ts`) and the resume editor's
          cleanup before saving (`lib/curriculo.ts`)
 9. jobs module + site as BFF [#26]
+   - [x] The job list's labels as data (2026-12-21): tables `job_label_rules` (level, work mode, contract,
+         benefit, platform patterns), `salary_bands`, `job_list_settings`, seeded with the site's lists;
+         `jobs.ListingRules` reads them. Same labels as the site for the 3,268 production jobs and 487 calls of
+         the site's tests (`api/tests/fixtures/job_listing_parity.json`). The tech chips are
+         `profiles.technologies_in` (same on all 3,268)
+   - [ ] Track shown on the list: the match engine's `rules.job_track`, not the site's copy (`lib/tracks.ts`
+         disagrees with the engine on 44 of 3,268 jobs, e.g. "Analista de Ciência de Dados" shown as Backend;
+         the site's own comment says both agree, so the engine wins)
+   - [ ] `GET /jobs` (the account's jobs with their labels, search, last run) and the site's list calls it;
+         `lib/tracks.ts`, `lib/jobFields.ts`, `lib/beneficios.ts` and the label helpers of `lib/vagas.ts` deleted
 10. collection, resumes and content modules [#27]
 11. English everywhere: tables and columns renamed by migrations (`vagas.frente`, `perfis`, ...) [#28]
 
