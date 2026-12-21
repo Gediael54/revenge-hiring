@@ -4,16 +4,15 @@ import { useState } from "react";
 import { answerInterview, type InterviewReturn } from "@/app/acoes";
 import Notice from "@/components/Notice";
 import { SEND_FAILED, useServerForm } from "@/components/useServerForm";
-import type { MapItem, Question } from "@/lib/interview";
+import type { MapItem, Question } from "@/lib/interviewTypes";
 
 /**
  * The interview without AI: one question at a time, from the gaps of the profile map, highest priority first
- * (lib/interview.ts, wording in the table interview_questions). The answer goes through the rules and comes back
+ * (by the API, wording in the table interview_questions). The answer goes through the rules and comes back
  * with the scope's questions read again, so the next one shows without waiting for the revalidated page (issue #37);
  * a page that arrives later still wins. "Pular" moves on for this visit only, "não tenho" is not asked again.
  */
 export default function Interview({
-  perfilId,
   scope,
   questions,
   map,
@@ -21,7 +20,6 @@ export default function Interview({
   intro,
   done,
 }: {
-  perfilId: string;
   /** "base" or "job:<id>": which questions the answer brings back (app/interviewData.ts) */
   scope: string;
   questions: Question[];
@@ -81,7 +79,6 @@ export default function Interview({
 
       {current ? (
         <form onSubmit={send} className="formulario space-y-2">
-          <input type="hidden" name="perfil_id" value={perfilId} />
           <input type="hidden" name="scope" value={scope} />
           <input type="hidden" name="question" value={JSON.stringify(current)} />
           <label className="block">

@@ -1,6 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { tecnologiasEm } from "./organizar";
-import type { TechDictionary } from "./technologies";
+import { tecnologiasEm, type TechDictionary } from "./technologies";
 import type { Vaga } from "./tipos";
 
 /**

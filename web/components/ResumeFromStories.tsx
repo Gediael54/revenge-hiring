@@ -9,7 +9,7 @@ import type { Curriculo } from "@/lib/tipos";
 
 /**
  * "Montar das minhas histórias" (#17): the resume for this job from the stories of Minha base, without AI
- * (lib/resumeFromStories.ts). It becomes the job's edited resume, so the editor and the PDF below show it; an
+ * (by the API: api/app/modules/resumes). It becomes the job's edited resume, so the editor and the PDF below show it; an
  * edited resume is only replaced after confirming. The built resume goes to `onBuilt` (JobResume hands it to the
  * editor); plain state, no transition, so nothing waits for the router (issue #37).
  */

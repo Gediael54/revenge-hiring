@@ -1,27 +1,26 @@
 import { notFound } from "next/navigation";
 import MinhaBase from "@/components/MinhaBase";
-import { baseQuestions, loadDemandJobs, loadInterviewData } from "@/app/interviewData";
+import { loadScopeQuestions } from "@/app/interviewData";
+import { deTexto, normalizar } from "@/lib/perfil";
 import { supabaseServidor } from "@/lib/supabase/server";
 
 /**
- * "Minha base" of the account's only profile: the interview over the profile map's gaps (questions from the table
- * interview_questions) and the raw-text box. RLS shows each person just their own profile, entries and jobs.
+ * "Minha base" of the account's only profile: the interview over the profile map's gaps (asked of the API) and
+ * the raw-text box. RLS shows each person just their own profile, entries and jobs.
  */
 export default async function Base() {
   const supabase = await supabaseServidor();
   // independent queries: all at once
-  const [data, jobs, { data: entradas }] = await Promise.all([
-    loadInterviewData(supabase),
-    loadDemandJobs(supabase),
+  const [{ data: perfil }, { questions, map }, { data: entradas }] = await Promise.all([
+    supabase.from("perfis").select("nome, perfil, perfil_estruturado").maybeSingle(),
+    loadScopeQuestions("base"),
     supabase.from("entradas_perfil").select("id, texto, relatorio, criado_em").order("criado_em", { ascending: false }).limit(30),
   ]);
-  if (!data) notFound();
-  const { questions, map } = baseQuestions(data, jobs);
+  if (!perfil) notFound();
   return (
     <MinhaBase
-      perfilId={data.perfilId}
-      nome={data.nome}
-      base={data.state.base}
+      nome={perfil.nome}
+      base={perfil.perfil_estruturado ? normalizar(perfil.perfil_estruturado) : deTexto(perfil.perfil ?? "")}
       questions={questions}
       map={map}
       entradas={entradas ?? []}

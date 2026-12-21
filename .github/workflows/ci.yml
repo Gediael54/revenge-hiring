@@ -120,12 +120,19 @@ jobs:
         with:
           path: ~/.cache/ms-playwright
           key: playwright-${{ hashFiles('web/package-lock.json') }}
+      - name: API (the site's backend) against the local Supabase
+        working-directory: api
+        run: |
+          pip install -e ".[serve]"
+          nohup uvicorn app.main:app --host 127.0.0.1 --port 8000 > "$RUNNER_TEMP/api.log" 2>&1 &
+          for _ in $(seq 30); do curl -sf http://127.0.0.1:8000/health && exit 0; sleep 1; done
+          cat "$RUNNER_TEMP/api.log"; exit 1
       - name: Regras de frente lidas do banco + build do site apontando para o Supabase local
         working-directory: web
         run: |
           npm ci
           npx vitest run tests/tracks.integration.test.ts
-          printf 'NEXT_PUBLIC_SUPABASE_URL=%s\nNEXT_PUBLIC_SUPABASE_ANON_KEY=%s\n' "$SUPABASE_URL" "$SUPABASE_ANON_KEY" > .env.local
+          printf 'NEXT_PUBLIC_SUPABASE_URL=%s\nNEXT_PUBLIC_SUPABASE_ANON_KEY=%s\nAPI_URL=http://127.0.0.1:8000\n' "$SUPABASE_URL" "$SUPABASE_ANON_KEY" > .env.local
           npm run build
           npx playwright install chromium
           npx playwright install-deps chromium
@@ -140,6 +147,9 @@ jobs:
           # the flow test counts exact jobs, so the volume goes in after it, for the layout sweep only
           psql "$DB_URL" -q -v ON_ERROR_STOP=1 -f e2e/semear-volume.sql
           npx playwright test e2e/layout.spec.ts
+      - name: API log
+        if: failure()
+        run: cat "$RUNNER_TEMP/api.log" || true
       - uses: actions/upload-artifact@v4
         if: failure()
         with:

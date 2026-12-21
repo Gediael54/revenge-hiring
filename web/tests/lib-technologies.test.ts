@@ -1,7 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { tecnologiasEm } from "@/lib/organizar";
-import { buildTechDictionary, loadTechDictionary, plain, type TechRows } from "@/lib/technologies";
+import { buildTechDictionary, chave, loadTechDictionary, plain, tecnologiasEm, type TechRows } from "@/lib/technologies";
 import { DICTIONARY } from "./support/dictionary";
 
 // a small, synthetic catalog; the real one is the seed snapshot in tests/support/dictionary.ts
@@ -87,5 +86,35 @@ describe("loadTechDictionary", () => {
   it("fails loudly when a table cannot be read", async () => {
     for (const table of Object.keys(TABLES))
       await expect(loadTechDictionary(client(table))).rejects.toThrow("technology dictionary: denied");
+  });
+});
+
+describe("tecnologiasEm", () => {
+  it("finds technologies with the dictionary, longest form first, Go only with a capital G", () => {
+    expect(tecnologiasEm("Carga com Apache Airflow e Python em Go", DICTIONARY)).toEqual(["Apache Airflow", "Python", "Go"]);
+    expect(tecnologiasEm("vou go embora", DICTIONARY)).toEqual([]);
+  });
+
+  it("keeps the longest name when two terms start at the same place", () => {
+    expect(tecnologiasEm("Pipelines no AWS Glue", DICTIONARY)).toEqual(["AWS Glue"]);
+  });
+
+  it("skips a shorter term that falls inside a longer one already found", () => {
+    expect(tecnologiasEm("Orquestrei com Apache Airflow", DICTIONARY)).toEqual(["Apache Airflow"]);
+  });
+
+  it("lists a name once when two terms find it in different places", () => {
+    const twice = {
+      ...DICTIONARY,
+      terms: [
+        { nome: "Go", formas: ["Go"], area: "" },
+        { nome: "go", formas: ["go"], area: "" },
+      ],
+    };
+    expect(tecnologiasEm("go para Go", twice)).toEqual(["go"]);
+  });
+
+  it("compares names without accents, case or punctuation", () => {
+    expect(chave("  Node.js / C#  é ")).toBe("node.js / c# e");
   });
 });

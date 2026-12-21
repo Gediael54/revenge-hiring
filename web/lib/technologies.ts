@@ -85,3 +85,50 @@ export async function loadTechDictionary(supabase: SupabaseClient): Promise<Tech
     caseSensitive: caseSensitive.data as CaseSensitiveRow[],
   });
 }
+
+// ------------------------------------------------------------------ technologies named in a text
+const semAcento = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "");
+/** Comparison key of a technology name: accent-free, lowercase, punctuation as spaces. */
+export const chave = (s: string) => semAcento(s).toLowerCase().replace(/[^a-z0-9+#/.]+/g, " ").trim();
+const escapar = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+const PADROES = new Map<string, RegExp>();
+function padrao(forma: string, sensivel: boolean): RegExp {
+  const k = `${sensivel ? "=" : "~"}${forma}`;
+  const pronto = PADROES.get(k);
+  if (pronto) return pronto;
+  const r = criarPadrao(forma, sensivel);
+  PADROES.set(k, r);
+  return r;
+}
+function criarPadrao(forma: string, sensivel: boolean): RegExp {
+  const corpo = escapar(sensivel ? forma : semAcento(forma).toLowerCase());
+  return new RegExp(`(?<![A-Za-z0-9])${corpo}(?![A-Za-z0-9])`, sensivel ? "" : "");
+}
+
+/** Technologies the sentence names, in the order they appear, written as the dictionary/profile writes them. */
+export function tecnologiasEm(texto: string, dictionary: TechDictionary): string[] {
+  const frase = texto.normalize("NFC");
+  const plano = semAcento(frase).toLowerCase();
+  const achados: { nome: string; pos: number; tam: number }[] = [];
+  for (const t of dictionary.terms) {
+    for (const f of t.formas) {
+      const sensivel = dictionary.caseSensitive.has(f.toLowerCase());
+      const m = padrao(f, sensivel).exec(sensivel ? semAcento(frase) : plano);
+      if (m) {
+        // as the person wrote it ("Airflow", not the dictionary's "Apache Airflow")
+        achados.push({ nome: frase.slice(m.index, m.index + m[0].length), pos: m.index, tam: m[0].length });
+        break;
+      }
+    }
+  }
+  // "Apache Airflow" beats "Airflow" at the same place; keep one name per place
+  achados.sort((a, b) => a.pos - b.pos || b.tam - a.tam);
+  const out: string[] = [];
+  let fim = -1;
+  for (const a of achados) {
+    if (a.pos < fim) continue;
+    if (!out.some((x) => chave(x) === chave(a.nome))) out.push(a.nome);
+    fim = a.pos + a.tam;
+  }
+  return out;
+}
