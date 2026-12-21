@@ -85,6 +85,15 @@ class InterviewReport(Report):
     key: str = ""
     dismissed: bool = False
 
+    def to_json(self) -> dict[str, Any]:
+        return {
+            **super().to_json(),
+            "preenchidos": self.filled or [],
+            "question": self.question,
+            "key": self.key,
+            "dismissed": self.dismissed,
+        }
+
 
 @dataclass
 class Answer:

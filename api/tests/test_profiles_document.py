@@ -14,7 +14,7 @@ import pytest
 
 from app.modules.profiles import document
 from app.modules.rules import TechDictionary
-from tests.test_profiles_organizer import _dictionary, _new_ids_as_placeholder, _report
+from tests.test_profiles_organizer import _dictionary, _new_ids_as_placeholder
 
 FIXTURE = json.loads(
     (Path(__file__).parent / "fixtures" / "document_parity.json").read_text(encoding="utf-8")
@@ -24,7 +24,7 @@ DICTIONARIES = [_dictionary(d) for d in FIXTURE["dictionaries"]]
 
 def _read(text: str, profile: dict[str, Any], d: TechDictionary) -> object:
     p, r = document.read_document(text, profile, d)
-    return {"perfil": p, "relatorio": {"preenchidos": r.filled, **_report(r)}}
+    return {"perfil": p, "relatorio": r.to_json()}
 
 
 CALLS: dict[str, Callable[..., object]] = {"lerDocumento": _read, "ehDocumento": document.is_document}

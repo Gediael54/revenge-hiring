@@ -3,9 +3,11 @@ of experience) and ``ProfileView``, what the match decision reads. ``base`` is t
 it (ported from web/lib/perfil.ts); the raw-text organizer and the resume import follow in step 8
 (docs/plan.md)."""
 
-from .interview import canonical
+from .interview import canonical, profile_state
 from .organizer import JS_B, profile_terms, technologies_in
 from .organizer import key as term_key
+from .routes import router
+from .store import load_dictionary, load_job, load_profile
 from .structured import (
     STORY_KEYS,
     ProfileData,
@@ -39,12 +41,17 @@ __all__ = [
     "evidence_text",
     "has_skill",
     "is_usable",
+    "load_dictionary",
+    "load_job",
+    "load_profile",
     "match_skills",
     "most_recent",
     "normalize",
     "normalize_achievement",
     "period_months",
+    "profile_state",
     "profile_terms",
+    "router",
     "split_items",
     "technologies_in",
     "term_key",
