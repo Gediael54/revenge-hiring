@@ -234,8 +234,8 @@ Built on branch `feature/posts-engine` (2026-12-16), details in `docs/posts.md`;
    - [x] `profiles.organizer` + `rules.TechDictionary` (2026-12-21): `organizar.ts` and `buildTechDictionary`;
          342 fixture cases and the one text pasted in production give the same output. The report has English
          fields (`stories`, `not_understood`...); the site maps them when it calls the API
-   - [ ] `documento.ts` (imported resume), `interview.ts` (gaps and answers), `resumeFromStories.ts` (one engine
-         with the robot's `resume.py`)
+   - [x] `profiles.document` (2026-12-21): `documento.ts` (a whole resume into the profile); 20 fixture cases
+   - [ ] `interview.ts` (gaps and answers), `resumeFromStories.ts` (one engine with the robot's `resume.py`)
    - [ ] API routes the site calls (BFF); TypeScript engines and their tests deleted
 9. jobs module + site as BFF [#26]
 10. collection, resumes and content modules [#27]
