@@ -186,7 +186,8 @@ def test_only_the_main_track_makes_a_job_near() -> None:
     side = decide(job("Full Stack Engineer (AI)", "Requisitos:\n- Python\n- SQL"), data, tracks=rules)
     assert not side.is_match and side.rule == "track"
     # the same AI work as the main track is still near
-    assert decide(job("AI Engineer", "Requisitos:\n- Python\n- SQL"), data, tracks=rules).rule == "related_track"
+    ai_job = job("AI Engineer", "Requisitos:\n- Python\n- SQL")
+    assert decide(ai_job, data, tracks=rules).rule == "related_track"
 
 
 def test_without_a_structured_profile_the_score_alone_rules_nothing_out() -> None:
