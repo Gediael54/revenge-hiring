@@ -5,7 +5,9 @@
 export const RULE_LABELS: Record<string, string> = {
   closed: "vaga encerrada",
   abroad: "exige morar fora",
+  affirmative: "vaga afirmativa",
   work_mode: "modalidade",
+  city: "cidade",
   salary: "salário",
   unwanted_title: "título que você não quer",
   unwanted_track: "frente que você não quer",

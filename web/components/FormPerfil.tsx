@@ -9,12 +9,12 @@ import EditorMeuPerfil from "@/components/EditorMeuPerfil";
 import { useServerForm } from "@/components/useServerForm";
 import { deTexto, normalizar } from "@/lib/perfil";
 import HelpTip from "@/components/HelpTip";
-import { MODALIDADES, type Perfil } from "@/lib/tipos";
+import { type AffirmativeGroup, MODALIDADES, type Perfil } from "@/lib/tipos";
 
 /** "Meu perfil": the account's only profile (created with the account, so there is nothing to create or delete here). */
-type Props = { perfil: Perfil };
+type Props = { perfil: Perfil; groups?: AffirmativeGroup[] };
 
-export default function FormPerfil({ perfil: p }: Props) {
+export default function FormPerfil({ perfil: p, groups = [] }: Props) {
   // useServerForm (issue #37); the fields are the profile itself, so they stay as saved
   const [estado, acao, pendente] = useServerForm<Retorno>(salvarPerfil, {}, { reset: false });
   // perfis antigos só têm o texto: o editor abre com o que deTexto conseguir ler dele
@@ -65,6 +65,34 @@ export default function FormPerfil({ perfil: p }: Props) {
             ))}
           </div>
         </fieldset>
+        <label className="block text-sm">
+          <span className="flex flex-wrap items-center gap-1.5">
+            Cidades para presencial ou híbrido{" "}
+            <HelpTip label="Cidades para presencial ou híbrido">
+              Separe por vírgula. Vaga presencial ou híbrida em outra cidade é descartada. Vazio = qualquer cidade.
+            </HelpTip>
+          </span>
+          <input name="cidades_aceitas" defaultValue={p.cidades_aceitas.join(", ")} placeholder="Ex.: Recife, Caruaru" className="campo mt-1" />
+        </label>
+        {groups.length > 0 && (
+          <fieldset className="text-sm">
+            <legend className="flex flex-wrap items-center gap-1.5">
+              Vagas afirmativas (opcional){" "}
+              <HelpTip label="Vagas afirmativas">
+                Só você vê o que marcar aqui. Vaga reservada a um grupo que você não marcou é descartada; vaga que só dá
+                preferência a um grupo continua entrando.
+              </HelpTip>
+            </legend>
+            <div className="mt-1 flex flex-wrap gap-4">
+              {groups.map((g) => (
+                <label key={g.id} className="flex items-center gap-1.5">
+                  <input type="checkbox" name="grupos_afirmativos" value={g.id} defaultChecked={p.grupos_afirmativos.includes(g.id)} />{" "}
+                  {g.label}
+                </label>
+              ))}
+            </div>
+          </fieldset>
+        )}
         <div className="grid gap-4 sm:grid-cols-3">
           <label className="text-sm">
             <span className="flex flex-wrap items-center gap-1.5">Salário mínimo (R$/mês) <HelpTip label="Salário mínimo (R$/mês)">Só descarta se a vaga informar valor menor. 0 = sem mínimo.</HelpTip></span>

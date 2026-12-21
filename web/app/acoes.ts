@@ -233,7 +233,7 @@ export async function answerInterview(prev: InterviewReturn, fd: FormData): Prom
 
   const supabase = await supabaseServidor();
   const [{ data: perfil }, dictionary] = await Promise.all([
-    supabase.from("perfis").select("id, perfil, perfil_estruturado, cargos, modalidades, salario_minimo").eq("id", perfilId).maybeSingle(),
+    supabase.from("perfis").select("id, perfil, perfil_estruturado, cargos, modalidades, salario_minimo, cidades_aceitas").eq("id", perfilId).maybeSingle(),
     loadTechDictionary(supabase),
   ]);
   if (!perfil) return { history, erro: "Perfil não encontrado.", texto };

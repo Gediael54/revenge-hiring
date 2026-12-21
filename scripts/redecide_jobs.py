@@ -30,7 +30,7 @@ def main() -> int:
     args = ap.parse_args()
     db = Banco()
     use_catalog(db)
-    match = MatchSettings(threshold=args.threshold, tracks=db.track_rules())
+    match = MatchSettings(threshold=args.threshold, tracks=db.track_rules(), eligibility=db.eligibility())
     for row in db.perfis_ativos():
         perfil = Perfil.do_banco(row, {"incluir": ".", "excluir": "^$", "localizacao_ok": "."})
         p = plan(perfil, db.vagas_do_perfil(perfil.id, COLUMNS), match)

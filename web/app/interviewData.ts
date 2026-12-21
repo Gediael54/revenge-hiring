@@ -35,7 +35,7 @@ export type InterviewData = {
  */
 export async function loadInterviewData(supabase: SupabaseClient): Promise<InterviewData | null> {
   const [{ data: perfil }, rows, { data: dismissed }, dictionary] = await Promise.all([
-    supabase.from("perfis").select("id, nome, perfil, perfil_estruturado, cargos, modalidades, salario_minimo").maybeSingle(),
+    supabase.from("perfis").select("id, nome, perfil, perfil_estruturado, cargos, modalidades, salario_minimo, cidades_aceitas").maybeSingle(),
     loadInterviewQuestions(supabase),
     supabase.from("entradas_perfil").select("relatorio").eq("relatorio->>dismissed", "true"),
     loadTechDictionary(supabase),

@@ -66,6 +66,8 @@ export function perfilDoFormulario(fd: FormData): { dados: DadosPerfil } | { err
       palavras_incluir: lista(fd.get("palavras_incluir")),
       palavras_excluir: lista(fd.get("palavras_excluir")),
       max_vagas_dia: inteiro(fd.get("max_vagas_dia"), 0, 200, 0),
+      cidades_aceitas: lista(fd.get("cidades_aceitas")),
+      grupos_afirmativos: [...new Set(fd.getAll("grupos_afirmativos").map(String).filter(Boolean))],
     },
   };
 }

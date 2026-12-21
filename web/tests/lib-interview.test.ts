@@ -32,7 +32,10 @@ import { DICTIONARY } from "./support/dictionary";
 
 /** The seeded rows, read from the migration itself: the tests check the data the site really asks. */
 function seededRows(): QuestionRow[] {
-  const sql = readFileSync(resolve(process.cwd(), "../supabase/migrations/20261217140000_interview_questions.sql"), "utf8");
+  // every migration that seeds interview_questions
+  const sql = ["20261217140000_interview_questions.sql", "20261221110000_city_and_affirmative_rules.sql"]
+    .map((f) => readFileSync(resolve(process.cwd(), "../supabase/migrations", f), "utf8"))
+    .join("\n");
   const s = "'((?:[^']|'')*)'";
   const row = new RegExp(`\\('(\\w+)', (\\d+), ${s},\\s*${s},\\s*${s}\\)`, "g");
   return [...sql.matchAll(row)].map((m) => ({
@@ -55,6 +58,7 @@ function state(base: Partial<PerfilEstruturado> = {}, extra: Partial<ProfileStat
     roles: "Engenheiro de Dados",
     workModes: ["Remoto"],
     minimumSalary: 8000,
+    acceptedCities: [],
     ...extra,
   };
 }
@@ -279,6 +283,22 @@ describe("answers parsed by rules", () => {
     expect(answerQuestion(ask(st, "city"), "Recife", { ...st, base: { ...st.base, contatos: { ...st.base.contatos, cidade: "Olinda" } } }, DICTIONARY).state.base.contatos.cidade).toBe("Olinda / Recife");
   });
 
+  it("asks for the accepted cities once the profile accepts on-site or hybrid work, and adds the answer", () => {
+    expect(findGaps(state()).some((g) => g.kind === "accepted_cities")).toBe(false); // remote only
+    const st = state({}, { workModes: ["Remoto", "Híbrido"] });
+    const q = ask(st, "accepted_cities");
+    expect(q.text).toBe("Em quais cidades você aceita trabalhar presencial ou híbrido? Separe por vírgula.");
+    const answer = answerQuestion(q, "Recife, Caruaru ou Olinda\nRecife", st, DICTIONARY);
+    expect(answer.columns).toEqual({ cidades_aceitas: ["Recife", "Caruaru", "Olinda"] });
+    expect(answer.state.acceptedCities).toEqual(["Recife", "Caruaru", "Olinda"]);
+    expect(answer.report.preenchidos).toEqual(["Cidades para presencial ou híbrido: Recife, Caruaru, Olinda"]);
+    expect(findGaps(answer.state).some((g) => g.kind === "accepted_cities")).toBe(false);
+    // added to what is there
+    const more = answerQuestion(q, "Recife; João Pessoa", { ...st, acceptedCities: ["Recife"] }, DICTIONARY);
+    expect(more.columns).toEqual({ cidades_aceitas: ["Recife", "João Pessoa"] });
+    expect(answerQuestion(q, " , ", st, DICTIONARY).report.naoEntendidas).toEqual([","]);
+  });
+
   it("the first experience goes through the organizer", () => {
     const st = state();
     const a = answerQuestion(ask(st, "first_experience"), "Unimed Caruaru — Engenheiro de Software (mai/2026 – atual)", st, DICTIONARY);
@@ -342,6 +362,9 @@ describe("reading what the site stores", () => {
     expect(old).toMatchObject({ roles: "", workModes: [], minimumSalary: 0 });
     expect(old.base.contatos.nome).toBe("Ana");
     expect(profileState({ perfil: null, perfil_estruturado: null, cargos: "", modalidades: [], salario_minimo: 0 }).base.experiencias).toEqual([]);
+    expect(old.acceptedCities).toEqual([]);
+    const cities = profileState({ perfil: "", perfil_estruturado: null, cargos: "", modalidades: [], salario_minimo: 0, cidades_aceitas: ["Recife"] });
+    expect(cities.acceptedCities).toEqual(["Recife"]);
   });
 
   it("collects the keys answered no before", () => {

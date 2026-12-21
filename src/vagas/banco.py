@@ -14,6 +14,7 @@ import requests
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
+    from app.modules.matching import EligibilityRules
     from app.modules.rules import Catalog, TrackRules
 
 log = logging.getLogger(__name__)
@@ -50,6 +51,13 @@ class Banco:
 
         tables = ("tracks", "track_rules", "track_neighbors", "track_promotions", "track_settings")
         return TrackRules.from_rows(*(self._get_tudo(t, {"select": "*"}) for t in tables))
+
+    def eligibility(self) -> "EligibilityRules":
+        """Who may apply: the affirmative groups and the match settings (tables affirmative_groups, match_settings)."""
+        from app.modules.matching import EligibilityRules
+
+        return EligibilityRules.from_rows(self._get_tudo("affirmative_groups", {"select": "*"}),
+                                          self._get_tudo("match_settings", {"select": "*"}))
 
     def catalog(self) -> "Catalog":
         """The engines' catalog: areas, track groups and the technology vocabulary (tables in CATALOG_TABLES)."""
