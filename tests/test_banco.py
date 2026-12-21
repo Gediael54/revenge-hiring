@@ -227,6 +227,17 @@ def test_track_rules_reads_the_five_tables():
     assert rules.related_penalty == 10
 
 
+def test_eligibility_reads_the_groups_and_the_match_settings():
+    b, s = _banco(
+        Resposta([{"id": "women", "position": 10, "label": "Mulheres", "pattern": r"\bmulheres\b"}]),
+        Resposta([{"key": "placeless_location_pattern", "value": "brasil"}]),
+    )
+    rules = b.eligibility()
+    assert [c["url"].rsplit("/", 1)[1] for c in s.chamadas] == ["affirmative_groups", "match_settings"]
+    assert [g.id for g in rules.reserved_for("Dev - vaga para mulheres")] == ["women"]
+    assert not rules.names_a_place("Brasil")
+
+
 def test_catalog_reads_the_catalog_tables():
     import json
 

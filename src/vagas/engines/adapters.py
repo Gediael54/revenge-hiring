@@ -7,10 +7,10 @@ from __future__ import annotations
 from app.modules.jobs import ExtractedJob, JobPosting
 from app.modules.jobs import extract_fields as _extract_fields
 from app.modules.jobs import job_skills as _job_skills
-from app.modules.matching import DEFAULT_THRESHOLD, MatchDecision, MatchSettings
+from app.modules.matching import MatchDecision, MatchSettings
 from app.modules.matching import decide as _decide
 from app.modules.profiles import ProfileView
-from app.modules.rules import Catalog, TrackRules, active_catalog
+from app.modules.rules import Catalog, active_catalog
 
 from ..modelos import Vaga
 
@@ -35,7 +35,7 @@ def job_skills(job: Vaga, catalog: Catalog | None = None) -> list[str]:
     return _job_skills(posting(job), catalog or active_catalog())
 
 
-def decide(job: Vaga, perfil, fields: ExtractedJob | None = None, threshold: int = DEFAULT_THRESHOLD,
-           catalog: Catalog | None = None, tracks: TrackRules | None = None) -> MatchDecision:
-    return _decide(posting(job), profile_view(perfil), catalog or active_catalog(),
-                   MatchSettings(threshold=threshold, tracks=tracks), fields)
+def decide(job: Vaga, perfil, fields: ExtractedJob | None = None, match: MatchSettings | None = None,
+           catalog: Catalog | None = None) -> MatchDecision:
+    """`match`: the threshold and the rules read from the database (tracks, eligibility); the defaults without it."""
+    return _decide(posting(job), profile_view(perfil), catalog or active_catalog(), match or MatchSettings(), fields)

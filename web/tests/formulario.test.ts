@@ -28,13 +28,15 @@ describe("perfilDoFormulario", () => {
         nome: " Gediael ", ativo: "on", perfil: "Python", cargos: "Backend", nao_quero: "BI",
         modalidades: ["Remoto", "Marte"], salario_minimo: "3000", beneficios_desejados: "plano",
         termos_busca: "python\ngo", palavras_incluir: "", palavras_excluir: "vendas", max_vagas_dia: "999",
+        cidades_aceitas: "Recife, Caruaru\nRecife", grupos_afirmativos: ["women", "", "women"],
       }),
     );
     expect(r).toEqual({
       dados: {
         nome: "Gediael", ativo: true, perfil: "Python", perfil_estruturado: null, cargos: "Backend", nao_quero: "BI", modalidades: ["Remoto"],
         salario_minimo: 3000, beneficios_desejados: "plano", termos_busca: ["python", "go"], palavras_incluir: [],
-        palavras_excluir: ["vendas"], max_vagas_dia: 200,
+        palavras_excluir: ["vendas"], max_vagas_dia: 200, cidades_aceitas: ["Recife", "Caruaru"],
+        grupos_afirmativos: ["women"],
       },
     });
   });

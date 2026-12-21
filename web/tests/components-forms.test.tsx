@@ -142,8 +142,31 @@ describe("FormPerfil", () => {
     palavras_incluir: ["dados"],
     palavras_excluir: ["estágio"],
     max_vagas_dia: 30,
+    cidades_aceitas: [],
+    grupos_afirmativos: [],
   };
   const value = (label: string) => (screen.getByLabelText(label, { exact: false, selector: "input, textarea" }) as HTMLInputElement).value;
+
+  it("edits the accepted cities and the optional affirmative groups", async () => {
+    salvarPerfil.mockResolvedValueOnce({ ok: "Perfil salvo." });
+    const groups = [
+      { id: "women", label: "Mulheres" },
+      { id: "disability", label: "Pessoas com deficiência (PcD)" },
+    ];
+    render(<FormPerfil perfil={{ ...saved, cidades_aceitas: ["Recife", "Caruaru"], grupos_afirmativos: ["disability"] }} groups={groups} />);
+    expect(value("Cidades para presencial ou híbrido")).toBe("Recife, Caruaru");
+    expect((screen.getByRole("checkbox", { name: "Mulheres" }) as HTMLInputElement).checked).toBe(false);
+    expect((screen.getByRole("checkbox", { name: "Pessoas com deficiência (PcD)" }) as HTMLInputElement).checked).toBe(true);
+    await submit(screen.getAllByRole("button", { name: "Salvar" })[0]);
+    const fd = lastForm(salvarPerfil);
+    expect(fd.get("cidades_aceitas")).toBe("Recife, Caruaru");
+    expect(fd.getAll("grupos_afirmativos")).toEqual(["disability"]);
+  });
+
+  it("hides the affirmative groups when the table gives none", () => {
+    render(<FormPerfil perfil={saved} />);
+    expect(screen.queryByText("Vagas afirmativas (opcional)")).toBeNull();
+  });
 
   it("opens an existing profile with its values, saves it and shows the result", async () => {
     const pending = deferred();

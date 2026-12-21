@@ -43,6 +43,7 @@ export const GAP_KINDS = [
   "story_technologies",
   "city",
   "salary",
+  "accepted_cities",
 ] as const;
 export type GapKind = (typeof GAP_KINDS)[number];
 
@@ -50,7 +51,14 @@ export type GapKind = (typeof GAP_KINDS)[number];
 export type QuestionRow = { gap: GapKind; priority: number; label: string; template: string; hint: string; enabled: boolean };
 
 /** What the interview reads and writes: the structured profile plus the search columns of perfis. */
-export type ProfileState = { base: PerfilEstruturado; roles: string; workModes: string[]; minimumSalary: number };
+export type ProfileState = {
+  base: PerfilEstruturado;
+  roles: string;
+  workModes: string[];
+  minimumSalary: number;
+  /** perfis.cidades_aceitas: where on-site or hybrid work is accepted (the match engine's "city" rule) */
+  acceptedCities: string[];
+};
 
 /** A technology the collected jobs ask for and the base does not have, with how many jobs ask for it. */
 export type TermDemand = { term: string; jobs: number };
@@ -75,7 +83,7 @@ export type MapItem = { kind: GapKind; label: string; missing: number; enabled: 
 export type InterviewReport = Relatorio & { preenchidos: string[]; question: string; key: string; dismissed: boolean };
 
 /** perfis columns an answer changes besides the structured profile. */
-export type ColumnChanges = { cargos?: string; modalidades?: string[]; salario_minimo?: number };
+export type ColumnChanges = { cargos?: string; modalidades?: string[]; salario_minimo?: number; cidades_aceitas?: string[] };
 
 /** One question and answer of a visit, as the interview shows it. */
 export type Exchange = { question: string; answer: string; summary: string };
@@ -131,6 +139,7 @@ export function jobDemand(jobs: JobText[], base: PerfilEstruturado, dictionary: 
 }
 
 // ------------------------------------------------------------------ 1. the profile map
+const ON_SITE_MODES = new Set(["Híbrido", "Presencial"]);
 const STORY_GAPS: [GapKind, (h: Historia) => boolean][] = [
   ["story_metric", (h) => !temNumero(h)],
   ["story_context", (h) => !h.contexto.trim()],
@@ -145,6 +154,8 @@ export function findGaps(state: ProfileState, demand: TermDemand[] = []): Gap[] 
   const add = (kind: GapKind, target: string, extra: Partial<Gap> = {}, id = target) => gaps.push({ kind, key: `${kind}:${id}`, target, ...extra });
   if (!state.roles.trim()) add("roles", "");
   if (!state.workModes.length) add("work_mode", "");
+  // where on-site or hybrid work is accepted, once the profile accepts it
+  if (state.workModes.some((m) => ON_SITE_MODES.has(m)) && !state.acceptedCities.length) add("accepted_cities", "");
   const named = base.experiencias.filter((e) => e.empresa.trim() || e.cargo.trim());
   if (!named.length) add("first_experience", "");
   base.experiencias.forEach((e, i) => {
@@ -210,13 +221,21 @@ export async function loadInterviewQuestions(supabase: SupabaseClient): Promise<
 
 // ------------------------------------------------------------------ reading what the site stores
 /** The perfis row as the interview sees it (an old profile with only text is read by deTexto). */
-export type ProfileRow = { perfil: string | null; perfil_estruturado: unknown; cargos: string | null; modalidades: string[] | null; salario_minimo: number | null };
+export type ProfileRow = {
+  perfil: string | null;
+  perfil_estruturado: unknown;
+  cargos: string | null;
+  modalidades: string[] | null;
+  salario_minimo: number | null;
+  cidades_aceitas?: string[] | null;
+};
 export function profileState(row: ProfileRow): ProfileState {
   return {
     base: row.perfil_estruturado ? normalizar(row.perfil_estruturado) : deTexto(row.perfil ?? ""),
     roles: row.cargos ?? "",
     workModes: row.modalidades ?? [],
     minimumSalary: row.salario_minimo ?? 0,
+    acceptedCities: row.cidades_aceitas ?? [],
   };
 }
 
@@ -320,6 +339,13 @@ export function answerQuestion(q: Question, answer: string, state: ProfileState,
     if (!salary) return notUnderstood(unchanged, text);
     report.preenchidos = [`Salário mínimo: R$ ${salary.toLocaleString("pt-BR")}`];
     return { state: { ...state, minimumSalary: salary }, report, columns: { salario_minimo: salary } };
+  }
+  if (q.kind === "accepted_cities") {
+    const cities = [...new Set(text.split(/[\n,;]|\se\s|\sou\s/).map((c) => c.trim()).filter(Boolean))];
+    if (!cities.length) return notUnderstood(unchanged, text);
+    const acceptedCities = [...new Set([...state.acceptedCities, ...cities])];
+    report.preenchidos = [`Cidades para presencial ou híbrido: ${cities.join(", ")}`];
+    return { state: { ...state, acceptedCities }, report, columns: { cidades_aceitas: acceptedCities } };
   }
   if (q.kind === "city") {
     const base = structuredClone(state.base);

@@ -63,7 +63,7 @@ def enrich_without_ai(
     catalog = catalog or active_catalog()
     fields: ExtractedJob = extract_fields(job, catalog)
     match = match or MatchSettings()
-    decision = decide(job, perfil, fields, match.threshold, catalog, match.tracks)
+    decision = decide(job, perfil, fields, match, catalog)
     data = fields.as_contract()
     data.update(aderente=decision.is_match, motivo=decision.reason, match_rule=decision.rule,
                 match_score=decision.score)

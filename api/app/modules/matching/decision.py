@@ -6,9 +6,9 @@ said they do not want ("Não quero"), which also makes the job not matching, - t
 when the job is only near the wanted tracks ("função próxima"). Eliminatory rules (RULES), applied only when
 the job itself states the fact: job closed, must live abroad, work mode outside the accepted ones, salary
 ceiling below the minimum, a title or a track the person does not want, a track the person does not look
-for. There is no city rule: a profile does not say which cities it accepts for hybrid or on-site work (the
-profile engine will ask, step 4). The score itself rules a job out (below the threshold) only for a profile
-with structured data."""
+for, a job reserved for a group the profile did not declare, an on-site or hybrid job outside the cities the
+profile accepts (EligibilityRules, data). The score itself rules a job out (below the threshold) only for a
+profile with structured data."""
 
 from __future__ import annotations
 
@@ -17,7 +17,8 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Any
 
-from app.modules.jobs import NOT_INFORMED, ExtractedJob, JobPosting, extract_fields
+from app.modules.jobs import HYBRID, NOT_INFORMED, ONSITE, ExtractedJob, JobPosting, extract_fields
+from app.modules.matching.eligibility import EligibilityRules, mentions_city
 from app.modules.profiles import ProfileData, ProfileView, is_usable, normalize
 from app.modules.profiles import terms as profile_terms_of
 from app.modules.rules import (
@@ -40,10 +41,12 @@ DEFAULT_THRESHOLD = 25
 
 @dataclass(frozen=True)
 class MatchSettings:
-    """What a run decides matches with: the score cutoff and the track rules (loaded from the database)."""
+    """What a run decides matches with: the score cutoff, the track rules and who may apply (both loaded from
+    the database; without them their rules are skipped)."""
 
     threshold: int = DEFAULT_THRESHOLD
     tracks: TrackRules | None = None
+    eligibility: EligibilityRules | None = None
 
 
 OVERLAP_POINTS = 60
@@ -142,7 +145,9 @@ class MatchDecision:
 RULE_LABELS = {
     "closed": "vaga encerrada",
     "abroad": "exige morar fora",
+    "affirmative": "vaga afirmativa",
     "work_mode": "modalidade",
+    "city": "cidade",
     "salary": "salário",
     "unwanted_title": "título que você não quer",
     "unwanted_track": "frente que você não quer",
@@ -164,6 +169,7 @@ class _Job:
     structured: ProfileData | None
     catalog: Catalog
     tracks: TrackRules | None
+    eligibility: EligibilityRules | None = None
     unwanted: str = ""  # the piece of "Não quero" the title matches
     score: int = 0
     detail: str = ""  # "2 de 5 termos da vaga no perfil (Python, SQL)"
@@ -175,6 +181,32 @@ def _closed(j: _Job) -> str:
 
 def _abroad(j: _Job) -> str:
     return "A vaga exige morar ou ter autorização de trabalho fora do Brasil." if j.fields.abroad_only else ""
+
+
+def _affirmative(j: _Job) -> str:
+    """A job reserved for groups the profile did not declare (perfis.grupos_afirmativos)."""
+    if j.eligibility is None:
+        return ""
+    groups = j.eligibility.reserved_for(j.job.title)
+    declared = set(j.pref.get("grupos_afirmativos") or [])
+    if not groups or any(g.id in declared for g in groups):
+        return ""
+    return f"Vaga reservada para {' ou '.join(g.label for g in groups)}, grupo que o perfil não declarou."
+
+
+def _city(j: _Job) -> str:
+    """An on-site or hybrid job in a place the job names, none of the profile's accepted cities among it
+    (perfis.cidades_aceitas; empty = no rule)."""
+    cities = [str(c).strip() for c in (j.pref.get("cidades_aceitas") or []) if str(c).strip()]
+    mode = j.fields.work_mode
+    if j.eligibility is None or not cities or not j.fields.work_mode_stated or mode not in (HYBRID, ONSITE):
+        return ""
+    place = j.job.location.strip()
+    if not j.eligibility.names_a_place(place) or any(
+        mentions_city(f"{j.job.title} {place}", c) for c in cities
+    ):
+        return ""
+    return f"Trabalho {mode.lower()} em {place}, fora das cidades aceitas ({', '.join(cities)})."
 
 
 def _work_mode(j: _Job) -> str:
@@ -246,7 +278,9 @@ def _track(j: _Job) -> str:
 RULES = (
     ("closed", _closed),
     ("abroad", _abroad),
+    ("affirmative", _affirmative),
     ("work_mode", _work_mode),
+    ("city", _city),
     ("salary", _salary),
     ("unwanted_title", _unwanted_title),
     ("unwanted_track", _unwanted_track),
@@ -318,7 +352,9 @@ def decide(
     if names:
         detail += f" ({', '.join(names)})"
 
-    j = _Job(job, fields, pref, profile, structured, catalog, tracks, unwanted, score, detail)
+    j = _Job(
+        job, fields, pref, profile, structured, catalog, tracks, settings.eligibility, unwanted, score, detail
+    )
     for rule, check in RULES:
         reason = check(j)
         if reason:

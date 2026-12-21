@@ -105,4 +105,11 @@ export type Perfil = {
   palavras_incluir: string[];
   palavras_excluir: string[];
   max_vagas_dia: number;
+  /** cities accepted for on-site or hybrid work; empty = any city (the match engine's "city" rule) */
+  cidades_aceitas: string[];
+  /** affirmative groups the person declared (affirmative_groups.id); optional, sensitive, read only by the owner */
+  grupos_afirmativos: string[];
 };
+
+/** A row of affirmative_groups, for the profile screen. */
+export type AffirmativeGroup = { id: string; label: string };

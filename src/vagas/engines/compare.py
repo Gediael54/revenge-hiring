@@ -84,7 +84,7 @@ def compare(perfil, rows: list[dict], match: MatchSettings | None = None,
         if not claude_decided(row):
             continue
         claude = bool(row.get("aderente"))
-        engine = decide(job_from_row(row), perfil, threshold=match.threshold, catalog=catalog, tracks=match.tracks)
+        engine = decide(job_from_row(row), perfil, match=match, catalog=catalog)
         report.total += 1
         if engine.is_match == claude:
             report.agree += 1

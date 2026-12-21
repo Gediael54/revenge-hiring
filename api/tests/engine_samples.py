@@ -65,8 +65,24 @@ def decide(
     view: ProfileView,
     threshold: int = matching.DEFAULT_THRESHOLD,
     tracks: TrackRules | None = None,
+    eligibility: matching.EligibilityRules | None = None,
 ) -> matching.MatchDecision:
-    return matching.decide(posting, view, CATALOG, matching.MatchSettings(threshold=threshold, tracks=tracks))
+    settings = matching.MatchSettings(threshold=threshold, tracks=tracks, eligibility=eligibility)
+    return matching.decide(posting, view, CATALOG, settings)
+
+
+def eligibility_rules() -> matching.EligibilityRules:
+    """A small set of the rows in affirmative_groups and match_settings."""
+    return matching.EligibilityRules.from_rows(
+        [
+            {"id": "disability", "position": 30, "label": "Pessoas com deficiência (PcD)", "pattern": r"pcd"},
+            {"id": "women", "position": 10, "label": "Mulheres", "pattern": r"\bmulher(es)?\b"},
+        ],
+        [
+            {"key": "affirmative_preference_pattern", "value": "preferencial"},
+            {"key": "placeless_location_pattern", "value": r"(brasil|brazil|remoto|[ ,()-])*"},
+        ],
+    )
 
 
 def score_job(
