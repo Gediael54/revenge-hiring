@@ -51,7 +51,9 @@ def run(args) -> str:
         rules = TrackRules.from_rows(*(data.get(t) or [] for t in TRACK_TABLES))
     else:
         rules = Banco().track_rules()
-    reports = compare_stored(jobs_db, MatchSettings(threshold=args.threshold, tracks=rules))
+    # who may apply (affirmative groups, places) comes from the same database as the rules
+    eligibility = Banco().eligibility()
+    reports = compare_stored(jobs_db, MatchSettings(threshold=args.threshold, tracks=rules, eligibility=eligibility))
     return as_summary(reports) if args.summary else as_markdown(reports)
 
 

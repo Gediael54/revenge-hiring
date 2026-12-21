@@ -69,7 +69,7 @@ def enrich_job(p: Perfil, v: Vaga, ai: dict | None = None, match: engines.MatchS
 def _engine_decides(e: VagaEnriquecida, p: Perfil, match: engines.MatchSettings) -> None:
     """With ai.decision false the engine's verdict is final, whoever wrote the fields: Claude's opinion on the
     match is replaced by the engine's rule, reason and score. A job Claude found closed stays closed."""
-    d = engines.decide(e.vaga, p, threshold=match.threshold, tracks=match.tracks)
+    d = engines.decide(e.vaga, p, match=match)
     e.dados.update(aderente=d.is_match, motivo=d.reason, match_rule=d.rule, match_score=d.score)
 
 
@@ -317,7 +317,7 @@ def triar_selecao(selecao: dict[str, list[Vaga]], perfis: list[Perfil], resultad
                         for i, (ok, motivo) in triagem.triar(vagas, p.preferencias).items()}
         else:
             match = match or engines.MatchSettings()
-            veredito = {i: engines.decide(v, p, threshold=match.threshold, tracks=match.tracks)
+            veredito = {i: engines.decide(v, p, match=match)
                         for i, v in enumerate(vagas)}
         ficam = []
         for i, v in enumerate(vagas):
@@ -455,8 +455,9 @@ def main(argv: list[str] | None = None) -> int:
         ja = {"local": (set(), set())}
     else:
         banco = leitor
-        # the track rules come from the database (editable without a deploy), once per run
-        match = engines.MatchSettings(threshold=match.threshold, tracks=banco.track_rules())
+        # the track and eligibility rules come from the database (editable without a deploy), once per run
+        match = engines.MatchSettings(threshold=match.threshold, tracks=banco.track_rules(),
+                                      eligibility=banco.eligibility())
         perfis = [Perfil.do_banco(l, cfg["filtro"]) for l in banco.perfis_ativos()]
         perfis = [p for p in perfis if p.texto.strip()]
         if not perfis:

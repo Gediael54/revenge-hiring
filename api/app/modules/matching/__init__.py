@@ -12,10 +12,13 @@ from .decision import (
     decide,
     job_terms,
 )
+from .eligibility import AffirmativeGroup, EligibilityRules
 
 __all__ = [
     "DEFAULT_THRESHOLD",
     "RULE_LABELS",
+    "AffirmativeGroup",
+    "EligibilityRules",
     "JobTerms",
     "MatchDecision",
     "MatchSettings",

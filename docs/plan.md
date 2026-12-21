@@ -63,9 +63,13 @@ Tasks:
 - [x] The engine decides for every profile, with or without a structured profile, behind `ai.decision`
       (2026-12-16): track rule + eliminatory rules (closed, abroad, work mode, salary, unwanted title and track);
       skill overlap rules a job out only with a structured profile
-- [ ] Missing eliminatory rules (decided 2026-12-21): on-site/hybrid city against a new profile list of accepted
-      cities (empty = rule off; also asked by the interview); affirmative job for a group the profile did not
-      declare (optional, self-declared list; only the owner reads it)
+- [x] Missing eliminatory rules (decided 2026-12-21): `city` (on-site/hybrid job in a place outside
+      `perfis.cidades_aceitas`; empty = rule off; the interview asks for the list) and `affirmative` (job reserved
+      for a group not in `perfis.grupos_afirmativos`, optional and self-declared; "preferencialmente" reserves
+      nothing). Patterns are data: `affirmative_groups`, `match_settings`
+      (`20261221110000_city_and_affirmative_rules.sql`); 71 reserved titles among 3,268 production jobs, no false
+      positive. Until each person declares their groups, the 18 exclusive jobs Claude accepted count as
+      disagreements (Gediael 86% -> 85%, Thiago 90% -> 89%)
 - [ ] Then (decided 2026-12-21): show the measured agreement, set `ai.triage`/`ai.enrichment` false and re-decide
       only the stored jobs still in status "Nova"
 - [x] Each rule named (`match_rule`, `match_score` stored per job); the reason shown is the first rule the job fails

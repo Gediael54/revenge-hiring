@@ -261,6 +261,10 @@ class BancoFalso:
         from falsos import track_rules
         return track_rules()
 
+    def eligibility(self):
+        from app.modules.matching import EligibilityRules
+        return EligibilityRules()
+
     def catalog(self):
         from conftest import CATALOG
         self.catalogos_lidos = getattr(self, "catalogos_lidos", 0) + 1

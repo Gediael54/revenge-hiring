@@ -30,11 +30,17 @@ def _linha(**kw):
     return base
 
 
+def test_do_banco_reads_the_accepted_cities_and_the_declared_groups():
+    p = Perfil.do_banco(_linha(cidades_aceitas=["Recife"], grupos_afirmativos=["women"]), CFG_FILTRO)
+    assert p.preferencias["cidades_aceitas"] == ["Recife"] and p.preferencias["grupos_afirmativos"] == ["women"]
+
+
 def test_do_banco_sem_palavras_usa_o_filtro_padrao():
     p = Perfil.do_banco(_linha(), CFG_FILTRO)
     assert (p.id, p.nome, p.texto) == ("p1", "Ana", "Sou engenheira de dados")
     assert p.preferencias == {"cargos": "Eng. de Dados", "nao_quero": "vendas", "modalidades": ["Remoto"],
-                              "salario_minimo": 8000, "beneficios_desejados": "VR"}
+                              "salario_minimo": 8000, "beneficios_desejados": "VR", "cidades_aceitas": [],
+                              "grupos_afirmativos": []}
     assert p.termos_busca == ["dbt"] and p.max_vagas == 12
     assert p.filtro.incluir.pattern == "(dados)" and p.filtro.excluir.pattern == "(estagio)"
     assert p.filtro.modalidades == {"Remoto"}

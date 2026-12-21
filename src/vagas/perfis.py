@@ -45,6 +45,8 @@ class Perfil:
             "modalidades": linha.get("modalidades") or [],
             "salario_minimo": linha.get("salario_minimo", 0),
             "beneficios_desejados": linha.get("beneficios_desejados", ""),
+            "cidades_aceitas": linha.get("cidades_aceitas") or [],
+            "grupos_afirmativos": linha.get("grupos_afirmativos") or [],
         }
         return cls(
             id=linha["id"],

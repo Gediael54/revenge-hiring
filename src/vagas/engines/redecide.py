@@ -38,7 +38,7 @@ def plan(perfil, rows: list[dict], match: MatchSettings | None = None, catalog: 
     for row in rows:
         if row.get("status") not in UNTOUCHED_BY_PERSON:
             continue
-        d = decide(job_from_row(row), perfil, threshold=match.threshold, catalog=catalog, tracks=match.tracks)
+        d = decide(job_from_row(row), perfil, match=match, catalog=catalog)
         values = {"aderente": d.is_match, "motivo": d.reason, "match_rule": d.rule, "match_score": d.score}
         status = row["status"]
         if d.is_match and status == "Não aderente":
