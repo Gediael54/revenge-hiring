@@ -2,12 +2,8 @@
 
 import { revalidatePath } from "next/cache";
 import { textoDoArquivo } from "@/lib/arquivo";
-import { ehDocumento, lerDocumento } from "@/lib/documento";
-import { answerQuestion, type Exchange, type MapItem, parseQuestion, profileState, type Question, summarize } from "@/lib/interview";
-import { loadScopeQuestions, parseScope } from "@/app/interviewData";
-import { type Destino, organizar, type Relatorio } from "@/lib/organizar";
-import { loadTechDictionary } from "@/lib/technologies";
-import { deTexto, normalizar as normalizarPerfil, paraTexto } from "@/lib/perfil";
+import { callApi } from "@/lib/api";
+import type { Exchange, MapItem, Question, Relatorio } from "@/lib/interviewTypes";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { pedidoDoFormulario, perfilDoFormulario, statusValido, urlValida } from "@/lib/formulario";
@@ -15,7 +11,6 @@ import { checkPage, findDuplicate } from "@/lib/careerSites";
 import { dispararRobo } from "@/lib/github";
 import { supabaseServidor } from "@/lib/supabase/server";
 import { normalizar, limpar } from "@/lib/curriculo";
-import { buildResumeFromStories } from "@/lib/resumeFromStories";
 import type { Curriculo } from "@/lib/tipos";
 
 export type Retorno = { erro?: string; ok?: string };
@@ -83,23 +78,15 @@ export async function salvarCurriculo(id: number, curriculo: Curriculo | null): 
 }
 
 /**
- * The resume for one job assembled from the stories of Minha base (#17, lib/resumeFromStories.ts, no AI), saved as
+ * The resume for one job assembled from the stories of Minha base (#17, by the API, no AI), saved as
  * the job's edited resume: the editor and the PDF are the ones the robot's resume already uses.
  */
 /** The built resume comes back with the answer, so the editor shows it without waiting for the page (issue #37). */
 export async function buildResumeForJob(id: number): Promise<Retorno & { curriculo?: Curriculo }> {
-  const supabase = await supabaseServidor();
-  const [{ data: vaga }, { data: perfil }, dictionary] = await Promise.all([
-    supabase.from("vagas").select("id, titulo, requisitos, atividades, idioma").eq("id", id).maybeSingle(),
-    supabase.from("perfis").select("perfil, perfil_estruturado").maybeSingle(),
-    loadTechDictionary(supabase),
-  ]);
-  if (!vaga || !perfil) return { erro: "Vaga ou perfil não encontrado." };
-  const base = perfil.perfil_estruturado ? normalizarPerfil(perfil.perfil_estruturado) : deTexto(perfil.perfil ?? "");
-  if (!base.experiencias.some((e) => e.conquistas.length)) return { erro: "Sua base ainda não tem histórias: responda a entrevista na Minha base." };
-  const curriculo = limpar(normalizar(buildResumeFromStories(base, vaga, dictionary)));
-  const r = await salvarCurriculo(id, curriculo);
-  return r.erro ? r : { ...r, curriculo };
+  const r = await callApi<{ resume: Curriculo }>("/resumes/from-stories", { job_id: id });
+  if (r.erro !== undefined) return { erro: r.erro };
+  revalidatePath(`/vagas/${id}`);
+  return { ok: "Currículo salvo.", curriculo: r.data.resume };
 }
 
 // ------------------------------------------------------------------ perfil
@@ -175,42 +162,23 @@ export async function apagarSite(id: number) {
 export type RetornoBase = { erro?: string; relatorio?: Relatorio; em?: number };
 
 /**
- * Organizes raw text into the profile with rules only (lib/organizar.ts), saves the profile (structure and the
- * text the robot reads) and keeps the original text with its report in entradas_perfil.
+ * Minha base's text, organized into the profile by the API (api/app/modules/profiles: which engine reads it, the
+ * limits and the messages are there), which saves the profile and keeps the original text with its report.
  */
 export async function organizarBase(_: RetornoBase, fd: FormData): Promise<RetornoBase> {
-  const perfilId = String(fd.get("perfil_id") ?? "");
-  const resposta = String(fd.get("resposta") ?? "");
-  const digitado = String(fd.get("texto") ?? "");
-  const texto = `${resposta}${digitado}`.trim();
-  // the answer mark names a story id or "exp:<name>", and an experience name has spaces
-  if (!texto.replace(/^\[#.+?\s+\w+\]/, "").trim()) return { erro: "Escreva ou cole algum texto." };
-  if (texto.length > 20000) return { erro: "Texto grande demais: mande em partes de até 20 mil caracteres." };
-  const escolha = String(fd.get("destino") ?? "");
-  const destino: Destino =
-    escolha === "nova"
-      ? { nova: { empresa: String(fd.get("nova_empresa") ?? ""), cargo: String(fd.get("nova_cargo") ?? ""), periodo: String(fd.get("nova_periodo") ?? "") } }
-      : escolha.startsWith("exp:")
-        ? { experiencia: Number(escolha.slice(4)) }
-        : {};
-
-  const supabase = await supabaseServidor();
-  const [{ data: perfil }, dictionary] = await Promise.all([
-    supabase.from("perfis").select("id, perfil, perfil_estruturado").eq("id", perfilId).maybeSingle(),
-    loadTechDictionary(supabase),
-  ]);
-  if (!perfil) return { erro: "Perfil não encontrado." };
-  const base = perfil.perfil_estruturado ? normalizarPerfil(perfil.perfil_estruturado) : deTexto(perfil.perfil ?? "");
-  // a whole resume (sections like "Experiência", "Formação") goes through the document reader; notes and answers
-  // through the organizer
-  const { perfil: novo, relatorio } = !resposta && ehDocumento(texto) ? lerDocumento(texto, base, dictionary) : organizar(texto, base, dictionary, destino);
-
-  const { error } = await supabase.from("perfis").update({ perfil_estruturado: novo, perfil: paraTexto(novo) }).eq("id", perfilId);
-  if (error) return { erro: error.message };
-  await supabase.from("entradas_perfil").insert({ perfil_id: perfilId, texto, relatorio });
+  const field = (name: string) => String(fd.get(name) ?? "");
+  const r = await callApi<{ report: Relatorio }>("/profiles/raw-text", {
+    text: field("texto"),
+    answer: field("resposta"),
+    target: field("destino"),
+    new_company: field("nova_empresa"),
+    new_role: field("nova_cargo"),
+    new_period: field("nova_periodo"),
+  });
+  if (r.erro !== undefined) return { erro: r.erro };
   revalidatePath("/perfil");
   revalidatePath("/perfil/base");
-  return { relatorio, em: Date.now() };
+  return { relatorio: r.data.report, em: Date.now() };
 }
 
 /** `history`: the exchanges of this visit, carried from the previous state; `texto`: the answer back on an error. */
@@ -218,43 +186,29 @@ const MAX_EXCHANGES = 3;
 /** `questions` and `map`: the scope's questions read again after the answer, so the next one shows at once. */
 export type InterviewReturn = { history: Exchange[]; erro?: string; texto?: string; questions?: Question[]; map?: MapItem[] };
 
+type AnswerResult = Exchange & { questions: Question[] | null; map: MapItem[] | null };
+
 /**
- * One answer of the interview (Minha base and the job page): parsed by rules (lib/interview.ts), added to the
- * profile without overwriting anything, and kept as typed in entradas_perfil with the question it answered.
+ * One answer of the interview (Minha base and the job page), sent as typed with the question it answers: the API
+ * parses it by rules, adds it to the profile without overwriting anything and keeps it in entradas_perfil.
  */
 export async function answerInterview(prev: InterviewReturn, fd: FormData): Promise<InterviewReturn> {
-  const perfilId = String(fd.get("perfil_id") ?? "");
-  const texto = String(fd.get("texto") ?? "").trim();
-  const question = parseQuestion(String(fd.get("question") ?? ""));
   const history = prev.history;
-  if (!question) return { history, erro: "Pergunta inválida: recarregue a página.", texto };
-  if (!texto) return { history, erro: "Escreva a sua resposta.", texto };
-  if (texto.length > 20000) return { history, erro: "Resposta grande demais: mande em partes de até 20 mil caracteres.", texto };
-
-  const supabase = await supabaseServidor();
-  const [{ data: perfil }, dictionary] = await Promise.all([
-    supabase.from("perfis").select("id, perfil, perfil_estruturado, cargos, modalidades, salario_minimo, cidades_aceitas").eq("id", perfilId).maybeSingle(),
-    loadTechDictionary(supabase),
-  ]);
-  if (!perfil) return { history, erro: "Perfil não encontrado.", texto };
-  const before = profileState(perfil);
-  const { state, report, columns } = answerQuestion(question, texto, before, dictionary);
-  if (state !== before) {
-    const { error } = await supabase
-      .from("perfis")
-      .update({ perfil_estruturado: state.base, perfil: paraTexto(state.base), ...columns })
-      .eq("id", perfilId);
-    if (error) return { history, erro: error.message, texto };
-  }
-  await supabase.from("entradas_perfil").insert({ perfil_id: perfilId, texto, relatorio: report });
+  const texto = String(fd.get("texto") ?? "");
+  const r = await callApi<AnswerResult>("/profiles/interview/answers", {
+    question: String(fd.get("question") ?? ""),
+    text: texto,
+    scope: String(fd.get("scope") ?? ""),
+  });
+  if (r.erro !== undefined) return { history, erro: r.erro, texto: texto.trim() };
   revalidatePath("/perfil");
   revalidatePath("/perfil/base");
   revalidatePath("/vagas/[id]", "page");
-  const scope = parseScope(String(fd.get("scope") ?? ""));
-  const fresh = scope ? await loadScopeQuestions(supabase, scope) : null;
+  const { questions, map, ...exchange } = r.data;
   return {
-    history: [...history, { question: report.question, answer: texto, summary: summarize(report) }].slice(-MAX_EXCHANGES),
-    ...fresh,
+    history: [...history, exchange].slice(-MAX_EXCHANGES),
+    ...(questions ? { questions } : {}),
+    ...(map ? { map } : {}),
   };
 }
 

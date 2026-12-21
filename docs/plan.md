@@ -103,8 +103,8 @@ LinkedIn" (step 6). Gediael, Luiz and Thiago keep their accounts and data.
 
 ## Step 4 - Profile mapping engine (interview, raw data, resume per job) [#14, #15, #16, #17]
 
-Raw text is organized into stories without AI (`web/lib/organizar.ts`, #14); the interview below maps the rest of
-the profile (#15) and the job page uses it (#16, #17).
+Raw text is organized into stories without AI (#14; since 2026-12-21 in the API, `api/app/modules/profiles`);
+the interview below maps the rest of the profile (#15) and the job page uses it (#16, #17).
 
 How it works (deterministic, the same principle as the match):
 1. **Profile map**: what the engine needs to know: roles wanted, work mode, salary, city; for each experience:
@@ -247,8 +247,14 @@ Built on branch `feature/posts-engine` (2026-12-16), details in `docs/posts.md`;
          applies; `SUPABASE_ANON_KEY` set in the API's Vercel env). `POST /profiles/raw-text`,
          `GET /profiles/interview?scope=base|job:<id>`, `POST /profiles/interview/answers`,
          `POST /resumes/from-stories`: limits, messages, which engine reads a text and what is saved are there
-   - [ ] The site's server actions call these routes (user's token, `API_URL`), the API runs in the CI e2e, and
-         the TypeScript engines and their tests are deleted
+   - [x] The site calls these routes (2026-12-21): `web/lib/api.ts` sends the person's token to `API_URL` (set in
+         the site's Vercel env) and shows the API's message; the server actions and page loaders only pass input
+         along. The CI e2e starts the API (`pip install -e "api[serve]"`, uvicorn) against the local Supabase.
+         Deleted: `organizar.ts`, `documento.ts`, `interview.ts`, `resumeFromStories.ts` and their tests;
+         `tecnologiasEm` moved to `web/lib/technologies.ts` (the job list's "Frente" and tech chips use it)
+   - [ ] Still in the site, for later steps: the job list's track and tech chips (`lib/tracks.ts`, `lib/vagas.ts`),
+         the "Meu perfil" form's text format (`lib/perfil.ts`, `lib/formulario.ts`) and the resume editor's
+         cleanup before saving (`lib/curriculo.ts`)
 9. jobs module + site as BFF [#26]
 10. collection, resumes and content modules [#27]
 11. English everywhere: tables and columns renamed by migrations (`vagas.frente`, `perfis`, ...) [#28]

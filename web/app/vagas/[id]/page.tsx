@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import AcoesVaga from "@/components/AcoesVaga";
 import Interview from "@/components/Interview";
 import JobResume from "@/components/JobResume";
-import { jobPageQuestions, loadInterviewData } from "@/app/interviewData";
+import { loadScopeQuestions } from "@/app/interviewData";
 import JobFacts from "@/components/JobFacts";
 import MatchChips from "@/components/MatchChips";
 import PageHeader from "@/components/PageHeader";
@@ -28,16 +28,15 @@ function Bloco({ titulo, texto }: { titulo: string; texto: string }) {
 export default async function PaginaVaga({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const supabase = await supabaseServidor();
-  const [{ data }, rules, dictionary, interview] = await Promise.all([
+  const [{ data }, rules, dictionary, { questions }, { data: perfil }] = await Promise.all([
     supabase.from("vagas").select("*").eq("id", Number(id)).maybeSingle(),
     loadTrackRules(supabase),
     loadTechDictionary(supabase),
-    loadInterviewData(supabase),
+    loadScopeQuestions(`job:${Number(id)}`),
+    supabase.from("perfis").select("id").maybeSingle(),
   ]);
   if (!data) notFound();
   const v = data as Vaga;
-  // #16: the job's technologies the base lacks, asked the interview's way
-  const questions = interview ? jobPageQuestions(interview, v) : [];
   const ben = beneficiosDaVaga(v);
 
   return (
@@ -90,9 +89,8 @@ export default async function PaginaVaga({ params }: { params: Promise<{ id: str
         </div>
         <div className="space-y-4">
           <AcoesVaga vaga={v} />
-          {interview && (
+          {perfil && (
             <Interview
-              perfilId={interview.perfilId}
               scope={`job:${v.id}`}
               questions={questions}
               title="Termos da vaga que faltam na sua base"
@@ -111,7 +109,7 @@ export default async function PaginaVaga({ params }: { params: Promise<{ id: str
         </div>
       </div>
 
-      <JobResume vaga={v} canBuild={Boolean(interview)} />
+      <JobResume vaga={v} canBuild={Boolean(perfil)} />
     </div>
   );
 }

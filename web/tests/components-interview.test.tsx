@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { InterviewReturn } from "@/app/acoes";
-import type { MapItem, Question } from "@/lib/interview";
+import type { MapItem, Question } from "@/lib/interviewTypes";
 
 const answerInterview = vi.fn<(prev: InterviewReturn, fd: FormData) => Promise<InterviewReturn>>();
 vi.mock("@/app/acoes", () => ({ answerInterview: (prev: InterviewReturn, fd: FormData) => answerInterview(prev, fd) }));
@@ -22,7 +22,7 @@ const MAP: MapItem[] = [
   { kind: "city", label: "Cidade", missing: 0, enabled: true },
 ];
 const view = (questions: Question[], map?: MapItem[]) => (
-  <Interview perfilId="p1" scope="base" questions={questions} map={map} title="Entrevista" intro="Uma por vez." done="Nada a perguntar." />
+  <Interview scope="base" questions={questions} map={map} title="Entrevista" intro="Uma por vez." done="Nada a perguntar." />
 );
 function setup(questions = QUESTIONS, map?: MapItem[]) {
   render(view(questions, map));
@@ -40,7 +40,6 @@ describe("Interview", () => {
     expect(box().getAttribute("placeholder")).toBe("Ex.: algo");
     expect(within(region).getByText("3 perguntas")).toBeTruthy();
     expect(within(region).getByRole("list", { name: "Mapa do perfil" }).textContent).toBe("Cargos: falta 1Cidade ✓");
-    expect(hidden("perfil_id")).toBe("p1");
     expect(hidden("scope")).toBe("base");
     expect(JSON.parse(hidden("question")).key).toBe("roles:");
   });
