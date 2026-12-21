@@ -1,8 +1,7 @@
 import { beneficiosDaVaga, type TipoBeneficio } from "./beneficios";
 import { analisar, casa } from "./busca";
 import { contractTypes, salaryBand, workMode } from "./jobFields";
-import { tecnologiasEm } from "./organizar";
-import type { TechDictionary } from "./technologies";
+import { tecnologiasEm, type TechDictionary } from "./technologies";
 import type { Curriculo, Status, Vaga } from "./tipos";
 
 export type Filtros = {

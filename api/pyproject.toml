@@ -11,6 +11,8 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+# a local server: the site's browser tests run against it in CI (docs/plan.md, step 8)
+serve = ["uvicorn==0.58.0"]
 dev = [
     "httpx2==2.18.1",  # Starlette's TestClient transport; plain httpx is deprecated there
     "mypy==2.5.0",

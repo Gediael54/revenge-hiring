@@ -1,8 +1,8 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { RetornoBase } from "@/app/acoes";
-import type { MapItem, Question } from "@/lib/interview";
-import type { Relatorio } from "@/lib/organizar";
+import type { MapItem, Question } from "@/lib/interviewTypes";
+import type { Relatorio } from "@/lib/interviewTypes";
 import { historia, vazio, type PerfilEstruturado } from "@/lib/perfil";
 
 const organizarBase = vi.fn<(prev: RetornoBase, fd: FormData) => Promise<RetornoBase>>();
@@ -58,10 +58,9 @@ const questions: Question[] = [
 const map: MapItem[] = [{ kind: "story_metric", label: "Número em cada história", missing: 1, enabled: true }];
 
 function setup(props: Partial<React.ComponentProps<typeof MinhaBase>> = {}) {
-  const utils = render(<MinhaBase perfilId="p1" nome="Dados" base={base} questions={questions} map={map} entradas={[]} {...props} />);
+  const utils = render(<MinhaBase nome="Dados" base={base} questions={questions} map={map} entradas={[]} {...props} />);
   const box = () => screen.getByRole("textbox", { name: "Texto bruto" }) as HTMLTextAreaElement;
-  const hidden = (name: string) => utils.container.querySelector<HTMLInputElement>(`input[name=${name}]`)!.value;
-  return { ...utils, box, hidden };
+  return { ...utils, box };
 }
 const tiles = () =>
   [...screen.getByLabelText("Resumo da base").children].map((tile) => tile.textContent);
@@ -79,7 +78,7 @@ describe("MinhaBase", () => {
   });
 
   it("lets the text go to an existing or a new experience", () => {
-    const { hidden } = setup();
+    setup();
     const target = screen.getByLabelText("Isto é sobre") as HTMLSelectElement;
     expect([...target.options].map((o) => o.textContent)).toEqual([
       "O texto diz (cabeçalho como “Empresa — Cargo” ou o nome da empresa)",
@@ -87,7 +86,6 @@ describe("MinhaBase", () => {
       "Experiência 2",
       "Uma experiência nova…",
     ]);
-    expect(hidden("perfil_id")).toBe("p1");
     expect(screen.queryByLabelText("Empresa da experiência nova")).toBeNull();
     fireEvent.change(target, { target: { value: "nova" } });
     expect(screen.getByLabelText("Empresa da experiência nova")).toBeTruthy();

@@ -8,8 +8,7 @@ import HelpTip from "@/components/HelpTip";
 import Interview from "@/components/Interview";
 import PageHeader from "@/components/PageHeader";
 import Notice from "@/components/Notice";
-import type { InterviewReport, MapItem, Question } from "@/lib/interview";
-import type { Pergunta, Relatorio } from "@/lib/organizar";
+import type { InterviewReport, MapItem, Pergunta, Question, Relatorio } from "@/lib/interviewTypes";
 import { useServerForm } from "@/components/useServerForm";
 import { ehHistoria, linhaXYZ, type PerfilEstruturado } from "@/lib/perfil";
 
@@ -29,18 +28,16 @@ const CAMPO: Record<Pergunta["campo"], string> = {
 
 /**
  * "Minha base": the interview (one question at a time about what the profile map is missing, components/Interview)
- * and one box for any raw text about your work. The rules in lib/organizar.ts turn both into stories, experiences
- * and skills of the profile right away (no AI, no robot).
+ * and one box for any raw text about your work. The API's rules (api/app/modules/profiles) turn both into stories,
+ * experiences and skills of the profile right away (no AI, no robot).
  */
 export default function MinhaBase({
-  perfilId,
   nome,
   base,
   questions,
   map,
   entradas,
 }: {
-  perfilId: string;
   nome: string;
   base: PerfilEstruturado;
   questions: Question[];
@@ -122,7 +119,6 @@ export default function MinhaBase({
       </div>
 
       <Interview
-        perfilId={perfilId}
         scope="base"
         questions={questions}
         map={map}
@@ -133,7 +129,6 @@ export default function MinhaBase({
 
       <form onSubmit={enviar} className="painel formulario space-y-3 p-4" aria-label="Colar qualquer coisa">
         <h2 className="m-0 text-lg font-semibold">Colar qualquer coisa</h2>
-        <input type="hidden" name="perfil_id" value={perfilId} />
         <label className="block text-sm">
           <span className="suave">Isto é sobre</span>
           <select name="destino" className="campo mt-0.5" value={destino} onChange={(e) => setDestino(e.target.value)}>
