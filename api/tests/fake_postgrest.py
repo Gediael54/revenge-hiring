@@ -1,0 +1,89 @@
+"""An in-memory PostgREST for the route tests: the real ``Database`` runs over it, so the queries the
+routes send are the ones checked. Only what the routes use: eq/neq filters (``relatorio->>key`` too), order,
+limit."""
+
+from __future__ import annotations
+
+import json
+import re
+import urllib.parse
+from collections.abc import Mapping
+from pathlib import Path
+from typing import Any
+
+from app.shared.db import Database
+
+MIGRATIONS = Path(__file__).parents[2] / "supabase" / "migrations"
+
+
+def seeded_question_rows() -> list[dict[str, Any]]:
+    """interview_questions as the migrations seed it."""
+    s = "'((?:[^']|'')*)'"
+    row = re.compile(rf"\('(\w+)', (\d+), {s},\s*{s},\s*{s}\)")
+    out = []
+    for name in ("20261217140000_interview_questions.sql", "20261221110000_city_and_affirmative_rules.sql"):
+        for m in row.finditer((MIGRATIONS / name).read_text(encoding="utf-8")):
+            gap, priority, label, template, hint = m.groups()
+            out.append(
+                {
+                    "gap": gap,
+                    "priority": int(priority),
+                    "label": label.replace("''", "'"),
+                    "template": template.replace("''", "'"),
+                    "hint": hint.replace("''", "'"),
+                    "enabled": True,
+                }
+            )
+    return out
+
+
+def _value(row: Mapping[str, Any], column: str) -> Any:  # noqa: ANN401 - a cell
+    if "->>" in column:
+        name, field = column.split("->>")
+        cell = row.get(name) or {}
+        found = cell.get(field)
+        return str(found).lower() if isinstance(found, bool) else found
+    return row.get(column)
+
+
+def _matches(row: Mapping[str, Any], filters: Mapping[str, str]) -> bool:
+    for column, condition in filters.items():
+        op, _, wanted = condition.partition(".")
+        cell = _value(row, column)
+        text = str(cell).lower() if isinstance(cell, bool) else str(cell)
+        if (op == "eq" and text != wanted) or (op == "neq" and text == wanted):
+            return False
+    return True
+
+
+class FakePostgrest:
+    def __init__(self, tables: dict[str, list[dict[str, Any]]]) -> None:
+        self.tables = tables
+        self.calls: list[tuple[str, str]] = []
+
+    def __call__(
+        self, method: str, url: str, headers: Mapping[str, str], body: bytes | None
+    ) -> tuple[int, bytes]:
+        parsed = urllib.parse.urlparse(url)
+        table = parsed.path.rsplit("/", 1)[-1]
+        query = dict(urllib.parse.parse_qsl(parsed.query))
+        self.calls.append((method, table))
+        rows = self.tables.setdefault(table, [])
+        if method == "POST":
+            rows.append(json.loads(body or b"{}"))
+            return 201, b""
+        special = {k: query.pop(k) for k in ("select", "order", "limit") if k in query}
+        found = [r for r in rows if _matches(r, query)]
+        if method == "PATCH":
+            for r in found:
+                r.update(json.loads(body or b"{}"))
+            return 200, json.dumps(found).encode()
+        if "order" in special:
+            column, _, direction = special["order"].partition(".")
+            found.sort(key=lambda r: str(r.get(column)), reverse=direction == "desc")
+        return 200, json.dumps(found[: int(special.get("limit", len(found) or 1))]).encode()
+
+
+def fake_database(tables: dict[str, list[dict[str, Any]]]) -> tuple[Database, FakePostgrest]:
+    wire = FakePostgrest(tables)
+    return Database("http://db", "anon", "token", wire), wire

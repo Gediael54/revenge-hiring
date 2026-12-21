@@ -242,7 +242,13 @@ Built on branch `feature/posts-engine` (2026-12-16), details in `docs/posts.md`;
          production resumes (3 profiles x 100 jobs) are the same
    - [ ] One resume engine with the robot's `resume.py` (a behavior change: decide with the owner which output
          wins; step 10 moves `resume.py` into `resumes`)
-   - [ ] API routes the site calls (BFF); TypeScript engines and their tests deleted
+   - [x] API routes (2026-12-21, owner: "a ideia é bff", "nada do front ter regra de negócio"): the API reads and
+         writes Supabase as the user (`app.shared.db`: PostgREST with the public key + the user's token, RLS
+         applies; `SUPABASE_ANON_KEY` set in the API's Vercel env). `POST /profiles/raw-text`,
+         `GET /profiles/interview?scope=base|job:<id>`, `POST /profiles/interview/answers`,
+         `POST /resumes/from-stories`: limits, messages, which engine reads a text and what is saved are there
+   - [ ] The site's server actions call these routes (user's token, `API_URL`), the API runs in the CI e2e, and
+         the TypeScript engines and their tests are deleted
 9. jobs module + site as BFF [#26]
 10. collection, resumes and content modules [#27]
 11. English everywhere: tables and columns renamed by migrations (`vagas.frente`, `perfis`, ...) [#28]

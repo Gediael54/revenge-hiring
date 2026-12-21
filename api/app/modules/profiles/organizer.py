@@ -43,6 +43,10 @@ class Question:
     text: str
     story: str | None = None  # the story's id; None for a question about the experience
 
+    def to_json(self) -> dict[str, Any]:
+        out = {"experiencia": self.experience, "campo": self.field, "texto": self.text}
+        return out if self.story is None else {"historia": self.story, **out}
+
 
 @dataclass
 class Report:
@@ -56,6 +60,20 @@ class Report:
     not_understood: list[str] = field(default_factory=list)
     questions: list[Question] = field(default_factory=list)
     filled: list[str] | None = None  # what a whole document filled besides the stories (documents only)
+
+    def to_json(self) -> dict[str, Any]:
+        """The report as the site stores it in entradas_perfil.relatorio and shows it (its keys are data)."""
+        out: dict[str, Any] = {} if self.filled is None else {"preenchidos": self.filled}
+        return {
+            **out,
+            "historias": [{"experiencia": e, "historia": h} for e, h in self.stories],
+            "completadas": [{"experiencia": e, "historia": h, "campo": f} for e, h, f in self.completed],
+            "experienciasNovas": self.new_experiences,
+            "skillsNovas": self.new_skills,
+            "repetidas": self.repeated,
+            "naoEntendidas": self.not_understood,
+            "perguntas": [q.to_json() for q in self.questions],
+        }
 
 
 # ------------------------------------------------------------------ text helpers

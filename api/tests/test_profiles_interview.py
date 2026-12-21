@@ -15,7 +15,7 @@ import pytest
 from app.modules.profiles import interview as iv
 from app.modules.profiles.organizer import Report
 from app.modules.rules import TechDictionary
-from tests.test_profiles_organizer import _dictionary, _new_ids_as_placeholder, _report, _report_from
+from tests.test_profiles_organizer import _dictionary, _new_ids_as_placeholder, _report_from
 
 FIXTURE = json.loads(
     (Path(__file__).parent / "fixtures" / "interview_parity.json").read_text(encoding="utf-8")
@@ -38,13 +38,7 @@ def _state_json(s: iv.ProfileState) -> dict[str, Any]:
 
 
 def _interview_report(r: iv.InterviewReport) -> dict[str, Any]:
-    return {
-        **_report(r),
-        "preenchidos": r.filled,
-        "question": r.question,
-        "key": r.key,
-        "dismissed": r.dismissed,
-    }
+    return r.to_json()
 
 
 def _interview_report_from(r: dict[str, Any]) -> iv.InterviewReport:
