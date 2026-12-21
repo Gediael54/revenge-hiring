@@ -1,0 +1,41 @@
+"""The job list's rules as the migration seeds them (job_label_rules, salary_bands, job_list_settings)."""
+
+from __future__ import annotations
+
+import re
+from pathlib import Path
+from typing import Any
+
+MIGRATION = Path(__file__).parents[2] / "supabase" / "migrations" / "20261221150000_job_list_rules.sql"
+_TEXT = r"'((?:[^']|'')*)'"
+_LABEL = re.compile(rf"\('(\w+)', (\d+), {_TEXT}, (null|'\w+'), {_TEXT}\)")
+_BAND = re.compile(rf"\((\d+), {_TEXT}, (\d+|null)\)")
+_SETTING = re.compile(rf"\('(\w+)', {_TEXT}\)")
+
+
+def _text(s: str) -> str:
+    return s.replace("''", "'")
+
+
+def seeded_listing_rows() -> dict[str, list[dict[str, Any]]]:
+    sql = MIGRATION.read_text(encoding="utf-8")
+    labels_sql, rest = sql.split("insert into public.salary_bands")
+    bands_sql, settings_sql = rest.split("insert into public.job_list_settings")
+    labels_sql = labels_sql.split("insert into public.job_label_rules")[1]
+    return {
+        "job_label_rules": [
+            {
+                "facet": f,
+                "position": int(p),
+                "label": _text(label),
+                "key": None if key == "null" else key.strip("'"),
+                "pattern": _text(pattern),
+            }
+            for f, p, label, key, pattern in _LABEL.findall(labels_sql)
+        ],
+        "salary_bands": [
+            {"position": int(p), "label": _text(label), "max_monthly": None if m == "null" else int(m)}
+            for p, label, m in _BAND.findall(bands_sql)
+        ],
+        "job_list_settings": [{"key": k, "value": _text(v)} for k, v in _SETTING.findall(settings_sql)],
+    }

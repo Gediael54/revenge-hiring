@@ -1,7 +1,7 @@
 """Jobs: the job as the engines read it (``JobPosting``) and its fields read without an LLM
 (``extract_fields``): work mode, seniority, salary, contract, benefits, activities, requirements, language,
-track, deadline, and the skills it asks for (``job_skills``). Listing, search and filters come in step 9
-(docs/plan.md)."""
+track, deadline, and the skills it asks for (``job_skills``); the job list's labels (``ListingRules``, read
+from the tables job_label_rules, salary_bands and job_list_settings)."""
 
 from .fields import (
     HYBRID,
@@ -17,17 +17,20 @@ from .fields import (
     language,
     split_sections,
 )
+from .listing import LISTING_TABLES, ListingRules
 from .posting import JobPosting, work_mode_of
 
 __all__ = [
     "HYBRID",
     "LEVELS",
+    "LISTING_TABLES",
     "NOT_INFORMED",
     "ONSITE",
     "REMOTE",
     "ExtractedJob",
     "JobContract",
     "JobPosting",
+    "ListingRules",
     "Salary",
     "extract_fields",
     "job_skills",
