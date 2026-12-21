@@ -31,12 +31,16 @@ class Plan:
     unchanged: int = 0
 
 
-def plan(perfil, rows: list[dict], match: MatchSettings | None = None, catalog: Catalog | None = None) -> Plan:
+def plan(perfil, rows: list[dict], match: MatchSettings | None = None, catalog: Catalog | None = None,
+         statuses: tuple[str, ...] = UNTOUCHED_BY_PERSON) -> Plan:
+    """`statuses`: the statuses re-decided, a subset of UNTOUCHED_BY_PERSON (("Nova",) leaves the jobs already
+    ruled out as they are)."""
     match = match or MatchSettings()
+    statuses = tuple(s for s in statuses if s in UNTOUCHED_BY_PERSON)
     catalog = catalog or active_catalog()
     out = Plan()
     for row in rows:
-        if row.get("status") not in UNTOUCHED_BY_PERSON:
+        if row.get("status") not in statuses:
             continue
         d = decide(job_from_row(row), perfil, match=match, catalog=catalog)
         values = {"aderente": d.is_match, "motivo": d.reason, "match_rule": d.rule, "match_score": d.score}
