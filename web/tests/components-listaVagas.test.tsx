@@ -20,13 +20,19 @@ vi.mock("next/link", () => ({
 }));
 
 import ListaVagas from "@/components/ListaVagas";
+import { stackDaVaga } from "@/lib/vagas";
+import { DICTIONARY } from "./support/dictionary";
 
-const job = (id: number, v: Partial<Vaga> = {}): Vaga => ({
+// the stack comes computed from the server (app/page.tsx), as it is in production
+const job = (id: number, v: Partial<Vaga> = {}): Vaga => withStack({
   id, perfil_id: "p", coletada_em: "2026-12-15", url: `https://x/${id}`, titulo: `Vaga ${id}`, empresa: "Itaú", tipo: "Remoto",
   localizacao: "SP", senioridade: "Pleno", atividades: "", requisitos: "", beneficios: "", salario: "", plano_saude: "",
   contrato: "", frente: "", origem: "Gupy", tipo_fonte: "", idioma: "pt", aderente: true, motivo: "", sobre_mim: "",
   curriculo: null, curriculo_editado: null, curriculo_link: null, status: "Nova", notas: "", ...v,
 });
+function withStack(v: Vaga): Vaga {
+  return { ...v, stack: stackDaVaga(v, DICTIONARY) };
+}
 
 const jobs: Vaga[] = [
   job(101, { titulo: "Engenheiro de Dados", empresa: "Itaú", requisitos: "Python e Airflow", origem: "LinkedIn", senioridade: "Sênior" }),

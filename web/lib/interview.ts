@@ -24,10 +24,10 @@ import {
   resumo,
   tecnologiasEm,
   temNumero,
-  termosDoDicionario,
   termosDoPerfil,
 } from "./organizar";
 import { deTexto, ehHistoria, type Historia, normalizar, type PerfilEstruturado } from "./perfil";
+import type { TechDictionary } from "./technologies";
 
 export const GAP_KINDS = [
   "roles",
@@ -83,18 +83,15 @@ export type Exchange = { question: string; answer: string; summary: string };
 export type Answer = { state: ProfileState; report: InterviewReport; columns: ColumnChanges };
 
 // ------------------------------------------------------------------ technologies of the base and of the jobs
-type Term = ReturnType<typeof termosDoDicionario>[number];
-
 /** The dictionary name of a technology ("Airflow" -> "Apache Airflow"); the name itself when it is not there. */
-export function canonical(name: string, terms: Term[] = termosDoDicionario()): string {
+export function canonical(name: string, dictionary: TechDictionary): string {
   const k = chave(name);
-  return terms.find((t) => t.formas.some((f) => chave(f) === k))?.nome ?? name;
+  return dictionary.terms.find((t) => t.formas.some((f) => chave(f) === k))?.nome ?? name;
 }
 
 /** Keys of every technology the base shows: skills, story technologies and what the achievements name. */
-export function baseTerms(base: PerfilEstruturado): Set<string> {
-  const dictionary = termosDoDicionario();
-  const terms = termosDoPerfil(base);
+export function baseTerms(base: PerfilEstruturado, dictionary: TechDictionary): Set<string> {
+  const terms = termosDoPerfil(base, dictionary);
   const names = base.skills.flatMap((g) => g.itens.split(/[,;|()]/).map((x) => x.trim()));
   for (const e of base.experiencias)
     for (const c of e.conquistas) {
@@ -108,9 +105,8 @@ export type JobText = { titulo: string; requisitos: string; atividades?: string 
 const jobText = (j: JobText) => `${j.titulo}\n${j.requisitos}\n${j.atividades ?? ""}`;
 
 /** Dictionary technologies the job names and the base lacks, in the job's wording and order. */
-export function missingJobTerms(job: JobText, base: PerfilEstruturado): string[] {
-  const dictionary = termosDoDicionario();
-  const have = baseTerms(base);
+export function missingJobTerms(job: JobText, base: PerfilEstruturado, dictionary: TechDictionary): string[] {
+  const have = baseTerms(base, dictionary);
   const seen = new Set<string>();
   return tecnologiasEm(jobText(job), dictionary).filter((t) => {
     const k = chave(canonical(t, dictionary));
@@ -121,11 +117,10 @@ export function missingJobTerms(job: JobText, base: PerfilEstruturado): string[]
 }
 
 /** Missing technologies over the collected jobs, most asked first (ties by name), at most `limit`. */
-export function jobDemand(jobs: JobText[], base: PerfilEstruturado, limit = 10): TermDemand[] {
-  const dictionary = termosDoDicionario();
+export function jobDemand(jobs: JobText[], base: PerfilEstruturado, dictionary: TechDictionary, limit = 10): TermDemand[] {
   const count = new Map<string, number>();
   for (const j of jobs)
-    for (const t of missingJobTerms(j, base)) {
+    for (const t of missingJobTerms(j, base, dictionary)) {
       const name = canonical(t, dictionary);
       count.set(name, (count.get(name) ?? 0) + 1);
     }
@@ -193,8 +188,16 @@ export function buildQuestions(gaps: Gap[], rows: QuestionRow[], dismissed: Set<
 }
 
 /** Questions for one job's technologies the base lacks (#16): the same gap and answer path as the interview. */
-export function jobQuestions(job: JobText, state: ProfileState, rows: QuestionRow[], dismissed: Set<string> = new Set()): Question[] {
-  const gaps = missingJobTerms(job, state.base).map((term): Gap => ({ kind: "job_technology", key: `job_technology:${canonical(term)}`, target: term, term }));
+export function jobQuestions(
+  job: JobText,
+  state: ProfileState,
+  rows: QuestionRow[],
+  dictionary: TechDictionary,
+  dismissed: Set<string> = new Set(),
+): Question[] {
+  const gaps = missingJobTerms(job, state.base, dictionary).map(
+    (term): Gap => ({ kind: "job_technology", key: `job_technology:${canonical(term, dictionary)}`, target: term, term }),
+  );
   return buildQuestions(gaps, rows, dismissed);
 }
 
@@ -291,7 +294,7 @@ const FIELD: Partial<Record<GapKind, CampoPergunta>> = {
  * Applies one answer to a copy of the profile. A negative answer changes nothing and marks the gap dismissed; an
  * answer the rules do not understand changes nothing and is listed back (the caller keeps the text anyway).
  */
-export function answerQuestion(q: Question, answer: string, state: ProfileState): Answer {
+export function answerQuestion(q: Question, answer: string, state: ProfileState, dictionary: TechDictionary): Answer {
   const text = answer.trim().replace(/[ \t]+/g, " ");
   const report = emptyReport(q);
   const unchanged = { state, report, columns: {} };
@@ -325,7 +328,7 @@ export function answerQuestion(q: Question, answer: string, state: ProfileState)
     report.preenchidos = [`Cidade: ${city}`];
     return { state: { ...state, base }, report, columns: {} };
   }
-  return throughOrganizer(q, text, state, report);
+  return throughOrganizer(q, text, state, report, dictionary);
 }
 
 function notUnderstood(a: Answer, text: string): Answer {
@@ -334,19 +337,19 @@ function notUnderstood(a: Answer, text: string): Answer {
 }
 
 /** Stories, experiences and story fields: the organizer reads the answer like any raw text. */
-function throughOrganizer(q: Question, text: string, state: ProfileState, report: InterviewReport): Answer {
+function throughOrganizer(q: Question, text: string, state: ProfileState, report: InterviewReport, dictionary: TechDictionary): Answer {
   const field = FIELD[q.kind];
   // the experience by index, as it was when the question was asked; gone since then: the text is read as a story
   const asked = q.experience === undefined ? undefined : state.base.experiencias[q.experience];
   const experience = asked ? nomeExp(asked) : "";
   const raw = field ? `${marcaResposta({ historia: q.story, experiencia: experience, campo: field, texto: "" })}${text}` : text;
-  const { perfil, relatorio } = organizar(raw, state.base, q.kind === "experience_without_stories" ? { experiencia: q.experience } : {});
+  const { perfil, relatorio } = organizar(raw, state.base, dictionary, q.kind === "experience_without_stories" ? { experiencia: q.experience } : {});
   if (q.kind === "job_technology") {
     // the answer is about the asked technology even when it does not name it
     const term = q.term!;
     for (const { historia } of relatorio.historias)
-      if (!historia.tecnologias.some((t) => chave(canonical(t)) === chave(canonical(term)))) historia.tecnologias.push(term);
-    adicionarSkills(perfil, [term], termosDoPerfil(perfil), relatorio);
+      if (!historia.tecnologias.some((t) => chave(canonical(t, dictionary)) === chave(canonical(term, dictionary)))) historia.tecnologias.push(term);
+    adicionarSkills(perfil, [term], termosDoPerfil(perfil, dictionary), relatorio);
   }
   return { state: { ...state, base: perfil }, report: { ...report, ...relatorio, preenchidos: relatorio.preenchidos ?? [] }, columns: {} };
 }

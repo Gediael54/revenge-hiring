@@ -30,7 +30,6 @@ import {
   plataforma,
   PUBLISHED,
   sortJobs,
-  stackDaVaga,
   type FacetKey,
   type Filtros,
   type Ordem,
@@ -130,7 +129,7 @@ export default function ListaVagas({
     const seen = new Set(contagem(vagas, (v) => [v.track || "Não informada"]).map((x) => x.valor));
     return {
       frente: fixed([...tracks, "Não informada"].filter((t) => seen.has(t))),
-      stack: fromData(stackDaVaga),
+      stack: fromData((v) => v.stack ?? []),
       nivel: fixed([...NIVEIS, "Não informado"]),
       modalidade: fixed(WORK_MODES),
       salario: fixed(SALARY_BANDS),

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Vaga } from "@/lib/tipos";
 import { contagem, empresaDe, FILTROS_PADRAO, filtrarVagas, niveis, plataforma, sortJobs, stackDaVaga } from "@/lib/vagas";
+import { DICTIONARY } from "./support/dictionary";
 
 // the typed columns are strings, but rows coming from the database may carry null
 const NULL = null as unknown as string;
@@ -51,14 +52,13 @@ describe("empresaDe", () => {
 });
 
 describe("stackDaVaga", () => {
-  it("reads technologies from title and requirements and caches by id", () => {
-    const first = stackDaVaga({ id: 9001, titulo: "Engenheiro Python", requisitos: "Airflow e SQL" });
-    expect(first).toEqual(expect.arrayContaining(["Python", "Airflow", "SQL"]));
-    // same id: the cached answer, even if the text changed
-    expect(stackDaVaga({ id: 9001, titulo: "Vendedor", requisitos: "" })).toBe(first);
+  it("reads technologies from title and requirements", () => {
+    expect(stackDaVaga({ titulo: "Engenheiro Python", requisitos: "Airflow e SQL" }, DICTIONARY)).toEqual(
+      expect.arrayContaining(["Python", "Airflow", "SQL"]),
+    );
   });
   it("tolerates missing title and requirements", () => {
-    expect(stackDaVaga({ id: 9002, titulo: NULL, requisitos: NULL })).toEqual([]);
+    expect(stackDaVaga({ titulo: NULL, requisitos: NULL }, DICTIONARY)).toEqual([]);
   });
 });
 
@@ -78,7 +78,7 @@ describe("filtrarVagas by platform, level and stack", () => {
     job({ id: 1, origem: "Gupy (Itaú)", senioridade: "Sênior", requisitos: "Python e Airflow" }),
     job({ id: 2, origem: "LinkedIn", senioridade: "Júnior", requisitos: "Python" }),
     job({ id: 3, origem: "Gupy", senioridade: "Pleno", requisitos: "Java" }),
-  ].map((v) => ({ ...v, id: v.id + 9100 }));
+  ].map((v) => ({ ...v, id: v.id + 9100, stack: stackDaVaga(v, DICTIONARY) }));
   const ids = (f: Partial<typeof FILTROS_PADRAO>) => filtrarVagas(jobs, { ...FILTROS_PADRAO, ...f }).map((v) => v.id - 9100);
 
   it("keeps only the chosen platform", () => {
@@ -92,6 +92,9 @@ describe("filtrarVagas by platform, level and stack", () => {
     expect(ids({ stack: ["python"] })).toEqual([1, 2]);
     expect(ids({ stack: ["Python", "AIRFLOW"] })).toEqual([1]);
     expect(ids({ stack: ["Rust"] })).toEqual([]);
+  });
+  it("treats a job without a computed stack as asking for nothing", () => {
+    expect(filtrarVagas([job({ id: 9200, requisitos: "Python" })], { ...FILTROS_PADRAO, stack: ["Python"] })).toEqual([]);
   });
   it("shows only or hides the chosen companies", () => {
     const mixed = [job({ id: 1, empresa: "Itaú" }), job({ id: 2, empresa: "Nubank" })];

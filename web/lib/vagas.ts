@@ -1,7 +1,8 @@
 import { beneficiosDaVaga, type TipoBeneficio } from "./beneficios";
 import { analisar, casa } from "./busca";
 import { contractTypes, salaryBand, workMode } from "./jobFields";
-import { tecnologiasEm, termosDoDicionario } from "./organizar";
+import { tecnologiasEm } from "./organizar";
+import type { TechDictionary } from "./technologies";
 import type { Curriculo, Status, Vaga } from "./tipos";
 
 export type Filtros = {
@@ -9,7 +10,7 @@ export type Filtros = {
   status: Status | "Ativas" | "Todas";
   /** each list below is "any of the marked", except stack and quero, which the job must have all of */
   frente: string[];
-  /** technologies the job must ask for, all of them (from stackDaVaga) */
+  /** technologies the job must ask for, all of them (Vaga.stack, from stackDaVaga) */
   stack: string[];
   /** seniority levels, from niveis() */
   nivel: string[];
@@ -74,14 +75,9 @@ export function niveis(v: Pick<Vaga, "senioridade">): string[] {
 /** Company name as shown in the filter: trimmed, empty as "Não informada". */
 export const empresaDe = (v: Pick<Vaga, "empresa">) => (v.empresa ?? "").trim() || "Não informada";
 
-const STACK = new Map<number, string[]>();
-/** Technologies the job asks for (title and requirements), with the dictionary the resume engine uses. Cached. */
-export function stackDaVaga(v: Pick<Vaga, "id" | "titulo" | "requisitos">): string[] {
-  const pronto = STACK.get(v.id);
-  if (pronto) return pronto;
-  const achadas = tecnologiasEm(`${v.titulo ?? ""}. ${v.requisitos ?? ""}`, termosDoDicionario());
-  STACK.set(v.id, achadas);
-  return achadas;
+/** Technologies the job asks for (title and requirements), with the dictionary the resume engine uses. */
+export function stackDaVaga(v: Pick<Vaga, "titulo" | "requisitos">, dictionary: TechDictionary): string[] {
+  return tecnologiasEm(`${v.titulo ?? ""}. ${v.requisitos ?? ""}`, dictionary);
 }
 const chaveStack = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 
@@ -104,7 +100,7 @@ const INATIVAS: Status[] = ["Encerrada", "Descartada", "Não aderente", "Arquiva
 /** The list filters of the jobs screen, in the order of the filter bar. */
 export const FACETS = [
   { key: "frente", label: "Frente", values: (v: Vaga) => [v.track || "Não informada"] },
-  { key: "stack", label: "Stack", values: (v: Vaga) => stackDaVaga(v), all: true },
+  { key: "stack", label: "Stack", values: (v: Vaga) => v.stack ?? [], all: true },
   { key: "nivel", label: "Senioridade", values: niveis },
   { key: "modalidade", label: "Modalidade", values: (v: Vaga) => [workMode(v.tipo)] },
   { key: "salario", label: "Salário", values: (v: Vaga) => [salaryBand(v.salario)] },

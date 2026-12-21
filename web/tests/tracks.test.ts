@@ -3,6 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { buildTrackRules, jobTrack, loadTrackRules, titleTrack, type TrackRows } from "@/lib/tracks";
 import { FILTROS_PADRAO, filtrarVagas } from "@/lib/vagas";
 import type { Vaga } from "@/lib/tipos";
+import { DICTIONARY } from "./support/dictionary";
 
 // a small, synthetic set of rules; the real ones are data, checked in tests/tracks.integration.test.ts
 const ROWS: TrackRows = {
@@ -43,7 +44,7 @@ describe("buildTrackRules", () => {
     });
     expect(bare.labels).toEqual(["ghost"]);
     expect(titleTrack("x developer", bare)).toBe("ghost");
-    expect(jobTrack({ titulo: "nothing", requisitos: "" }, bare)).toBe("");
+    expect(jobTrack({ titulo: "nothing", requisitos: "" }, bare, DICTIONARY)).toBe("");
   });
 });
 
@@ -66,19 +67,19 @@ describe("titleTrack", () => {
 
 describe("jobTrack", () => {
   it("a vague title takes the area most of its stack belongs to, with 2 terms or more", () => {
-    expect(jobTrack({ titulo: "Especialista I", requisitos: "Airflow, Spark, dbt e Databricks" }, rules)).toBe("Data");
-    expect(jobTrack({ titulo: "Especialista I", requisitos: "Airflow" }, rules)).toBe("Other");
+    expect(jobTrack({ titulo: "Especialista I", requisitos: "Airflow, Spark, dbt e Databricks" }, rules, DICTIONARY)).toBe("Data");
+    expect(jobTrack({ titulo: "Especialista I", requisitos: "Airflow" }, rules, DICTIONARY)).toBe("Other");
     // a title rule decides before the stack
-    expect(jobTrack({ titulo: "Engenheiro de Dados", requisitos: "Java, Spring Boot" }, rules)).toBe("Data");
+    expect(jobTrack({ titulo: "Engenheiro de Dados", requisitos: "Java, Spring Boot" }, rules, DICTIONARY)).toBe("Data");
     // two areas vote: the one with more terms wins
-    expect(jobTrack({ titulo: "Especialista I", requisitos: "Airflow, Spark, dbt, Databricks, arquitetura hexagonal" }, rules)).toBe("Data");
+    expect(jobTrack({ titulo: "Especialista I", requisitos: "Airflow, Spark, dbt, Databricks, arquitetura hexagonal" }, rules, DICTIONARY)).toBe("Data");
     // a job saved without title or requirements still gets a track
-    expect(jobTrack({ titulo: null, requisitos: null } as unknown as Parameters<typeof jobTrack>[0], rules)).toBe("Other");
+    expect(jobTrack({ titulo: null, requisitos: null } as unknown as Parameters<typeof jobTrack>[0], rules, DICTIONARY)).toBe("Other");
   });
 
   it("then the generic rules, then the fallback", () => {
-    expect(jobTrack({ titulo: "Especialista de Dados", requisitos: "comunicação" }, rules)).toBe("BI");
-    expect(jobTrack({ titulo: null as unknown as string, requisitos: null as unknown as string }, rules)).toBe("Other");
+    expect(jobTrack({ titulo: "Especialista de Dados", requisitos: "comunicação" }, rules, DICTIONARY)).toBe("BI");
+    expect(jobTrack({ titulo: null as unknown as string, requisitos: null as unknown as string }, rules, DICTIONARY)).toBe("Other");
   });
 });
 

@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { createClient } from "@supabase/supabase-js";
 import { describe, expect, it } from "vitest";
+import { loadTechDictionary } from "@/lib/technologies";
 import { jobTrack, loadTrackRules } from "@/lib/tracks";
 
 /**
@@ -13,9 +14,12 @@ const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
 
 describe.skipIf(!url || !key)("track rules from the database", () => {
   // read once, lazily: describe bodies run even when the suite is skipped
-  let loaded: ReturnType<typeof loadTrackRules> | undefined;
-  const rules = () => (loaded ??= loadTrackRules(createClient(url!, key!, { auth: { persistSession: false } })));
-  const track = async (titulo: string, requisitos = "") => jobTrack({ titulo, requisitos }, await rules());
+  let loaded: Promise<Parameters<typeof jobTrack>[1]> | undefined;
+  let dictionary: ReturnType<typeof loadTechDictionary> | undefined;
+  const client = () => createClient(url!, key!, { auth: { persistSession: false } });
+  const rules = () => (loaded ??= loadTrackRules(client()));
+  const track = async (titulo: string, requisitos = "") =>
+    jobTrack({ titulo, requisitos }, await rules(), await (dictionary ??= loadTechDictionary(client())));
 
   it.each([
     ["Desenvolvedor Fullstack Java/Angular Senior", "Full Stack"],

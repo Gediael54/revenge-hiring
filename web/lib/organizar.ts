@@ -7,13 +7,13 @@
  *   number. Its parts come from the wording: a result verb ("reduzi", "evitei"…) leads the result; the "how"
  *   starts at "com", "usando", "trocando", "reescrevendo"…; the situation is a "quando/porque/num cenário em que"
  *   clause or a problem sentence right before.
- * - Technologies come from the same dictionary the resume engine uses (lib/tecnologias.json, generated from
- *   the catalog tables by scripts/gerar_tecnologias.py) plus the profile's own skills.
+ * - Technologies come from the catalog's technology dictionary (lib/technologies.ts, read from the tables the
+ *   backend matches jobs against) plus the profile's own skills.
  * - Nothing is deleted and nothing is invented: new stories are added (repeated ones are skipped), lines that did
  *   not become anything are listed back, and the gaps become questions. An answer to a question
  *   ("[#id metrica] …") fills that field of that story.
  */
-import dicionario from "./tecnologias.json";
+import type { TechDictionary, Term } from "./technologies";
 import { ehHistoria, type ExperienciaPerfil, type GrupoSkills, type Historia, novoId, pareceCargo, type PerfilEstruturado } from "./perfil";
 
 export type CampoPergunta = "metrica" | "contexto" | "tecnologias" | "resultado" | "periodo" | "cargo";
@@ -49,47 +49,41 @@ export function frases(texto: string): string[] {
 }
 
 // ------------------------------------------------------------------ technologies
-type Termo = { nome: string; formas: string[]; area: string };
-const SENSIVEL = new Set(["go", "rest", "r", "c", "ai", "ia", "ml", "bi", "dax"]); // only with the same capitalization
-
 const PADROES = new Map<string, RegExp>();
-function padrao(forma: string): RegExp {
-  const pronto = PADROES.get(forma);
+function padrao(forma: string, sensivel: boolean): RegExp {
+  const k = `${sensivel ? "=" : "~"}${forma}`;
+  const pronto = PADROES.get(k);
   if (pronto) return pronto;
-  const r = criarPadrao(forma);
-  PADROES.set(forma, r);
+  const r = criarPadrao(forma, sensivel);
+  PADROES.set(k, r);
   return r;
 }
-function criarPadrao(forma: string): RegExp {
-  const sensivel = SENSIVEL.has(forma.toLowerCase());
+function criarPadrao(forma: string, sensivel: boolean): RegExp {
   const corpo = escapar(sensivel ? forma : semAcento(forma).toLowerCase());
   return new RegExp(`(?<![A-Za-z0-9])${corpo}(?![A-Za-z0-9])`, sensivel ? "" : "");
 }
 
-/** The dictionary alone (lib/tecnologias.json), for reading jobs. */
-export const termosDoDicionario = (): Termo[] => dicionario.termos as Termo[];
-
 /** Dictionary terms plus each atom of the profile's skills ("Python (Pandas, Polars)" -> Python, Pandas, Polars). */
-export function termosDoPerfil(p: PerfilEstruturado): Termo[] {
-  const base = (dicionario.termos as Termo[]).map((t) => ({ ...t, formas: [...t.formas] }));
+export function termosDoPerfil(p: PerfilEstruturado, dictionary: TechDictionary): TechDictionary {
+  const base: Term[] = dictionary.terms.map((t) => ({ ...t, formas: [...t.formas] }));
   const conhecidas = new Set(base.flatMap((t) => t.formas.map(chave)));
   for (const g of p.skills)
     for (const atomo of g.itens.split(/[,;|()]/).map((x) => x.trim()).filter((x) => x.length > 1 && x.length < 40)) {
       if (!conhecidas.has(chave(atomo))) base.push({ nome: atomo, formas: [atomo], area: "" });
       conhecidas.add(chave(atomo));
     }
-  return base;
+  return { ...dictionary, terms: base };
 }
 
 /** Technologies the sentence names, in the order they appear, written as the dictionary/profile writes them. */
-export function tecnologiasEm(texto: string, termos: Termo[]): string[] {
+export function tecnologiasEm(texto: string, dictionary: TechDictionary): string[] {
   const frase = texto.normalize("NFC");
   const plano = semAcento(frase).toLowerCase();
   const achados: { nome: string; pos: number; tam: number }[] = [];
-  for (const t of termos) {
+  for (const t of dictionary.terms) {
     for (const f of t.formas) {
-      const sensivel = SENSIVEL.has(f.toLowerCase());
-      const m = padrao(f).exec(sensivel ? semAcento(frase) : plano);
+      const sensivel = dictionary.caseSensitive.has(f.toLowerCase());
+      const m = padrao(f, sensivel).exec(sensivel ? semAcento(frase) : plano);
       if (m) {
         // as the person wrote it ("Airflow", not the dictionary's "Apache Airflow")
         achados.push({ nome: frase.slice(m.index, m.index + m[0].length), pos: m.index, tam: m[0].length });
@@ -141,7 +135,7 @@ export function pareceHistoria(frase: string): boolean {
 }
 
 /** Splits one sentence into the story fields. `contextoAntes` is a problem sentence that came right before. */
-export function historiaDaFrase(frase: string, termos: Termo[], contextoAntes = ""): Historia {
+export function historiaDaFrase(frase: string, termos: TechDictionary, contextoAntes = ""): Historia {
   let texto = frase.trim().replace(/[.;]+$/, "");
   let contexto = "";
   const ini = CONTEXTO_INICIO.exec(texto);
@@ -260,15 +254,14 @@ function experienciaCitada(p: PerfilEstruturado, frase: string): ExperienciaPerf
 }
 
 // ------------------------------------------------------------------ skills
-export function adicionarSkills(p: PerfilEstruturado, tecnologias: string[], termos: Termo[], rel: Relatorio) {
+export function adicionarSkills(p: PerfilEstruturado, tecnologias: string[], termos: TechDictionary, rel: Relatorio) {
   const tem = new Set(p.skills.flatMap((g) => g.itens.split(/[,;|()]/).map(chave)).filter(Boolean));
-  const areas = dicionario.areas as Record<string, string>;
   for (const t of tecnologias) {
     if (tem.has(chave(t))) continue;
-    const area = termos.find((x) => x.formas.some((f) => chave(f) === chave(t)))?.area ?? "";
-    const rotulo = areas[area] ?? "Outras ferramentas";
+    const area = termos.terms.find((x) => x.formas.some((f) => chave(f) === chave(t)))?.area ?? "";
+    const rotulo = termos.areaLabels[area] ?? "Outras ferramentas";
     // a group that already holds another term of the same area, else one named after the area
-    const irmaos = new Set(termos.filter((x) => x.area && x.area === area).flatMap((x) => x.formas.map(chave)));
+    const irmaos = new Set(termos.terms.filter((x) => x.area && x.area === area).flatMap((x) => x.formas.map(chave)));
     let grupo: GrupoSkills | undefined = area ? p.skills.find((g) => g.itens.split(/[,;|]/).some((i) => irmaos.has(chave(i)))) : undefined;
     grupo ??= p.skills.find((g) => chave(g.categoria) === chave(rotulo));
     if (!grupo) {
@@ -334,7 +327,7 @@ export const marcaResposta = (q: Pergunta) => `[#${q.historia ?? `exp:${q.experi
 // the target is a story id or "exp:<name>", and an experience name has spaces ("Alfa — Analista")
 const RESPOSTA = /^\s*\[#(.+?)\s+(metrica|contexto|tecnologias|resultado|periodo|cargo)\]\s*/;
 
-function aplicarResposta(p: PerfilEstruturado, alvo: string, campo: CampoPergunta, texto: string, termos: Termo[], rel: Relatorio): boolean {
+function aplicarResposta(p: PerfilEstruturado, alvo: string, campo: CampoPergunta, texto: string, termos: TechDictionary, rel: Relatorio): boolean {
   const valor = texto.trim().replace(/\s+/g, " ");
   if (!valor) return false;
   if (alvo.startsWith("exp:")) {
@@ -373,10 +366,15 @@ export type Destino = { experiencia?: number; nova?: { empresa: string; cargo: s
  * `destino`: what the text is about when it has no heading, as chosen next to the box (an experience of the
  * profile by index, or a new one). Without it, a sentence goes to the company it names, else the newest job.
  */
-export function organizar(bruto: string, perfil: PerfilEstruturado, destino: Destino = {}): { perfil: PerfilEstruturado; relatorio: Relatorio } {
+export function organizar(
+  bruto: string,
+  perfil: PerfilEstruturado,
+  dictionary: TechDictionary,
+  destino: Destino = {},
+): { perfil: PerfilEstruturado; relatorio: Relatorio } {
   const p: PerfilEstruturado = structuredClone(perfil);
   const rel: Relatorio = { historias: [], completadas: [], experienciasNovas: [], skillsNovas: [], repetidas: 0, naoEntendidas: [], perguntas: [] };
-  const termos = termosDoPerfil(p);
+  const termos = termosDoPerfil(p, dictionary);
 
   // answers to questions: "[#id campo] texto" up to the next answer mark
   const blocos = bruto.split(/\n(?=\s*\[#)/);
