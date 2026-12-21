@@ -179,6 +179,16 @@ def test_a_job_only_near_the_wanted_tracks_matches_with_fewer_points() -> None:
     assert "função próxima de Data" in with_rules.reason
 
 
+def test_only_the_main_track_makes_a_job_near() -> None:
+    """A track the title names on the side ("(AI)") does not make a full stack job near a data profile."""
+    rules = track_rules()
+    data = profile({"cargos": "Data Engineer", "nao_quero": ""})
+    side = decide(job("Full Stack Engineer (AI)", "Requisitos:\n- Python\n- SQL"), data, tracks=rules)
+    assert not side.is_match and side.rule == "track"
+    # the same AI work as the main track is still near
+    assert decide(job("AI Engineer", "Requisitos:\n- Python\n- SQL"), data, tracks=rules).rule == "related_track"
+
+
 def test_without_a_structured_profile_the_score_alone_rules_nothing_out() -> None:
     text_only = profile(structured=None, text="Engenheira de dados: Python, SQL.")
     d = decide(job("Engenheiro de Dados", "Requisitos:\n- Scala\n- Spark"), text_only, threshold=100)

@@ -55,12 +55,19 @@ Why they differ:
 Tasks:
 - [x] Seed the neighbors (1): `closeness` 'serves' or 'related' (2026-12-16); default data <-> AI related tracks
       in `20261217120000_related_tracks_default.sql`, **pending the owner's confirmation**
-- [ ] Decide the neighbors (1) with the owner: review the default against
-      [research/match-disagreements-2026-12-17.md](research/match-disagreements-2026-12-17.md)
+- [x] Decide the neighbors (1) with the owner (2026-12-21): data <-> AI related (kept); only the job's main track
+      makes it related (a side "| IA" does not); "Arquitetura" means data architecture (data architect titles are
+      Engenharia de Dados, other architects no longer serve data profiles). "Backend related to data" was approved,
+      measured and dropped with the owner: Luiz 91% -> 80%, Thiago 90% -> 72%. Result: Luiz 91%, Thiago 89% -> 90%,
+      Gediael 86% (`20261221100000_track_decisions.sql`)
 - [x] The engine decides for every profile, with or without a structured profile, behind `ai.decision`
       (2026-12-16): track rule + eliminatory rules (closed, abroad, work mode, salary, unwanted title and track);
       skill overlap rules a job out only with a structured profile
-- [ ] Missing eliminatory rules: on-site/hybrid city, affirmative job for another group
+- [ ] Missing eliminatory rules (decided 2026-12-21): on-site/hybrid city against a new profile list of accepted
+      cities (empty = rule off; also asked by the interview); affirmative job for a group the profile did not
+      declare (optional, self-declared list; only the owner reads it)
+- [ ] Then (decided 2026-12-21): show the measured agreement, set `ai.triage`/`ai.enrichment` false and re-decide
+      only the stored jobs still in status "Nova"
 - [x] Each rule named (`match_rule`, `match_score` stored per job); the reason shown is the first rule the job fails
 - [x] `scripts/compare_with_claude.py`: agreement per profile and the disagreements grouped by rule; `--rules-json`
       to measure rules not yet deployed
