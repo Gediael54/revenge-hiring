@@ -238,7 +238,10 @@ Built on branch `feature/posts-engine` (2026-12-16), details in `docs/posts.md`;
          and the resume pasted in production give the same output
    - [x] `profiles.interview` (2026-12-21): `interview.ts` (gaps, questions, answers); 134 fixture cases, and
          the gaps, job demand and questions of the 3 production profiles (200 jobs each) are the same
-   - [ ] `resumeFromStories.ts` (one engine with the robot's `resume.py`)
+   - [x] `resumes.stories` (2026-12-21): `resumeFromStories.ts`, ported as it is; 12 fixture cases and 300
+         production resumes (3 profiles x 100 jobs) are the same
+   - [ ] One resume engine with the robot's `resume.py` (a behavior change: decide with the owner which output
+         wins; step 10 moves `resume.py` into `resumes`)
    - [ ] API routes the site calls (BFF); TypeScript engines and their tests deleted
 9. jobs module + site as BFF [#26]
 10. collection, resumes and content modules [#27]
