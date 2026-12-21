@@ -24,8 +24,8 @@ preferencias:
 # for matching jobs and writes only those parts (shorter answer, fewer output tokens).
 ai:
   decision: false    # false: the match engine decides (triage and final verdict, rules in the database); Claude only writes
-  triage: true       # only with decision: true. false: deterministic score decides what goes to the full analysis
-  enrichment: true   # false: fields (salary, seniority, ...) and match decision come from the engines
+  triage: false      # only with decision: true. false: deterministic score decides what goes to the full analysis
+  enrichment: false  # false: fields (salary, seniority, ...) and match decision come from the engines
   about_me: true     # false: "Sobre Mim" from templates
   resume: true       # false: resume assembled from the structured profile, ranked by the job's keywords
 engines:

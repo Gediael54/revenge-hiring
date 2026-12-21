@@ -33,3 +33,10 @@ def test_a_job_already_decided_the_same_way_is_left_alone():
     ((_, values),) = first.updates
     same = plan(p, [{**_row(1, "Data Engineer", "Nova"), **values}], RULES)
     assert same.updates == [] and same.unchanged == 1
+
+
+def test_only_new_leaves_the_jobs_already_ruled_out_as_they_are():
+    p = perfil_engines(cargos="Data Engineer", nao_quero="front-end")
+    rows = [_row(1, "Data Engineer", "Não aderente", curriculo={"x": 1}), _row(3, "React Developer", "Nova")]
+    out = plan(p, rows, RULES, statuses=("Nova", "Candidatei"))  # a status the person set is never re-decided
+    assert [job_id for job_id, _ in out.updates] == [3] and out.to_match == 0 and out.to_not_match == 1

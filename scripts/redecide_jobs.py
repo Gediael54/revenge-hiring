@@ -16,7 +16,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
 from vagas.banco import Banco  # noqa: E402
 from vagas.engines import MatchSettings, use_catalog  # noqa: E402
-from vagas.engines.redecide import plan  # noqa: E402
+from vagas.engines.redecide import UNTOUCHED_BY_PERSON, plan  # noqa: E402
 from vagas.perfis import Perfil  # noqa: E402
 
 COLUMNS = ("id,titulo,empresa,url,origem,tipo_fonte,tipo,localizacao,atividades,requisitos,beneficios,salario,"
@@ -27,13 +27,16 @@ def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--apply", action="store_true", help="write the changes (default: dry run)")
     ap.add_argument("--threshold", type=int, default=MatchSettings().threshold)
+    ap.add_argument("--only-new", action="store_true",
+                    help="re-decide only the jobs in status Nova (the ones already ruled out stay as they are)")
     args = ap.parse_args()
     db = Banco()
     use_catalog(db)
     match = MatchSettings(threshold=args.threshold, tracks=db.track_rules(), eligibility=db.eligibility())
     for row in db.perfis_ativos():
         perfil = Perfil.do_banco(row, {"incluir": ".", "excluir": "^$", "localizacao_ok": "."})
-        p = plan(perfil, db.vagas_do_perfil(perfil.id, COLUMNS), match)
+        p = plan(perfil, db.vagas_do_perfil(perfil.id, COLUMNS), match,
+                 statuses=("Nova",) if args.only_new else UNTOUCHED_BY_PERSON)
         print(f"{perfil.nome}: {len(p.updates)} a atualizar · {p.to_match} voltam para Nova · "
               f"{p.to_not_match} viram Não aderente · {p.needs_resume} aderentes sem currículo · {p.unchanged} iguais")
         if args.apply:
