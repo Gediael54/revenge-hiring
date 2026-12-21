@@ -254,3 +254,65 @@ def build_resume_from_stories(
             if i["idioma"] or i["nivel"]
         ],
     }
+
+
+def complete(c: Mapping[str, Any]) -> dict[str, Any]:
+    """Every field of the ``Curriculo`` shape filled (the site's normalizar in lib/curriculo.ts)."""
+    return {
+        "nome": c.get("nome") or "",
+        "subtitulo": c.get("subtitulo") or "",
+        "contatos": [
+            {"texto": x.get("texto") or "", "url": x.get("url") or ""} for x in c.get("contatos") or []
+        ],
+        "resumo": c.get("resumo") or "",
+        "competencias": [
+            {"categoria": x.get("categoria") or "", "itens": x.get("itens") or ""}
+            for x in c.get("competencias") or []
+        ],
+        "experiencias": [
+            {
+                "cargo": x.get("cargo") or "",
+                "empresa": x.get("empresa") or "",
+                "periodo": x.get("periodo") or "",
+                "local": x.get("local") or "",
+                "topicos": list(x.get("topicos") or []),
+            }
+            for x in c.get("experiencias") or []
+        ],
+        "projetos": [
+            {"nome": x.get("nome") or "", "descricao": x.get("descricao") or ""}
+            for x in c.get("projetos") or []
+        ],
+        "formacao": [
+            {
+                "curso": x.get("curso") or "",
+                "instituicao": x.get("instituicao") or "",
+                "periodo": x.get("periodo") or "",
+            }
+            for x in c.get("formacao") or []
+        ],
+        "certificacoes": list(c.get("certificacoes") or []),
+        "idiomas": list(c.get("idiomas") or []),
+    }
+
+
+def drop_empty(c: dict[str, Any]) -> dict[str, Any]:
+    """Without empty items (the site's limpar in lib/curriculo.ts), as a resume is saved."""
+
+    def full(s: str | None) -> bool:
+        return bool(s and s.strip())
+
+    return {
+        **c,
+        "contatos": [x for x in c["contatos"] if full(x["texto"])],
+        "competencias": [x for x in c["competencias"] if full(x["categoria"]) or full(x["itens"])],
+        "experiencias": [
+            {**x, "topicos": [t for t in x["topicos"] if full(t)]}
+            for x in c["experiencias"]
+            if full(x["cargo"]) or full(x["empresa"])
+        ],
+        "projetos": [x for x in c["projetos"] if full(x["nome"])],
+        "formacao": [x for x in c["formacao"] if full(x["curso"])],
+        "certificacoes": [x for x in c["certificacoes"] if full(x)],
+        "idiomas": [x for x in c["idiomas"] if full(x)],
+    }

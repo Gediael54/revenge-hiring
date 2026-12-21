@@ -43,20 +43,14 @@ DICTIONARIES = [_dictionary(d) for d in FIXTURE["dictionaries"]]
 
 
 def _question(q: o.Question) -> dict[str, Any]:
-    out = {"experiencia": q.experience, "campo": q.field, "texto": q.text}
-    return out if q.story is None else {"historia": q.story, **out}
+    return q.to_json()
 
 
 def _report(r: o.Report) -> dict[str, Any]:
-    return {
-        "historias": [{"experiencia": e, "historia": h} for e, h in r.stories],
-        "completadas": [{"experiencia": e, "historia": h, "campo": f} for e, h, f in r.completed],
-        "experienciasNovas": r.new_experiences,
-        "skillsNovas": r.new_skills,
-        "repetidas": r.repeated,
-        "naoEntendidas": r.not_understood,
-        "perguntas": [_question(q) for q in r.questions],
-    }
+    """The report as the TypeScript engine wrote it (without "preenchidos", which only documents have)."""
+    out = r.to_json()
+    out.pop("preenchidos", None)
+    return out
 
 
 def _report_from(r: dict[str, Any]) -> o.Report:

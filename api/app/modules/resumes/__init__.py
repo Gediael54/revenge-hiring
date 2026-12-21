@@ -4,6 +4,15 @@
   from web/lib/resumeFromStories.ts in step 8). The robot's resume engine (src/vagas/engines/resume.py) moves
   here in step 10 (docs/plan.md)."""
 
-from .stories import build_resume_from_stories, compose_story, cut, join_list
+from .routes import router
+from .stories import build_resume_from_stories, complete, compose_story, cut, drop_empty, join_list
 
-__all__ = ["build_resume_from_stories", "compose_story", "cut", "join_list"]
+__all__ = [
+    "build_resume_from_stories",
+    "complete",
+    "compose_story",
+    "cut",
+    "drop_empty",
+    "join_list",
+    "router",
+]

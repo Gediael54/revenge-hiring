@@ -17,6 +17,9 @@ class Settings(BaseSettings):
     supabase_url: HttpUrl
     # Legacy HS256 secret. Only the local Supabase (development, CI) signs with it; unset in production.
     supabase_jwt_secret: SecretStr | None = Field(default=None, min_length=1)
+    # The project's public (anon) key: database calls send it with the user's own token, so RLS applies.
+    # Public, like the site's NEXT_PUBLIC_SUPABASE_ANON_KEY; without it the database endpoints answer 503.
+    supabase_anon_key: str | None = Field(default=None, min_length=1)
     # Audience Supabase Auth puts in tokens of signed-in users.
     supabase_jwt_audience: str = Field(default="authenticated", min_length=1)
     # How long the fetched JWKS is trusted before it is fetched again.
