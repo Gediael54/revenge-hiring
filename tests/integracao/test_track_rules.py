@@ -75,6 +75,11 @@ def rules() -> TrackRules:
     ("Product Owner", "Produto e Agilidade"),
     ("UX Designer Pleno", "Design"),
     ("Analista de Suporte N2", "Suporte de TI"),
+    ("Arquiteto(a) de Dados Sênior", "Engenharia de Dados"),     # 2026-12-21: architecture means data architecture
+    ("Arquiteto de Soluções de Dados", "Engenharia de Dados"),
+    ("Data & AI Architect", "Engenharia de Dados"),
+    ("Pessoa Arquiteta de Software Java SR", "Arquitetura"),
+    ("Pre-Sales Data and AI Architect", "Outras áreas"),
 ])
 def test_title_track(rules, title, track):
     assert title_track(title, rules) == track
@@ -104,6 +109,9 @@ def test_profile_tracks_and_neighbors(rules):
     assert serves({"Full Stack"}, {"Backend"}, rules)
     assert serves({"Analytics Engineering"}, {"Engenharia de Dados"}, rules)
     assert not serves({"Full Stack"}, {"Engenharia de Dados"}, rules)
+    # an architect of software, security or cloud no longer serves a data profile (2026-12-21)
+    assert not serves({"Arquitetura"}, {"Engenharia de Dados"}, rules)
+    assert profile_tracks("Arquiteto de Dados", None, rules) == {"Engenharia de Dados"}
 
 
 def test_related_tracks_are_near_but_do_not_serve(rules):
