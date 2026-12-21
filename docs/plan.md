@@ -226,7 +226,14 @@ Built on branch `feature/posts-engine` (2026-12-16), details in `docs/posts.md`;
          (`ProfileView`, `normalize`, `terms`, `match_skills`); the robot reaches them through
          `src/vagas/engines/adapters.py`. Checked on the 2,481 production jobs: the old and the new engine agree
          on every decision, score, rule, reason and extracted field
-8. profiles module (step 4's engine in Python; TypeScript engines deleted) [#25]
+8. profiles module (step 4's engine in Python; TypeScript engines deleted) [#25]. One PR per engine, each checked
+   against what the TypeScript engine gives for every input the site's tests use (a parity fixture recorded
+   before the port, in `api/tests/fixtures/`), plus the production profiles locally (read only, not committed)
+   - [x] `profiles.base` (2026-12-21): `perfil.ts` (full shape, story line, text the robot reads, reading an old
+         text-only profile); 131 fixture cases and the 3 production profiles give the same output
+   - [ ] `organizar.ts` (raw text into stories), `documento.ts` (imported resume), `interview.ts` (gaps and
+         answers), `resumeFromStories.ts` (one engine with the robot's `resume.py`)
+   - [ ] API routes the site calls (BFF); TypeScript engines and their tests deleted
 9. jobs module + site as BFF [#26]
 10. collection, resumes and content modules [#27]
 11. English everywhere: tables and columns renamed by migrations (`vagas.frente`, `perfis`, ...) [#28]

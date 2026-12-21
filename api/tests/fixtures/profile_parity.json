@@ -1,0 +1,4294 @@
+[
+ {
+  "fn": "to_text",
+  "input": {
+   "contatos": {
+    "nome": "",
+    "email": "",
+    "telefone": "",
+    "cidade": "",
+    "linkedin": "",
+    "github": "",
+    "portfolio": ""
+   },
+   "resumo": "",
+   "skills": [],
+   "experiencias": [],
+   "formacao": [],
+   "certificacoes": [],
+   "idiomas": [],
+   "projetos": [],
+   "preferencias_texto": ""
+  },
+  "output": ""
+ },
+ {
+  "fn": "to_text",
+  "input": {
+   "contatos": {
+    "nome": "",
+    "email": "",
+    "telefone": "",
+    "cidade": "",
+    "linkedin": "",
+    "github": "",
+    "portfolio": ""
+   },
+   "resumo": "",
+   "skills": [],
+   "experiencias": [
+    {
+     "empresa": "",
+     "cargo": "",
+     "periodo": "",
+     "local": "",
+     "conquistas": [
+      ""
+     ]
+    }
+   ],
+   "formacao": [],
+   "certificacoes": [],
+   "idiomas": [],
+   "projetos": [],
+   "preferencias_texto": ""
+  },
+  "output": ""
+ },
+ {
+  "fn": "to_text",
+  "input": {
+   "contatos": {
+    "nome": "",
+    "email": "",
+    "telefone": "",
+    "cidade": "",
+    "linkedin": "",
+    "github": "",
+    "portfolio": ""
+   },
+   "resumo": "",
+   "skills": [],
+   "experiencias": [
+    {
+     "empresa": "Acme",
+     "cargo": "",
+     "periodo": "",
+     "local": "",
+     "conquistas": [
+      ""
+     ]
+    }
+   ],
+   "formacao": [],
+   "certificacoes": [],
+   "idiomas": [],
+   "projetos": [],
+   "preferencias_texto": ""
+  },
+  "output": "Experiência | Empresa: Acme"
+ },
+ {
+  "fn": "to_text",
+  "input": {
+   "contatos": {
+    "nome": "",
+    "email": "",
+    "telefone": "",
+    "cidade": "",
+    "linkedin": "",
+    "github": "",
+    "portfolio": ""
+   },
+   "resumo": "",
+   "skills": [],
+   "experiencias": [
+    {
+     "empresa": "Acme",
+     "cargo": "Dev",
+     "periodo": "",
+     "local": "",
+     "conquistas": [
+      ""
+     ]
+    }
+   ],
+   "formacao": [],
+   "certificacoes": [],
+   "idiomas": [],
+   "projetos": [],
+   "preferencias_texto": ""
+  },
+  "output": "Experiência | Empresa: Acme | Cargo: Dev"
+ },
+ {
+  "fn": "to_text",
+  "input": {
+   "contatos": {
+    "nome": "",
+    "email": "",
+    "telefone": "",
+    "cidade": "",
+    "linkedin": "",
+    "github": "",
+    "portfolio": ""
+   },
+   "resumo": "",
+   "skills": [],
+   "experiencias": [
+    {
+     "empresa": "Acme",
+     "cargo": "Dev",
+     "periodo": "",
+     "local": "",
+     "conquistas": [
+      "Reduzi 50% do custo"
+     ]
+    }
+   ],
+   "formacao": [],
+   "certificacoes": [],
+   "idiomas": [],
+   "projetos": [],
+   "preferencias_texto": ""
+  },
+  "output": "Experiência | Empresa: Acme | Cargo: Dev\n  - Reduzi 50% do custo"
+ },
+ {
+  "fn": "to_text",
+  "input": {
+   "contatos": {
+    "nome": "",
+    "email": "",
+    "telefone": "",
+    "cidade": "",
+    "linkedin": "",
+    "github": "",
+    "portfolio": ""
+   },
+   "resumo": "",
+   "skills": [],
+   "experiencias": [
+    {
+     "empresa": "Acme",
+     "cargo": "Dev",
+     "periodo": "",
+     "local": "",
+     "conquistas": [
+      "Reduzi 50% do custo",
+      ""
+     ]
+    }
+   ],
+   "formacao": [],
+   "certificacoes": [],
+   "idiomas": [],
+   "projetos": [],
+   "preferencias_texto": ""
+  },
+  "output": "Experiência | Empresa: Acme | Cargo: Dev\n  - Reduzi 50% do custo"
+ },
+ {
+  "fn": "to_text",
+  "input": {
+   "contatos": {
+    "nome": "",
+    "email": "",
+    "telefone": "",
+    "cidade": "",
+    "linkedin": "",
+    "github": "",
+    "portfolio": ""
+   },
+   "resumo": "",
+   "skills": [],
+   "experiencias": [
+    {
+     "empresa": "Acme",
+     "cargo": "Dev",
+     "periodo": "",
+     "local": "",
+     "conquistas": [
+      "Reduzi 50% do custo",
+      "Levei a cobertura a 99%"
+     ]
+    }
+   ],
+   "formacao": [],
+   "certificacoes": [],
+   "idiomas": [],
+   "projetos": [],
+   "preferencias_texto": ""
+  },
+  "output": "Experiência | Empresa: Acme | Cargo: Dev\n  - Reduzi 50% do custo\n  - Levei a cobertura a 99%"
+ },
+ {
+  "fn": "to_text",
+  "input": {
+   "contatos": {
+    "nome": "",
+    "email": "",
+    "telefone": "",
+    "cidade": "",
+    "linkedin": "",
+    "github": "",
+    "portfolio": ""
+   },
+   "resumo": "",
+   "skills": [],
+   "experiencias": [
+    {
+     "empresa": "Acme",
+     "cargo": "Dev",
+     "periodo": "",
+     "local": "",
+     "conquistas": [
+      "Levei a cobertura a 99%",
+      "Reduzi 50% do custo"
+     ]
+    }
+   ],
+   "formacao": [],
+   "certificacoes": [],
+   "idiomas": [],
+   "projetos": [],
+   "preferencias_texto": ""
+  },
+  "output": "Experiência | Empresa: Acme | Cargo: Dev\n  - Levei a cobertura a 99%\n  - Reduzi 50% do custo"
+ },
+ {
+  "fn": "to_text",
+  "input": {
+   "contatos": {
+    "nome": "",
+    "email": "",
+    "telefone": "",
+    "cidade": "",
+    "linkedin": "",
+    "github": "",
+    "portfolio": ""
+   },
+   "resumo": "",
+   "skills": [],
+   "experiencias": [
+    {
+     "empresa": "Acme",
+     "cargo": "Dev",
+     "periodo": "",
+     "local": "",
+     "conquistas": [
+      "Levei a cobertura a 99%",
+      "Reduzi 50% do custo"
+     ]
+    },
+    {
+     "empresa": "",
+     "cargo": "",
+     "periodo": "",
+     "local": "",
+     "conquistas": [
+      ""
+     ]
+    }
+   ],
+   "formacao": [],
+   "certificacoes": [],
+   "idiomas": [],
+   "projetos": [],
+   "preferencias_texto": ""
+  },
+  "output": "Experiência | Empresa: Acme | Cargo: Dev\n  - Levei a cobertura a 99%\n  - Reduzi 50% do custo"
+ },
+ {
+  "fn": "to_text",
+  "input": {
+   "contatos": {
+    "nome": "",
+    "email": "",
+    "telefone": "",
+    "cidade": "",
+    "linkedin": "",
+    "github": "",
+    "portfolio": ""
+   },
+   "resumo": "",
+   "skills": [],
+   "experiencias": [
+    {
+     "empresa": "Acme",
+     "cargo": "Dev",
+     "periodo": "",
+     "local": "",
+     "conquistas": [
+      "Levei a cobertura a 99%",
+      "Reduzi 50% do custo"
+     ]
+    },
+    {
+     "empresa": "Beta",
+     "cargo": "",
+     "periodo": "",
+     "local": "",
+     "conquistas": [
+      ""
+     ]
+    }
+   ],
+   "formacao": [],
+   "certificacoes": [],
+   "idiomas": [],
+   "projetos": [],
+   "preferencias_texto": ""
+  },
+  "output": "Experiência | Empresa: Acme | Cargo: Dev\n  - Levei a cobertura a 99%\n  - Reduzi 50% do custo\nExperiência | Empresa: Beta"
+ },
+ {
+  "fn": "to_text",
+  "input": {
+   "contatos": {
+    "nome": "",
+    "email": "",
+    "telefone": "",
+    "cidade": "",
+    "linkedin": "",
+    "github": "",
+    "portfolio": ""
+   },
+   "resumo": "",
+   "skills": [],
+   "experiencias": [
+    {
+     "empresa": "Beta",
+     "cargo": "",
+     "periodo": "",
+     "local": "",
+     "conquistas": [
+      ""
+     ]
+    },
+    {
+     "empresa": "Acme",
+     "cargo": "Dev",
+     "periodo": "",
+     "local": "",
+     "conquistas": [
+      "Levei a cobertura a 99%",
+      "Reduzi 50% do custo"
+     ]
+    }
+   ],
+   "formacao": [],
+   "certificacoes": [],
+   "idiomas": [],
+   "projetos": [],
+   "preferencias_texto": ""
+  },
+  "output": "Experiência | Empresa: Beta\nExperiência | Empresa: Acme | Cargo: Dev\n  - Levei a cobertura a 99%\n  - Reduzi 50% do custo"
+ },
+ {
+  "fn": "to_text",
+  "input": {
+   "contatos": {
+    "nome": "",
+    "email": "",
+    "telefone": "",
+    "cidade": "",
+    "linkedin": "",
+    "github": "",
+    "portfolio": ""
+   },
+   "resumo": "",
+   "skills": [],
+   "experiencias": [
+    {
+     "empresa": "Beta",
+     "cargo": "",
+     "periodo": "",
+     "local": "",
+     "conquistas": [
+      ""
+     ]
+    }
+   ],
+   "formacao": [],
+   "certificacoes": [],
+   "idiomas": [],
+   "projetos": [],
+   "preferencias_texto": ""
+  },
+  "output": "Experiência | Empresa: Beta"
+ },
+ {
+  "fn": "to_text",
+  "input": {
+   "contatos": {
+    "nome": "Ana",
+    "email": "",
+    "telefone": "",
+    "cidade": "",
+    "linkedin": "",
+    "github": "",
+    "portfolio": ""
+   },
+   "resumo": "",
+   "skills": [],
+   "experiencias": [],
+   "formacao": [],
+   "certificacoes": [],
+   "idiomas": [],
+   "projetos": [],
+   "preferencias_texto": ""
+  },
+  "output": "Contatos | Nome | Ana"
+ },
+ {
+  "fn": "to_text",
+  "input": {
+   "contatos": {
+    "nome": "Ana",
+    "email": "ana@t.local",
+    "telefone": "",
+    "cidade": "",
+    "linkedin": "",
+    "github": "",
+    "portfolio": ""
+   },
+   "resumo": "",
+   "skills": [],
+   "experiencias": [],
+   "formacao": [],
+   "certificacoes": [],
+   "idiomas": [],
+   "projetos": [],
+   "preferencias_texto": ""
+  },
+  "output": "Contatos | Nome | Ana\nContatos | E-mail | ana@t.local"
+ },
+ {
+  "fn": "to_text",
+  "input": {
+   "contatos": {
+    "nome": "Ana",
+    "email": "ana@t.local",
+    "telefone": "",
+    "cidade": "",
+    "linkedin": "",
+    "github": "",
+    "portfolio": ""
+   },
+   "resumo": "Engenheira de dados.",
+   "skills": [],
+   "experiencias": [],
+   "formacao": [],
+   "certificacoes": [],
+   "idiomas": [],
+   "projetos": [],
+   "preferencias_texto": ""
+  },
+  "output": "Contatos | Nome | Ana\nContatos | E-mail | ana@t.local\nResumo | Engenheira de dados."
+ },
+ {
+  "fn": "to_text",
+  "input": {
+   "contatos": {
+    "nome": "Ana",
+    "email": "ana@t.local",
+    "telefone": "",
+    "cidade": "",
+    "linkedin": "",
+    "github": "",
+    "portfolio": ""
+   },
+   "resumo": "Engenheira de dados.",
+   "skills": [
+    {
+     "categoria": "",
+     "itens": ""
+    }
+   ],
+   "experiencias": [],
+   "formacao": [],
+   "certificacoes": [],
+   "idiomas": [],
+   "projetos": [],
+   "preferencias_texto": ""
+  },
+  "output": "Contatos | Nome | Ana\nContatos | E-mail | ana@t.local\nResumo | Engenheira de dados."
+ },
+ {
+  "fn": "to_text",
+  "input": {
+   "contatos": {
+    "nome": "Ana",
+    "email": "ana@t.local",
+    "telefone": "",
+    "cidade": "",
+    "linkedin": "",
+    "github": "",
+    "portfolio": ""
+   },
+   "resumo": "Engenheira de dados.",
+   "skills": [
+    {
+     "categoria": "Dados",
+     "itens": ""
+    }
+   ],
+   "experiencias": [],
+   "formacao": [],
+   "certificacoes": [],
+   "idiomas": [],
+   "projetos": [],
+   "preferencias_texto": ""
+  },
+  "output": "Contatos | Nome | Ana\nContatos | E-mail | ana@t.local\nResumo | Engenheira de dados.\nSkills | Dados"
+ },
+ {
+  "fn": "to_text",
+  "input": {
+   "contatos": {
+    "nome": "Ana",
+    "email": "ana@t.local",
+    "telefone": "",
+    "cidade": "",
+    "linkedin": "",
+    "github": "",
+    "portfolio": ""
+   },
+   "resumo": "Engenheira de dados.",
+   "skills": [
+    {
+     "categoria": "Dados",
+     "itens": "SQL, dbt"
+    }
+   ],
+   "experiencias": [],
+   "formacao": [],
+   "certificacoes": [],
+   "idiomas": [],
+   "projetos": [],
+   "preferencias_texto": ""
+  },
+  "output": "Contatos | Nome | Ana\nContatos | E-mail | ana@t.local\nResumo | Engenheira de dados.\nSkills | Dados | SQL, dbt"
+ },
+ {
+  "fn": "to_text",
+  "input": {
+   "contatos": {
+    "nome": "Ana",
+    "email": "ana@t.local",
+    "telefone": "",
+    "cidade": "",
+    "linkedin": "",
+    "github": "",
+    "portfolio": ""
+   },
+   "resumo": "Engenheira de dados.",
+   "skills": [
+    {
+     "categoria": "Dados",
+     "itens": "SQL, dbt"
+    }
+   ],
+   "experiencias": [],
+   "formacao": [
+    {
+     "curso": "",
+     "instituicao": "",
+     "periodo": "",
+     "status": ""
+    }
+   ],
+   "certificacoes": [],
+   "idiomas": [],
+   "projetos": [],
+   "preferencias_texto": ""
+  },
+  "output": "Contatos | Nome | Ana\nContatos | E-mail | ana@t.local\nResumo | Engenheira de dados.\nSkills | Dados | SQL, dbt"
+ },
+ {
+  "fn": "to_text",
+  "input": {
+   "contatos": {
+    "nome": "Ana",
+    "email": "ana@t.local",
+    "telefone": "",
+    "cidade": "",
+    "linkedin": "",
+    "github": "",
+    "portfolio": ""
+   },
+   "resumo": "Engenheira de dados.",
+   "skills": [
+    {
+     "categoria": "Dados",
+     "itens": "SQL, dbt"
+    }
+   ],
+   "experiencias": [],
+   "formacao": [
+    {
+     "curso": "CC",
+     "instituicao": "",
+     "periodo": "",
+     "status": ""
+    }
+   ],
+   "certificacoes": [],
+   "idiomas": [],
+   "projetos": [],
+   "preferencias_texto": ""
+  },
+  "output": "Contatos | Nome | Ana\nContatos | E-mail | ana@t.local\nResumo | Engenheira de dados.\nSkills | Dados | SQL, dbt\nFormação | Curso: CC"
+ },
+ {
+  "fn": "to_text",
+  "input": {
+   "contatos": {
+    "nome": "Ana",
+    "email": "ana@t.local",
+    "telefone": "",
+    "cidade": "",
+    "linkedin": "",
+    "github": "",
+    "portfolio": ""
+   },
+   "resumo": "Engenheira de dados.",
+   "skills": [
+    {
+     "categoria": "Dados",
+     "itens": "SQL, dbt"
+    }
+   ],
+   "experiencias": [],
+   "formacao": [
+    {
+     "curso": "CC",
+     "instituicao": "UFPE",
+     "periodo": "",
+     "status": ""
+    }
+   ],
+   "certificacoes": [],
+   "idiomas": [],
+   "projetos": [],
+   "preferencias_texto": ""
+  },
+  "output": "Contatos | Nome | Ana\nContatos | E-mail | ana@t.local\nResumo | Engenheira de dados.\nSkills | Dados | SQL, dbt\nFormação | Curso: CC | Instituição: UFPE"
+ },
+ {
+  "fn": "to_text",
+  "input": {
+   "contatos": {
+    "nome": "Ana",
+    "email": "ana@t.local",
+    "telefone": "",
+    "cidade": "",
+    "linkedin": "",
+    "github": "",
+    "portfolio": ""
+   },
+   "resumo": "Engenheira de dados.",
+   "skills": [
+    {
+     "categoria": "Dados",
+     "itens": "SQL, dbt"
+    }
+   ],
+   "experiencias": [],
+   "formacao": [
+    {
+     "curso": "CC",
+     "instituicao": "UFPE",
+     "periodo": "2018 - 2022",
+     "status": ""
+    }
+   ],
+   "certificacoes": [],
+   "idiomas": [],
+   "projetos": [],
+   "preferencias_texto": ""
+  },
+  "output": "Contatos | Nome | Ana\nContatos | E-mail | ana@t.local\nResumo | Engenheira de dados.\nSkills | Dados | SQL, dbt\nFormação | Curso: CC | Instituição: UFPE | Período: 2018 - 2022"
+ },
+ {
+  "fn": "to_text",
+  "input": {
+   "contatos": {
+    "nome": "Ana",
+    "email": "ana@t.local",
+    "telefone": "",
+    "cidade": "",
+    "linkedin": "",
+    "github": "",
+    "portfolio": ""
+   },
+   "resumo": "Engenheira de dados.",
+   "skills": [
+    {
+     "categoria": "Dados",
+     "itens": "SQL, dbt"
+    }
+   ],
+   "experiencias": [],
+   "formacao": [
+    {
+     "curso": "CC",
+     "instituicao": "UFPE",
+     "periodo": "2018 - 2022",
+     "status": "concluído"
+    }
+   ],
+   "certificacoes": [],
+   "idiomas": [],
+   "projetos": [],
+   "preferencias_texto": ""
+  },
+  "output": "Contatos | Nome | Ana\nContatos | E-mail | ana@t.local\nResumo | Engenheira de dados.\nSkills | Dados | SQL, dbt\nFormação | Curso: CC | Instituição: UFPE | Período: 2018 - 2022 | Situação: concluído"
+ },
+ {
+  "fn": "to_text",
+  "input": {
+   "contatos": {
+    "nome": "Ana",
+    "email": "ana@t.local",
+    "telefone": "",
+    "cidade": "",
+    "linkedin": "",
+    "github": "",
+    "portfolio": ""
+   },
+   "resumo": "Engenheira de dados.",
+   "skills": [
+    {
+     "categoria": "Dados",
+     "itens": "SQL, dbt"
+    }
+   ],
+   "experiencias": [],
+   "formacao": [
+    {
+     "curso": "CC",
+     "instituicao": "UFPE",
+     "periodo": "2018 - 2022",
+     "status": "concluído"
+    }
+   ],
+   "certificacoes": [
+    ""
+   ],
+   "idiomas": [],
+   "projetos": [],
+   "preferencias_texto": ""
+  },
+  "output": "Contatos | Nome | Ana\nContatos | E-mail | ana@t.local\nResumo | Engenheira de dados.\nSkills | Dados | SQL, dbt\nFormação | Curso: CC | Instituição: UFPE | Período: 2018 - 2022 | Situação: concluído"
+ },
+ {
+  "fn": "to_text",
+  "input": {
+   "contatos": {
+    "nome": "Ana",
+    "email": "ana@t.local",
+    "telefone": "",
+    "cidade": "",
+    "linkedin": "",
+    "github": "",
+    "portfolio": ""
+   },
+   "resumo": "Engenheira de dados.",
+   "skills": [
+    {
+     "categoria": "Dados",
+     "itens": "SQL, dbt"
+    }
+   ],
+   "experiencias": [],
+   "formacao": [
+    {
+     "curso": "CC",
+     "instituicao": "UFPE",
+     "periodo": "2018 - 2022",
+     "status": "concluído"
+    }
+   ],
+   "certificacoes": [
+    "AWS"
+   ],
+   "idiomas": [],
+   "projetos": [],
+   "preferencias_texto": ""
+  },
+  "output": "Contatos | Nome | Ana\nContatos | E-mail | ana@t.local\nResumo | Engenheira de dados.\nSkills | Dados | SQL, dbt\nFormação | Curso: CC | Instituição: UFPE | Período: 2018 - 2022 | Situação: concluído\nCertificações | AWS"
+ },
+ {
+  "fn": "to_text",
+  "input": {
+   "contatos": {
+    "nome": "Ana",
+    "email": "ana@t.local",
+    "telefone": "",
+    "cidade": "",
+    "linkedin": "",
+    "github": "",
+    "portfolio": ""
+   },
+   "resumo": "Engenheira de dados.",
+   "skills": [
+    {
+     "categoria": "Dados",
+     "itens": "SQL, dbt"
+    }
+   ],
+   "experiencias": [],
+   "formacao": [
+    {
+     "curso": "CC",
+     "instituicao": "UFPE",
+     "periodo": "2018 - 2022",
+     "status": "concluído"
+    }
+   ],
+   "certificacoes": [
+    "AWS"
+   ],
+   "idiomas": [
+    {
+     "idioma": "",
+     "nivel": ""
+    }
+   ],
+   "projetos": [],
+   "preferencias_texto": ""
+  },
+  "output": "Contatos | Nome | Ana\nContatos | E-mail | ana@t.local\nResumo | Engenheira de dados.\nSkills | Dados | SQL, dbt\nFormação | Curso: CC | Instituição: UFPE | Período: 2018 - 2022 | Situação: concluído\nCertificações | AWS"
+ },
+ {
+  "fn": "to_text",
+  "input": {
+   "contatos": {
+    "nome": "Ana",
+    "email": "ana@t.local",
+    "telefone": "",
+    "cidade": "",
+    "linkedin": "",
+    "github": "",
+    "portfolio": ""
+   },
+   "resumo": "Engenheira de dados.",
+   "skills": [
+    {
+     "categoria": "Dados",
+     "itens": "SQL, dbt"
+    }
+   ],
+   "experiencias": [],
+   "formacao": [
+    {
+     "curso": "CC",
+     "instituicao": "UFPE",
+     "periodo": "2018 - 2022",
+     "status": "concluído"
+    }
+   ],
+   "certificacoes": [
+    "AWS"
+   ],
+   "idiomas": [
+    {
+     "idioma": "Inglês",
+     "nivel": ""
+    }
+   ],
+   "projetos": [],
+   "preferencias_texto": ""
+  },
+  "output": "Contatos | Nome | Ana\nContatos | E-mail | ana@t.local\nResumo | Engenheira de dados.\nSkills | Dados | SQL, dbt\nFormação | Curso: CC | Instituição: UFPE | Período: 2018 - 2022 | Situação: concluído\nCertificações | AWS\nIdiomas | Inglês"
+ },
+ {
+  "fn": "to_text",
+  "input": {
+   "contatos": {
+    "nome": "Ana",
+    "email": "ana@t.local",
+    "telefone": "",
+    "cidade": "",
+    "linkedin": "",
+    "github": "",
+    "portfolio": ""
+   },
+   "resumo": "Engenheira de dados.",
+   "skills": [
+    {
+     "categoria": "Dados",
+     "itens": "SQL, dbt"
+    }
+   ],
+   "experiencias": [],
+   "formacao": [
+    {
+     "curso": "CC",
+     "instituicao": "UFPE",
+     "periodo": "2018 - 2022",
+     "status": "concluído"
+    }
+   ],
+   "certificacoes": [
+    "AWS"
+   ],
+   "idiomas": [
+    {
+     "idioma": "Inglês",
+     "nivel": "B2"
+    }
+   ],
+   "projetos": [],
+   "preferencias_texto": ""
+  },
+  "output": "Contatos | Nome | Ana\nContatos | E-mail | ana@t.local\nResumo | Engenheira de dados.\nSkills | Dados | SQL, dbt\nFormação | Curso: CC | Instituição: UFPE | Período: 2018 - 2022 | Situação: concluído\nCertificações | AWS\nIdiomas | Inglês | Nível: B2"
+ },
+ {
+  "fn": "to_text",
+  "input": {
+   "contatos": {
+    "nome": "Ana",
+    "email": "ana@t.local",
+    "telefone": "",
+    "cidade": "",
+    "linkedin": "",
+    "github": "",
+    "portfolio": ""
+   },
+   "resumo": "Engenheira de dados.",
+   "skills": [
+    {
+     "categoria": "Dados",
+     "itens": "SQL, dbt"
+    }
+   ],
+   "experiencias": [],
+   "formacao": [
+    {
+     "curso": "CC",
+     "instituicao": "UFPE",
+     "periodo": "2018 - 2022",
+     "status": "concluído"
+    }
+   ],
+   "certificacoes": [
+    "AWS"
+   ],
+   "idiomas": [
+    {
+     "idioma": "Inglês",
+     "nivel": "B2"
+    }
+   ],
+   "projetos": [
+    {
+     "nome": "",
+     "descricao": "",
+     "link": ""
+    }
+   ],
+   "preferencias_texto": ""
+  },
+  "output": "Contatos | Nome | Ana\nContatos | E-mail | ana@t.local\nResumo | Engenheira de dados.\nSkills | Dados | SQL, dbt\nFormação | Curso: CC | Instituição: UFPE | Período: 2018 - 2022 | Situação: concluído\nCertificações | AWS\nIdiomas | Inglês | Nível: B2"
+ },
+ {
+  "fn": "to_text",
+  "input": {
+   "contatos": {
+    "nome": "Ana",
+    "email": "ana@t.local",
+    "telefone": "",
+    "cidade": "",
+    "linkedin": "",
+    "github": "",
+    "portfolio": ""
+   },
+   "resumo": "Engenheira de dados.",
+   "skills": [
+    {
+     "categoria": "Dados",
+     "itens": "SQL, dbt"
+    }
+   ],
+   "experiencias": [],
+   "formacao": [
+    {
+     "curso": "CC",
+     "instituicao": "UFPE",
+     "periodo": "2018 - 2022",
+     "status": "concluído"
+    }
+   ],
+   "certificacoes": [
+    "AWS"
+   ],
+   "idiomas": [
+    {
+     "idioma": "Inglês",
+     "nivel": "B2"
+    }
+   ],
+   "projetos": [
+    {
+     "nome": "Bot",
+     "descricao": "",
+     "link": ""
+    }
+   ],
+   "preferencias_texto": ""
+  },
+  "output": "Contatos | Nome | Ana\nContatos | E-mail | ana@t.local\nResumo | Engenheira de dados.\nSkills | Dados | SQL, dbt\nFormação | Curso: CC | Instituição: UFPE | Período: 2018 - 2022 | Situação: concluído\nCertificações | AWS\nIdiomas | Inglês | Nível: B2\nProjetos | Nome: Bot"
+ },
+ {
+  "fn": "to_text",
+  "input": {
+   "contatos": {
+    "nome": "Ana",
+    "email": "ana@t.local",
+    "telefone": "",
+    "cidade": "",
+    "linkedin": "",
+    "github": "",
+    "portfolio": ""
+   },
+   "resumo": "Engenheira de dados.",
+   "skills": [
+    {
+     "categoria": "Dados",
+     "itens": "SQL, dbt"
+    }
+   ],
+   "experiencias": [],
+   "formacao": [
+    {
+     "curso": "CC",
+     "instituicao": "UFPE",
+     "periodo": "2018 - 2022",
+     "status": "concluído"
+    }
+   ],
+   "certificacoes": [
+    "AWS"
+   ],
+   "idiomas": [
+    {
+     "idioma": "Inglês",
+     "nivel": "B2"
+    }
+   ],
+   "projetos": [
+    {
+     "nome": "Bot",
+     "descricao": "",
+     "link": "https://x.com"
+    }
+   ],
+   "preferencias_texto": ""
+  },
+  "output": "Contatos | Nome | Ana\nContatos | E-mail | ana@t.local\nResumo | Engenheira de dados.\nSkills | Dados | SQL, dbt\nFormação | Curso: CC | Instituição: UFPE | Período: 2018 - 2022 | Situação: concluído\nCertificações | AWS\nIdiomas | Inglês | Nível: B2\nProjetos | Nome: Bot | Link: https://x.com"
+ },
+ {
+  "fn": "to_text",
+  "input": {
+   "contatos": {
+    "nome": "Ana",
+    "email": "ana@t.local",
+    "telefone": "",
+    "cidade": "",
+    "linkedin": "",
+    "github": "",
+    "portfolio": ""
+   },
+   "resumo": "Engenheira de dados.",
+   "skills": [
+    {
+     "categoria": "Dados",
+     "itens": "SQL, dbt"
+    }
+   ],
+   "experiencias": [],
+   "formacao": [
+    {
+     "curso": "CC",
+     "instituicao": "UFPE",
+     "periodo": "2018 - 2022",
+     "status": "concluído"
+    }
+   ],
+   "certificacoes": [
+    "AWS"
+   ],
+   "idiomas": [
+    {
+     "idioma": "Inglês",
+     "nivel": "B2"
+    }
+   ],
+   "projetos": [
+    {
+     "nome": "Bot",
+     "descricao": "Busca vagas",
+     "link": "https://x.com"
+    }
+   ],
+   "preferencias_texto": ""
+  },
+  "output": "Contatos | Nome | Ana\nContatos | E-mail | ana@t.local\nResumo | Engenheira de dados.\nSkills | Dados | SQL, dbt\nFormação | Curso: CC | Instituição: UFPE | Período: 2018 - 2022 | Situação: concluído\nCertificações | AWS\nIdiomas | Inglês | Nível: B2\nProjetos | Nome: Bot | Descrição: Busca vagas | Link: https://x.com"
+ },
+ {
+  "fn": "to_text",
+  "input": {
+   "contatos": {
+    "nome": "Ana",
+    "email": "ana@t.local",
+    "telefone": "",
+    "cidade": "",
+    "linkedin": "",
+    "github": "",
+    "portfolio": ""
+   },
+   "resumo": "Engenheira de dados.",
+   "skills": [
+    {
+     "categoria": "Dados",
+     "itens": "SQL, dbt"
+    }
+   ],
+   "experiencias": [],
+   "formacao": [
+    {
+     "curso": "CC",
+     "instituicao": "UFPE",
+     "periodo": "2018 - 2022",
+     "status": "concluído"
+    }
+   ],
+   "certificacoes": [
+    "AWS"
+   ],
+   "idiomas": [
+    {
+     "idioma": "Inglês",
+     "nivel": "B2"
+    }
+   ],
+   "projetos": [
+    {
+     "nome": "Bot",
+     "descricao": "Busca vagas",
+     "link": "https://x.com"
+    }
+   ],
+   "preferencias_texto": "Prefiro remoto"
+  },
+  "output": "Contatos | Nome | Ana\nContatos | E-mail | ana@t.local\nResumo | Engenheira de dados.\nSkills | Dados | SQL, dbt\nFormação | Curso: CC | Instituição: UFPE | Período: 2018 - 2022 | Situação: concluído\nCertificações | AWS\nIdiomas | Inglês | Nível: B2\nProjetos | Nome: Bot | Descrição: Busca vagas | Link: https://x.com\nOutras informações | Prefiro remoto"
+ },
+ {
+  "fn": "to_text",
+  "input": {
+   "contatos": {
+    "nome": "Ana",
+    "email": "ana@t.local",
+    "telefone": "",
+    "cidade": "",
+    "linkedin": "",
+    "github": "",
+    "portfolio": ""
+   },
+   "resumo": "Engenheira de dados.",
+   "skills": [],
+   "experiencias": [],
+   "formacao": [
+    {
+     "curso": "CC",
+     "instituicao": "UFPE",
+     "periodo": "2018 - 2022",
+     "status": "concluído"
+    }
+   ],
+   "certificacoes": [
+    "AWS"
+   ],
+   "idiomas": [
+    {
+     "idioma": "Inglês",
+     "nivel": "B2"
+    }
+   ],
+   "projetos": [
+    {
+     "nome": "Bot",
+     "descricao": "Busca vagas",
+     "link": "https://x.com"
+    }
+   ],
+   "preferencias_texto": "Prefiro remoto"
+  },
+  "output": "Contatos | Nome | Ana\nContatos | E-mail | ana@t.local\nResumo | Engenheira de dados.\nFormação | Curso: CC | Instituição: UFPE | Período: 2018 - 2022 | Situação: concluído\nCertificações | AWS\nIdiomas | Inglês | Nível: B2\nProjetos | Nome: Bot | Descrição: Busca vagas | Link: https://x.com\nOutras informações | Prefiro remoto"
+ },
+ {
+  "fn": "to_text",
+  "input": {
+   "contatos": {
+    "nome": "Ana",
+    "email": "ana@t.local",
+    "telefone": "",
+    "cidade": "",
+    "linkedin": "",
+    "github": "",
+    "portfolio": ""
+   },
+   "resumo": "Engenheira de dados.",
+   "skills": [],
+   "experiencias": [],
+   "formacao": [],
+   "certificacoes": [
+    "AWS"
+   ],
+   "idiomas": [
+    {
+     "idioma": "Inglês",
+     "nivel": "B2"
+    }
+   ],
+   "projetos": [
+    {
+     "nome": "Bot",
+     "descricao": "Busca vagas",
+     "link": "https://x.com"
+    }
+   ],
+   "preferencias_texto": "Prefiro remoto"
+  },
+  "output": "Contatos | Nome | Ana\nContatos | E-mail | ana@t.local\nResumo | Engenheira de dados.\nCertificações | AWS\nIdiomas | Inglês | Nível: B2\nProjetos | Nome: Bot | Descrição: Busca vagas | Link: https://x.com\nOutras informações | Prefiro remoto"
+ },
+ {
+  "fn": "to_text",
+  "input": {
+   "contatos": {
+    "nome": "Ana",
+    "email": "ana@t.local",
+    "telefone": "",
+    "cidade": "",
+    "linkedin": "",
+    "github": "",
+    "portfolio": ""
+   },
+   "resumo": "Engenheira de dados.",
+   "skills": [],
+   "experiencias": [],
+   "formacao": [],
+   "certificacoes": [
+    "AWS"
+   ],
+   "idiomas": [],
+   "projetos": [
+    {
+     "nome": "Bot",
+     "descricao": "Busca vagas",
+     "link": "https://x.com"
+    }
+   ],
+   "preferencias_texto": "Prefiro remoto"
+  },
+  "output": "Contatos | Nome | Ana\nContatos | E-mail | ana@t.local\nResumo | Engenheira de dados.\nCertificações | AWS\nProjetos | Nome: Bot | Descrição: Busca vagas | Link: https://x.com\nOutras informações | Prefiro remoto"
+ },
+ {
+  "fn": "to_text",
+  "input": {
+   "contatos": {
+    "nome": "Ana",
+    "email": "ana@t.local",
+    "telefone": "",
+    "cidade": "",
+    "linkedin": "",
+    "github": "",
+    "portfolio": ""
+   },
+   "resumo": "Engenheira de dados.",
+   "skills": [],
+   "experiencias": [],
+   "formacao": [],
+   "certificacoes": [
+    "AWS"
+   ],
+   "idiomas": [],
+   "projetos": [],
+   "preferencias_texto": "Prefiro remoto"
+  },
+  "output": "Contatos | Nome | Ana\nContatos | E-mail | ana@t.local\nResumo | Engenheira de dados.\nCertificações | AWS\nOutras informações | Prefiro remoto"
+ },
+ {
+  "fn": "to_text",
+  "input": {
+   "contatos": {
+    "nome": "Ana",
+    "email": "ana@t.local",
+    "telefone": "",
+    "cidade": "",
+    "linkedin": "",
+    "github": "",
+    "portfolio": ""
+   },
+   "resumo": "Engenheira de dados.",
+   "skills": [],
+   "experiencias": [],
+   "formacao": [],
+   "certificacoes": [],
+   "idiomas": [],
+   "projetos": [],
+   "preferencias_texto": "Prefiro remoto"
+  },
+  "output": "Contatos | Nome | Ana\nContatos | E-mail | ana@t.local\nResumo | Engenheira de dados.\nOutras informações | Prefiro remoto"
+ },
+ {
+  "fn": "from_text",
+  "input": "Contatos | Nome | Ana\nExperiência | Acme | Dev | 2024 | fez X\nHobbies | xadrez",
+  "output": {
+   "contatos": {
+    "nome": "Ana",
+    "email": "",
+    "telefone": "",
+    "cidade": "",
+    "linkedin": "",
+    "github": "",
+    "portfolio": ""
+   },
+   "resumo": "",
+   "skills": [],
+   "experiencias": [
+    {
+     "empresa": "Acme",
+     "cargo": "Dev",
+     "periodo": "2024",
+     "local": "",
+     "conquistas": [
+      "fez X"
+     ]
+    }
+   ],
+   "formacao": [],
+   "certificacoes": [],
+   "idiomas": [],
+   "projetos": [],
+   "preferencias_texto": "Hobbies | xadrez"
+  }
+ },
+ {
+  "fn": "to_text",
+  "input": {
+   "contatos": {
+    "nome": "Ana",
+    "email": "",
+    "telefone": "",
+    "cidade": "",
+    "linkedin": "",
+    "github": "",
+    "portfolio": ""
+   },
+   "resumo": "",
+   "skills": [],
+   "experiencias": [
+    {
+     "empresa": "Acme",
+     "cargo": "Dev",
+     "periodo": "2024",
+     "local": "",
+     "conquistas": [
+      "fez X"
+     ]
+    }
+   ],
+   "formacao": [],
+   "certificacoes": [],
+   "idiomas": [],
+   "projetos": [],
+   "preferencias_texto": "Hobbies | xadrez"
+  },
+  "output": "Contatos | Nome | Ana\nExperiência | Empresa: Acme | Cargo: Dev | Período: 2024\n  - fez X\nHobbies | xadrez"
+ },
+ {
+  "fn": "to_text",
+  "input": {
+   "contatos": {
+    "nome": "",
+    "email": "",
+    "telefone": "",
+    "cidade": "",
+    "linkedin": "",
+    "github": "",
+    "portfolio": ""
+   },
+   "resumo": "",
+   "skills": [],
+   "experiencias": [
+    {
+     "empresa": "",
+     "cargo": "",
+     "periodo": "mai/2026 – atual",
+     "local": "",
+     "conquistas": [
+      ""
+     ]
+    }
+   ],
+   "formacao": [],
+   "certificacoes": [],
+   "idiomas": [],
+   "projetos": [],
+   "preferencias_texto": ""
+  },
+  "output": "Experiência | Período: mai/2026 – atual"
+ },
+ {
+  "fn": "to_text",
+  "input": {
+   "contatos": {
+    "nome": "",
+    "email": "",
+    "telefone": "",
+    "cidade": "",
+    "linkedin": "",
+    "github": "",
+    "portfolio": ""
+   },
+   "resumo": "",
+   "skills": [],
+   "experiencias": [
+    {
+     "empresa": "",
+     "cargo": "",
+     "periodo": "mai/2026 – atual",
+     "local": "Caruaru, PE",
+     "conquistas": [
+      ""
+     ]
+    }
+   ],
+   "formacao": [],
+   "certificacoes": [],
+   "idiomas": [],
+   "projetos": [],
+   "preferencias_texto": ""
+  },
+  "output": "Experiência | Período: mai/2026 – atual | Local: Caruaru, PE"
+ },
+ {
+  "fn": "xyz_line",
+  "input": {
+   "id": "hmxxc729h3z60b",
+   "contexto": "",
+   "acao": "",
+   "resultado": "Reduzi o deploy",
+   "metrica": "de 1 h para 5 min",
+   "tecnologias": []
+  },
+  "output": "Reduzi o deploy de 1 h para 5 min."
+ },
+ {
+  "fn": "xyz_line",
+  "input": {
+   "id": "hmxxc729h461rj",
+   "contexto": "",
+   "acao": "Automatizei testes",
+   "resultado": "",
+   "metrica": "",
+   "tecnologias": []
+  },
+  "output": "Automatizei testes."
+ },
+ {
+  "fn": "xyz_line",
+  "input": {
+   "id": "hmxxc729h50pdh",
+   "contexto": "",
+   "acao": "Criei alertas",
+   "resultado": "",
+   "metrica": "",
+   "tecnologias": []
+  },
+  "output": "Criei alertas."
+ },
+ {
+  "fn": "from_text",
+  "input": "",
+  "output": {
+   "contatos": {
+    "nome": "",
+    "email": "",
+    "telefone": "",
+    "cidade": "",
+    "linkedin": "",
+    "github": "",
+    "portfolio": ""
+   },
+   "resumo": "",
+   "skills": [],
+   "experiencias": [],
+   "formacao": [],
+   "certificacoes": [],
+   "idiomas": [],
+   "projetos": [],
+   "preferencias_texto": ""
+  }
+ },
+ {
+  "fn": "from_text",
+  "input": "Experiência | Empresa: Acme | Cargo: Dev",
+  "output": {
+   "contatos": {
+    "nome": "",
+    "email": "",
+    "telefone": "",
+    "cidade": "",
+    "linkedin": "",
+    "github": "",
+    "portfolio": ""
+   },
+   "resumo": "",
+   "skills": [],
+   "experiencias": [
+    {
+     "empresa": "Acme",
+     "cargo": "Dev",
+     "periodo": "",
+     "local": "",
+     "conquistas": []
+    }
+   ],
+   "formacao": [],
+   "certificacoes": [],
+   "idiomas": [],
+   "projetos": [],
+   "preferencias_texto": ""
+  }
+ },
+ {
+  "fn": "to_text",
+  "input": {
+   "contatos": {
+    "nome": "",
+    "email": "",
+    "telefone": "",
+    "cidade": "",
+    "linkedin": "",
+    "github": "",
+    "portfolio": ""
+   },
+   "resumo": "",
+   "skills": [],
+   "experiencias": [
+    {
+     "empresa": "Acme",
+     "cargo": "Dev",
+     "periodo": "",
+     "local": "",
+     "conquistas": []
+    }
+   ],
+   "formacao": [],
+   "certificacoes": [],
+   "idiomas": [],
+   "projetos": [],
+   "preferencias_texto": ""
+  },
+  "output": "Experiência | Empresa: Acme | Cargo: Dev"
+ },
+ {
+  "fn": "normalize",
+  "input": {
+   "contatos": {
+    "nome": "",
+    "email": "",
+    "telefone": "",
+    "cidade": "",
+    "linkedin": "",
+    "github": "",
+    "portfolio": ""
+   },
+   "resumo": "Engenheira",
+   "skills": [],
+   "experiencias": [],
+   "formacao": [],
+   "certificacoes": [],
+   "idiomas": [],
+   "projetos": [],
+   "preferencias_texto": ""
+  },
+  "output": {
+   "contatos": {
+    "nome": "",
+    "email": "",
+    "telefone": "",
+    "cidade": "",
+    "linkedin": "",
+    "github": "",
+    "portfolio": ""
+   },
+   "resumo": "Engenheira",
+   "skills": [],
+   "experiencias": [],
+   "formacao": [],
+   "certificacoes": [],
+   "idiomas": [],
+   "projetos": [],
+   "preferencias_texto": ""
+  }
+ },
+ {
+  "fn": "to_text",
+  "input": {
+   "contatos": {
+    "nome": "",
+    "email": "",
+    "telefone": "",
+    "cidade": "",
+    "linkedin": "",
+    "github": "",
+    "portfolio": ""
+   },
+   "resumo": "Engenheira",
+   "skills": [],
+   "experiencias": [],
+   "formacao": [],
+   "certificacoes": [],
+   "idiomas": [],
+   "projetos": [],
+   "preferencias_texto": ""
+  },
+  "output": "Resumo | Engenheira"
+ },
+ {
+  "fn": "xyz_line",
+  "input": {
+   "id": "h1",
+   "contexto": "relatórios atrasavam",
+   "acao": "reescrevendo a carga",
+   "resultado": "Reduzi o SLA",
+   "metrica": "de 12 h para 11 min",
+   "tecnologias": [
+    "Airflow"
+   ],
+   "novo": true
+  },
+  "output": "Reduzi o SLA de 12 h para 11 min, reescrevendo a carga (Airflow)."
+ },
+ {
+  "fn": "xyz_line",
+  "input": {
+   "id": "h1",
+   "contexto": "relatórios atrasavam",
+   "acao": "reescrevendo a carga",
+   "resultado": "Cortei o SLA",
+   "metrica": "de 12 h para 11 min",
+   "tecnologias": [
+    "Airflow"
+   ]
+  },
+  "output": "Cortei o SLA de 12 h para 11 min, reescrevendo a carga (Airflow)."
+ },
+ {
+  "fn": "xyz_line",
+  "input": {
+   "id": "h1",
+   "contexto": "relatórios atrasavam",
+   "acao": "reescrevendo a carga",
+   "resultado": "Cortei o SLA",
+   "metrica": "90%",
+   "tecnologias": [
+    "Airflow"
+   ]
+  },
+  "output": "Cortei o SLA 90%, reescrevendo a carga (Airflow)."
+ },
+ {
+  "fn": "xyz_line",
+  "input": {
+   "id": "h1",
+   "contexto": "relatórios atrasavam",
+   "acao": "com cache",
+   "resultado": "Cortei o SLA",
+   "metrica": "90%",
+   "tecnologias": [
+    "Airflow"
+   ]
+  },
+  "output": "Cortei o SLA 90%, com cache (Airflow)."
+ },
+ {
+  "fn": "xyz_line",
+  "input": {
+   "id": "h1",
+   "contexto": "antes era lento",
+   "acao": "com cache",
+   "resultado": "Cortei o SLA",
+   "metrica": "90%",
+   "tecnologias": [
+    "Airflow"
+   ]
+  },
+  "output": "Cortei o SLA 90%, com cache (Airflow)."
+ },
+ {
+  "fn": "xyz_line",
+  "input": {
+   "id": "h1",
+   "contexto": "antes era lento",
+   "acao": "com cache",
+   "resultado": "Cortei o SLA",
+   "metrica": "90%",
+   "tecnologias": [
+    "Airflow",
+    "dbt",
+    "Spark"
+   ]
+  },
+  "output": "Cortei o SLA 90%, com cache (Airflow, dbt, Spark)."
+ },
+ {
+  "fn": "xyz_line",
+  "input": {
+   "id": "hmxxc74500ni8i",
+   "contexto": "",
+   "acao": "",
+   "resultado": "",
+   "metrica": "",
+   "tecnologias": []
+  },
+  "output": ""
+ },
+ {
+  "fn": "normalize",
+  "input": {
+   "contatos": {
+    "cidade": "Recife"
+   }
+  },
+  "output": {
+   "contatos": {
+    "nome": "",
+    "email": "",
+    "telefone": "",
+    "cidade": "Recife",
+    "linkedin": "",
+    "github": "",
+    "portfolio": ""
+   },
+   "resumo": "",
+   "skills": [],
+   "experiencias": [],
+   "formacao": [],
+   "certificacoes": [],
+   "idiomas": [],
+   "projetos": [],
+   "preferencias_texto": ""
+  }
+ },
+ {
+  "fn": "from_text",
+  "input": "Contatos | Nome | Ana",
+  "output": {
+   "contatos": {
+    "nome": "Ana",
+    "email": "",
+    "telefone": "",
+    "cidade": "",
+    "linkedin": "",
+    "github": "",
+    "portfolio": ""
+   },
+   "resumo": "",
+   "skills": [],
+   "experiencias": [],
+   "formacao": [],
+   "certificacoes": [],
+   "idiomas": [],
+   "projetos": [],
+   "preferencias_texto": ""
+  }
+ },
+ {
+  "fn": "normalize",
+  "input": {
+   "experiencias": [
+    {
+     "empresa": "Alfa",
+     "cargo": "",
+     "periodo": "",
+     "local": "",
+     "conquistas": []
+    }
+   ]
+  },
+  "output": {
+   "contatos": {
+    "nome": "",
+    "email": "",
+    "telefone": "",
+    "cidade": "",
+    "linkedin": "",
+    "github": "",
+    "portfolio": ""
+   },
+   "resumo": "",
+   "skills": [],
+   "experiencias": [
+    {
+     "empresa": "Alfa",
+     "cargo": "",
+     "periodo": "",
+     "local": "",
+     "conquistas": []
+    }
+   ],
+   "formacao": [],
+   "certificacoes": [],
+   "idiomas": [],
+   "projetos": [],
+   "preferencias_texto": ""
+  }
+ },
+ {
+  "fn": "normalize",
+  "input": {
+   "skills": [
+    {
+     "categoria": "Competências",
+     "itens": "Liderança"
+    }
+   ]
+  },
+  "output": {
+   "contatos": {
+    "nome": "",
+    "email": "",
+    "telefone": "",
+    "cidade": "",
+    "linkedin": "",
+    "github": "",
+    "portfolio": ""
+   },
+   "resumo": "",
+   "skills": [
+    {
+     "categoria": "Competências",
+     "itens": "Liderança"
+    }
+   ],
+   "experiencias": [],
+   "formacao": [],
+   "certificacoes": [],
+   "idiomas": [],
+   "projetos": [],
+   "preferencias_texto": ""
+  }
+ },
+ {
+  "fn": "normalize",
+  "input": {
+   "resumo": "Engenheira de dados."
+  },
+  "output": {
+   "contatos": {
+    "nome": "",
+    "email": "",
+    "telefone": "",
+    "cidade": "",
+    "linkedin": "",
+    "github": "",
+    "portfolio": ""
+   },
+   "resumo": "Engenheira de dados.",
+   "skills": [],
+   "experiencias": [],
+   "formacao": [],
+   "certificacoes": [],
+   "idiomas": [],
+   "projetos": [],
+   "preferencias_texto": ""
+  }
+ },
+ {
+  "fn": "normalize",
+  "input": {
+   "experiencias": [
+    {
+     "empresa": "Alfa",
+     "cargo": "Analista",
+     "periodo": "2020 – 2022",
+     "conquistas": []
+    }
+   ]
+  },
+  "output": {
+   "contatos": {
+    "nome": "",
+    "email": "",
+    "telefone": "",
+    "cidade": "",
+    "linkedin": "",
+    "github": "",
+    "portfolio": ""
+   },
+   "resumo": "",
+   "skills": [],
+   "experiencias": [
+    {
+     "empresa": "Alfa",
+     "cargo": "Analista",
+     "periodo": "2020 – 2022",
+     "local": "",
+     "conquistas": []
+    }
+   ],
+   "formacao": [],
+   "certificacoes": [],
+   "idiomas": [],
+   "projetos": [],
+   "preferencias_texto": ""
+  }
+ },
+ {
+  "fn": "normalize",
+  "input": {
+   "experiencias": [
+    {
+     "cargo": "Engenheiro de Dados",
+     "conquistas": []
+    }
+   ]
+  },
+  "output": {
+   "contatos": {
+    "nome": "",
+    "email": "",
+    "telefone": "",
+    "cidade": "",
+    "linkedin": "",
+    "github": "",
+    "portfolio": ""
+   },
+   "resumo": "",
+   "skills": [],
+   "experiencias": [
+    {
+     "empresa": "",
+     "cargo": "Engenheiro de Dados",
+     "periodo": "",
+     "local": "",
+     "conquistas": []
+    }
+   ],
+   "formacao": [],
+   "certificacoes": [],
+   "idiomas": [],
+   "projetos": [],
+   "preferencias_texto": ""
+  }
+ },
+ {
+  "fn": "normalize",
+  "input": {
+   "experiencias": [
+    {
+     "empresa": "Antiga",
+     "cargo": "Analista",
+     "periodo": "2018 – 2020",
+     "conquistas": []
+    }
+   ]
+  },
+  "output": {
+   "contatos": {
+    "nome": "",
+    "email": "",
+    "telefone": "",
+    "cidade": "",
+    "linkedin": "",
+    "github": "",
+    "portfolio": ""
+   },
+   "resumo": "",
+   "skills": [],
+   "experiencias": [
+    {
+     "empresa": "Antiga",
+     "cargo": "Analista",
+     "periodo": "2018 – 2020",
+     "local": "",
+     "conquistas": []
+    }
+   ],
+   "formacao": [],
+   "certificacoes": [],
+   "idiomas": [],
+   "projetos": [],
+   "preferencias_texto": ""
+  }
+ },
+ {
+  "fn": "normalize",
+  "input": {
+   "experiencias": [
+    {
+     "empresa": "Alfa",
+     "cargo": "Analista",
+     "periodo": "2020 – 2022",
+     "conquistas": [
+      {
+       "id": "h1",
+       "contexto": "",
+       "acao": "Automatizei o relatório",
+       "resultado": "Reduzi o tempo",
+       "metrica": "40%",
+       "tecnologias": []
+      },
+      {
+       "id": "h2",
+       "contexto": "",
+       "acao": "Criei o painel de vendas",
+       "resultado": "",
+       "metrica": "",
+       "tecnologias": []
+      }
+     ]
+    }
+   ]
+  },
+  "output": {
+   "contatos": {
+    "nome": "",
+    "email": "",
+    "telefone": "",
+    "cidade": "",
+    "linkedin": "",
+    "github": "",
+    "portfolio": ""
+   },
+   "resumo": "",
+   "skills": [],
+   "experiencias": [
+    {
+     "empresa": "Alfa",
+     "cargo": "Analista",
+     "periodo": "2020 – 2022",
+     "local": "",
+     "conquistas": [
+      {
+       "id": "h1",
+       "contexto": "",
+       "acao": "Automatizei o relatório",
+       "resultado": "Reduzi o tempo",
+       "metrica": "40%",
+       "tecnologias": []
+      },
+      {
+       "id": "h2",
+       "contexto": "",
+       "acao": "Criei o painel de vendas",
+       "resultado": "",
+       "metrica": "",
+       "tecnologias": []
+      }
+     ]
+    }
+   ],
+   "formacao": [],
+   "certificacoes": [],
+   "idiomas": [],
+   "projetos": [],
+   "preferencias_texto": ""
+  }
+ },
+ {
+  "fn": "achievement_text",
+  "input": {
+   "id": "h1",
+   "contexto": "",
+   "acao": "Automatizei o relatório",
+   "resultado": "Reduzi o tempo",
+   "metrica": "40%",
+   "tecnologias": []
+  },
+  "output": "Reduzi o tempo 40%, Automatizei o relatório."
+ },
+ {
+  "fn": "achievement_text",
+  "input": {
+   "id": "h2",
+   "contexto": "",
+   "acao": "Criei o painel de vendas",
+   "resultado": "",
+   "metrica": "",
+   "tecnologias": []
+  },
+  "output": "Criei o painel de vendas."
+ },
+ {
+  "fn": "normalize",
+  "input": {
+   "experiencias": [
+    {
+     "empresa": "Alfa",
+     "conquistas": []
+    }
+   ]
+  },
+  "output": {
+   "contatos": {
+    "nome": "",
+    "email": "",
+    "telefone": "",
+    "cidade": "",
+    "linkedin": "",
+    "github": "",
+    "portfolio": ""
+   },
+   "resumo": "",
+   "skills": [],
+   "experiencias": [
+    {
+     "empresa": "Alfa",
+     "cargo": "",
+     "periodo": "",
+     "local": "",
+     "conquistas": []
+    }
+   ],
+   "formacao": [],
+   "certificacoes": [],
+   "idiomas": [],
+   "projetos": [],
+   "preferencias_texto": ""
+  }
+ },
+ {
+  "fn": "normalize",
+  "input": {
+   "experiencias": [
+    {
+     "empresa": "Alfa Tech",
+     "cargo": "Analista de Dados",
+     "conquistas": []
+    }
+   ]
+  },
+  "output": {
+   "contatos": {
+    "nome": "",
+    "email": "",
+    "telefone": "",
+    "cidade": "",
+    "linkedin": "",
+    "github": "",
+    "portfolio": ""
+   },
+   "resumo": "",
+   "skills": [],
+   "experiencias": [
+    {
+     "empresa": "Alfa Tech",
+     "cargo": "Analista de Dados",
+     "periodo": "",
+     "local": "",
+     "conquistas": []
+    }
+   ],
+   "formacao": [],
+   "certificacoes": [],
+   "idiomas": [],
+   "projetos": [],
+   "preferencias_texto": ""
+  }
+ },
+ {
+  "fn": "xyz_line",
+  "input": {
+   "id": "hmxxc78g80r73i",
+   "contexto": "As tabelas fato atrasavam os relatórios",
+   "acao": "reescrevendo a carga com Polars e Airflow",
+   "resultado": "Reduzi o SLA de 12 h para 11 min",
+   "metrica": "",
+   "tecnologias": [
+    "SLA",
+    "Polars",
+    "Airflow"
+   ],
+   "novo": true
+  },
+  "output": "Reduzi o SLA de 12 h para 11 min, reescrevendo a carga com Polars e Airflow."
+ },
+ {
+  "fn": "normalize",
+  "input": {
+   "experiencias": [
+    {
+     "empresa": "Unimed Caruaru",
+     "conquistas": [
+      "Evitei 1.735 reenvios trocando NOT IN por NOT EXISTS"
+     ]
+    }
+   ]
+  },
+  "output": {
+   "contatos": {
+    "nome": "",
+    "email": "",
+    "telefone": "",
+    "cidade": "",
+    "linkedin": "",
+    "github": "",
+    "portfolio": ""
+   },
+   "resumo": "",
+   "skills": [],
+   "experiencias": [
+    {
+     "empresa": "Unimed Caruaru",
+     "cargo": "",
+     "periodo": "",
+     "local": "",
+     "conquistas": [
+      "Evitei 1.735 reenvios trocando NOT IN por NOT EXISTS"
+     ]
+    }
+   ],
+   "formacao": [],
+   "certificacoes": [],
+   "idiomas": [],
+   "projetos": [],
+   "preferencias_texto": ""
+  }
+ },
+ {
+  "fn": "achievement_text",
+  "input": "Evitei 1.735 reenvios trocando NOT IN por NOT EXISTS",
+  "output": "Evitei 1.735 reenvios trocando NOT IN por NOT EXISTS"
+ },
+ {
+  "fn": "normalize",
+  "input": {
+   "experiencias": [
+    {
+     "empresa": "Atendi9"
+    },
+    {
+     "empresa": "Unimed Caruaru"
+    }
+   ]
+  },
+  "output": {
+   "contatos": {
+    "nome": "",
+    "email": "",
+    "telefone": "",
+    "cidade": "",
+    "linkedin": "",
+    "github": "",
+    "portfolio": ""
+   },
+   "resumo": "",
+   "skills": [],
+   "experiencias": [
+    {
+     "empresa": "Atendi9",
+     "cargo": "",
+     "periodo": "",
+     "local": "",
+     "conquistas": []
+    },
+    {
+     "empresa": "Unimed Caruaru",
+     "cargo": "",
+     "periodo": "",
+     "local": "",
+     "conquistas": []
+    }
+   ],
+   "formacao": [],
+   "certificacoes": [],
+   "idiomas": [],
+   "projetos": [],
+   "preferencias_texto": ""
+  }
+ },
+ {
+  "fn": "normalize",
+  "input": {
+   "experiencias": [
+    {
+     "empresa": "Acme"
+    }
+   ]
+  },
+  "output": {
+   "contatos": {
+    "nome": "",
+    "email": "",
+    "telefone": "",
+    "cidade": "",
+    "linkedin": "",
+    "github": "",
+    "portfolio": ""
+   },
+   "resumo": "",
+   "skills": [],
+   "experiencias": [
+    {
+     "empresa": "Acme",
+     "cargo": "",
+     "periodo": "",
+     "local": "",
+     "conquistas": []
+    }
+   ],
+   "formacao": [],
+   "certificacoes": [],
+   "idiomas": [],
+   "projetos": [],
+   "preferencias_texto": ""
+  }
+ },
+ {
+  "fn": "normalize",
+  "input": {
+   "contatos": {
+    "nome": "Maria E.",
+    "email": "outro@exemplo.com"
+   },
+   "resumo": "O meu resumo."
+  },
+  "output": {
+   "contatos": {
+    "nome": "Maria E.",
+    "email": "outro@exemplo.com",
+    "telefone": "",
+    "cidade": "",
+    "linkedin": "",
+    "github": "",
+    "portfolio": ""
+   },
+   "resumo": "O meu resumo.",
+   "skills": [],
+   "experiencias": [],
+   "formacao": [],
+   "certificacoes": [],
+   "idiomas": [],
+   "projetos": [],
+   "preferencias_texto": ""
+  }
+ },
+ {
+  "fn": "from_text",
+  "input": "Contatos | Nome | Ana Teste\nContatos | Cidade | Recife, PE\nContatos | E-mail | [PREENCHER]\nContatos | GitHub | https://github.com/ana-teste\nResumo | Engenheira de dados com 4 anos de experiência em saúde.\nSkills | Linguagens | Python, Java (Spring), SQL\nSkills | Infra | Docker, GitLab CI/CD\nExperiência | Hospital Exemplo | [CARGO: PREENCHER] | mai/2026 – atual | Levantou 40.000 atendimentos represados; reconciliou com o relatório oficial\nExperiência | Hospital Exemplo | | | Evitou 1.700 reenvios trocando NOT IN por NOT EXISTS\nExperiência | Clínica Beta | Desenvolvedora júnior | 2023 – 2024 | API Go com Kafka; relatórios no MongoDB\nFormação | [PREENCHER: curso, instituição] (em andamento)\nIdiomas | Português nativo | Inglês [PREENCHER nível]\nPreferências | Remoto | CLT ou PJ | a partir de R$ 3.000",
+  "output": {
+   "contatos": {
+    "nome": "Ana Teste",
+    "email": "",
+    "telefone": "",
+    "cidade": "Recife, PE",
+    "linkedin": "",
+    "github": "https://github.com/ana-teste",
+    "portfolio": ""
+   },
+   "resumo": "Engenheira de dados com 4 anos de experiência em saúde.",
+   "skills": [
+    {
+     "categoria": "Linguagens",
+     "itens": "Python, Java (Spring), SQL"
+    },
+    {
+     "categoria": "Infra",
+     "itens": "Docker, GitLab CI/CD"
+    }
+   ],
+   "experiencias": [
+    {
+     "empresa": "Hospital Exemplo",
+     "cargo": "",
+     "periodo": "mai/2026 – atual",
+     "local": "",
+     "conquistas": [
+      "Levantou 40.000 atendimentos represados; reconciliou com o relatório oficial",
+      "Evitou 1.700 reenvios trocando NOT IN por NOT EXISTS"
+     ]
+    },
+    {
+     "empresa": "Clínica Beta",
+     "cargo": "Desenvolvedora júnior",
+     "periodo": "2023 – 2024",
+     "local": "",
+     "conquistas": [
+      "API Go com Kafka",
+      "relatórios no MongoDB"
+     ]
+    }
+   ],
+   "formacao": [
+    {
+     "curso": "",
+     "instituicao": "",
+     "periodo": "",
+     "status": "em andamento"
+    }
+   ],
+   "certificacoes": [],
+   "idiomas": [
+    {
+     "idioma": "Português",
+     "nivel": "nativo"
+    },
+    {
+     "idioma": "Inglês",
+     "nivel": ""
+    }
+   ],
+   "projetos": [],
+   "preferencias_texto": "Preferências | Remoto | CLT ou PJ | a partir de R$ 3.000"
+  }
+ },
+ {
+  "fn": "to_text",
+  "input": {
+   "contatos": {
+    "nome": "Ana Teste",
+    "email": "",
+    "telefone": "",
+    "cidade": "Recife, PE",
+    "linkedin": "",
+    "github": "https://github.com/ana-teste",
+    "portfolio": ""
+   },
+   "resumo": "Engenheira de dados com 4 anos de experiência em saúde.",
+   "skills": [
+    {
+     "categoria": "Linguagens",
+     "itens": "Python, Java (Spring), SQL"
+    },
+    {
+     "categoria": "Infra",
+     "itens": "Docker, GitLab CI/CD"
+    }
+   ],
+   "experiencias": [
+    {
+     "empresa": "Hospital Exemplo",
+     "cargo": "",
+     "periodo": "mai/2026 – atual",
+     "local": "",
+     "conquistas": [
+      "Levantou 40.000 atendimentos represados; reconciliou com o relatório oficial",
+      "Evitou 1.700 reenvios trocando NOT IN por NOT EXISTS"
+     ]
+    },
+    {
+     "empresa": "Clínica Beta",
+     "cargo": "Desenvolvedora júnior",
+     "periodo": "2023 – 2024",
+     "local": "",
+     "conquistas": [
+      "API Go com Kafka",
+      "relatórios no MongoDB"
+     ]
+    }
+   ],
+   "formacao": [
+    {
+     "curso": "",
+     "instituicao": "",
+     "periodo": "",
+     "status": "em andamento"
+    }
+   ],
+   "certificacoes": [],
+   "idiomas": [
+    {
+     "idioma": "Português",
+     "nivel": "nativo"
+    },
+    {
+     "idioma": "Inglês",
+     "nivel": ""
+    }
+   ],
+   "projetos": [],
+   "preferencias_texto": "Preferências | Remoto | CLT ou PJ | a partir de R$ 3.000"
+  },
+  "output": "Contatos | Nome | Ana Teste\nContatos | Cidade | Recife, PE\nContatos | GitHub | https://github.com/ana-teste\nResumo | Engenheira de dados com 4 anos de experiência em saúde.\nSkills | Linguagens | Python, Java (Spring), SQL\nSkills | Infra | Docker, GitLab CI/CD\nExperiência | Empresa: Hospital Exemplo | Período: mai/2026 – atual\n  - Levantou 40.000 atendimentos represados; reconciliou com o relatório oficial\n  - Evitou 1.700 reenvios trocando NOT IN por NOT EXISTS\nExperiência | Empresa: Clínica Beta | Cargo: Desenvolvedora júnior | Período: 2023 – 2024\n  - API Go com Kafka\n  - relatórios no MongoDB\nFormação | Situação: em andamento\nIdiomas | Português | Nível: nativo\nIdiomas | Inglês\nPreferências | Remoto | CLT ou PJ | a partir de R$ 3.000"
+ },
+ {
+  "fn": "from_text",
+  "input": "Contatos | Nome | Ana Teste\nContatos | Cidade | Recife, PE\nContatos | GitHub | https://github.com/ana-teste\nResumo | Engenheira de dados com 4 anos de experiência em saúde.\nSkills | Linguagens | Python, Java (Spring), SQL\nSkills | Infra | Docker, GitLab CI/CD\nExperiência | Empresa: Hospital Exemplo | Período: mai/2026 – atual\n  - Levantou 40.000 atendimentos represados; reconciliou com o relatório oficial\n  - Evitou 1.700 reenvios trocando NOT IN por NOT EXISTS\nExperiência | Empresa: Clínica Beta | Cargo: Desenvolvedora júnior | Período: 2023 – 2024\n  - API Go com Kafka\n  - relatórios no MongoDB\nFormação | Situação: em andamento\nIdiomas | Português | Nível: nativo\nIdiomas | Inglês\nPreferências | Remoto | CLT ou PJ | a partir de R$ 3.000",
+  "output": {
+   "contatos": {
+    "nome": "Ana Teste",
+    "email": "",
+    "telefone": "",
+    "cidade": "Recife, PE",
+    "linkedin": "",
+    "github": "https://github.com/ana-teste",
+    "portfolio": ""
+   },
+   "resumo": "Engenheira de dados com 4 anos de experiência em saúde.",
+   "skills": [
+    {
+     "categoria": "Linguagens",
+     "itens": "Python, Java (Spring), SQL"
+    },
+    {
+     "categoria": "Infra",
+     "itens": "Docker, GitLab CI/CD"
+    }
+   ],
+   "experiencias": [
+    {
+     "empresa": "Hospital Exemplo",
+     "cargo": "",
+     "periodo": "mai/2026 – atual",
+     "local": "",
+     "conquistas": [
+      "Levantou 40.000 atendimentos represados; reconciliou com o relatório oficial",
+      "Evitou 1.700 reenvios trocando NOT IN por NOT EXISTS"
+     ]
+    },
+    {
+     "empresa": "Clínica Beta",
+     "cargo": "Desenvolvedora júnior",
+     "periodo": "2023 – 2024",
+     "local": "",
+     "conquistas": [
+      "API Go com Kafka",
+      "relatórios no MongoDB"
+     ]
+    }
+   ],
+   "formacao": [
+    {
+     "curso": "",
+     "instituicao": "",
+     "periodo": "",
+     "status": "em andamento"
+    }
+   ],
+   "certificacoes": [],
+   "idiomas": [
+    {
+     "idioma": "Português",
+     "nivel": "nativo"
+    },
+    {
+     "idioma": "Inglês",
+     "nivel": ""
+    }
+   ],
+   "projetos": [],
+   "preferencias_texto": "Preferências | Remoto | CLT ou PJ | a partir de R$ 3.000"
+  }
+ },
+ {
+  "fn": "from_text",
+  "input": "Contatos | Nome Completo | Bruno Exemplo\nContatos | Telefone / WhatsApp | (81) 90000-0000\nContatos | Cidade / Estado | Caruaru/PE\nContatos | Portfólio / GitHub | https://www.github.com/bruno-exemplo\nResumo Profissional | Resumo / Objetivo Profissional | Analista de dados com 3 anos em BI.\nSkills | Habilidades Técnicas (Hard Skills: SQL, Python, Power BI, Excel, etc.) | Polars, DuckDB, SQL Avançado\nSkills | Competências Comportamentais (Soft Skills) | Comunicação com a diretoria\nExperiências Profissionais | Experiência 1 (Empresa, Cargo, Período, Atividades e Resultados) | Operadora Exemplo | Analista de Dados Pleno | Jan/2024 – Atual | Substituiu o Snowflake por Lakehouse (~100 GB); reduziu o SLA de 12 horas para 11 minutos (consumo D-0; diretoria)\nExperiências Profissionais | Experiência 2 (Empresa, Cargo, Período, Atividades e Resultados) | Operadora Exemplo | Estagiário de Dados | Jan/2023 – Dez/2023 | Automatizou indicadores com triggers\nFormação e Qualificações | Formação Acadêmica (Curso, Instituição, Período / Status) | MBA em Data Science – USP/ESALQ (Prev. 2027); Bacharelado em Computação – UNIFAVIP (Concluído em 2024)\nFormação e Qualificações | Certificações e Cursos Complementares | Power BI para BI (Academia, 2025)\nFormação e Qualificações | Idiomas | Inglês e Espanhol\nExtras | Projetos de Destaque (descrição e links) | Retenção (Churn): painéis com clusterização de beneficiários https://exemplo.com/churn\n\nAgentes de IA: servidores MCP e Skills para automação analítica",
+  "output": {
+   "contatos": {
+    "nome": "Bruno Exemplo",
+    "email": "",
+    "telefone": "(81) 90000-0000",
+    "cidade": "Caruaru/PE",
+    "linkedin": "",
+    "github": "https://www.github.com/bruno-exemplo",
+    "portfolio": ""
+   },
+   "resumo": "Analista de dados com 3 anos em BI.",
+   "skills": [
+    {
+     "categoria": "Habilidades Técnicas",
+     "itens": "Polars, DuckDB, SQL Avançado"
+    },
+    {
+     "categoria": "Competências Comportamentais (Soft Skills)",
+     "itens": "Comunicação com a diretoria"
+    }
+   ],
+   "experiencias": [
+    {
+     "empresa": "Operadora Exemplo",
+     "cargo": "Analista de Dados Pleno",
+     "periodo": "Jan/2024 – Atual",
+     "local": "",
+     "conquistas": [
+      "Substituiu o Snowflake por Lakehouse (~100 GB)",
+      "reduziu o SLA de 12 horas para 11 minutos (consumo D-0; diretoria)"
+     ]
+    },
+    {
+     "empresa": "Operadora Exemplo",
+     "cargo": "Estagiário de Dados",
+     "periodo": "Jan/2023 – Dez/2023",
+     "local": "",
+     "conquistas": [
+      "Automatizou indicadores com triggers"
+     ]
+    }
+   ],
+   "formacao": [
+    {
+     "curso": "MBA em Data Science",
+     "instituicao": "USP/ESALQ",
+     "periodo": "",
+     "status": "Prev. 2027"
+    },
+    {
+     "curso": "Bacharelado em Computação",
+     "instituicao": "UNIFAVIP",
+     "periodo": "",
+     "status": "Concluído em 2024"
+    }
+   ],
+   "certificacoes": [
+    "Power BI para BI (Academia, 2025)"
+   ],
+   "idiomas": [
+    {
+     "idioma": "Inglês",
+     "nivel": ""
+    },
+    {
+     "idioma": "Espanhol",
+     "nivel": ""
+    }
+   ],
+   "projetos": [
+    {
+     "nome": "Retenção (Churn)",
+     "descricao": "painéis com clusterização de beneficiários",
+     "link": "https://exemplo.com/churn"
+    },
+    {
+     "nome": "Agentes de IA",
+     "descricao": "servidores MCP e Skills para automação analítica",
+     "link": ""
+    }
+   ],
+   "preferencias_texto": ""
+  }
+ },
+ {
+  "fn": "to_text",
+  "input": {
+   "contatos": {
+    "nome": "Bruno Exemplo",
+    "email": "",
+    "telefone": "(81) 90000-0000",
+    "cidade": "Caruaru/PE",
+    "linkedin": "",
+    "github": "https://www.github.com/bruno-exemplo",
+    "portfolio": ""
+   },
+   "resumo": "Analista de dados com 3 anos em BI.",
+   "skills": [
+    {
+     "categoria": "Habilidades Técnicas",
+     "itens": "Polars, DuckDB, SQL Avançado"
+    },
+    {
+     "categoria": "Competências Comportamentais (Soft Skills)",
+     "itens": "Comunicação com a diretoria"
+    }
+   ],
+   "experiencias": [
+    {
+     "empresa": "Operadora Exemplo",
+     "cargo": "Analista de Dados Pleno",
+     "periodo": "Jan/2024 – Atual",
+     "local": "",
+     "conquistas": [
+      "Substituiu o Snowflake por Lakehouse (~100 GB)",
+      "reduziu o SLA de 12 horas para 11 minutos (consumo D-0; diretoria)"
+     ]
+    },
+    {
+     "empresa": "Operadora Exemplo",
+     "cargo": "Estagiário de Dados",
+     "periodo": "Jan/2023 – Dez/2023",
+     "local": "",
+     "conquistas": [
+      "Automatizou indicadores com triggers"
+     ]
+    }
+   ],
+   "formacao": [
+    {
+     "curso": "MBA em Data Science",
+     "instituicao": "USP/ESALQ",
+     "periodo": "",
+     "status": "Prev. 2027"
+    },
+    {
+     "curso": "Bacharelado em Computação",
+     "instituicao": "UNIFAVIP",
+     "periodo": "",
+     "status": "Concluído em 2024"
+    }
+   ],
+   "certificacoes": [
+    "Power BI para BI (Academia, 2025)"
+   ],
+   "idiomas": [
+    {
+     "idioma": "Inglês",
+     "nivel": ""
+    },
+    {
+     "idioma": "Espanhol",
+     "nivel": ""
+    }
+   ],
+   "projetos": [
+    {
+     "nome": "Retenção (Churn)",
+     "descricao": "painéis com clusterização de beneficiários",
+     "link": "https://exemplo.com/churn"
+    },
+    {
+     "nome": "Agentes de IA",
+     "descricao": "servidores MCP e Skills para automação analítica",
+     "link": ""
+    }
+   ],
+   "preferencias_texto": ""
+  },
+  "output": "Contatos | Nome | Bruno Exemplo\nContatos | Telefone | (81) 90000-0000\nContatos | Cidade | Caruaru/PE\nContatos | GitHub | https://www.github.com/bruno-exemplo\nResumo | Analista de dados com 3 anos em BI.\nSkills | Habilidades Técnicas | Polars, DuckDB, SQL Avançado\nSkills | Competências Comportamentais (Soft Skills) | Comunicação com a diretoria\nExperiência | Empresa: Operadora Exemplo | Cargo: Analista de Dados Pleno | Período: Jan/2024 – Atual\n  - Substituiu o Snowflake por Lakehouse (~100 GB)\n  - reduziu o SLA de 12 horas para 11 minutos (consumo D-0; diretoria)\nExperiência | Empresa: Operadora Exemplo | Cargo: Estagiário de Dados | Período: Jan/2023 – Dez/2023\n  - Automatizou indicadores com triggers\nFormação | Curso: MBA em Data Science | Instituição: USP/ESALQ | Situação: Prev. 2027\nFormação | Curso: Bacharelado em Computação | Instituição: UNIFAVIP | Situação: Concluído em 2024\nCertificações | Power BI para BI (Academia, 2025)\nIdiomas | Inglês\nIdiomas | Espanhol\nProjetos | Nome: Retenção (Churn) | Descrição: painéis com clusterização de beneficiários | Link: https://exemplo.com/churn\nProjetos | Nome: Agentes de IA | Descrição: servidores MCP e Skills para automação analítica"
+ },
+ {
+  "fn": "from_text",
+  "input": "Contatos | Nome | Bruno Exemplo\nContatos | Telefone | (81) 90000-0000\nContatos | Cidade | Caruaru/PE\nContatos | GitHub | https://www.github.com/bruno-exemplo\nResumo | Analista de dados com 3 anos em BI.\nSkills | Habilidades Técnicas | Polars, DuckDB, SQL Avançado\nSkills | Competências Comportamentais (Soft Skills) | Comunicação com a diretoria\nExperiência | Empresa: Operadora Exemplo | Cargo: Analista de Dados Pleno | Período: Jan/2024 – Atual\n  - Substituiu o Snowflake por Lakehouse (~100 GB)\n  - reduziu o SLA de 12 horas para 11 minutos (consumo D-0; diretoria)\nExperiência | Empresa: Operadora Exemplo | Cargo: Estagiário de Dados | Período: Jan/2023 – Dez/2023\n  - Automatizou indicadores com triggers\nFormação | Curso: MBA em Data Science | Instituição: USP/ESALQ | Situação: Prev. 2027\nFormação | Curso: Bacharelado em Computação | Instituição: UNIFAVIP | Situação: Concluído em 2024\nCertificações | Power BI para BI (Academia, 2025)\nIdiomas | Inglês\nIdiomas | Espanhol\nProjetos | Nome: Retenção (Churn) | Descrição: painéis com clusterização de beneficiários | Link: https://exemplo.com/churn\nProjetos | Nome: Agentes de IA | Descrição: servidores MCP e Skills para automação analítica",
+  "output": {
+   "contatos": {
+    "nome": "Bruno Exemplo",
+    "email": "",
+    "telefone": "(81) 90000-0000",
+    "cidade": "Caruaru/PE",
+    "linkedin": "",
+    "github": "https://www.github.com/bruno-exemplo",
+    "portfolio": ""
+   },
+   "resumo": "Analista de dados com 3 anos em BI.",
+   "skills": [
+    {
+     "categoria": "Habilidades Técnicas",
+     "itens": "Polars, DuckDB, SQL Avançado"
+    },
+    {
+     "categoria": "Competências Comportamentais (Soft Skills)",
+     "itens": "Comunicação com a diretoria"
+    }
+   ],
+   "experiencias": [
+    {
+     "empresa": "Operadora Exemplo",
+     "cargo": "Analista de Dados Pleno",
+     "periodo": "Jan/2024 – Atual",
+     "local": "",
+     "conquistas": [
+      "Substituiu o Snowflake por Lakehouse (~100 GB)",
+      "reduziu o SLA de 12 horas para 11 minutos (consumo D-0; diretoria)"
+     ]
+    },
+    {
+     "empresa": "Operadora Exemplo",
+     "cargo": "Estagiário de Dados",
+     "periodo": "Jan/2023 – Dez/2023",
+     "local": "",
+     "conquistas": [
+      "Automatizou indicadores com triggers"
+     ]
+    }
+   ],
+   "formacao": [
+    {
+     "curso": "MBA em Data Science",
+     "instituicao": "USP/ESALQ",
+     "periodo": "",
+     "status": "Prev. 2027"
+    },
+    {
+     "curso": "Bacharelado em Computação",
+     "instituicao": "UNIFAVIP",
+     "periodo": "",
+     "status": "Concluído em 2024"
+    }
+   ],
+   "certificacoes": [
+    "Power BI para BI (Academia, 2025)"
+   ],
+   "idiomas": [
+    {
+     "idioma": "Inglês",
+     "nivel": ""
+    },
+    {
+     "idioma": "Espanhol",
+     "nivel": ""
+    }
+   ],
+   "projetos": [
+    {
+     "nome": "Retenção (Churn)",
+     "descricao": "painéis com clusterização de beneficiários",
+     "link": "https://exemplo.com/churn"
+    },
+    {
+     "nome": "Agentes de IA",
+     "descricao": "servidores MCP e Skills para automação analítica",
+     "link": ""
+    }
+   ],
+   "preferencias_texto": ""
+  }
+ },
+ {
+  "fn": "from_text",
+  "input": "Contatos | Nome | Maria Exemplo\nContatos | E-mail | maria.exemplo@example.com\nContatos | LinkedIn | https://www.linkedin.com/in/maria-exemplo\nContatos | Cidade | Recife, PE\nResumo | Analista de Dados com 3 anos de experiência em saúde suplementar.\nSkills | SQL, Python (Pandas, Polars, DuckDB), dbt, Airflow, Spark, Power BI, Looker Studio\nSkills | Agentes de IA: criação de servidores MCP, Skills e orquestração multiagente\nExperiência | Analista de Dados | Operadora de Saúde Exemplo | 2023 - atual | Montou Data Lakehouse em arquitetura Medallion; reduziu SLA de tabelas fato de 12h para 11 min; painéis executivos de receitas x despesas em Power BI\nFormação | Bacharelado em Ciência da Computação | Universidade Exemplo | 2019 - 2023\nFormação | MBA em Data Science & Analytics (em andamento) | USP/ESALQ\nIdiomas | Inglês intermediário\n",
+  "output": {
+   "contatos": {
+    "nome": "Maria Exemplo",
+    "email": "maria.exemplo@example.com",
+    "telefone": "",
+    "cidade": "Recife, PE",
+    "linkedin": "https://www.linkedin.com/in/maria-exemplo",
+    "github": "",
+    "portfolio": ""
+   },
+   "resumo": "Analista de Dados com 3 anos de experiência em saúde suplementar.",
+   "skills": [
+    {
+     "categoria": "",
+     "itens": "SQL, Python (Pandas, Polars, DuckDB), dbt, Airflow, Spark, Power BI, Looker Studio"
+    },
+    {
+     "categoria": "",
+     "itens": "Agentes de IA: criação de servidores MCP, Skills e orquestração multiagente"
+    }
+   ],
+   "experiencias": [
+    {
+     "empresa": "Operadora de Saúde Exemplo",
+     "cargo": "Analista de Dados",
+     "periodo": "2023 - atual",
+     "local": "",
+     "conquistas": [
+      "Montou Data Lakehouse em arquitetura Medallion",
+      "reduziu SLA de tabelas fato de 12h para 11 min",
+      "painéis executivos de receitas x despesas em Power BI"
+     ]
+    }
+   ],
+   "formacao": [
+    {
+     "curso": "Bacharelado em Ciência da Computação",
+     "instituicao": "Universidade Exemplo",
+     "periodo": "2019 - 2023",
+     "status": ""
+    },
+    {
+     "curso": "MBA em Data Science & Analytics",
+     "instituicao": "USP/ESALQ",
+     "periodo": "",
+     "status": "em andamento"
+    }
+   ],
+   "certificacoes": [],
+   "idiomas": [
+    {
+     "idioma": "Inglês",
+     "nivel": "intermediário"
+    }
+   ],
+   "projetos": [],
+   "preferencias_texto": ""
+  }
+ },
+ {
+  "fn": "to_text",
+  "input": {
+   "contatos": {
+    "nome": "Maria Exemplo",
+    "email": "maria.exemplo@example.com",
+    "telefone": "",
+    "cidade": "Recife, PE",
+    "linkedin": "https://www.linkedin.com/in/maria-exemplo",
+    "github": "",
+    "portfolio": ""
+   },
+   "resumo": "Analista de Dados com 3 anos de experiência em saúde suplementar.",
+   "skills": [
+    {
+     "categoria": "",
+     "itens": "SQL, Python (Pandas, Polars, DuckDB), dbt, Airflow, Spark, Power BI, Looker Studio"
+    },
+    {
+     "categoria": "",
+     "itens": "Agentes de IA: criação de servidores MCP, Skills e orquestração multiagente"
+    }
+   ],
+   "experiencias": [
+    {
+     "empresa": "Operadora de Saúde Exemplo",
+     "cargo": "Analista de Dados",
+     "periodo": "2023 - atual",
+     "local": "",
+     "conquistas": [
+      "Montou Data Lakehouse em arquitetura Medallion",
+      "reduziu SLA de tabelas fato de 12h para 11 min",
+      "painéis executivos de receitas x despesas em Power BI"
+     ]
+    }
+   ],
+   "formacao": [
+    {
+     "curso": "Bacharelado em Ciência da Computação",
+     "instituicao": "Universidade Exemplo",
+     "periodo": "2019 - 2023",
+     "status": ""
+    },
+    {
+     "curso": "MBA em Data Science & Analytics",
+     "instituicao": "USP/ESALQ",
+     "periodo": "",
+     "status": "em andamento"
+    }
+   ],
+   "certificacoes": [],
+   "idiomas": [
+    {
+     "idioma": "Inglês",
+     "nivel": "intermediário"
+    }
+   ],
+   "projetos": [],
+   "preferencias_texto": ""
+  },
+  "output": "Contatos | Nome | Maria Exemplo\nContatos | E-mail | maria.exemplo@example.com\nContatos | Cidade | Recife, PE\nContatos | LinkedIn | https://www.linkedin.com/in/maria-exemplo\nResumo | Analista de Dados com 3 anos de experiência em saúde suplementar.\nSkills | SQL, Python (Pandas, Polars, DuckDB), dbt, Airflow, Spark, Power BI, Looker Studio\nSkills | Agentes de IA: criação de servidores MCP, Skills e orquestração multiagente\nExperiência | Empresa: Operadora de Saúde Exemplo | Cargo: Analista de Dados | Período: 2023 - atual\n  - Montou Data Lakehouse em arquitetura Medallion\n  - reduziu SLA de tabelas fato de 12h para 11 min\n  - painéis executivos de receitas x despesas em Power BI\nFormação | Curso: Bacharelado em Ciência da Computação | Instituição: Universidade Exemplo | Período: 2019 - 2023\nFormação | Curso: MBA em Data Science & Analytics | Instituição: USP/ESALQ | Situação: em andamento\nIdiomas | Inglês | Nível: intermediário"
+ },
+ {
+  "fn": "from_text",
+  "input": "Contatos | Nome | Maria Exemplo\nContatos | E-mail | maria.exemplo@example.com\nContatos | Cidade | Recife, PE\nContatos | LinkedIn | https://www.linkedin.com/in/maria-exemplo\nResumo | Analista de Dados com 3 anos de experiência em saúde suplementar.\nSkills | SQL, Python (Pandas, Polars, DuckDB), dbt, Airflow, Spark, Power BI, Looker Studio\nSkills | Agentes de IA: criação de servidores MCP, Skills e orquestração multiagente\nExperiência | Empresa: Operadora de Saúde Exemplo | Cargo: Analista de Dados | Período: 2023 - atual\n  - Montou Data Lakehouse em arquitetura Medallion\n  - reduziu SLA de tabelas fato de 12h para 11 min\n  - painéis executivos de receitas x despesas em Power BI\nFormação | Curso: Bacharelado em Ciência da Computação | Instituição: Universidade Exemplo | Período: 2019 - 2023\nFormação | Curso: MBA em Data Science & Analytics | Instituição: USP/ESALQ | Situação: em andamento\nIdiomas | Inglês | Nível: intermediário",
+  "output": {
+   "contatos": {
+    "nome": "Maria Exemplo",
+    "email": "maria.exemplo@example.com",
+    "telefone": "",
+    "cidade": "Recife, PE",
+    "linkedin": "https://www.linkedin.com/in/maria-exemplo",
+    "github": "",
+    "portfolio": ""
+   },
+   "resumo": "Analista de Dados com 3 anos de experiência em saúde suplementar.",
+   "skills": [
+    {
+     "categoria": "",
+     "itens": "SQL, Python (Pandas, Polars, DuckDB), dbt, Airflow, Spark, Power BI, Looker Studio"
+    },
+    {
+     "categoria": "",
+     "itens": "Agentes de IA: criação de servidores MCP, Skills e orquestração multiagente"
+    }
+   ],
+   "experiencias": [
+    {
+     "empresa": "Operadora de Saúde Exemplo",
+     "cargo": "Analista de Dados",
+     "periodo": "2023 - atual",
+     "local": "",
+     "conquistas": [
+      "Montou Data Lakehouse em arquitetura Medallion",
+      "reduziu SLA de tabelas fato de 12h para 11 min",
+      "painéis executivos de receitas x despesas em Power BI"
+     ]
+    }
+   ],
+   "formacao": [
+    {
+     "curso": "Bacharelado em Ciência da Computação",
+     "instituicao": "Universidade Exemplo",
+     "periodo": "2019 - 2023",
+     "status": ""
+    },
+    {
+     "curso": "MBA em Data Science & Analytics",
+     "instituicao": "USP/ESALQ",
+     "periodo": "",
+     "status": "em andamento"
+    }
+   ],
+   "certificacoes": [],
+   "idiomas": [
+    {
+     "idioma": "Inglês",
+     "nivel": "intermediário"
+    }
+   ],
+   "projetos": [],
+   "preferencias_texto": ""
+  }
+ },
+ {
+  "fn": "from_text",
+  "input": "Sou desenvolvedor há 5 anos.\nGosto de Python e dados.",
+  "output": {
+   "contatos": {
+    "nome": "",
+    "email": "",
+    "telefone": "",
+    "cidade": "",
+    "linkedin": "",
+    "github": "",
+    "portfolio": ""
+   },
+   "resumo": "",
+   "skills": [],
+   "experiencias": [],
+   "formacao": [],
+   "certificacoes": [],
+   "idiomas": [],
+   "projetos": [],
+   "preferencias_texto": "Sou desenvolvedor há 5 anos.\nGosto de Python e dados."
+  }
+ },
+ {
+  "fn": "to_text",
+  "input": {
+   "contatos": {
+    "nome": "",
+    "email": "",
+    "telefone": "",
+    "cidade": "",
+    "linkedin": "",
+    "github": "",
+    "portfolio": ""
+   },
+   "resumo": "",
+   "skills": [],
+   "experiencias": [],
+   "formacao": [],
+   "certificacoes": [],
+   "idiomas": [],
+   "projetos": [],
+   "preferencias_texto": "Sou desenvolvedor há 5 anos.\nGosto de Python e dados."
+  },
+  "output": "Outras informações | Sou desenvolvedor há 5 anos.\nOutras informações | Gosto de Python e dados."
+ },
+ {
+  "fn": "from_text",
+  "input": "Outras informações | Sou desenvolvedor há 5 anos.\nOutras informações | Gosto de Python e dados.",
+  "output": {
+   "contatos": {
+    "nome": "",
+    "email": "",
+    "telefone": "",
+    "cidade": "",
+    "linkedin": "",
+    "github": "",
+    "portfolio": ""
+   },
+   "resumo": "",
+   "skills": [],
+   "experiencias": [],
+   "formacao": [],
+   "certificacoes": [],
+   "idiomas": [],
+   "projetos": [],
+   "preferencias_texto": "Sou desenvolvedor há 5 anos.\nGosto de Python e dados."
+  }
+ },
+ {
+  "fn": "from_text",
+  "input": "Nome | Pessoa Teste\nE-mail | p@t.local\nContatos | Nome | Outro Nome\nContatos | Fax | 1234\nContatos | solto\nHobbies | xadrez\n",
+  "output": {
+   "contatos": {
+    "nome": "Pessoa Teste",
+    "email": "p@t.local",
+    "telefone": "",
+    "cidade": "",
+    "linkedin": "",
+    "github": "",
+    "portfolio": ""
+   },
+   "resumo": "",
+   "skills": [],
+   "experiencias": [],
+   "formacao": [],
+   "certificacoes": [],
+   "idiomas": [],
+   "projetos": [],
+   "preferencias_texto": "Contatos | Nome | Outro Nome\nContatos | Fax | 1234\nContatos | solto\nHobbies | xadrez"
+  }
+ },
+ {
+  "fn": "from_text",
+  "input": "  \n\n ",
+  "output": {
+   "contatos": {
+    "nome": "",
+    "email": "",
+    "telefone": "",
+    "cidade": "",
+    "linkedin": "",
+    "github": "",
+    "portfolio": ""
+   },
+   "resumo": "",
+   "skills": [],
+   "experiencias": [],
+   "formacao": [],
+   "certificacoes": [],
+   "idiomas": [],
+   "projetos": [],
+   "preferencias_texto": ""
+  }
+ },
+ {
+  "fn": "from_text",
+  "input": "Resumo | Primeira frase.\nSegunda frase.\nCertificações | AWS; Azure\nGCP\nExperiência | Empresa: Acme | Cargo: Dev\n- fez X\n• fez Y\nSkills | Python\ntexto depois de skills\nOutras informações | nota\ncontinua a nota",
+  "output": {
+   "contatos": {
+    "nome": "",
+    "email": "",
+    "telefone": "",
+    "cidade": "",
+    "linkedin": "",
+    "github": "",
+    "portfolio": ""
+   },
+   "resumo": "Primeira frase.\nSegunda frase.",
+   "skills": [
+    {
+     "categoria": "",
+     "itens": "Python"
+    }
+   ],
+   "experiencias": [
+    {
+     "empresa": "Acme",
+     "cargo": "Dev",
+     "periodo": "",
+     "local": "",
+     "conquistas": [
+      "fez X",
+      "fez Y"
+     ]
+    }
+   ],
+   "formacao": [],
+   "certificacoes": [
+    "AWS",
+    "Azure",
+    "GCP"
+   ],
+   "idiomas": [],
+   "projetos": [],
+   "preferencias_texto": "texto depois de skills\nnota\ncontinua a nota"
+  }
+ },
+ {
+  "fn": "from_text",
+  "input": "Formação | Ciência da Computação | UFPE | 2018 - 2022 | concluído\nFormação | Curso: Técnico | Instituição: IFPE | Situação: trancado\nIdiomas | Inglês (avançado); Espanhol: básico, Libras\nIdiomas | Francês | Nível: leitura\nProjetos | Bot de vagas | Busca vagas todo dia | https://github.com/x/bot\nProjetos | Nome: Painel | Descrição: Power BI | Link: https://p.com\nExperiência | Acme | Dev | sem período informado aqui com texto longo demais\nExperiência | Beta | Dev | 2020 | Local: Recife",
+  "output": {
+   "contatos": {
+    "nome": "",
+    "email": "",
+    "telefone": "",
+    "cidade": "",
+    "linkedin": "",
+    "github": "",
+    "portfolio": ""
+   },
+   "resumo": "",
+   "skills": [],
+   "experiencias": [
+    {
+     "empresa": "Acme",
+     "cargo": "Dev",
+     "periodo": "",
+     "local": "",
+     "conquistas": [
+      "sem período informado aqui com texto longo demais"
+     ]
+    },
+    {
+     "empresa": "Beta",
+     "cargo": "Dev",
+     "periodo": "2020",
+     "local": "Recife",
+     "conquistas": []
+    }
+   ],
+   "formacao": [
+    {
+     "curso": "Ciência da Computação",
+     "instituicao": "UFPE",
+     "periodo": "2018 - 2022",
+     "status": "concluído"
+    },
+    {
+     "curso": "Técnico",
+     "instituicao": "IFPE",
+     "periodo": "",
+     "status": "trancado"
+    }
+   ],
+   "certificacoes": [],
+   "idiomas": [
+    {
+     "idioma": "Inglês",
+     "nivel": "avançado"
+    },
+    {
+     "idioma": "Espanhol",
+     "nivel": "básico"
+    },
+    {
+     "idioma": "Libras",
+     "nivel": ""
+    },
+    {
+     "idioma": "Francês",
+     "nivel": "leitura"
+    }
+   ],
+   "projetos": [
+    {
+     "nome": "Bot de vagas",
+     "descricao": "Busca vagas todo dia",
+     "link": "https://github.com/x/bot"
+    },
+    {
+     "nome": "Painel",
+     "descricao": "Power BI",
+     "link": "https://p.com"
+    }
+   ],
+   "preferencias_texto": ""
+  }
+ },
+ {
+  "fn": "to_text",
+  "input": {
+   "contatos": {
+    "nome": "Ana",
+    "email": "",
+    "telefone": "",
+    "cidade": "",
+    "linkedin": "https://linkedin.com/in/ana",
+    "github": "",
+    "portfolio": "  "
+   },
+   "resumo": "Linha 1\n\nLinha 2",
+   "skills": [
+    {
+     "categoria": "",
+     "itens": "Python | SQL"
+    },
+    {
+     "categoria": "",
+     "itens": ""
+    }
+   ],
+   "experiencias": [
+    {
+     "empresa": "Acme",
+     "cargo": "",
+     "periodo": "2024",
+     "local": "",
+     "conquistas": [
+      "Conquistei X\nem duas linhas",
+      "",
+      "[PREENCHER]"
+     ]
+    },
+    {
+     "empresa": "",
+     "cargo": "",
+     "periodo": "",
+     "local": "",
+     "conquistas": [
+      ""
+     ]
+    },
+    {
+     "empresa": "",
+     "cargo": "",
+     "periodo": "",
+     "local": "",
+     "conquistas": [
+      "só tópico"
+     ]
+    }
+   ],
+   "formacao": [
+    {
+     "curso": "CC",
+     "instituicao": "",
+     "periodo": "",
+     "status": ""
+    }
+   ],
+   "certificacoes": [
+    "",
+    "AWS"
+   ],
+   "idiomas": [
+    {
+     "idioma": "Inglês",
+     "nivel": "B2"
+    },
+    {
+     "idioma": "",
+     "nivel": "fluente"
+    }
+   ],
+   "projetos": [
+    {
+     "nome": "",
+     "descricao": "",
+     "link": "https://x.com"
+    }
+   ],
+   "preferencias_texto": "Prefiro remoto\n- tópico solto\nChave | valor [PREENCHER]"
+  },
+  "output": "Contatos | Nome | Ana\nContatos | LinkedIn | https://linkedin.com/in/ana\nResumo | Linha 1\nResumo | Linha 2\nSkills | Python / SQL\nExperiência | Empresa: Acme | Período: 2024\n  - Conquistei X em duas linhas\nExperiência\n  - só tópico\nFormação | Curso: CC\nCertificações | AWS\nIdiomas | Inglês | Nível: B2\nIdiomas | Nível: fluente\nProjetos | Link: https://x.com\nOutras informações | Prefiro remoto\nOutras informações | - tópico solto\nChave | valor"
+ },
+ {
+  "fn": "normalize",
+  "input": {
+   "contatos": {
+    "nome": "Ana",
+    "email": 3
+   },
+   "resumo": [
+    "x"
+   ],
+   "skills": [
+    {
+     "categoria": "Dados"
+    }
+   ],
+   "experiencias": [
+    {
+     "empresa": "Acme",
+     "conquistas": [
+      "a",
+      2,
+      null
+     ]
+    },
+    "lixo"
+   ],
+   "formacao": [
+    {}
+   ],
+   "certificacoes": "AWS",
+   "idiomas": [
+    {
+     "idioma": "Inglês"
+    }
+   ],
+   "projetos": [
+    {
+     "nome": "Bot"
+    }
+   ],
+   "preferencias_texto": null
+  },
+  "output": {
+   "contatos": {
+    "nome": "Ana",
+    "email": "3",
+    "telefone": "",
+    "cidade": "",
+    "linkedin": "",
+    "github": "",
+    "portfolio": ""
+   },
+   "resumo": "",
+   "skills": [
+    {
+     "categoria": "Dados",
+     "itens": ""
+    }
+   ],
+   "experiencias": [
+    {
+     "empresa": "Acme",
+     "cargo": "",
+     "periodo": "",
+     "local": "",
+     "conquistas": [
+      "a",
+      "2",
+      ""
+     ]
+    },
+    {
+     "empresa": "",
+     "cargo": "",
+     "periodo": "",
+     "local": "",
+     "conquistas": []
+    }
+   ],
+   "formacao": [
+    {
+     "curso": "",
+     "instituicao": "",
+     "periodo": "",
+     "status": ""
+    }
+   ],
+   "certificacoes": [],
+   "idiomas": [
+    {
+     "idioma": "Inglês",
+     "nivel": ""
+    }
+   ],
+   "projetos": [
+    {
+     "nome": "Bot",
+     "descricao": "",
+     "link": ""
+    }
+   ],
+   "preferencias_texto": ""
+  }
+ },
+ {
+  "fn": "achievement_text",
+  "input": "a",
+  "output": "a"
+ },
+ {
+  "fn": "achievement_text",
+  "input": "2",
+  "output": "2"
+ },
+ {
+  "fn": "achievement_text",
+  "input": "",
+  "output": ""
+ },
+ {
+  "fn": "normalize",
+  "input": null,
+  "output": {
+   "contatos": {
+    "nome": "",
+    "email": "",
+    "telefone": "",
+    "cidade": "",
+    "linkedin": "",
+    "github": "",
+    "portfolio": ""
+   },
+   "resumo": "",
+   "skills": [],
+   "experiencias": [],
+   "formacao": [],
+   "certificacoes": [],
+   "idiomas": [],
+   "projetos": [],
+   "preferencias_texto": ""
+  }
+ },
+ {
+  "fn": "normalize",
+  "input": [
+   1,
+   2
+  ],
+  "output": {
+   "contatos": {
+    "nome": "",
+    "email": "",
+    "telefone": "",
+    "cidade": "",
+    "linkedin": "",
+    "github": "",
+    "portfolio": ""
+   },
+   "resumo": "",
+   "skills": [],
+   "experiencias": [],
+   "formacao": [],
+   "certificacoes": [],
+   "idiomas": [],
+   "projetos": [],
+   "preferencias_texto": ""
+  }
+ },
+ {
+  "fn": "xyz_line",
+  "input": {
+   "id": "h1",
+   "contexto": "",
+   "acao": "migrando para o Airflow",
+   "resultado": "Reduzi falhas em 70%.",
+   "metrica": "40 pipelines",
+   "tecnologias": [
+    "Airflow",
+    "Python"
+   ]
+  },
+  "output": "Reduzi falhas em 70% 40 pipelines, migrando para o Airflow (Python)."
+ },
+ {
+  "fn": "xyz_line",
+  "input": {
+   "id": "h1",
+   "contexto": "",
+   "acao": "",
+   "resultado": "Dobrei as vendas",
+   "metrica": "",
+   "tecnologias": [
+    "SQL"
+   ]
+  },
+  "output": "Dobrei as vendas, (SQL)."
+ },
+ {
+  "fn": "xyz_line",
+  "input": {
+   "id": "h1",
+   "contexto": "",
+   "acao": "Criei dashboards;",
+   "resultado": "",
+   "metrica": "12 painéis",
+   "tecnologias": []
+  },
+  "output": "Criei dashboards (12 painéis)."
+ },
+ {
+  "fn": "xyz_line",
+  "input": {
+   "id": "h1",
+   "contexto": "",
+   "acao": "Criei dashboards",
+   "resultado": "",
+   "metrica": "",
+   "tecnologias": [
+    "Power BI"
+   ]
+  },
+  "output": "Criei dashboards (Power BI)."
+ },
+ {
+  "fn": "xyz_line",
+  "input": {
+   "id": "h1",
+   "contexto": "",
+   "acao": "",
+   "resultado": "",
+   "metrica": "10%",
+   "tecnologias": []
+  },
+  "output": ""
+ },
+ {
+  "fn": "xyz_line",
+  "input": {
+   "id": "h1",
+   "contexto": "Time financeiro sem dados.",
+   "acao": "Automatizei o fechamento",
+   "resultado": "",
+   "metrica": "",
+   "tecnologias": []
+  },
+  "output": "Automatizei o fechamento."
+ },
+ {
+  "fn": "xyz_line",
+  "input": {
+   "id": "h1",
+   "contexto": "",
+   "acao": "Automatizei o fechamento",
+   "resultado": "",
+   "metrica": "",
+   "tecnologias": []
+  },
+  "output": "Automatizei o fechamento."
+ },
+ {
+  "fn": "normalize",
+  "input": {
+   "experiencias": [
+    {
+     "empresa": "Alfa",
+     "conquistas": [
+      "linha",
+      {
+       "id": "x",
+       "acao": "Fiz"
+      },
+      5
+     ]
+    }
+   ]
+  },
+  "output": {
+   "contatos": {
+    "nome": "",
+    "email": "",
+    "telefone": "",
+    "cidade": "",
+    "linkedin": "",
+    "github": "",
+    "portfolio": ""
+   },
+   "resumo": "",
+   "skills": [],
+   "experiencias": [
+    {
+     "empresa": "Alfa",
+     "cargo": "",
+     "periodo": "",
+     "local": "",
+     "conquistas": [
+      "linha",
+      {
+       "id": "x",
+       "contexto": "",
+       "acao": "Fiz",
+       "resultado": "",
+       "metrica": "",
+       "tecnologias": []
+      },
+      "5"
+     ]
+    }
+   ],
+   "formacao": [],
+   "certificacoes": [],
+   "idiomas": [],
+   "projetos": [],
+   "preferencias_texto": ""
+  }
+ },
+ {
+  "fn": "achievement_text",
+  "input": "linha",
+  "output": "linha"
+ },
+ {
+  "fn": "achievement_text",
+  "input": {
+   "id": "x",
+   "contexto": "",
+   "acao": "Fiz",
+   "resultado": "",
+   "metrica": "",
+   "tecnologias": []
+  },
+  "output": "Fiz."
+ },
+ {
+  "fn": "achievement_text",
+  "input": "5",
+  "output": "5"
+ },
+ {
+  "fn": "to_text",
+  "input": {
+   "contatos": {
+    "nome": "",
+    "email": "",
+    "telefone": "",
+    "cidade": "",
+    "linkedin": "",
+    "github": "",
+    "portfolio": ""
+   },
+   "resumo": "",
+   "skills": [],
+   "experiencias": [
+    {
+     "empresa": "Alfa",
+     "cargo": "",
+     "periodo": "",
+     "local": "",
+     "conquistas": [
+      {
+       "id": "h1",
+       "contexto": "",
+       "acao": "",
+       "resultado": "Cortei custos",
+       "metrica": "30%",
+       "tecnologias": []
+      }
+     ]
+    }
+   ],
+   "formacao": [],
+   "certificacoes": [],
+   "idiomas": [],
+   "projetos": [],
+   "preferencias_texto": ""
+  },
+  "output": "Experiência | Empresa: Alfa\n  - Cortei custos 30%."
+ },
+ {
+  "fn": "xyz_line",
+  "input": {
+   "id": "h1",
+   "contexto": "",
+   "acao": "",
+   "resultado": "Cortei custos",
+   "metrica": "30%",
+   "tecnologias": []
+  },
+  "output": "Cortei custos 30%."
+ },
+ {
+  "fn": "from_text",
+  "input": "Contatos | GitHub / Site | https://github.com/ana",
+  "output": {
+   "contatos": {
+    "nome": "",
+    "email": "",
+    "telefone": "",
+    "cidade": "",
+    "linkedin": "",
+    "github": "https://github.com/ana",
+    "portfolio": ""
+   },
+   "resumo": "",
+   "skills": [],
+   "experiencias": [],
+   "formacao": [],
+   "certificacoes": [],
+   "idiomas": [],
+   "projetos": [],
+   "preferencias_texto": ""
+  }
+ },
+ {
+  "fn": "from_text",
+  "input": "Contatos | GitHub / Site | https://ana.dev",
+  "output": {
+   "contatos": {
+    "nome": "",
+    "email": "",
+    "telefone": "",
+    "cidade": "",
+    "linkedin": "",
+    "github": "",
+    "portfolio": "https://ana.dev"
+   },
+   "resumo": "",
+   "skills": [],
+   "experiencias": [],
+   "formacao": [],
+   "certificacoes": [],
+   "idiomas": [],
+   "projetos": [],
+   "preferencias_texto": ""
+  }
+ },
+ {
+  "fn": "from_text",
+  "input": "Contatos | Portfólio | https://ana.dev",
+  "output": {
+   "contatos": {
+    "nome": "",
+    "email": "",
+    "telefone": "",
+    "cidade": "",
+    "linkedin": "",
+    "github": "",
+    "portfolio": "https://ana.dev"
+   },
+   "resumo": "",
+   "skills": [],
+   "experiencias": [],
+   "formacao": [],
+   "certificacoes": [],
+   "idiomas": [],
+   "projetos": [],
+   "preferencias_texto": ""
+  }
+ },
+ {
+  "fn": "from_text",
+  "input": "Contatos | ",
+  "output": {
+   "contatos": {
+    "nome": "",
+    "email": "",
+    "telefone": "",
+    "cidade": "",
+    "linkedin": "",
+    "github": "",
+    "portfolio": ""
+   },
+   "resumo": "",
+   "skills": [],
+   "experiencias": [],
+   "formacao": [],
+   "certificacoes": [],
+   "idiomas": [],
+   "projetos": [],
+   "preferencias_texto": ""
+  }
+ },
+ {
+  "fn": "from_text",
+  "input": "Resumo | \nSkills | \nFormação | \nProjetos | ",
+  "output": {
+   "contatos": {
+    "nome": "",
+    "email": "",
+    "telefone": "",
+    "cidade": "",
+    "linkedin": "",
+    "github": "",
+    "portfolio": ""
+   },
+   "resumo": "",
+   "skills": [],
+   "experiencias": [],
+   "formacao": [],
+   "certificacoes": [],
+   "idiomas": [],
+   "projetos": [],
+   "preferencias_texto": ""
+  }
+ },
+ {
+  "fn": "from_text",
+  "input": "Resumo | Primeira parte\nResumo | Segunda parte",
+  "output": {
+   "contatos": {
+    "nome": "",
+    "email": "",
+    "telefone": "",
+    "cidade": "",
+    "linkedin": "",
+    "github": "",
+    "portfolio": ""
+   },
+   "resumo": "Primeira parte\nSegunda parte",
+   "skills": [],
+   "experiencias": [],
+   "formacao": [],
+   "certificacoes": [],
+   "idiomas": [],
+   "projetos": [],
+   "preferencias_texto": ""
+  }
+ },
+ {
+  "fn": "from_text",
+  "input": "Resumo | Analista\nOutras informações | \nmais um parágrafo",
+  "output": {
+   "contatos": {
+    "nome": "",
+    "email": "",
+    "telefone": "",
+    "cidade": "",
+    "linkedin": "",
+    "github": "",
+    "portfolio": ""
+   },
+   "resumo": "Analista\nmais um parágrafo",
+   "skills": [],
+   "experiencias": [],
+   "formacao": [],
+   "certificacoes": [],
+   "idiomas": [],
+   "projetos": [],
+   "preferencias_texto": ""
+  }
+ },
+ {
+  "fn": "from_text",
+  "input": "Formação | Sistemas de Informação (cursando) | UFPE | 2021 | previsão 2026",
+  "output": {
+   "contatos": {
+    "nome": "",
+    "email": "",
+    "telefone": "",
+    "cidade": "",
+    "linkedin": "",
+    "github": "",
+    "portfolio": ""
+   },
+   "resumo": "",
+   "skills": [],
+   "experiencias": [],
+   "formacao": [
+    {
+     "curso": "Sistemas de Informação",
+     "instituicao": "UFPE",
+     "periodo": "2021",
+     "status": "cursando; previsão 2026"
+    }
+   ],
+   "certificacoes": [],
+   "idiomas": [],
+   "projetos": [],
+   "preferencias_texto": ""
+  }
+ },
+ {
+  "fn": "from_text",
+  "input": "Idiomas | Inglês | Status: estudando",
+  "output": {
+   "contatos": {
+    "nome": "",
+    "email": "",
+    "telefone": "",
+    "cidade": "",
+    "linkedin": "",
+    "github": "",
+    "portfolio": ""
+   },
+   "resumo": "",
+   "skills": [],
+   "experiencias": [],
+   "formacao": [],
+   "certificacoes": [],
+   "idiomas": [
+    {
+     "idioma": "Inglês",
+     "nivel": ""
+    }
+   ],
+   "projetos": [],
+   "preferencias_texto": ""
+  }
+ },
+ {
+  "fn": "from_text",
+  "input": "Projetos | Link: https://x.dev | painel de vendas",
+  "output": {
+   "contatos": {
+    "nome": "",
+    "email": "",
+    "telefone": "",
+    "cidade": "",
+    "linkedin": "",
+    "github": "",
+    "portfolio": ""
+   },
+   "resumo": "",
+   "skills": [],
+   "experiencias": [],
+   "formacao": [],
+   "certificacoes": [],
+   "idiomas": [],
+   "projetos": [
+    {
+     "nome": "",
+     "descricao": "painel de vendas",
+     "link": "https://x.dev"
+    }
+   ],
+   "preferencias_texto": ""
+  }
+ },
+ {
+  "fn": "from_text",
+  "input": "Projetos | Painel | dashboard de vendas",
+  "output": {
+   "contatos": {
+    "nome": "",
+    "email": "",
+    "telefone": "",
+    "cidade": "",
+    "linkedin": "",
+    "github": "",
+    "portfolio": ""
+   },
+   "resumo": "",
+   "skills": [],
+   "experiencias": [],
+   "formacao": [],
+   "certificacoes": [],
+   "idiomas": [],
+   "projetos": [
+    {
+     "nome": "Painel",
+     "descricao": "dashboard de vendas",
+     "link": ""
+    }
+   ],
+   "preferencias_texto": ""
+  }
+ },
+ {
+  "fn": "from_text",
+  "input": "Projetos | https://a.dev | https://a.dev",
+  "output": {
+   "contatos": {
+    "nome": "",
+    "email": "",
+    "telefone": "",
+    "cidade": "",
+    "linkedin": "",
+    "github": "",
+    "portfolio": ""
+   },
+   "resumo": "",
+   "skills": [],
+   "experiencias": [],
+   "formacao": [],
+   "certificacoes": [],
+   "idiomas": [],
+   "projetos": [
+    {
+     "nome": "",
+     "descricao": "",
+     "link": "https://a.dev"
+    }
+   ],
+   "preferencias_texto": ""
+  }
+ },
+ {
+  "fn": "from_text",
+  "input": "Projetos | Painel: vendas\nscript de ETL em Python",
+  "output": {
+   "contatos": {
+    "nome": "",
+    "email": "",
+    "telefone": "",
+    "cidade": "",
+    "linkedin": "",
+    "github": "",
+    "portfolio": ""
+   },
+   "resumo": "",
+   "skills": [],
+   "experiencias": [],
+   "formacao": [],
+   "certificacoes": [],
+   "idiomas": [],
+   "projetos": [
+    {
+     "nome": "Painel",
+     "descricao": "vendas",
+     "link": ""
+    },
+    {
+     "nome": "",
+     "descricao": "script de ETL em Python",
+     "link": ""
+    }
+   ],
+   "preferencias_texto": ""
+  }
+ },
+ {
+  "fn": "from_text",
+  "input": "Experiência | Beta | Dev | 2020 | Período: 2021 – atual",
+  "output": {
+   "contatos": {
+    "nome": "",
+    "email": "",
+    "telefone": "",
+    "cidade": "",
+    "linkedin": "",
+    "github": "",
+    "portfolio": ""
+   },
+   "resumo": "",
+   "skills": [],
+   "experiencias": [
+    {
+     "empresa": "Beta",
+     "cargo": "Dev",
+     "periodo": "2021 – atual",
+     "local": "",
+     "conquistas": []
+    }
+   ],
+   "formacao": [],
+   "certificacoes": [],
+   "idiomas": [],
+   "projetos": [],
+   "preferencias_texto": ""
+  }
+ },
+ {
+  "fn": "from_text",
+  "input": "Experiência | Cargo: Analista | Período: 2020",
+  "output": {
+   "contatos": {
+    "nome": "",
+    "email": "",
+    "telefone": "",
+    "cidade": "",
+    "linkedin": "",
+    "github": "",
+    "portfolio": ""
+   },
+   "resumo": "",
+   "skills": [],
+   "experiencias": [
+    {
+     "empresa": "",
+     "cargo": "Analista",
+     "periodo": "2020",
+     "local": "",
+     "conquistas": []
+    }
+   ],
+   "formacao": [],
+   "certificacoes": [],
+   "idiomas": [],
+   "projetos": [],
+   "preferencias_texto": ""
+  }
+ },
+ {
+  "fn": "from_text",
+  "input": "Experiência | Alfa | Desenvolvedor | 2020 | Fiz A\nExperiência | Desenvolvedor | | | Fiz B",
+  "output": {
+   "contatos": {
+    "nome": "",
+    "email": "",
+    "telefone": "",
+    "cidade": "",
+    "linkedin": "",
+    "github": "",
+    "portfolio": ""
+   },
+   "resumo": "",
+   "skills": [],
+   "experiencias": [
+    {
+     "empresa": "Alfa",
+     "cargo": "Desenvolvedor",
+     "periodo": "2020",
+     "local": "",
+     "conquistas": [
+      "Fiz A",
+      "Fiz B"
+     ]
+    }
+   ],
+   "formacao": [],
+   "certificacoes": [],
+   "idiomas": [],
+   "projetos": [],
+   "preferencias_texto": ""
+  }
+ },
+ {
+  "fn": "normalize",
+  "input": {
+   "contatos": {
+    "nome": "Ana",
+    "email": "",
+    "telefone": "",
+    "cidade": "",
+    "linkedin": "",
+    "github": "",
+    "portfolio": ""
+   },
+   "resumo": "",
+   "skills": [
+    {
+     "categoria": "Dados",
+     "itens": "SQL"
+    }
+   ],
+   "experiencias": [],
+   "formacao": [],
+   "certificacoes": [],
+   "idiomas": [],
+   "projetos": [],
+   "preferencias_texto": ""
+  },
+  "output": {
+   "contatos": {
+    "nome": "Ana",
+    "email": "",
+    "telefone": "",
+    "cidade": "",
+    "linkedin": "",
+    "github": "",
+    "portfolio": ""
+   },
+   "resumo": "",
+   "skills": [
+    {
+     "categoria": "Dados",
+     "itens": "SQL"
+    }
+   ],
+   "experiencias": [],
+   "formacao": [],
+   "certificacoes": [],
+   "idiomas": [],
+   "projetos": [],
+   "preferencias_texto": ""
+  }
+ },
+ {
+  "fn": "to_text",
+  "input": {
+   "contatos": {
+    "nome": "Ana",
+    "email": "",
+    "telefone": "",
+    "cidade": "",
+    "linkedin": "",
+    "github": "",
+    "portfolio": ""
+   },
+   "resumo": "",
+   "skills": [
+    {
+     "categoria": "Dados",
+     "itens": "SQL"
+    }
+   ],
+   "experiencias": [],
+   "formacao": [],
+   "certificacoes": [],
+   "idiomas": [],
+   "projetos": [],
+   "preferencias_texto": ""
+  },
+  "output": "Contatos | Nome | Ana\nSkills | Dados | SQL"
+ },
+ {
+  "fn": "normalize",
+  "input": {
+   "resumo": "Oi",
+   "extra": 1
+  },
+  "output": {
+   "contatos": {
+    "nome": "",
+    "email": "",
+    "telefone": "",
+    "cidade": "",
+    "linkedin": "",
+    "github": "",
+    "portfolio": ""
+   },
+   "resumo": "Oi",
+   "skills": [],
+   "experiencias": [],
+   "formacao": [],
+   "certificacoes": [],
+   "idiomas": [],
+   "projetos": [],
+   "preferencias_texto": ""
+  }
+ }
+]
