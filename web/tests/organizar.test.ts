@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { cabecalho, frases, historiaDaFrase, marcaResposta, organizar, pareceHistoria, tecnologiasEm, termosDoPerfil } from "@/lib/organizar";
 import { ehHistoria, type Historia, linhaXYZ, normalizar, vazio } from "@/lib/perfil";
+import { DICTIONARY } from "./support/dictionary";
 
-const termos = termosDoPerfil(vazio());
+const termos = termosDoPerfil(vazio(), DICTIONARY);
 const historias = (p: ReturnType<typeof organizar>["perfil"]) => p.experiencias.flatMap((e) => e.conquistas.filter(ehHistoria));
 
 const CURRICULO = `
@@ -52,14 +53,14 @@ describe("pieces", () => {
   });
 
   it("a problem sentence right before becomes the situation", () => {
-    const { perfil } = organizar("A autorização de guias ficou parada de fevereiro a setembro.\nLevantei 46.654 atendimentos represados com SQL distribuído.", vazio());
+    const { perfil } = organizar("A autorização de guias ficou parada de fevereiro a setembro.\nLevantei 46.654 atendimentos represados com SQL distribuído.", vazio(), DICTIONARY);
     expect(historias(perfil)[0].contexto).toBe("A autorização de guias ficou parada de fevereiro a setembro");
   });
 });
 
 describe("organizar", () => {
   it("turns a pasted resume into experiences, stories and skills", () => {
-    const { perfil, relatorio } = organizar(CURRICULO, vazio());
+    const { perfil, relatorio } = organizar(CURRICULO, vazio(), DICTIONARY);
     expect(perfil.experiencias.map((e) => [e.empresa, e.cargo, e.periodo])).toEqual([
       ["Unimed Caruaru", "Engenheiro de Software", "mai/2026 – atual"],
       ["Atendi9", "Desenvolvedor pleno / IA", "jan/2025 – abr/2026"],
@@ -74,8 +75,8 @@ describe("organizar", () => {
   });
 
   it("adds to what is there: same text twice adds nothing, nothing is deleted", () => {
-    const uma = organizar(CURRICULO, vazio()).perfil;
-    const { perfil, relatorio } = organizar(CURRICULO, uma);
+    const uma = organizar(CURRICULO, vazio(), DICTIONARY).perfil;
+    const { perfil, relatorio } = organizar(CURRICULO, uma, DICTIONARY);
     expect(historias(perfil)).toHaveLength(5);
     expect(relatorio.repetidas).toBe(5);
     expect(relatorio.experienciasNovas).toEqual([]);
@@ -83,20 +84,20 @@ describe("organizar", () => {
 
   it("skips a story the profile already has as a plain line", () => {
     const base = normalizar({ experiencias: [{ empresa: "Unimed Caruaru", conquistas: ["Evitei 1.735 reenvios trocando NOT IN por NOT EXISTS"] }] });
-    const { relatorio } = organizar("Unimed Caruaru — Engenheiro\nEvitei 1.735 reenvios trocando NOT IN por NOT EXISTS.", base);
+    const { relatorio } = organizar("Unimed Caruaru — Engenheiro\nEvitei 1.735 reenvios trocando NOT IN por NOT EXISTS.", base, DICTIONARY);
     expect(relatorio.repetidas).toBe(1);
   });
 
   it("a sentence naming a known company goes to that experience, without a heading", () => {
     const base = normalizar({ experiencias: [{ empresa: "Atendi9" }, { empresa: "Unimed Caruaru" }] });
-    const { perfil } = organizar("Na Unimed Caruaru automatizei a conferência de guias com Python.", base);
+    const { perfil } = organizar("Na Unimed Caruaru automatizei a conferência de guias com Python.", base, DICTIONARY);
     expect(perfil.experiencias[1].conquistas).toHaveLength(1);
   });
 
   it("puts text without a heading in the experience chosen next to the box, or in a new one", () => {
     const base = normalizar({ experiencias: [{ empresa: "Atendi9" }, { empresa: "Unimed Caruaru" }] });
-    expect(organizar("Reduzi 400 ms por requisição com joins.", base, { experiencia: 1 }).perfil.experiencias[1].conquistas).toHaveLength(1);
-    const nova = organizar("Reduzi 400 ms por requisição com joins.", base, { nova: { empresa: "Beta", cargo: "Dev" } });
+    expect(organizar("Reduzi 400 ms por requisição com joins.", base, DICTIONARY, { experiencia: 1 }).perfil.experiencias[1].conquistas).toHaveLength(1);
+    const nova = organizar("Reduzi 400 ms por requisição com joins.", base, DICTIONARY, { nova: { empresa: "Beta", cargo: "Dev" } });
     expect(nova.perfil.experiencias.at(-1)).toMatchObject({ empresa: "Beta", cargo: "Dev" });
     expect(nova.perfil.experiencias.at(-1)!.conquistas).toHaveLength(1);
   });
@@ -104,7 +105,7 @@ describe("organizar", () => {
   it("messy lowercase notes: sentences split, company glued to a digit is not a verb", () => {
     const { perfil, relatorio } = organizar(
       "trabalho com dados. a autorização ficou parada meses\nlevantei 46.654 atendimentos represados com SQL no Oracle\nAtendi9 — Desenvolvedor pleno\nfiz os agentes com Claude e MCP",
-      vazio(),
+      vazio(), DICTIONARY,
     );
     const hs = historias(perfil);
     expect(hs.map((h) => h.resultado || h.acao)).toEqual(["Levantei 46.654 atendimentos represados com SQL no Oracle", "Fiz os agentes com Claude e MCP"]);
@@ -115,16 +116,16 @@ describe("organizar", () => {
   });
 
   it("lists back what it did not understand and keeps it out of the profile", () => {
-    const { perfil, relatorio } = organizar("Gosto de trabalhar com gente boa.", vazio());
+    const { perfil, relatorio } = organizar("Gosto de trabalhar com gente boa.", vazio(), DICTIONARY);
     expect(relatorio.naoEntendidas).toEqual(["Gosto de trabalhar com gente boa."]);
     expect(perfil.experiencias).toEqual([]);
   });
 
   it("asks about the gaps and an answer fills the field of that story", () => {
-    const { perfil, relatorio } = organizar("Acme — Desenvolvedor\n2020 – 2022\nAutomatizei a conferência de notas fiscais.", vazio());
+    const { perfil, relatorio } = organizar("Acme — Desenvolvedor\n2020 – 2022\nAutomatizei a conferência de notas fiscais.", vazio(), DICTIONARY);
     const q = relatorio.perguntas.find((x) => x.campo === "metrica")!;
     expect(q.texto).toContain("Automatizei a conferência de notas fiscais");
-    const depois = organizar(`${marcaResposta(q)}de 3 dias para 2 horas por mês`, perfil);
+    const depois = organizar(`${marcaResposta(q)}de 3 dias para 2 horas por mês`, perfil, DICTIONARY);
     const h = historias(depois.perfil)[0] as Historia;
     expect(h.metrica).toBe("De 3 dias para 2 horas por mês");
     expect(depois.relatorio.completadas).toHaveLength(1);
@@ -134,23 +135,23 @@ describe("organizar", () => {
   });
 
   it("an answer about tools adds them to the story and to the skills", () => {
-    const { perfil, relatorio } = organizar("Acme — Dev\nAutomatizei a conferência de notas fiscais em 2 horas.", vazio());
+    const { perfil, relatorio } = organizar("Acme — Dev\nAutomatizei a conferência de notas fiscais em 2 horas.", vazio(), DICTIONARY);
     const daHistoria = relatorio.perguntas.find((x) => x.historia)!; // "Acme — Dev" is a job now, so its period is asked too
     const q = { ...daHistoria, campo: "tecnologias" as const };
-    const depois = organizar(`${marcaResposta(q)}Python e Oracle`, perfil);
+    const depois = organizar(`${marcaResposta(q)}Python e Oracle`, perfil, DICTIONARY);
     expect(historias(depois.perfil)[0].tecnologias).toEqual(["Python", "Oracle"]);
     expect(depois.relatorio.skillsNovas).toEqual(["Python", "Oracle"]);
   });
 
   it("answers about a job's period and role", () => {
-    const { perfil, relatorio } = organizar("Acme — Fiz o sistema de notas com Python.", normalizar({ experiencias: [{ empresa: "Acme" }] }));
+    const { perfil, relatorio } = organizar("Acme — Fiz o sistema de notas com Python.", normalizar({ experiencias: [{ empresa: "Acme" }] }), DICTIONARY);
     const periodo = relatorio.perguntas.find((x) => x.campo === "periodo")!;
-    const depois = organizar(`${marcaResposta(periodo)}2019 – 2021`, perfil);
+    const depois = organizar(`${marcaResposta(periodo)}2019 – 2021`, perfil, DICTIONARY);
     expect(depois.perfil.experiencias[0].periodo).toBe("2019 – 2021");
   });
 
   it("a line saying work was done by hand is the problem the next story solved", () => {
-    const { perfil } = organizar("Beta — Dev\nAs conciliações eram feitas à mão toda semana.\nAutomatizei a conciliação com Python.", vazio());
+    const { perfil } = organizar("Beta — Dev\nAs conciliações eram feitas à mão toda semana.\nAutomatizei a conciliação com Python.", vazio(), DICTIONARY);
     const h = perfil.experiencias.find((e) => e.empresa === "Beta")!.conquistas[0] as Historia;
     expect(h.contexto).toMatch(/à mão/);
   });

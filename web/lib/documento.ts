@@ -12,6 +12,7 @@ import {
   type Relatorio,
 } from "./organizar";
 import { ehHistoria, pareceCargo, type ExperienciaPerfil, type PerfilEstruturado } from "./perfil";
+import type { TechDictionary } from "./technologies";
 
 /**
  * A whole resume (pasted or read from a .docx / PDF) into the profile, by rules (no AI): the section headings say
@@ -101,10 +102,10 @@ function blocos(linhas: string[]): Bloco[] {
 }
 
 // ------------------------------------------------------------------ the reader
-export function lerDocumento(texto: string, perfil: PerfilEstruturado): { perfil: PerfilEstruturado; relatorio: Relatorio } {
+export function lerDocumento(texto: string, perfil: PerfilEstruturado, dictionary: TechDictionary): { perfil: PerfilEstruturado; relatorio: Relatorio } {
   const p: PerfilEstruturado = structuredClone(perfil);
   const rel: Relatorio = { preenchidos: [], historias: [], completadas: [], experienciasNovas: [], skillsNovas: [], repetidas: 0, naoEntendidas: [], perguntas: [] };
-  const termos = termosDoPerfil(p);
+  const termos = termosDoPerfil(p, dictionary);
 
   const partes = new Map<Secao | "topo", string[]>([["topo", []]]);
   let atual: Secao | "topo" = "topo";

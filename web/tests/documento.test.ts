@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { ehDocumento, lerDocumento } from "@/lib/documento";
 import { ehHistoria, normalizar, vazio } from "@/lib/perfil";
+import { DICTIONARY } from "./support/dictionary";
 
 // an invented resume in the common Brazilian layout: role line, then "Company - dates - place"
 const CV = `Maria Exemplo
@@ -38,7 +39,7 @@ describe("lerDocumento", () => {
   });
 
   it("puts each part of a resume in its place", () => {
-    const { perfil: p, relatorio } = lerDocumento(CV, vazio());
+    const { perfil: p, relatorio } = lerDocumento(CV, vazio(), DICTIONARY);
     expect(p.contatos).toMatchObject({
       nome: "Maria Exemplo",
       email: "maria@exemplo.com",
@@ -73,12 +74,12 @@ describe("lerDocumento", () => {
 
   it("fills only what is empty and never duplicates when read again", () => {
     const meu = normalizar({ contatos: { nome: "Maria E.", email: "outro@exemplo.com" }, resumo: "O meu resumo." });
-    const uma = lerDocumento(CV, meu).perfil;
+    const uma = lerDocumento(CV, meu, DICTIONARY).perfil;
     expect(uma.contatos.nome).toBe("Maria E.");
     expect(uma.contatos.email).toBe("outro@exemplo.com");
     expect(uma.contatos.telefone).toBe("(81) 91234-5678");
     expect(uma.resumo).toBe("O meu resumo.");
-    const duas = lerDocumento(CV, uma);
+    const duas = lerDocumento(CV, uma, DICTIONARY);
     expect(duas.perfil).toEqual(uma);
     expect(duas.relatorio.experienciasNovas).toEqual([]);
   });

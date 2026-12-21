@@ -28,6 +28,7 @@ import {
   summarize,
 } from "@/lib/interview";
 import { ehHistoria, historia, vazio, type Historia, type PerfilEstruturado } from "@/lib/perfil";
+import { DICTIONARY } from "./support/dictionary";
 
 /** The seeded rows, read from the migration itself: the tests check the data the site really asks. */
 function seededRows(): QuestionRow[] {
@@ -183,18 +184,18 @@ describe("technologies of the base and of the jobs", () => {
   };
 
   it("canonical names come from the dictionary", () => {
-    expect(canonical("airflow")).toBe("Apache Airflow");
-    expect(canonical("Coisa Própria")).toBe("Coisa Própria");
+    expect(canonical("airflow", DICTIONARY)).toBe("Apache Airflow");
+    expect(canonical("Coisa Própria", DICTIONARY)).toBe("Coisa Própria");
   });
 
   it("the base has skills, story technologies and what the achievements name", () => {
-    const have = baseTerms(base);
+    const have = baseTerms(base, DICTIONARY);
     for (const t of ["python", "dbt", "spark", "apache airflow", "power bi"]) expect(have).toContain(t);
   });
 
   it("a job's missing terms, in its wording, once each", () => {
-    expect(missingJobTerms({ titulo: "Engenheiro de Dados", requisitos: "Python, Kafka, Airflow, Snowflake, Kafka", atividades: "Kafka" }, base)).toEqual(["Kafka", "Snowflake"]);
-    expect(missingJobTerms({ titulo: "Dev", requisitos: "" }, base)).toEqual([]);
+    expect(missingJobTerms({ titulo: "Engenheiro de Dados", requisitos: "Python, Kafka, Airflow, Snowflake, Kafka", atividades: "Kafka" }, base, DICTIONARY)).toEqual(["Kafka", "Snowflake"]);
+    expect(missingJobTerms({ titulo: "Dev", requisitos: "" }, base, DICTIONARY)).toEqual([]);
   });
 
   it("demand over the jobs: most asked first, ties by name, limited", () => {
@@ -203,12 +204,12 @@ describe("technologies of the base and of the jobs", () => {
       { titulo: "B", requisitos: "Apache Kafka, Docker" },
       { titulo: "C", requisitos: "Python" },
     ];
-    expect(jobDemand(jobs, base)).toEqual([
+    expect(jobDemand(jobs, base, DICTIONARY)).toEqual([
       { term: "Kafka", jobs: 2 },
       { term: "Docker", jobs: 1 },
       { term: "Snowflake", jobs: 1 },
     ]);
-    expect(jobDemand(jobs, base, 1)).toHaveLength(1);
+    expect(jobDemand(jobs, base, DICTIONARY, 1)).toHaveLength(1);
   });
 });
 
@@ -244,7 +245,7 @@ describe("answers parsed by rules", () => {
 
   it("a short negative answer dismisses the question and changes nothing", () => {
     const st = state({}, { minimumSalary: 0 });
-    const a = answerQuestion(ask(st, "salary"), "sem mínimo", st);
+    const a = answerQuestion(ask(st, "salary"), "sem mínimo", st, DICTIONARY);
     expect(a.state).toBe(st);
     expect(a.columns).toEqual({});
     expect(a.report).toMatchObject({ dismissed: true, key: "salary:", question: "Qual o salário mínimo que você aceita, por mês?" });
@@ -254,81 +255,81 @@ describe("answers parsed by rules", () => {
 
   it("roles are added to the roles column", () => {
     const st = state({}, { roles: "" });
-    const a = answerQuestion(ask(st, "roles"), "Engenheiro de Dados\nAnalytics Engineer", st);
+    const a = answerQuestion(ask(st, "roles"), "Engenheiro de Dados\nAnalytics Engineer", st, DICTIONARY);
     expect(a.columns).toEqual({ cargos: "Engenheiro de Dados, Analytics Engineer" });
     expect(a.state.roles).toBe("Engenheiro de Dados, Analytics Engineer");
     expect(summarize(a.report)).toBe("Cargos: Engenheiro de Dados, Analytics Engineer");
     // never in place of what is there
-    const again = answerQuestion(ask(st, "roles"), "BI", { ...st, roles: "Dados" });
+    const again = answerQuestion(ask(st, "roles"), "BI", { ...st, roles: "Dados" }, DICTIONARY);
     expect(again.columns.cargos).toBe("Dados, BI");
   });
 
   it("work mode, salary and city", () => {
     const st = state({ contatos: vazio().contatos }, { workModes: [], minimumSalary: 0 });
-    expect(answerQuestion(ask(st, "work_mode"), "Só remoto", st).columns).toEqual({ modalidades: ["Remoto"] });
-    const vague = answerQuestion(ask(st, "work_mode"), "tanto faz", st);
+    expect(answerQuestion(ask(st, "work_mode"), "Só remoto", st, DICTIONARY).columns).toEqual({ modalidades: ["Remoto"] });
+    const vague = answerQuestion(ask(st, "work_mode"), "tanto faz", st, DICTIONARY);
     expect(vague.columns).toEqual({});
     expect(vague.report.naoEntendidas).toEqual(["tanto faz"]);
     expect(summarize(vague.report)).toBe("Nada novo: a resposta ficou guardada em Textos enviados.");
-    expect(answerQuestion(ask(st, "salary"), "R$ 9.500 por mês", st).columns).toEqual({ salario_minimo: 9500 });
-    expect(answerQuestion(ask(st, "salary"), "a combinar", st).report.naoEntendidas).toEqual(["a combinar"]);
-    const city = answerQuestion(ask(st, "city"), "Caruaru, PE\nperto do centro", st);
+    expect(answerQuestion(ask(st, "salary"), "R$ 9.500 por mês", st, DICTIONARY).columns).toEqual({ salario_minimo: 9500 });
+    expect(answerQuestion(ask(st, "salary"), "a combinar", st, DICTIONARY).report.naoEntendidas).toEqual(["a combinar"]);
+    const city = answerQuestion(ask(st, "city"), "Caruaru, PE\nperto do centro", st, DICTIONARY);
     expect(city.state.base.contatos.cidade).toBe("Caruaru, PE");
     expect(st.base.contatos.cidade).toBe("");
-    expect(answerQuestion(ask(st, "city"), "Recife", { ...st, base: { ...st.base, contatos: { ...st.base.contatos, cidade: "Olinda" } } }).state.base.contatos.cidade).toBe("Olinda / Recife");
+    expect(answerQuestion(ask(st, "city"), "Recife", { ...st, base: { ...st.base, contatos: { ...st.base.contatos, cidade: "Olinda" } } }, DICTIONARY).state.base.contatos.cidade).toBe("Olinda / Recife");
   });
 
   it("the first experience goes through the organizer", () => {
     const st = state();
-    const a = answerQuestion(ask(st, "first_experience"), "Unimed Caruaru — Engenheiro de Software (mai/2026 – atual)", st);
+    const a = answerQuestion(ask(st, "first_experience"), "Unimed Caruaru — Engenheiro de Software (mai/2026 – atual)", st, DICTIONARY);
     expect(a.state.base.experiencias[0]).toMatchObject({ empresa: "Unimed Caruaru", cargo: "Engenheiro de Software" });
     expect(summarize(a.report)).toBe("Experiências novas: Unimed Caruaru — Engenheiro de Software");
   });
 
   it("a story for an experience without stories lands in that experience", () => {
     const st = state({ experiencias: [exp([complete("s1")]), exp([], { empresa: "Beta" })] });
-    const a = answerQuestion(ask(st, "experience_without_stories"), "Reduzi o tempo de carga em 40% com Spark.", st);
+    const a = answerQuestion(ask(st, "experience_without_stories"), "Reduzi o tempo de carga em 40% com Spark.", st, DICTIONARY);
     expect(a.state.base.experiencias[1].conquistas.filter(ehHistoria)).toHaveLength(1);
     expect(a.state.base.experiencias[0].conquistas).toHaveLength(1);
     expect(summarize(a.report)).toBe("1 história nova · Skills novas: Spark");
-    const two = answerQuestion(ask(st, "experience_without_stories"), "Reduzi o tempo de carga em 40% com Spark.\nMigrei o ETL para Python em 2 meses.", st);
+    const two = answerQuestion(ask(st, "experience_without_stories"), "Reduzi o tempo de carga em 40% com Spark.\nMigrei o ETL para Python em 2 meses.", st, DICTIONARY);
     expect(summarize(two.report)).toMatch(/^2 histórias novas/);
     expect(summarize({ ...two.report, historias: [], skillsNovas: [], completadas: [two.report.historias[0], two.report.historias[1]].map((x) => ({ ...x, campo: "metrica" as const })) })).toBe("2 histórias completadas");
   });
 
   it("a story field and an experience field are filled through the answer mark", () => {
     const st = state({ experiencias: [exp([story({ id: "s7", contexto: "x", resultado: "Melhorei o deploy", tecnologias: ["Go"] })], { periodo: "" })] });
-    const metric = answerQuestion(ask(st, "story_metric"), "de 2 h para 10 min", st);
+    const metric = answerQuestion(ask(st, "story_metric"), "de 2 h para 10 min", st, DICTIONARY);
     const h = metric.state.base.experiencias[0].conquistas[0] as Historia;
     expect(h.metrica).toBe("De 2 h para 10 min");
     expect(summarize(metric.report)).toBe("1 história completada");
-    const period = answerQuestion(ask(st, "experience_period"), "2019 – 2021", st);
+    const period = answerQuestion(ask(st, "experience_period"), "2019 – 2021", st, DICTIONARY);
     expect(period.state.base.experiencias[0].periodo).toBe("2019 – 2021");
   });
 
   it("a job technology answer tags the new story and adds the skill", () => {
     const st = full();
     const q = ask(st, "job_technology", [{ term: "Apache Kafka", jobs: 2 }]);
-    const a = answerQuestion(q, "Montei a fila de eventos de pagamento, de 2 mil para 40 mil mensagens por minuto.", st);
+    const a = answerQuestion(q, "Montei a fila de eventos de pagamento, de 2 mil para 40 mil mensagens por minuto.", st, DICTIONARY);
     const added = a.report.historias[0].historia;
     expect(added.tecnologias).toContain("Apache Kafka");
     expect(a.report.skillsNovas).toContain("Apache Kafka");
     expect(summarize(a.report)).toBe("1 história nova · Skills novas: Apache Kafka");
     // a story that already names it keeps one tag
-    const named = answerQuestion(q, "Migrei as filas para o Kafka com 3 brokers.", st);
+    const named = answerQuestion(q, "Migrei as filas para o Kafka com 3 brokers.", st, DICTIONARY);
     expect(named.report.historias[0].historia.tecnologias).toEqual(["Kafka"]);
     // a plain "sim, 2 anos" still adds the skill
-    expect(answerQuestion(q, "Sim, uso há 2 anos", st).report.skillsNovas).toEqual(["Apache Kafka"]);
+    expect(answerQuestion(q, "Sim, uso há 2 anos", st, DICTIONARY).report.skillsNovas).toEqual(["Apache Kafka"]);
   });
 });
 
 describe("job page questions (#16)", () => {
   it("asks about the job's missing terms in its wording, keyed by the dictionary name", () => {
-    const qs = jobQuestions({ titulo: "Engenheiro de Dados", requisitos: "Airflow, Python" }, full(), ROWS);
+    const qs = jobQuestions({ titulo: "Engenheiro de Dados", requisitos: "Airflow, Python" }, full(), ROWS, DICTIONARY);
     expect(qs.map((x) => [x.key, x.text])).toEqual([
       ["job_technology:Apache Airflow", "Você tem história com Airflow? Conte o que você fez com essa tecnologia."],
     ]);
-    expect(jobQuestions({ titulo: "Dev", requisitos: "Airflow" }, full(), ROWS, new Set(["job_technology:Apache Airflow"]))).toEqual([]);
+    expect(jobQuestions({ titulo: "Dev", requisitos: "Airflow" }, full(), ROWS, DICTIONARY, new Set(["job_technology:Apache Airflow"]))).toEqual([]);
   });
 });
 
@@ -368,7 +369,7 @@ describe("reading what the site stores", () => {
   it("an experience gone since the question was asked: the answer is read as raw text", () => {
     const st = state({ experiencias: [exp([complete("s1")], { periodo: "" })] });
     const q = buildQuestions(findGaps(st), ROWS)[0];
-    const a = answerQuestion({ ...q, experience: 5 }, "Reduzi o custo em 30% com Spark.", st);
+    const a = answerQuestion({ ...q, experience: 5 }, "Reduzi o custo em 30% com Spark.", st, DICTIONARY);
     expect(a.state.base.experiencias[0].periodo).toBe("");
     expect(a.report.historias).toHaveLength(1);
   });

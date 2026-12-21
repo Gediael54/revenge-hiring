@@ -4,7 +4,9 @@ import PageHeader from "@/components/PageHeader";
 import { databaseQuery } from "@/lib/dbSearch";
 import { supabaseServidor } from "@/lib/supabase/server";
 import type { Vaga } from "@/lib/tipos";
+import { loadTechDictionary } from "@/lib/technologies";
 import { jobTrack, loadTrackRules } from "@/lib/tracks";
+import { stackDaVaga } from "@/lib/vagas";
 
 const CAMPOS =
   "id, perfil_id, coletada_em, url, titulo, empresa, tipo, localizacao, senioridade, requisitos, salario, plano_saude, beneficios, contrato, frente, origem, tipo_fonte, status, aderente, motivo, match_rule, match_score";
@@ -20,7 +22,7 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
   }
   const perfilId = perfil.id;
   // the queries depend only on the profile: they go together
-  const [{ data: vagas }, { data: execucao }, rules] = await Promise.all([
+  const [{ data: vagas }, { data: execucao }, rules, dictionary] = await Promise.all([
     (busca
       ? supabase.from("vagas").select(CAMPOS).eq("perfil_id", perfilId).textSearch("search", busca, { type: "websearch", config: "portuguese" })
       : supabase.from("vagas").select(CAMPOS).eq("perfil_id", perfilId)
@@ -36,8 +38,9 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
       .limit(1)
       .maybeSingle(),
     loadTrackRules(supabase),
+    loadTechDictionary(supabase),
   ]);
-  const jobs = ((vagas ?? []) as unknown as Vaga[]).map((v) => ({ ...v, track: jobTrack(v, rules) }));
+  const jobs = ((vagas ?? []) as unknown as Vaga[]).map((v) => ({ ...v, track: jobTrack(v, rules, dictionary), stack: stackDaVaga(v, dictionary) }));
 
   return (
     <ListaVagas

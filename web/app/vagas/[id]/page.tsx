@@ -12,6 +12,7 @@ import { supabaseServidor } from "@/lib/supabase/server";
 import type { Vaga } from "@/lib/tipos";
 import { beneficiosDaVaga, rotulo } from "@/lib/beneficios";
 import { dataBr } from "@/lib/vagas";
+import { loadTechDictionary } from "@/lib/technologies";
 import { jobTrack, loadTrackRules } from "@/lib/tracks";
 
 function Bloco({ titulo, texto }: { titulo: string; texto: string }) {
@@ -27,9 +28,10 @@ function Bloco({ titulo, texto }: { titulo: string; texto: string }) {
 export default async function PaginaVaga({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const supabase = await supabaseServidor();
-  const [{ data }, rules, interview] = await Promise.all([
+  const [{ data }, rules, dictionary, interview] = await Promise.all([
     supabase.from("vagas").select("*").eq("id", Number(id)).maybeSingle(),
     loadTrackRules(supabase),
+    loadTechDictionary(supabase),
     loadInterviewData(supabase),
   ]);
   if (!data) notFound();
@@ -51,7 +53,7 @@ export default async function PaginaVaga({ params }: { params: Promise<{ id: str
       >
         <JobFacts
           facts={[
-            { label: "Frente", value: jobTrack(v, rules), tone: "green" },
+            { label: "Frente", value: jobTrack(v, rules, dictionary), tone: "green" },
             { label: "Nível", value: v.senioridade || "—" },
             { label: "Modalidade", value: workMode(v.tipo) },
             { label: "Contrato", value: v.contrato || "Não informado" },
