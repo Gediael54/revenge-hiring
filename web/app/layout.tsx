@@ -1,13 +1,27 @@
 import type { Metadata } from "next";
-import { Fraunces, Inter } from "next/font/google";
+import localFont from "next/font/local";
 import "./globals.css";
 import CornerMenu from "@/components/CornerMenu";
 import { supabaseServidor } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "Revenge Hiring", description: "Busca diária de vagas com currículo por vaga" };
 
-const titulo = Fraunces({ subsets: ["latin"], variable: "--fonte-titulo", weight: ["600", "800"] });
-const texto = Inter({ subsets: ["latin"], variable: "--fonte-texto" });
+// Fraunces and Inter (SIL Open Font License), latin subset, kept in the repo: next/font/google downloads them at
+// build time, and Google answers GitHub's runners with URLs Turbopack cannot read, which broke the build on main
+const titulo = localFont({
+  src: [
+    { path: "./fonts/fraunces-600.woff2", weight: "600" },
+    { path: "./fonts/fraunces-800.woff2", weight: "800" },
+  ],
+  variable: "--fonte-titulo",
+  fallback: ["Georgia", "serif"],
+});
+const texto = localFont({
+  src: "./fonts/inter-latin.woff2",
+  weight: "100 900",
+  variable: "--fonte-texto",
+  fallback: ["ui-sans-serif", "system-ui", "sans-serif"],
+});
 
 export default async function Layout({ children }: { children: React.ReactNode }) {
   const supabase = await supabaseServidor();
