@@ -6,15 +6,30 @@ import re
 from pathlib import Path
 from typing import Any
 
-MIGRATION = Path(__file__).parents[2] / "supabase" / "migrations" / "20261221150000_job_list_rules.sql"
+MIGRATIONS = Path(__file__).parents[2] / "supabase" / "migrations"
+MIGRATION = MIGRATIONS / "20261221150000_job_list_rules.sql"
+# later migrations that change the seeded work modes: (label, position, pattern or None to keep it)
+WORK_MODE_ORDER = MIGRATIONS / "20261221160000_work_mode_order.sql"
 _TEXT = r"'((?:[^']|'')*)'"
 _LABEL = re.compile(rf"\('(\w+)', (\d+), {_TEXT}, (null|'\w+'), {_TEXT}\)")
 _BAND = re.compile(rf"\((\d+), {_TEXT}, (\d+|null)\)")
 _SETTING = re.compile(rf"\('(\w+)', {_TEXT}\)")
+_UPDATE = re.compile(
+    rf"set position = (\d+)(?:, pattern = {_TEXT})?\s+where facet = 'work_mode' and label = '([^']+)'"
+)
 
 
 def _text(s: str) -> str:
     return s.replace("''", "'")
+
+
+def _updated(
+    facet: str, label: str, position: int, pattern: str, updates: dict[str, tuple[int, str | None]]
+) -> tuple[int, str]:
+    if facet != "work_mode" or label not in updates:
+        return position, pattern
+    new_position, new_pattern = updates[label]
+    return new_position, new_pattern or pattern
 
 
 def seeded_listing_rows() -> dict[str, list[dict[str, Any]]]:
@@ -22,6 +37,10 @@ def seeded_listing_rows() -> dict[str, list[dict[str, Any]]]:
     labels_sql, rest = sql.split("insert into public.salary_bands")
     bands_sql, settings_sql = rest.split("insert into public.job_list_settings")
     labels_sql = labels_sql.split("insert into public.job_label_rules")[1]
+    updates = {
+        label: (int(p), _text(pattern) if pattern else None)
+        for p, pattern, label in _UPDATE.findall(WORK_MODE_ORDER.read_text(encoding="utf-8"))
+    }
     return {
         "job_label_rules": [
             {
@@ -32,6 +51,7 @@ def seeded_listing_rows() -> dict[str, list[dict[str, Any]]]:
                 "pattern": _text(pattern),
             }
             for f, p, label, key, pattern in _LABEL.findall(labels_sql)
+            for p, pattern in [_updated(f, label, int(p), pattern, updates)]
         ],
         "salary_bands": [
             {"position": int(p), "label": _text(label), "max_monthly": None if m == "null" else int(m)}

@@ -162,3 +162,12 @@ def near(job: set[str], wanted: set[str], rules: TrackRules) -> set[str]:
     if serves(job, wanted, rules):
         return set()
     return {w for t in job for w in rules.related.get(t, frozenset()) & wanted}
+
+
+def track_options(tracks: Sequence[Row], rules: Sequence[Row]) -> list[str]:
+    """The track filter's options: tracks in rule order, then the tracks no rule names, the fallback last."""
+    label = {t["id"]: t["label"] for t in tracks}
+    fallback = next((t["label"] for t in tracks if t.get("is_fallback")), None)
+    ordered = [label[r["track_id"]] for r in sorted(rules, key=lambda r: r["position"])]
+    named = [x for x in dict.fromkeys([*ordered, *(t["label"] for t in tracks)]) if x != fallback]
+    return named + ([fallback] if fallback else [])

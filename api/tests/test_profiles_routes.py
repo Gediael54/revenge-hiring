@@ -3,19 +3,13 @@
 from __future__ import annotations
 
 import json
-from collections.abc import Iterator
 from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
 
-from app.main import create_app
-from app.shared.auth import get_jwks
-from app.shared.db import get_database
-from app.shared.jwks import JwksCache
-from app.shared.settings import Settings, get_settings
-from tests.conftest import CATALOG_ROWS, USER_ID, TokenFactory
-from tests.fake_postgrest import FakePostgrest, fake_database, seeded_question_rows
+from tests.conftest import CATALOG_ROWS, USER_ID
+from tests.fake_postgrest import FakePostgrest, seeded_question_rows
 
 STORY = "Reduzi o fechamento de 12 h para 11 min automatizando a conciliação com Python e Airflow."
 RESUME = "\n".join(
@@ -70,25 +64,6 @@ def tables(**extra: list[dict[str, Any]]) -> dict[str, list[dict[str, Any]]]:
 @pytest.fixture
 def db_tables() -> dict[str, list[dict[str, Any]]]:
     return tables()
-
-
-@pytest.fixture
-def wire(db_tables: dict[str, list[dict[str, Any]]]) -> FakePostgrest:
-    return fake_database(db_tables)[1]
-
-
-@pytest.fixture
-def api(
-    settings: Settings, jwks: JwksCache, wire: FakePostgrest, make_token: TokenFactory
-) -> Iterator[TestClient]:
-    app = create_app()
-    app.dependency_overrides[get_settings] = lambda: settings
-    app.dependency_overrides[get_jwks] = lambda: jwks
-    database = fake_database(wire.tables)[0]
-    database._transport = wire  # the same wire, so the test sees every call
-    app.dependency_overrides[get_database] = lambda: database
-    with TestClient(app, headers={"Authorization": f"Bearer {make_token()}"}) as client:
-        yield client
 
 
 def profile(db_tables: dict[str, list[dict[str, Any]]]) -> dict[str, Any]:

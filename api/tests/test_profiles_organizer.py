@@ -140,3 +140,16 @@ def test_an_abbreviation_does_not_end_a_sentence() -> None:
 def test_the_answer_mark_names_the_story_or_the_experience() -> None:
     assert o.answer_mark(o.Question("Alfa — Analista", "metrica", "?", "h1")) == "[#h1 metrica] "
     assert o.answer_mark(o.Question("Alfa — Analista", "periodo", "?")) == "[#exp:Alfa — Analista periodo] "
+
+
+def test_the_compiled_forms_are_kept_for_a_few_dictionaries() -> None:
+    python = Term("Python", ("Python",), "")
+    dictionaries = [
+        TechDictionary(terms=(python,), area_labels={}, case_sensitive=frozenset())
+        for _ in range(o.MAX_CACHED_DICTIONARIES + 1)
+    ]
+    o._FORMS.clear()
+    for d in dictionaries:
+        assert o.technologies_in("Pipelines em Python", d) == ["Python"]
+    assert len(o._FORMS) == 1  # cleared once full, then the last one cached
+    assert o.technologies_in("Python", dictionaries[-1]) == ["Python"]

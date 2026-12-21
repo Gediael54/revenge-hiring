@@ -38,7 +38,7 @@ describe("callApi", () => {
 
   it("shows the API's message for the person", async () => {
     reply(422, { detail: "Escreva ou cole algum texto." });
-    expect(await callApi("/x", {})).toEqual({ erro: "Escreva ou cole algum texto." });
+    expect(await callApi("/x", {})).toEqual({ erro: "Escreva ou cole algum texto.", status: 422 });
   });
 
   it("hides anything else behind one message", async () => {
@@ -46,7 +46,7 @@ describe("callApi", () => {
     reply(500, { detail: "Internal" });
     reply(502, "<html>bad gateway</html>");
     reply(200, "not json");
-    for (let i = 0; i < 4; i++) expect(await callApi("/x")).toEqual({ erro: API_DOWN });
+    for (const status of [422, 500, 502, 200]) expect(await callApi("/x")).toEqual({ erro: API_DOWN, status });
   });
 
   it("answers without calling when the API cannot be reached or nobody is signed in", async () => {

@@ -1,6 +1,6 @@
 """An in-memory PostgREST for the route tests: the real ``Database`` runs over it, so the queries the
-routes send are the ones checked. Only what the routes use: eq/neq filters (``relatorio->>key`` too), order,
-limit."""
+routes send are the ones checked. Only what the routes use: eq/neq filters (``relatorio->>key`` too), order
+(one or more columns), limit and a plain stand-in for the full-text search."""
 
 from __future__ import annotations
 
@@ -8,6 +8,7 @@ import json
 import re
 import urllib.parse
 from collections.abc import Mapping
+from functools import partial
 from pathlib import Path
 from typing import Any
 
@@ -56,6 +57,11 @@ def _matches(row: Mapping[str, Any], filters: Mapping[str, str]) -> bool:
     return True
 
 
+def _sort_key(column: str, row: Mapping[str, Any]) -> tuple[bool, Any]:
+    cell = row.get(column)
+    return (cell is None, cell if isinstance(cell, int | float) else str(cell))
+
+
 class FakePostgrest:
     def __init__(self, tables: dict[str, list[dict[str, Any]]]) -> None:
         self.tables = tables
@@ -72,16 +78,27 @@ class FakePostgrest:
         if method == "POST":
             rows.append(json.loads(body or b"{}"))
             return 201, b""
-        special = {k: query.pop(k) for k in ("select", "order", "limit") if k in query}
+        special = {k: query.pop(k) for k in ("select", "order", "limit", "search") if k in query}
         found = [r for r in rows if _matches(r, query)]
+        if "search" in special:  # full-text search: every word in the title or the requirements
+            words = special["search"].split(".", 1)[1].lower().split()
+            found = [
+                r
+                for r in found
+                if all(w in f"{r.get('titulo')} {r.get('requisitos')}".lower() for w in words)
+            ]
         if method == "PATCH":
             for r in found:
                 r.update(json.loads(body or b"{}"))
             return 200, json.dumps(found).encode()
-        if "order" in special:
-            column, _, direction = special["order"].partition(".")
-            found.sort(key=lambda r: str(r.get(column)), reverse=direction == "desc")
-        return 200, json.dumps(found[: int(special.get("limit", len(found) or 1))]).encode()
+        for part in reversed(special.get("order", "").split(",") if "order" in special else []):
+            column, _, direction = part.partition(".")
+            found.sort(key=partial(_sort_key, column), reverse=direction == "desc")
+        found = found[: int(special.get("limit", len(found) or 1))]
+        columns = special.get("select", "*")
+        if columns != "*":
+            found = [{c: r.get(c) for c in columns.split(",")} for r in found]
+        return 200, json.dumps(found).encode()
 
 
 def fake_database(tables: dict[str, list[dict[str, Any]]]) -> tuple[Database, FakePostgrest]:

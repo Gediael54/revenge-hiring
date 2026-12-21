@@ -1,6 +1,9 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Vaga } from "@/lib/tipos";
+import { labeled, OPTIONS } from "./support/apiJob";
+
+const asListed = (vagas: Vaga[]) => vagas.map(labeled);
 
 const mudarStatus = vi.fn(async () => ({ ok: "ok" }));
 const push = vi.fn();
@@ -34,11 +37,12 @@ describe("ListaVagas", () => {
   it("mostra etiquetas, filtra por texto e muda status", async () => {
     render(
       <ListaVagas
-        vagas={[
+        options={OPTIONS}
+        vagas={asListed([
           base,
           { ...base, id: 2, titulo: "Backend Go", empresa: "Nubank", salario: "Não informado", plano_saude: "Não", contrato: "Não informado" },
           { ...base, id: 3, titulo: "Vendas", status: "Não aderente", motivo: "fora da área" },
-        ]}
+        ])}
       />,
     );
     expect(screen.getByText("2 vagas")).toBeTruthy();
@@ -56,8 +60,8 @@ describe("ListaVagas", () => {
   it("discarded jobs, the benefits list and the clear-all", () => {
     render(
       <ListaVagas
-        vagas={[base, { ...base, id: 3, titulo: "Vendas", track: "Outras áreas", status: "Não aderente", motivo: "fora da área" }]}
-        tracks={["Engenharia de Dados", "Outras áreas"]}
+        options={OPTIONS}
+        vagas={asListed([base, { ...base, id: 3, titulo: "Vendas", track: "Outras áreas", status: "Não aderente", motivo: "fora da área" }])}
       />,
     );
     fireEvent.click(screen.getByRole("button", { name: /Não aderente$/ }));

@@ -11,23 +11,19 @@ import Etiqueta from "@/components/Etiqueta";
 import MatchChips from "@/components/MatchChips";
 import OptionPicker, { type Option } from "@/components/OptionPicker";
 import PageHeader from "@/components/PageHeader";
-import { beneficiosDaVaga, rotulo, TIPOS, type TipoBeneficio } from "@/lib/beneficios";
-import { CONTRACTS, SALARY_BANDS, WORK_MODES, workMode } from "@/lib/jobFields";
-import { STATUS, type Status, type Vaga } from "@/lib/tipos";
+import { type JobOptions, STATUS, type Status, type Vaga } from "@/lib/tipos";
 import {
   activeCount,
+  asList,
   contagem,
   contarPorStatus,
   dataBr,
-  empresaDe,
   facetCounts,
   FACETS,
   FILTROS_PADRAO,
   filtrarVagas,
-  NIVEIS,
   optionKey,
   ORDENS,
-  plataforma,
   PUBLISHED,
   sortJobs,
   type FacetKey,
@@ -48,11 +44,11 @@ export default function ListaVagas({
   contexto,
   acao,
   buscaInicial = "",
-  tracks = [],
+  options,
 }: {
   vagas: Vaga[];
-  /** track labels in rule order (lib/tracks.ts): the options of the track filter */
-  tracks?: string[];
+  /** the filters' fixed options, as the API orders them (GET /jobs) */
+  options: JobOptions;
   /** the header's line of context and main action */
   contexto?: React.ReactNode;
   acao?: React.ReactNode;
@@ -126,20 +122,21 @@ export default function ListaVagas({
   const opcoes = useMemo((): Record<PickerKey, Option[]> => {
     const fromData = (values: (v: Vaga) => string[]) => contagem(vagas, values).map((x) => ({ value: x.valor, label: x.valor }));
     const fixed = (xs: readonly string[]) => xs.map((x) => ({ value: x, label: x }));
-    const seen = new Set(contagem(vagas, (v) => [v.track || "Não informada"]).map((x) => x.valor));
+    // only the tracks some job has
+    const seen = new Set(vagas.map((v) => v.track));
     return {
-      frente: fixed([...tracks, "Não informada"].filter((t) => seen.has(t))),
-      stack: fromData((v) => v.stack ?? []),
-      nivel: fixed([...NIVEIS, "Não informado"]),
-      modalidade: fixed(WORK_MODES),
-      salario: fixed(SALARY_BANDS),
-      contrato: fixed(CONTRACTS),
-      quero: TIPOS.map((t) => ({ value: t.id, label: t.rotulo })),
-      empresas: fromData((v) => [empresaDe(v)]),
-      plataforma: fromData((v) => [plataforma(v)]),
+      frente: fixed(options.track.filter((t) => seen.has(t))),
+      stack: fromData((v) => asList(v.stack)),
+      nivel: fixed(options.level),
+      modalidade: fixed(options.work_mode),
+      salario: fixed(options.salary_band),
+      contrato: fixed(options.contract),
+      quero: options.benefit,
+      empresas: fromData((v) => asList(v.company)),
+      plataforma: fromData((v) => asList(v.platform)),
       publicada: PUBLISHED.map((p) => ({ value: p.value, label: p.label })),
     };
-  }, [vagas, tracks]);
+  }, [vagas, options]);
   // counts only for the lists on screen, each once per change of the filters
   const contar = useMemo(() => {
     const cache = new Map<PickerKey, Map<string, number>>();
@@ -377,7 +374,7 @@ export default function ListaVagas({
                   </select>
                 </div>
                 <div className="suave break-words text-sm">
-                  {[v.empresa, workMode(v.tipo), v.localizacao, dataBr(v.coletada_em), v.origem].filter(Boolean).join(" · ")}
+                  {[v.empresa, v.work_mode, v.localizacao, dataBr(v.coletada_em), v.origem].filter(Boolean).join(" · ")}
                 </div>
                 {fora ? (
                   <div className="mt-2 flex flex-wrap items-center gap-2">
@@ -390,7 +387,7 @@ export default function ListaVagas({
                   <>
                     <div className="mt-2 flex flex-wrap gap-1.5">
                       <MatchChips vaga={v} />
-                      <Etiqueta rotulo="Frente" valor={v.track ?? ""} cor="verde" />
+                      <Etiqueta rotulo="Frente" valor={asList(v.track).join("")} cor="verde" />
                       {v.senioridade && <Etiqueta rotulo="Nível" valor={v.senioridade} />}
                       {v.salario && v.salario !== "Não informado" && <Etiqueta rotulo="Salário" valor={v.salario} />}
                       {v.contrato && v.contrato !== "Não informado" && <Etiqueta rotulo="Contrato" valor={v.contrato} />}
@@ -422,9 +419,8 @@ export default function ListaVagas({
 
 /** Benefícios encontrados na vaga: os 3 primeiros e "+N". */
 function EtiquetaBeneficios({ v }: { v: Vaga }) {
-  const tem = beneficiosDaVaga(v);
-  if (!tem.length) return null;
-  const nomes = tem.map((b: TipoBeneficio) => rotulo(b));
+  const nomes = asList(v.benefit_labels);
+  if (!nomes.length) return null;
   return (
     <span className="etiqueta etiqueta-flor" title={nomes.join(", ")}>
       <span className="suave text-[11px] font-semibold uppercase tracking-wide">Benefícios:</span>{" "}
