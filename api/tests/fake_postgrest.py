@@ -1,6 +1,7 @@
 """An in-memory PostgREST for the route tests: the real ``Database`` runs over it, so the queries the
 routes send are the ones checked. Only what the routes use: eq/neq filters (``relatorio->>key`` too), order
-(one or more columns), limit and a plain stand-in for the full-text search."""
+(one or more columns), limit, a plain stand-in for the full-text search, the check of ``vagas.status`` (as
+the migration declares it) and a database that is down."""
 
 from __future__ import annotations
 
@@ -38,6 +39,14 @@ def seeded_question_rows() -> list[dict[str, Any]]:
     return out
 
 
+def seeded_job_statuses() -> set[str]:
+    """The statuses ``vagas_status_check`` accepts (its latest definition)."""
+    sql = (MIGRATIONS / "20261215180000_arquivar.sql").read_text(encoding="utf-8")
+    found = re.search(r"check \(status in \(([^)]*)\)\)", sql)
+    assert found
+    return set(re.findall(r"'([^']*)'", found.group(1)))
+
+
 def _value(row: Mapping[str, Any], column: str) -> Any:  # noqa: ANN401 - a cell
     if "->>" in column:
         name, field = column.split("->>")
@@ -66,6 +75,8 @@ class FakePostgrest:
     def __init__(self, tables: dict[str, list[dict[str, Any]]]) -> None:
         self.tables = tables
         self.calls: list[tuple[str, str]] = []
+        self.statuses = seeded_job_statuses()
+        self.down = False
 
     def __call__(
         self, method: str, url: str, headers: Mapping[str, str], body: bytes | None
@@ -74,6 +85,8 @@ class FakePostgrest:
         table = parsed.path.rsplit("/", 1)[-1]
         query = dict(urllib.parse.parse_qsl(parsed.query))
         self.calls.append((method, table))
+        if self.down:
+            return 503, b"upstream unavailable"
         rows = self.tables.setdefault(table, [])
         if method == "POST":
             rows.append(json.loads(body or b"{}"))
@@ -88,8 +101,11 @@ class FakePostgrest:
                 if all(w in f"{r.get('titulo')} {r.get('requisitos')}".lower() for w in words)
             ]
         if method == "PATCH":
+            values = json.loads(body or b"{}")
+            if table == "vagas" and "status" in values and values["status"] not in self.statuses:
+                return 400, json.dumps({"code": "23514", "message": "violates vagas_status_check"}).encode()
             for r in found:
-                r.update(json.loads(body or b"{}"))
+                r.update(values)
             return 200, json.dumps(found).encode()
         for part in reversed(special.get("order", "").split(",") if "order" in special else []):
             column, _, direction = part.partition(".")

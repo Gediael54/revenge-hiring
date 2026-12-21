@@ -1,6 +1,7 @@
 """The jobs endpoints the site's server calls (BFF): the account's job list and one job, each with its labels
 (track, technologies, level, work mode, salary band, contract, benefits, company, platform) computed here from
-the rule tables. The database is read as the signed-in user, so RLS shows each person only their own jobs."""
+the rule tables; and the changes a person makes to a job (status, notes, edited resume). The database is read
+and written as the signed-in user, so RLS shows and changes each person's own jobs only."""
 
 from __future__ import annotations
 
@@ -10,6 +11,7 @@ from fastapi import APIRouter, HTTPException, status
 from pydantic import BaseModel
 
 from app.modules.profiles import technologies_in
+from app.modules.resumes import complete, drop_empty
 from app.modules.rules import (
     CATALOG_TABLES,
     DICTIONARY_TABLES,
@@ -21,7 +23,7 @@ from app.modules.rules import (
     track_options,
 )
 from app.shared.auth import CurrentUser
-from app.shared.db import Database, UserDatabase
+from app.shared.db import CHECK_VIOLATION, Database, DatabaseError, UserDatabase
 
 from .listing import LISTING_TABLES, ListingRules
 from .search import search_query
@@ -137,5 +139,54 @@ def get_job(job_id: int, user: CurrentUser, db: UserDatabase) -> OneJob:
     """One job with all its columns and its labels (the job page)."""
     tables = db.select_many({**_rule_queries(), "vagas": {"select": "*", "id": f"eq.{job_id}", "limit": "1"}})
     if not tables["vagas"]:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "Vaga não encontrada.")
+        raise HTTPException(status.HTTP_404_NOT_FOUND, NOT_FOUND)
     return OneJob(job=Labeler(tables).label(tables["vagas"][0]))
+
+
+class JobChanges(BaseModel):
+    """What the job page changes; only the fields sent are saved. ``resume: null`` restores the robot's."""
+
+    status: str = ""
+    notes: str = ""
+    resume: dict[str, Any] | None = None
+
+
+class Saved(BaseModel):
+    message: str
+
+
+NOT_FOUND = "Vaga não encontrada."
+
+
+def _notes_limit(db: Database) -> int:
+    rows = db.select("job_list_settings", {"select": "value", "key": "eq.max_notes_chars"})
+    return int(rows[0]["value"])
+
+
+@router.patch("/{job_id}")
+def change_job(job_id: int, body: JobChanges, db: UserDatabase) -> Saved:
+    """Saves the status (the database's check says which are valid), the notes (cut at ``max_notes_chars``)
+    or the edited resume (every field present, empty items dropped)."""
+    sent = body.model_fields_set
+    values: dict[str, Any] = {}
+    messages: list[str] = []
+    if "status" in sent:
+        values["status"] = body.status
+        messages.append("Status atualizado.")
+    if "notes" in sent:
+        values["notas"] = body.notes[: _notes_limit(db)]
+        messages.append("Notas salvas.")
+    if "resume" in sent:
+        values["curriculo_editado"] = drop_empty(complete(body.resume)) if body.resume else None
+        messages.append("Currículo salvo." if body.resume else "Currículo original restaurado.")
+    if not values:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Nada para salvar.")
+    try:
+        rows = db.update("vagas", values, {"id": f"eq.{job_id}", "select": "id"})
+    except DatabaseError as e:
+        if e.code == CHECK_VIOLATION:
+            raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Status inválido.") from e
+        raise
+    if not rows:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, NOT_FOUND)
+    return Saved(message=" ".join(messages))

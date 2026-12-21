@@ -266,6 +266,9 @@ Built on branch `feature/posts-engine` (2026-12-16), details in `docs/posts.md`;
          shown as Backend). The site's list and job page call them; `lib/tracks.ts`, `jobFields.ts`,
          `beneficios.ts`, `dbSearch.ts`, `technologies.ts` and the label helpers of `lib/vagas.ts` deleted.
          Migration `20261221160000_work_mode_order.sql` keeps the work mode options in the order the site showed
+   - [x] `PATCH /jobs/{id}` (2026-12-21): status (the database's `vagas_status_check` says which are valid),
+         notes (cut at `job_list_settings.max_notes_chars`) and the edited resume (`resumes.complete` +
+         `drop_empty`; null restores the robot's). The site's actions only pass them; `statusValido` deleted
    - [ ] Still in the site: filtering and sorting the list in the browser (`lib/vagas.ts`, `lib/busca.ts` field
          search like `empresa:itaú`) over the API's labels; the "Meu perfil" text format (`lib/perfil.ts`,
          `lib/formulario.ts`); the resume editor's cleanup (`lib/curriculo.ts`)

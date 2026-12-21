@@ -28,7 +28,24 @@ Transport = Callable[[str, str, Mapping[str, str], bytes | None], tuple[int, byt
 
 
 class DatabaseError(RuntimeError):
-    """The database answered an error, or could not be reached."""
+    """The database answered an error, or could not be reached. ``code`` is Postgres' error code when the
+    database gave one (``23514``: a check constraint refused the value)."""
+
+    def __init__(self, message: str, code: str | None = None) -> None:
+        super().__init__(message)
+        self.code = code
+
+
+CHECK_VIOLATION = "23514"
+
+
+def _error_code(answer: bytes) -> str | None:
+    try:
+        body = json.loads(answer)
+    except ValueError:
+        return None
+    code = body.get("code") if isinstance(body, dict) else None
+    return code if isinstance(code, str) else None
 
 
 def urllib_transport(
@@ -67,7 +84,9 @@ class Database:
         data = None if body is None else json.dumps(body, ensure_ascii=False).encode()
         code, answer = self._transport(method, url, headers, data)
         if code >= HTTP_ERROR:
-            raise DatabaseError(f"{method} {table}: {code} {answer[:300].decode(errors='replace')}")
+            raise DatabaseError(
+                f"{method} {table}: {code} {answer[:300].decode(errors='replace')}", _error_code(answer)
+            )
         return json.loads(answer) if answer else None
 
     def select(self, table: str, query: Mapping[str, str]) -> list[dict[str, Any]]:

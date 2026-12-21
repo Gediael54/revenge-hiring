@@ -41,6 +41,12 @@ describe("callApi", () => {
     expect(await callApi("/x", {})).toEqual({ erro: "Escreva ou cole algum texto.", status: 422 });
   });
 
+  it("saves part of a record with PATCH", async () => {
+    reply(200, { message: "Status atualizado." });
+    expect(await callApi("/jobs/7", { status: "Nova" }, "PATCH")).toEqual({ data: { message: "Status atualizado." } });
+    expect(fetchMock.mock.lastCall![1]).toMatchObject({ method: "PATCH", body: '{"status":"Nova"}' });
+  });
+
   it("hides anything else behind one message", async () => {
     reply(422, { detail: [{ loc: ["body"], msg: "invalid" }] });
     reply(500, { detail: "Internal" });

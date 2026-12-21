@@ -71,6 +71,21 @@ def test_an_error_answer_raises() -> None:
         Database(SUPABASE_URL, "anon", "t", Wire(401, b"denied")).select("perfis", {})
 
 
+@pytest.mark.parametrize(
+    ("answer", "code"),
+    [
+        (b'{"code": "23514", "message": "violates check"}', "23514"),
+        (b'{"code": 23514}', None),
+        (b"[1]", None),
+        (b"denied", None),
+    ],
+)
+def test_the_error_keeps_the_postgres_code_when_there_is_one(answer: bytes, code: str | None) -> None:
+    with pytest.raises(DatabaseError) as error:
+        Database(SUPABASE_URL, "anon", "t", Wire(400, answer)).update("vagas", {}, {})
+    assert error.value.code == code
+
+
 class FakeResponse(io.BytesIO):
     status = 200
 
