@@ -220,14 +220,24 @@ def _wanted(pref: Mapping[str, Any], profile: ProfileView, tracks: TrackRules | 
     return profile_tracks(str(pref.get("cargos", "")), terms, tracks) if tracks else set()
 
 
+def _near_main(job: JobPosting, catalog: Catalog, wanted: set[str], tracks: TrackRules) -> set[str]:
+    """The wanted tracks the job is only near ("função próxima"). Only the job's main track counts: a track
+    the title names on the side ("Backend Sênior | Atendimento IA") does not make a backend job near the data
+    tracks through AI. Empty when one of the job's tracks serves the profile."""
+    found = job_tracks(job.title, job.description or "", catalog, tracks)
+    if serves(found, wanted, tracks):
+        return set()
+    return near({job_track(job.title, job.description or "", catalog, tracks)}, wanted, tracks)
+
+
 def _track(j: _Job) -> str:
-    """One of the job's tracks must be wanted, neighbor a wanted one, or be near one (then the job passes with
-    fewer points, see decide)."""
+    """One of the job's tracks must be wanted or neighbor a wanted one, or its main track must be near one
+    (then the job passes with fewer points, see decide)."""
     wanted = _wanted(j.pref, j.profile, j.tracks)
     if not wanted or j.tracks is None:
         return ""
     found = job_tracks(j.job.title, j.job.description or "", j.catalog, j.tracks)
-    if serves(found, wanted, j.tracks) or near(found, wanted, j.tracks):
+    if serves(found, wanted, j.tracks) or _near_main(j.job, j.catalog, wanted, j.tracks):
         return ""
     return f"Frente {', '.join(sorted(found))}, fora das que o perfil procura ({', '.join(sorted(wanted))})."
 
@@ -266,8 +276,7 @@ def _near(job: JobPosting, profile: ProfileView, catalog: Catalog, tracks: Track
     """The wanted tracks the job is only near ("função próxima"); empty without track rules."""
     if tracks is None:
         return set()
-    found = job_tracks(job.title, job.description or "", catalog, tracks)
-    return near(found, _wanted(profile.preferences, profile, tracks), tracks)
+    return _near_main(job, catalog, _wanted(profile.preferences, profile, tracks), tracks)
 
 
 def decide(

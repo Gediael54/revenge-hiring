@@ -46,6 +46,12 @@ describe.skipIf(!url || !key)("track rules from the database", () => {
     ["UX Designer Pleno", "Design"],
     ["Analista de Suporte N2", "Suporte de TI"],
     ["Gerente de Negócios PJ", "Outras áreas"],
+    // 2026-12-21: architecture means data architecture
+    ["Arquiteto(a) de Dados Sênior", "Engenharia de Dados"],
+    ["Arquiteto de Soluções de Dados", "Engenharia de Dados"],
+    ["Data & AI Architect", "Engenharia de Dados"],
+    ["Pessoa Arquiteta de Software Java SR", "Arquitetura"],
+    ["Pre-Sales Data and AI Architect", "Outras áreas"],
   ])("%s -> %s", async (title, expected) => {
     expect(await track(title)).toBe(expected);
   });
