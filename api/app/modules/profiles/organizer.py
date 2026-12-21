@@ -13,7 +13,7 @@ question) into stories, experiences and skills of the structured profile, with r
 
 A faithful port of web/lib/organizar.ts (docs/plan.md, step 8), checked against it by
 tests/fixtures/organizer_parity.json. The patterns keep JavaScript's meaning: ``\\b`` and ``\\d`` are ASCII
-there, so they are written out as ``_B`` and ``[0-9]``; ``$`` is the end of the text (``\\Z``)."""
+there, so they are written out as ``JS_B`` and ``[0-9]``; ``$`` is the end of the text (``\\Z``)."""
 
 from __future__ import annotations
 
@@ -29,8 +29,8 @@ from app.modules.rules import TechDictionary, Term
 from .base import Profile, Story, looks_like_role, new_id
 
 # a JavaScript word boundary (ASCII word characters only)
-_W = "A-Za-z0-9_"
-_B = rf"(?:(?<![{_W}])(?=[{_W}])|(?<=[{_W}])(?![{_W}]))"
+JS_W = "A-Za-z0-9_"
+JS_B = rf"(?:(?<![{JS_W}])(?=[{JS_W}])|(?<=[{JS_W}])(?![{JS_W}]))"
 
 QUESTION_FIELDS = ("metrica", "contexto", "tecnologias", "resultado", "periodo", "cargo")
 MAX_QUESTIONS = 6
@@ -78,7 +78,7 @@ def _no_stop(s: str) -> str:
 
 BULLET = re.compile(r"^\s*(?:[-•*·\u2013\u2014▪●◦]|[0-9]{1,2}[.)])\s+")
 _SENTENCE_END = re.compile(r"(?<=[.;!?])\s+(?=[A-Za-zÁÉÍÓÚÂÊÔÃÕÇáéíóúâêôãõç\"\u201c(])", re.IGNORECASE)
-_ABBREVIATION = re.compile(rf"(?<![{_W}])(?:ex|aprox|p|sr|sra|dr|dra|obs|etc|vs|n|nº)\.\Z", re.IGNORECASE)
+_ABBREVIATION = re.compile(rf"(?<![{JS_W}])(?:ex|aprox|p|sr|sra|dr|dra|obs|etc|vs|n|nº)\.\Z", re.IGNORECASE)
 
 
 def _split_sentences(line: str) -> list[str]:
@@ -162,7 +162,7 @@ _L = "a-zà-ú"
 # the sentence, after a leading clause or after "eu"
 DONE_EI = re.compile(rf"(?<![{_L}0-9])([{_L}]{{3,}}ei)(?![{_L}0-9])", re.IGNORECASE)
 DONE_OTHER = re.compile(
-    rf"(?:^|[,:;]\s*|{_B}eu\s+)(fiz|fui|tive|pus|trouxe|mantive|conduzi|produzi|reduzi|constru[ií]|substitu[ií]|"
+    rf"(?:^|[,:;]\s*|{JS_B}eu\s+)(fiz|fui|tive|pus|trouxe|mantive|conduzi|produzi|reduzi|constru[ií]|substitu[ií]|"
     r"inclu[ií]|distribu[ií]|contribu[ií]|desenvolvi|resolvi|escrevi|defini|atendi|vendi|aprendi|mantive|corrigi|"
     rf"dirigi|exigi|unifiquei|investi|assumi|construi)(?![{_L}0-9])",
     re.IGNORECASE,
@@ -178,28 +178,28 @@ def says_what_was_done(sentence: str) -> bool:
 RESULT_VERB = re.compile(
     r"^(?:reduzi|diminu[ií]|cortei|economizei|evitei|aumentei|acelerei|dobrei|tripliquei|multipliquei|ganhei|"
     r"garanti|eliminei|melhorei|otimizei|levei|subi|baixei|zerei|recuperei|poupei|salvei|evitamos|reduzimos|"
-    rf"aumentamos|levamos){_B}",
+    rf"aumentamos|levamos){JS_B}",
     re.IGNORECASE,
 )
 ACTION_START = re.compile(
     r"(?:,\s*|\s)(?=(?:com|usando|utilizando|via|atrav[eé]s d[eoa]s?|por meio d[eoa]s?|trocando|reescrevendo|"
     r"migrando|criando|implementando|automatizando|adotando|aplicando|substituindo|corrigindo|separando|"
-    rf"particionando|paralelizando|reestruturando|refatorando|unificando|introduzindo|montando|levando){_B})",
+    rf"particionando|paralelizando|reestruturando|refatorando|unificando|introduzindo|montando|levando){JS_B})",
     re.IGNORECASE,
 )
 CONTEXT_START = re.compile(
     r"^(?:quando|como|num cenário em que|num cenario em que|em um cenário em que|em um cenario em que|"
-    rf"diante d[eoa]|com o problema d[eoa]|porque|já que|ja que|antes,?){_B}[^,]*,\s*",
+    rf"diante d[eoa]|com o problema d[eoa]|porque|já que|ja que|antes,?){JS_B}[^,]*,\s*",
     re.IGNORECASE,
 )
 CONTEXT_END = re.compile(r",?\s+(?:porque|pois|já que|ja que|quando)\s+(.+)\Z", re.IGNORECASE)
 PROBLEM = re.compile(
-    rf"{_B}(?:problema|lento|lenta|demorava|levava|atrasav|falhava|falhas?|parad[oa]|travav|manual|manualmente|"
-    r"gargalo|custava|caro|instável|instavel|represad|erro|erros|duplicad|reenvios?|sem)" + _B,
+    rf"{JS_B}(?:problema|lento|lenta|demorava|levava|atrasav|falhava|falhas?|parad[oa]|travav|manual|manualmente|"
+    r"gargalo|custava|caro|instável|instavel|represad|erro|erros|duplicad|reenvios?|sem)" + JS_B,
     re.IGNORECASE,
 )
-PROBLEM_BY_HAND = re.compile(rf"(?:^|\s)(?:à|a) m[ãa]o{_B}", re.IGNORECASE)
-NUMBER = re.compile(rf"[0-9]|{_B}(?:metade|dobro|triplo|zero){_B}", re.IGNORECASE)
+PROBLEM_BY_HAND = re.compile(rf"(?:^|\s)(?:à|a) m[ãa]o{JS_B}", re.IGNORECASE)
+NUMBER = re.compile(rf"[0-9]|{JS_B}(?:metade|dobro|triplo|zero){JS_B}", re.IGNORECASE)
 TRAILING_METRIC = re.compile(r"\s*\(([^)]*[0-9][^)]*)\)\s*\.?\Z")  # "(-40%)" or "(de 12 h para 11 min)"
 MEASURE = re.compile(
     r"(?<![A-Za-z])[0-9][0-9.,]*\s*(?:%|ms|s|min|h|horas?|dias?|x|mil|k|reais|R\$)?(?![A-Za-z0-9])"
@@ -296,7 +296,7 @@ def repeated(new: Story, existing: Sequence[Story]) -> bool:
 
 # ------------------------------------------------------------------ experiences
 HEADING_SEPARATOR = re.compile(
-    rf"\s+(?:—|\u2013|-|\||@|{_B}na{_B}|{_B}no{_B}|{_B}at{_B}|{_B}em{_B})\s+", re.IGNORECASE
+    rf"\s+(?:—|\u2013|-|\||@|{JS_B}na{JS_B}|{JS_B}no{JS_B}|{JS_B}at{JS_B}|{JS_B}em{JS_B})\s+", re.IGNORECASE
 )
 MONTH = r"(?:jan|fev|feb|mar|abr|apr|mai|may|jun|jul|ago|aug|set|sep|out|oct|nov|dez|dec)[a-zç]*\.?"
 PERIOD_TEXT = re.compile(
