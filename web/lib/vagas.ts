@@ -1,7 +1,4 @@
-import { beneficiosDaVaga, type TipoBeneficio } from "./beneficios";
 import { analisar, casa } from "./busca";
-import { contractTypes, salaryBand, workMode } from "./jobFields";
-import { tecnologiasEm, type TechDictionary } from "./technologies";
 import type { Curriculo, Status, Vaga } from "./tipos";
 
 export type Filtros = {
@@ -9,22 +6,19 @@ export type Filtros = {
   status: Status | "Ativas" | "Todas";
   /** each list below is "any of the marked", except stack and quero, which the job must have all of */
   frente: string[];
-  /** technologies the job must ask for, all of them (Vaga.stack, from stackDaVaga) */
+  /** the filters below match the labels the API puts on each job (Vaga.stack, levels, work_mode…) */
+  /** technologies the job must ask for, all of them */
   stack: string[];
-  /** seniority levels, from niveis() */
   nivel: string[];
-  /** work modes, from workMode() (lib/jobFields) */
   modalidade: string[];
-  /** salary bands, from salaryBand() */
   salario: string[];
-  /** contract types, from contractTypes() */
   contrato: string[];
-  /** benefits the job must have, all of them (ids of lib/beneficios) */
-  quero: TipoBeneficio[];
+  /** benefits the job must have, all of them (benefit keys) */
+  quero: string[];
   /** companies picked in the filter; empresasModo says whether to show only them or hide them */
   empresas: string[];
   empresasModo: "so" | "sem";
-  /** hiring platforms ("Gupy", "LinkedIn"…), from plataforma() */
+  /** hiring platforms ("Gupy", "LinkedIn"…) */
   plataforma: string[];
   /** collected in the last N days ("" = any date); one of PUBLISHED */
   publicada: string;
@@ -46,38 +40,6 @@ export const FILTROS_PADRAO: Filtros = {
   publicada: "",
 };
 
-/** Hiring platform of a job: "Gupy (Itaú Unibanco)" -> "Gupy"; a company's own site or portal grouped as one. */
-export function plataforma(v: Pick<Vaga, "origem">): string {
-  const o = (v.origem ?? "").replace(/\s*\(.*\)\s*$/, "").trim();
-  if (!o) return "Não informada";
-  if (/^portal\b/i.test(o)) return "Portal da empresa";
-  if (/^p[aá]gina de carreiras/i.test(o)) return "Página de carreiras";
-  if (/^linkedin/i.test(o)) return "LinkedIn";
-  return o;
-}
-
-export const NIVEIS = ["Estágio", "Júnior", "Pleno", "Sênior", "Especialista", "Liderança"] as const;
-const REGRAS_NIVEL: [(typeof NIVEIS)[number], RegExp][] = [
-  ["Estágio", /est[aá]gi|intern/i],
-  ["Júnior", /j[uú]nior|\bjr\b|entry|associate/i],
-  ["Pleno", /pleno|\bpl\b|mid|intermedi/i],
-  ["Sênior", /s[eê]nior|\bsr\b/i],
-  ["Especialista", /especialista|specialist|staff|principal|expert/i],
-  ["Liderança", /lead|l[ií]der|head|coordena|gerente|manager/i],
-];
-/** Seniority levels a job states: "Sênior (Tech Lead)" -> Sênior and Liderança; nothing stated -> "Não informado". */
-export function niveis(v: Pick<Vaga, "senioridade">): string[] {
-  const achados = REGRAS_NIVEL.filter(([, r]) => r.test(v.senioridade ?? "")).map(([n]) => n);
-  return achados.length ? achados : ["Não informado"];
-}
-
-/** Company name as shown in the filter: trimmed, empty as "Não informada". */
-export const empresaDe = (v: Pick<Vaga, "empresa">) => (v.empresa ?? "").trim() || "Não informada";
-
-/** Technologies the job asks for (title and requirements), with the dictionary the resume engine uses. */
-export function stackDaVaga(v: Pick<Vaga, "titulo" | "requisitos">, dictionary: TechDictionary): string[] {
-  return tecnologiasEm(`${v.titulo ?? ""}. ${v.requisitos ?? ""}`, dictionary);
-}
 const chaveStack = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 
 /** The options of a filter over the current jobs, with how many jobs each has, most common first. */
@@ -97,16 +59,19 @@ export function contagem(vagas: Vaga[], valores: (v: Vaga) => string[]): { valor
 const INATIVAS: Status[] = ["Encerrada", "Descartada", "Não aderente", "Arquivada"];
 
 /** The list filters of the jobs screen, in the order of the filter bar. */
+/** A label of the API as a list: none when the job came without it. */
+export const asList = (x: string | string[] | undefined): string[] => (!x ? [] : typeof x === "string" ? [x] : x);
+
 export const FACETS = [
-  { key: "frente", label: "Frente", values: (v: Vaga) => [v.track || "Não informada"] },
-  { key: "stack", label: "Stack", values: (v: Vaga) => v.stack ?? [], all: true },
-  { key: "nivel", label: "Senioridade", values: niveis },
-  { key: "modalidade", label: "Modalidade", values: (v: Vaga) => [workMode(v.tipo)] },
-  { key: "salario", label: "Salário", values: (v: Vaga) => [salaryBand(v.salario)] },
-  { key: "contrato", label: "Contrato", values: (v: Vaga) => contractTypes(v.contrato) },
-  { key: "quero", label: "Benefícios", values: (v: Vaga) => beneficiosDaVaga(v), all: true },
-  { key: "empresas", label: "Empresa", values: (v: Vaga) => [empresaDe(v)] },
-  { key: "plataforma", label: "Plataforma", values: (v: Vaga) => [plataforma(v)] },
+  { key: "frente", label: "Frente", values: (v: Vaga) => asList(v.track) },
+  { key: "stack", label: "Stack", values: (v: Vaga) => asList(v.stack), all: true },
+  { key: "nivel", label: "Senioridade", values: (v: Vaga) => asList(v.levels) },
+  { key: "modalidade", label: "Modalidade", values: (v: Vaga) => asList(v.work_mode) },
+  { key: "salario", label: "Salário", values: (v: Vaga) => asList(v.salary_band) },
+  { key: "contrato", label: "Contrato", values: (v: Vaga) => asList(v.contracts) },
+  { key: "quero", label: "Benefícios", values: (v: Vaga) => asList(v.benefits), all: true },
+  { key: "empresas", label: "Empresa", values: (v: Vaga) => asList(v.company) },
+  { key: "plataforma", label: "Plataforma", values: (v: Vaga) => asList(v.platform) },
 ] as const;
 export type FacetKey = (typeof FACETS)[number]["key"];
 
@@ -182,7 +147,7 @@ export function sortJobs(vagas: Vaga[], ordem: Ordem): Vaga[] {
     antigas: (a, b) => -recent(a, b),
     empresa: (a, b) => text(a.empresa, b.empresa) || recent(a, b),
     titulo: (a, b) => text(a.titulo, b.titulo) || recent(a, b),
-    beneficios: (a, b) => beneficiosDaVaga(b).length - beneficiosDaVaga(a).length || recent(a, b),
+    beneficios: (a, b) => asList(b.benefits).length - asList(a.benefits).length || recent(a, b),
     salario: (a, b) => hasSalary(b) - hasSalary(a) || recent(a, b),
   };
   return [...vagas].sort(comparators[ordem]);

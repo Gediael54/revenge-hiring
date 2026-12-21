@@ -148,15 +148,40 @@ def profile_terms(p: Profile, dictionary: TechDictionary) -> TechDictionary:
     return replace(dictionary, terms=tuple(terms))
 
 
+# per dictionary, each term's forms as (literal the pattern needs, pattern, case sensitive)
+_Forms = tuple[tuple[tuple[str, re.Pattern[str], bool], ...], ...]
+_FORMS: dict[int, tuple[TechDictionary, _Forms]] = {}
+MAX_CACHED_DICTIONARIES = 8
+
+
+def _forms(dictionary: TechDictionary) -> _Forms:
+    cached = _FORMS.get(id(dictionary))
+    if cached is None or cached[0] is not dictionary:
+        forms = tuple(
+            tuple(
+                (f if sensitive else _no_accents(f).lower(), _pattern(f, sensitive), sensitive)
+                for f in t.forms
+                for sensitive in (f.lower() in dictionary.case_sensitive,)
+            )
+            for t in dictionary.terms
+        )
+        if len(_FORMS) >= MAX_CACHED_DICTIONARIES:  # the API reads a fresh dictionary per request
+            _FORMS.clear()
+        cached = _FORMS[id(dictionary)] = (dictionary, forms)
+    return cached[1]
+
+
 def technologies_in(text: str, dictionary: TechDictionary) -> list[str]:
     """Technologies the text names, in the order they appear, as the person wrote them."""
     sentence = unicodedata.normalize("NFC", text)
-    folded = _no_accents(sentence).lower()
+    bare = _no_accents(sentence)
+    folded = bare.lower()
     found: list[tuple[int, int, str]] = []  # (position, -length, name)
-    for t in dictionary.terms:
-        for f in t.forms:
-            sensitive = f.lower() in dictionary.case_sensitive
-            m = _pattern(f, sensitive).search(_no_accents(sentence) if sensitive else folded)
+    for forms in _forms(dictionary):
+        for literal, pattern, sensitive in forms:
+            searched = bare if sensitive else folded
+            # the pattern is the literal between word boundaries: no literal, no match (and no regex run)
+            m = pattern.search(searched) if literal in searched else None
             if m:
                 # as the person wrote it ("Airflow", not the dictionary's "Apache Airflow")
                 found.append((m.start(), -len(m.group(0)), sentence[m.start() : m.end()]))

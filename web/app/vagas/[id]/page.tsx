@@ -7,13 +7,10 @@ import { loadScopeQuestions } from "@/app/interviewData";
 import JobFacts from "@/components/JobFacts";
 import MatchChips from "@/components/MatchChips";
 import PageHeader from "@/components/PageHeader";
-import { workMode } from "@/lib/jobFields";
+import { callApi } from "@/lib/api";
 import { supabaseServidor } from "@/lib/supabase/server";
 import type { Vaga } from "@/lib/tipos";
-import { beneficiosDaVaga, rotulo } from "@/lib/beneficios";
 import { dataBr } from "@/lib/vagas";
-import { loadTechDictionary } from "@/lib/technologies";
-import { jobTrack, loadTrackRules } from "@/lib/tracks";
 
 function Bloco({ titulo, texto }: { titulo: string; texto: string }) {
   if (!texto) return null;
@@ -28,22 +25,24 @@ function Bloco({ titulo, texto }: { titulo: string; texto: string }) {
 export default async function PaginaVaga({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const supabase = await supabaseServidor();
-  const [{ data }, rules, dictionary, { questions }, { data: perfil }] = await Promise.all([
-    supabase.from("vagas").select("*").eq("id", Number(id)).maybeSingle(),
-    loadTrackRules(supabase),
-    loadTechDictionary(supabase),
+  // the job with its labels from the API (GET /jobs/<id>: track, work mode, benefits by the rule tables)
+  const [r, { questions }, { data: perfil }] = await Promise.all([
+    callApi<{ job: Vaga }>(`/jobs/${Number(id)}`),
     loadScopeQuestions(`job:${Number(id)}`),
     supabase.from("perfis").select("id").maybeSingle(),
   ]);
-  if (!data) notFound();
-  const v = data as Vaga;
-  const ben = beneficiosDaVaga(v);
+  if (r.erro !== undefined) {
+    if (r.status === 404) notFound();
+    return <PageHeader title="Vaga" context={r.erro} />;
+  }
+  const v = r.data.job;
+  const ben = v.benefit_labels ?? [];
 
   return (
     <div className="space-y-4">
       <PageHeader
         title={v.titulo}
-        context={[v.empresa, workMode(v.tipo), v.localizacao, `coletada em ${dataBr(v.coletada_em)}`, v.origem].filter(Boolean).join(" · ")}
+        context={[v.empresa, v.work_mode, v.localizacao, `coletada em ${dataBr(v.coletada_em)}`, v.origem].filter(Boolean).join(" · ")}
         action={
           <Link href="/" className="botao">
             ← Vagas
@@ -52,14 +51,14 @@ export default async function PaginaVaga({ params }: { params: Promise<{ id: str
       >
         <JobFacts
           facts={[
-            { label: "Frente", value: jobTrack(v, rules, dictionary), tone: "green" },
+            { label: "Frente", value: v.track ?? "", tone: "green" },
             { label: "Nível", value: v.senioridade || "—" },
-            { label: "Modalidade", value: workMode(v.tipo) },
+            { label: "Modalidade", value: v.work_mode ?? "" },
             { label: "Contrato", value: v.contrato || "Não informado" },
             { label: "Salário", value: v.salario || "Não informado" },
             {
               label: "Benefícios",
-              value: ben.length ? ben.map(rotulo).slice(0, 3).join(", ") + (ben.length > 3 ? ` +${ben.length - 3}` : "") : "Não informados",
+              value: ben.length ? ben.slice(0, 3).join(", ") + (ben.length > 3 ? ` +${ben.length - 3}` : "") : "Não informados",
               tone: ben.length ? "flower" : "",
             },
           ]}
@@ -79,7 +78,7 @@ export default async function PaginaVaga({ params }: { params: Promise<{ id: str
               <div className="mb-2 flex flex-wrap gap-1.5">
                 {ben.map((b) => (
                   <span key={b} className="etiqueta etiqueta-flor">
-                    {rotulo(b)}
+                    {b}
                   </span>
                 ))}
               </div>

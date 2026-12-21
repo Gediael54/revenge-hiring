@@ -17,6 +17,7 @@ from pydantic import HttpUrl, SecretStr
 from app.main import create_app
 from app.modules.rules import Catalog, install
 from app.shared.auth import get_jwks
+from app.shared.db import Database, get_database
 from app.shared.jwks import JwksCache, JwksUnavailableError
 from app.shared.settings import Settings, get_settings
 
@@ -128,3 +129,24 @@ def make_token() -> TokenFactory:
         return jwt.encode(claims, key, algorithm=algorithm, headers=headers)
 
     return build
+
+
+# ------------------------------------------------------------------ endpoints that read the database
+@pytest.fixture
+def wire(db_tables: dict[str, list[dict[str, Any]]]) -> Any:  # noqa: ANN401 - tests.fake_postgrest.FakePostgrest
+    """An in-memory PostgREST over the test module's ``db_tables`` fixture."""
+    from tests.fake_postgrest import FakePostgrest  # noqa: PLC0415 - it imports this module's constants
+
+    return FakePostgrest(db_tables)
+
+
+@pytest.fixture
+def api(settings: Settings, jwks: JwksCache, wire: Any, make_token: TokenFactory) -> Iterator[TestClient]:  # noqa: ANN401
+    """The app with a signed-in user whose database calls go to ``wire``."""
+    app = create_app()
+    app.dependency_overrides[get_settings] = lambda: settings
+    app.dependency_overrides[get_jwks] = lambda: jwks
+    database = Database("http://db", "anon", "token", wire)
+    app.dependency_overrides[get_database] = lambda: database
+    with TestClient(app, headers={"Authorization": f"Bearer {make_token()}"}) as client:
+        yield client

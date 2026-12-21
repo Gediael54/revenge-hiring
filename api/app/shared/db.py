@@ -11,6 +11,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 from collections.abc import Callable, Mapping
+from concurrent.futures import ThreadPoolExecutor
 from typing import Annotated, Any
 
 from fastapi import Depends, HTTPException, status
@@ -19,6 +20,7 @@ from app.shared.auth import CurrentUser
 from app.shared.settings import Settings, get_settings
 
 TIMEOUT_SECONDS = 10
+PARALLEL_READS = 8  # tables read at once by select_many
 HTTP_ERROR = 400
 
 # (method, url, headers, body) -> (status, body)
@@ -72,6 +74,13 @@ class Database:
         """Rows of ``table``; ``query`` in PostgREST's syntax ({"select": "id,nome", "id": "eq.3"})."""
         rows: list[dict[str, Any]] = self._call("GET", table, query)
         return rows
+
+    def select_many(self, queries: Mapping[str, Mapping[str, str]]) -> dict[str, list[dict[str, Any]]]:
+        """Several reads at once ({name: query}; the name is the table, or "table#label" for a second read of
+        the same table): one request each, in parallel, since each waits on the network."""
+        with ThreadPoolExecutor(max_workers=PARALLEL_READS) as pool:
+            rows = pool.map(lambda name: self.select(name.split("#")[0], queries[name]), list(queries))
+            return dict(zip(queries, rows, strict=True))
 
     def update(
         self, table: str, values: Mapping[str, Any], filters: Mapping[str, str]

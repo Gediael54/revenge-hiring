@@ -1,0 +1,219 @@
+[
+ {
+  "fn": "databaseQuery",
+  "args": [
+   "python OU go -estágio empresa:itaú titulo:\"dados sênior\""
+  ],
+  "output": "python OR go -estagio"
+ },
+ {
+  "fn": "databaseQuery",
+  "args": [
+   "(airflow AND dbt) e spark"
+  ],
+  "output": "airflow dbt spark"
+ },
+ {
+  "fn": "databaseQuery",
+  "args": [
+   "\"engenheiro de dados\""
+  ],
+  "output": "\"engenheiro de dados\""
+ },
+ {
+  "fn": "databaseQuery",
+  "args": [
+   "  "
+  ],
+  "output": ""
+ },
+ {
+  "fn": "databaseQuery",
+  "args": [
+   ""
+  ],
+  "output": ""
+ },
+ {
+  "fn": "databaseQuery",
+  "args": [
+   "python"
+  ],
+  "output": "python"
+ },
+ {
+  "fn": "databaseQuery",
+  "args": [
+   "Engenharia de Dados"
+  ],
+  "output": "Engenharia de Dados"
+ },
+ {
+  "fn": "databaseQuery",
+  "args": [
+   "python AND spark"
+  ],
+  "output": "python spark"
+ },
+ {
+  "fn": "databaseQuery",
+  "args": [
+   "python e spark"
+  ],
+  "output": "python spark"
+ },
+ {
+  "fn": "databaseQuery",
+  "args": [
+   "python ou spark"
+  ],
+  "output": "python OR spark"
+ },
+ {
+  "fn": "databaseQuery",
+  "args": [
+   "python OR spark"
+  ],
+  "output": "python OR spark"
+ },
+ {
+  "fn": "databaseQuery",
+  "args": [
+   "Ou python"
+  ],
+  "output": "OR python"
+ },
+ {
+  "fn": "databaseQuery",
+  "args": [
+   "ouro e prata"
+  ],
+  "output": "ouro prata"
+ },
+ {
+  "fn": "databaseQuery",
+  "args": [
+   "empresa:itaú python"
+  ],
+  "output": "python"
+ },
+ {
+  "fn": "databaseQuery",
+  "args": [
+   "-empresa:\"Banco Inter\" dados"
+  ],
+  "output": "dados"
+ },
+ {
+  "fn": "databaseQuery",
+  "args": [
+   "título:\"engenheiro de dados\" remoto"
+  ],
+  "output": "remoto"
+ },
+ {
+  "fn": "databaseQuery",
+  "args": [
+   "(python OR scala) -java"
+  ],
+  "output": "python OR scala -java"
+ },
+ {
+  "fn": "databaseQuery",
+  "args": [
+   "\"data engineer\" -estágio"
+  ],
+  "output": "\"data engineer\" -estagio"
+ },
+ {
+  "fn": "databaseQuery",
+  "args": [
+   "Ação e Gestão"
+  ],
+  "output": "Acao Gestao"
+ },
+ {
+  "fn": "databaseQuery",
+  "args": [
+   "dbt  \t airflow"
+  ],
+  "output": "dbt airflow"
+ },
+ {
+  "fn": "databaseQuery",
+  "args": [
+   "E"
+  ],
+  "output": ""
+ },
+ {
+  "fn": "databaseQuery",
+  "args": [
+   "and"
+  ],
+  "output": ""
+ },
+ {
+  "fn": "databaseQuery",
+  "args": [
+   "c++ e c#"
+  ],
+  "output": "c++ c#"
+ },
+ {
+  "fn": "databaseQuery",
+  "args": [
+   "AWS/GCP"
+  ],
+  "output": "AWS/GCP"
+ },
+ {
+  "fn": "databaseQuery",
+  "args": [
+   "sênior OU pleno"
+  ],
+  "output": "senior OR pleno"
+ },
+ {
+  "fn": "databaseQuery",
+  "args": [
+   "empresa: itaú"
+  ],
+  "output": "empresa: itau"
+ },
+ {
+  "fn": "databaseQuery",
+  "args": [
+   "-remoto"
+  ],
+  "output": "-remoto"
+ },
+ {
+  "fn": "databaseQuery",
+  "args": [
+   "nível:sênior (híbrido)"
+  ],
+  "output": "hibrido"
+ },
+ {
+  "fn": "databaseQuery",
+  "args": [
+   "café latte"
+  ],
+  "output": "cafe latte"
+ },
+ {
+  "fn": "databaseQuery",
+  "args": [
+   "SQL,Python"
+  ],
+  "output": "SQL,Python"
+ },
+ {
+  "fn": "databaseQuery",
+  "args": [
+   "eu e você"
+  ],
+  "output": "eu voce"
+ }
+]

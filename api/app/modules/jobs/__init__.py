@@ -19,6 +19,8 @@ from .fields import (
 )
 from .listing import LISTING_TABLES, ListingRules
 from .posting import JobPosting, work_mode_of
+from .routes import router
+from .search import search_query
 
 __all__ = [
     "HYBRID",
@@ -35,6 +37,8 @@ __all__ = [
     "extract_fields",
     "job_skills",
     "language",
+    "router",
+    "search_query",
     "split_sections",
     "work_mode_of",
 ]

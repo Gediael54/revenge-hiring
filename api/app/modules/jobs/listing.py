@@ -140,3 +140,17 @@ class ListingRules:
     def benefit_labels(self) -> list[dict[str, str]]:
         """The benefit filter's options: key and label, in table order."""
         return [{"key": str(b.key), "label": b.label} for b in self.labels["benefit"]]
+
+    def options(self) -> dict[str, list[str]]:
+        """Each filter's fixed options, in table order, "not informed" (and "Outro" for contracts) last."""
+        ni = self.not_informed
+
+        def labels(facet: str) -> list[str]:
+            return [x.label for x in self.labels[facet]]
+
+        return {
+            "level": [*labels("level"), ni],
+            "work_mode": [*labels("work_mode"), ni],
+            "salary_band": [*(b.label for b in self.salary_bands), ni],
+            "contract": [*labels("contract"), self.settings["contract_other_label"], ni],
+        }
