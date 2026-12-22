@@ -16,6 +16,7 @@ from typing import Any
 from app.shared.db import Database
 
 MIGRATIONS = Path(__file__).parents[2] / "supabase" / "migrations"
+MAX_ROWS = 1000  # what the real one answers at most, whatever the limit asked (supabase/config.toml)
 
 
 def seeded_question_rows() -> list[dict[str, Any]]:
@@ -91,7 +92,7 @@ class FakePostgrest:
         if method == "POST":
             rows.append(json.loads(body or b"{}"))
             return 201, b""
-        special = {k: query.pop(k) for k in ("select", "order", "limit", "search") if k in query}
+        special = {k: query.pop(k) for k in ("select", "order", "limit", "offset", "search") if k in query}
         found = [r for r in rows if _matches(r, query)]
         if "search" in special:  # full-text search: every word in the title or the requirements
             words = special["search"].split(".", 1)[1].lower().split()
@@ -110,7 +111,8 @@ class FakePostgrest:
         for part in reversed(special.get("order", "").split(",") if "order" in special else []):
             column, _, direction = part.partition(".")
             found.sort(key=partial(_sort_key, column), reverse=direction == "desc")
-        found = found[: int(special.get("limit", len(found) or 1))]
+        found = found[int(special.get("offset", 0)) :]
+        found = found[: min(int(special.get("limit", MAX_ROWS)), MAX_ROWS)]
         columns = special.get("select", "*")
         if columns != "*":
             found = [{c: r.get(c) for c in columns.split(",")} for r in found]

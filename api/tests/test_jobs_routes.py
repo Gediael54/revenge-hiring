@@ -103,6 +103,15 @@ def test_the_search_box_goes_to_the_full_text_search(api: TestClient, wire: Fake
     assert api.get("/jobs", params={"q": "empresa:itaú"}).json()["jobs"][0]["id"] == 8  # no words: no search
 
 
+def test_the_list_goes_past_the_rows_the_database_answers_at_once(
+    api: TestClient, db_tables: dict[str, Any]
+) -> None:
+    job = {**JOBS[1], "titulo": "Data Engineer"}
+    db_tables["vagas"][:] = [{**job, "id": n} for n in range(1, 2302)]
+    ids = [j["id"] for j in api.get("/jobs").json()["jobs"]]
+    assert ids == list(range(2301, 0, -1))  # every one, once, in order
+
+
 def test_without_a_profile_the_list_says_so(api: TestClient, db_tables: dict[str, Any]) -> None:
     db_tables["perfis"].clear()
     db_tables["execucoes"].clear()
