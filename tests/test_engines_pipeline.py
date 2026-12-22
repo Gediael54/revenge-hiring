@@ -157,6 +157,7 @@ def test_claude_failure_in_write_parts_keeps_the_engine_text(claude, monkeypatch
     monkeypatch.setattr(m, "write_parts", broken)
     e = m.enrich_job(perfil_engines(), _job(), {**ALL_AI, "enrichment": False})
     assert e.dados["sobre_mim"].startswith("Atuo como") and "keeping the engines' version" in caplog.text
+    assert "[p1]" in caplog.text  # the profile's code, never the person's name: run logs are public
 
 
 def test_ai_fields_with_engine_resume_and_about_me(claude):
