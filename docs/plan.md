@@ -269,9 +269,13 @@ Built on branch `feature/posts-engine` (2026-12-16), details in `docs/posts.md`;
    - [x] `PATCH /jobs/{id}` (2026-12-21): status (the database's `vagas_status_check` says which are valid),
          notes (cut at `job_list_settings.max_notes_chars`) and the edited resume (`resumes.complete` +
          `drop_empty`; null restores the robot's). The site's actions only pass them; `statusValido` deleted
+   - [x] "Meu perfil" (2026-12-22): `GET /profiles/me` (the profile, its sections always complete, and the form's
+         options), `PUT /profiles/me` (the form as typed; limits and messages in `profiles/form.py`) and
+         `POST /profiles/text` (the text the robot reads, for the preview). The site's text format, normalization
+         and form validation are deleted; `lib/perfil.ts` keeps the shapes and the live preview of a story's line
    - [ ] Still in the site: filtering and sorting the list in the browser (`lib/vagas.ts`, `lib/busca.ts` field
-         search like `empresa:itaú`) over the API's labels; the "Meu perfil" text format (`lib/perfil.ts`,
-         `lib/formulario.ts`); the resume editor's cleanup (`lib/curriculo.ts`)
+         search like `empresa:itaú`) over the API's labels; the resume editor's cleanup (`lib/curriculo.ts`); jobs
+         added by hand and career sites (`adicionarPedido`, `adicionarSite`) written straight to the database
 10. collection, resumes and content modules [#27]
 11. English everywhere: tables and columns renamed by migrations (`vagas.frente`, `perfis`, ...) [#28]
 

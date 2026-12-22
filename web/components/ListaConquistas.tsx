@@ -2,7 +2,7 @@
 
 import { BotoesItem, Campo } from "@/components/PecasEditor";
 import { mover } from "@/lib/curriculo";
-import { type Conquista, ehHistoria, type Historia, historia, linhaXYZ } from "@/lib/perfil";
+import { type Conquista, ehHistoria, type Historia, linhaXYZ, novaHistoria } from "@/lib/perfil";
 
 /**
  * Achievements of one experience: plain lines stay a text box; stories (from "Minha base") are a card with their
@@ -43,7 +43,7 @@ export default function ListaConquistas({
         <button type="button" className="botao text-xs" onClick={() => aoMudar([...itens, ""])}>
           + Conquista em uma linha
         </button>
-        <button type="button" className="botao text-xs" onClick={() => aoMudar([...itens, historia({})])}>
+        <button type="button" className="botao text-xs" onClick={() => aoMudar([...itens, novaHistoria()])}>
           + História (contexto, ação, resultado)
         </button>
       </div>

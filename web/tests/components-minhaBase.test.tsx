@@ -3,7 +3,8 @@ import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { RetornoBase } from "@/app/acoes";
 import type { MapItem, Question } from "@/lib/interviewTypes";
 import type { Relatorio } from "@/lib/interviewTypes";
-import { historia, vazio, type PerfilEstruturado } from "@/lib/perfil";
+import type { PerfilEstruturado } from "@/lib/perfil";
+import { historia, vazio } from "./support/profile";
 
 const organizarBase = vi.fn<(prev: RetornoBase, fd: FormData) => Promise<RetornoBase>>();
 const lerArquivo = vi.fn<(fd: FormData) => Promise<{ texto?: string; erro?: string }>>();

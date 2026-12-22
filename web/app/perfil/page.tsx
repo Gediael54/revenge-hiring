@@ -1,15 +1,15 @@
 import { notFound } from "next/navigation";
 import FormPerfil from "@/components/FormPerfil";
-import { supabaseServidor } from "@/lib/supabase/server";
-import type { AffirmativeGroup, Perfil } from "@/lib/tipos";
+import PageHeader from "@/components/PageHeader";
+import { callApi } from "@/lib/api";
+import type { MyProfile } from "@/lib/tipos";
 
-/** "Meu perfil": the account's only profile (created with the account; RLS shows each person just their own). */
+/** "Meu perfil": the account's only profile (created with the account), from the API with the form's options. */
 export default async function MeuPerfil() {
-  const supabase = await supabaseServidor();
-  const [{ data }, { data: groups }] = await Promise.all([
-    supabase.from("perfis").select("*").maybeSingle(),
-    supabase.from("affirmative_groups").select("id, label").order("position"),
-  ]);
-  if (!data) notFound();
-  return <FormPerfil perfil={data as Perfil} groups={(groups ?? []) as AffirmativeGroup[]} />;
+  const r = await callApi<MyProfile>("/profiles/me");
+  if (r.erro !== undefined) {
+    if (r.status === 404) notFound();
+    return <PageHeader title="Meu perfil" context={r.erro} />;
+  }
+  return <FormPerfil perfil={r.data.profile} workModes={r.data.work_modes} groups={r.data.affirmative_groups} />;
 }

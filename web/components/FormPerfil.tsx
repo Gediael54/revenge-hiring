@@ -3,22 +3,18 @@
 import Link from "next/link";
 import Notice from "@/components/Notice";
 
-import { useState } from "react";
 import { salvarPerfil, type Retorno } from "@/app/acoes";
 import EditorMeuPerfil from "@/components/EditorMeuPerfil";
 import { useServerForm } from "@/components/useServerForm";
-import { deTexto, normalizar } from "@/lib/perfil";
 import HelpTip from "@/components/HelpTip";
-import { type AffirmativeGroup, MODALIDADES, type Perfil } from "@/lib/tipos";
+import { type AffirmativeGroup, type Perfil } from "@/lib/tipos";
 
 /** "Meu perfil": the account's only profile (created with the account, so there is nothing to create or delete here). */
-type Props = { perfil: Perfil; groups?: AffirmativeGroup[] };
+type Props = { perfil: Perfil; workModes: string[]; groups?: AffirmativeGroup[] };
 
-export default function FormPerfil({ perfil: p, groups = [] }: Props) {
+export default function FormPerfil({ perfil: p, workModes, groups = [] }: Props) {
   // useServerForm (issue #37); the fields are the profile itself, so they stay as saved
   const [estado, acao, pendente] = useServerForm<Retorno>(salvarPerfil, {}, { reset: false });
-  // perfis antigos só têm o texto: o editor abre com o que deTexto conseguir ler dele
-  const [meuPerfil] = useState(() => (p.perfil_estruturado ? normalizar(p.perfil_estruturado) : deTexto(p.perfil ?? "")));
   return (
     <div>
     <form onSubmit={acao} className="formulario space-y-5">
@@ -31,7 +27,6 @@ export default function FormPerfil({ perfil: p, groups = [] }: Props) {
         </div>
       </div>
       {estado.erro && <Notice tone="error">{estado.erro}</Notice>}
-      <input type="hidden" name="id" value={p.id} />
 
       <div className="painel grid gap-3 p-4 sm:grid-cols-2">
         <label className="text-sm">
@@ -58,7 +53,7 @@ export default function FormPerfil({ perfil: p, groups = [] }: Props) {
         <fieldset className="text-sm">
           <legend>Modalidade</legend>
           <div className="mt-1 flex flex-wrap gap-4">
-            {MODALIDADES.map((m) => (
+            {workModes.map((m) => (
               <label key={m} className="flex items-center gap-1.5">
                 <input type="checkbox" name="modalidades" value={m} defaultChecked={p.modalidades.includes(m)} /> {m}
               </label>
@@ -116,7 +111,7 @@ export default function FormPerfil({ perfil: p, groups = [] }: Props) {
           Contatos, resumo, skills, experiências com resultados, formação, idiomas e projetos. É daqui que saem o currículo
           e o Sobre Mim de cada vaga: o robô nunca inventa nada além do que estiver aqui.
         </p>
-        <EditorMeuPerfil inicial={meuPerfil} />
+        <EditorMeuPerfil inicial={p.perfil_estruturado} />
       </div>
 
       <details className="painel-leve p-5">

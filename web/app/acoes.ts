@@ -6,7 +6,7 @@ import { callApi } from "@/lib/api";
 import type { Exchange, MapItem, Question, Relatorio } from "@/lib/interviewTypes";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { pedidoDoFormulario, perfilDoFormulario, urlValida } from "@/lib/formulario";
+import { pedidoDoFormulario, urlValida } from "@/lib/formulario";
 import { checkPage, findDuplicate } from "@/lib/careerSites";
 import { dispararRobo } from "@/lib/github";
 import { supabaseServidor } from "@/lib/supabase/server";
@@ -89,17 +89,39 @@ export async function buildResumeForJob(id: number): Promise<Retorno & { curricu
 }
 
 // ------------------------------------------------------------------ perfil
-/** Saves "Meu perfil". Each account has exactly one profile, created by the database with the account; RLS lets a
- * person edit only their own. */
+/** Saves "Meu perfil" as typed: the API (PUT /profiles/me) reads the fields, checks them and answers the message. */
 export async function salvarPerfil(_: Retorno, fd: FormData): Promise<Retorno> {
-  const lido = perfilDoFormulario(fd);
-  if ("erro" in lido) return { erro: lido.erro };
-  const supabase = await supabaseServidor();
-  const { error } = await supabase.from("perfis").update(lido.dados).eq("id", String(fd.get("id") ?? "")).select("id").single();
-  if (error) return { erro: error.message };
+  const field = (name: string) => String(fd.get(name) ?? "");
+  const r = await callApi<{ message: string }>(
+    "/profiles/me",
+    {
+      name: field("nome"),
+      active: fd.get("ativo") === "on",
+      roles: field("cargos"),
+      unwanted: field("nao_quero"),
+      work_modes: fd.getAll("modalidades").map(String),
+      cities: field("cidades_aceitas"),
+      affirmative_groups: fd.getAll("grupos_afirmativos").map(String),
+      min_salary: field("salario_minimo"),
+      benefits: field("beneficios_desejados"),
+      search_terms: field("termos_busca"),
+      include_words: field("palavras_incluir"),
+      exclude_words: field("palavras_excluir"),
+      max_jobs_per_day: field("max_vagas_dia"),
+      sections: field("perfil_estruturado"),
+    },
+    "PUT",
+  );
+  if (r.erro !== undefined) return { erro: r.erro };
   revalidatePath("/perfil");
   // an answer, not a redirect: the message must not wait for a router navigation (issue #37)
-  return { ok: "Perfil salvo." };
+  return { ok: r.data.message };
+}
+
+/** The text the robot reads for the sections on the screen, saved or not (the editor's "Avançado"). */
+export async function profileText(sections: string): Promise<{ text?: string; erro?: string }> {
+  const r = await callApi<{ text: string }>("/profiles/text", { sections });
+  return r.erro !== undefined ? { erro: r.erro } : { text: r.data.text };
 }
 
 // ------------------------------------------------------------------ vagas adicionadas à mão
