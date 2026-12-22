@@ -244,8 +244,8 @@ Built on branch `feature/posts-engine` (2026-12-16), details in `docs/posts.md`;
          catalog's terms inside the person's own items ("GitLab CI/CD" shows CI/CD), keeps those items whole
          and never copies the job's level into the subtitle. In 360 production jobs (3 profiles) it lists
          94-98% of what the job asks and the base has, above both old engines in every profile
-   - [ ] One resume engine with the robot's `resume.py` (a behavior change: decide with the owner which output
-         wins; step 10 moves `resume.py` into `resumes`)
+   - [x] (2026-12-22) One resume engine with the robot's `resume.py` (what is left there serves
+         "Sobre Mim", which moves in step 10)
    - [x] API routes (2026-12-21, owner: "a ideia é bff", "nada do front ter regra de negócio"): the API reads and
          writes Supabase as the user (`app.shared.db`: PostgREST with the public key + the user's token, RLS
          applies; `SUPABASE_ANON_KEY` set in the API's Vercel env). `POST /profiles/raw-text`,

@@ -99,7 +99,16 @@ class JobWords:
 def job_words(
     base: dict[str, Any], job: Mapping[str, Any], dictionary: TechDictionary, catalog: Catalog
 ) -> JobWords:
-    terms = profile_terms(base, dictionary)
+    # the technologies tagged in the stories count as the profile's too, in the catalog or not
+    tags = [
+        t
+        for e in base["experiencias"]
+        for c in e["conquistas"]
+        if isinstance(c, Mapping)
+        for t in c["tecnologias"]
+    ]
+    tagged = {"categoria": "", "itens": ", ".join(tags)}
+    terms = profile_terms({**base, "skills": [*base["skills"], tagged]}, dictionary)
 
     @cache
     def key_of(name: str) -> str:
@@ -179,6 +188,8 @@ def compose_story(h: Mapping[str, Any], jw: JobWords) -> str:
         items = join_list(extra, lang)
         if not action:
             action = f"{w['using']} {items}"
+        elif re.match(rf"(?:{w['using']}|{w['with']}) ", action, re.IGNORECASE):  # it already lists tools
+            action = f"{action}, {items}" if len(extra) > 1 else f"{action}{w['and']}{items}"
         elif f" {w['with']} " in f" {action} ":
             action = f"{action}, {w['using']} {items}"
         else:

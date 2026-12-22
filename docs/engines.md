@@ -6,8 +6,8 @@ the Claude path (`enriquecer.SCHEMA`), so `linha_banco`, `resumo_markdown` and `
 AI becomes optional per step through `config/fontes.yaml`.
 
 Since 2026-12-18 the rules and the match decision live in the backend's modules (`api/app/modules`, see
-`docs/architecture.md`); the robot (`src/vagas/engines`) reaches them through `adapters.py` and keeps the resume
-and "Sobre Mim" until step 10.
+`docs/architecture.md`); the robot (`src/vagas/engines`) reaches them through `adapters.py` and keeps
+"Sobre Mim" until step 10.
 
 | Where | Entry point | What it does |
 |---|---|---|
@@ -107,16 +107,19 @@ If `write_parts` fails, the engines' version is kept (logged as a warning). Prof
 
 The profile is a database of facts; the resume is a per-job selection of them. Nothing is invented.
 
-- **competencias**: the job skills the profile has (`have`), in the job's order and **written with the job's name
-  for the same skill** (profile "Postgres", job "PostgreSQL" → "PostgreSQL"; profile "Java", job "Java 17" →
-  "Java 17"), grouped under the profile category that holds the skill (or an implying skill, e.g. PostgreSQL for
-  SQL); skills seen only in achievements go under their track's label or "Outras competências". Then the other
-  skills of those categories (job-mentioned first), then other categories the job mentions. At most 4 lines and
-  8 items per line. **`missing` skills never appear.**
-- **experiencias**: experiences keep their order; achievements are ranked by job skills and terms (a number breaks
-  ties), at most 5 per experience, each composed by `compose_achievement`.
-- **subtitulo**: the job's family label (neutral, e.g. "Engenharia de Dados") + the first 3 `have` skills.
-- **resumo**: the profile summary (≤ 450 chars) + "Experiência prática com …" (first 5 `have` skills).
+One engine for the site and the robot: `build_resume_from_stories` (`api/app/modules/resumes/stories.py`).
+
+- **Weights**: each technology the job asks weighs 3 in the title, 2 in the requirements, 1 in the activities. A
+  text shows a technology when it names it, when it holds it ("GitLab CI/CD" shows CI/CD) or when a skill implies it.
+- **Choice** (`resumes/coverage.py`): greedy weighted coverage. The line that adds the most weight not shown yet is
+  picked next; a technology already shown counts 1/4, and a number breaks ties. Used for achievements (at most 5
+  per experience), projects (4) and skill groups (4).
+- **competencias**: the profile's groups with the person's own items kept whole ("Airflow (18 DAGs)"), the ones the
+  job asks first, at most 8 per group; an item that is exactly the job's technology takes the job's wording. What
+  only the achievements name goes under "Outras competências" when a group is free. Missing skills never appear.
+- **experiencias**: experiences keep their order; the first bullets are the ones that show the most of the job.
+- **subtitulo**: the area's label (neutral, never the job's level) + the 3 heaviest technologies the profile has.
+- **resumo**: the profile summary (≤ 450 chars) + "Experiência prática com …" (the 5 heaviest).
 - **contatos**: e-mail (`mailto:`), phone, city, LinkedIn/GitHub/portfolio (`https://` added when missing).
 - **formacao / certificacoes / idiomas** verbatim (status in parentheses after the period); **projetos** ranked, at
   most 4, link appended.
@@ -139,7 +142,7 @@ All fields are strings except `tecnologias` (list of strings); any may be empty,
 `acao`. The earlier keys `x` (→ resultado), `y` (→ metrica) and `z` (→ acao) are accepted as aliases. Anything
 containing `[PREENCHER]` is dropped (a field, or the whole string achievement).
 
-`compose_achievement(story, job_skills, language)` builds one bullet (Google XYZ):
+`compose_story` (and `compose_achievement`, its copy in "Sobre Mim" until step 10) builds one bullet (Google XYZ):
 `"<resultado> <metrica>, <acao> com <tags>."` — e.g. for a data job
 "Reduzi o SLA das tabelas fato de 12 h para 11 min, reescrevendo a carga incremental com Python, Polars e Airflow."
 and for a job that asks only Python: "…, reescrevendo a carga incremental com Python."

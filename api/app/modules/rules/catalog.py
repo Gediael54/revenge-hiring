@@ -13,8 +13,10 @@ import re
 from collections import Counter
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
+from functools import cached_property
 from typing import Any
 
+from .dictionary import TechDictionary
 from .text import Doc, Vocabulary, VocabularyNotInstalledError, find_terms, install_vocabulary, plain
 
 # the tables a catalog is built from, in the order Catalog.from_rows reads them
@@ -131,6 +133,30 @@ class Catalog:
             tables["technology_case_sensitive"],
         )
         return cls.build(areas, groups, vocabulary)
+
+    @cached_property
+    def dictionary(self) -> TechDictionary:
+        """The technology dictionary of the same tables (TechDictionary.from_rows), for a caller that has only
+        the catalog; built once."""
+        v = self.vocabulary
+        areas = list(self.areas.values())
+        return TechDictionary.from_rows(
+            {
+                "catalog_areas": [{"id": a.id, "label": a.label, "position": i} for i, a in enumerate(areas)],
+                "catalog_area_keywords": [
+                    {"area_id": a.id, "position": i, "keyword": k}
+                    for a in areas
+                    for i, k in enumerate(a.keywords)
+                ],
+                "technology_synonyms": [
+                    {"canonical": g[0], "position": i, "form": f} for g in v.synonyms for i, f in enumerate(g)
+                ],
+                "technology_implications": [
+                    {"skill": s, "implied": x} for s, implied in v.implies.items() for x in implied
+                ],
+                "technology_case_sensitive": [{"term": t} for t in v.case_sensitive],
+            }
+        )
 
     @property
     def fallback_group(self) -> str:

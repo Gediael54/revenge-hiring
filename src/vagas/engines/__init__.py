@@ -68,7 +68,7 @@ def enrich_without_ai(
     data.update(aderente=decision.is_match, motivo=decision.reason, match_rule=decision.rule,
                 match_score=decision.score)
     match = skill_match(perfil.structured, job, catalog)
-    data["curriculo"] = build_resume(perfil.structured, job, data, catalog, match)
+    data["curriculo"] = build_resume(perfil.structured, job, data, catalog)
     data["sobre_mim"] = write_about_me(perfil.structured, job, data, today, catalog, match)
     data["competencias_vaga"] = match.as_list()
     return VagaEnriquecida(job, data)

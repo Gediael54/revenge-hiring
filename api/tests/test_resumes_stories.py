@@ -103,6 +103,16 @@ def test_a_story_without_text_takes_no_place() -> None:
     assert resume["experiencias"][0]["topicos"] == [f"Usei Python {n}" for n in range(5)]
 
 
+def test_a_technology_tagged_in_a_story_counts_and_continues_the_list_of_tools() -> None:
+    def bullet(tags: list[str]) -> str:
+        story = {"acao": "usando FastAPI", "resultado": "Criei APIs", "metrica": "", "contexto": ""}
+        resume = _resume({}, [{**story, "tecnologias": tags}], "Temporal, Docker e FastAPI")
+        return str(resume["experiencias"][0]["topicos"][0])
+
+    assert bullet(["Temporal"]) == "Criei APIs, usando FastAPI e Temporal."  # not in the catalog
+    assert bullet(["Temporal", "Docker"]) == "Criei APIs, usando FastAPI, Temporal e Docker."
+
+
 def test_a_skill_with_parentheses_stays_one_item() -> None:
     resume = _resume({"Dados": "Keycloak (SSO, OIDC), Airflow (18 DAGs)"}, [], "Airflow")
     assert resume["competencias"][0]["itens"] == "Airflow (18 DAGs), Keycloak (SSO, OIDC)"
