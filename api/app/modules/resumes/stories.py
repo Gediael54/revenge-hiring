@@ -1,16 +1,17 @@
 """The resume for one job, assembled from the stories of "Minha base" with the job's words. Deterministic, no
 AI: the same base and job always give the same resume.
 
-A faithful port of web/lib/resumeFromStories.ts (docs/plan.md, step 8), checked against it by
-tests/fixtures/resume_from_stories_parity.json. The output is the ``Curriculo`` shape the robot writes into
+The output is the ``Curriculo`` shape the robot writes into
 vagas.curriculo (Portuguese keys: it is stored data), so the site keeps one resume path: saved as
 vagas.curriculo_editado, edited in EditorCurriculo, printed by CurriculoPdf.
 
 - Bullets: each story in Google XYZ form (result and number, then how, with the job's technologies as tags),
-  the ones naming more of the job's technologies first, at most MAX_BULLETS per experience. A plain line keeps
-  its text. A technology written another way in the story ("Airflow") takes the job's wording.
-- Skills: the profile's groups, the job's technologies first in each group, the groups with more of them
-  first.
+  picked so that together they show the most of what the job asks (coverage.py), at most MAX_BULLETS per
+  experience. A plain line keeps its text. A technology written another way in the story ("Airflow") takes the
+  job's wording.
+- Skills: the profile's groups in the person's own wording ("Airflow (18 DAGs)" stays one item), the items the
+  job asks first in each group, the groups that show more of the job first.
+- Subtitle: the catalog's area label, never the job's own title: that would claim its level ("Especialista").
 - Nothing is invented: a technology the base does not have never appears."""
 
 from __future__ import annotations
@@ -18,10 +19,13 @@ from __future__ import annotations
 import re
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
+from functools import cache
 from typing import Any
 
 from app.modules.profiles import JS_B, canonical, profile_terms, technologies_in, term_key
-from app.modules.rules import TechDictionary
+from app.modules.rules import Catalog, TechDictionary
+
+from .coverage import Line, pick, weigh
 
 MAX_BULLETS = 5
 MAX_SKILL_GROUPS = 4
@@ -34,8 +38,20 @@ SUMMARY_TERMS = 5
 PROJECT_NAME_CHARS = 40
 
 WORDS = {
-    "pt": {"with": "com", "using": "usando", "and": " e ", "tail": "Experiência prática com"},
-    "en": {"with": "with", "using": "using", "and": " and ", "tail": "Hands-on experience with"},
+    "pt": {
+        "with": "com",
+        "using": "usando",
+        "and": " e ",
+        "tail": "Experiência prática com",
+        "other": "Outras competências",
+    },
+    "en": {
+        "with": "with",
+        "using": "using",
+        "and": " and ",
+        "tail": "Hands-on experience with",
+        "other": "Other skills",
+    },
 }
 
 
@@ -65,11 +81,27 @@ class JobWords:
     by_key: dict[str, str]
     terms: TechDictionary
     key_of: Callable[[str], str]
+    dictionary: TechDictionary
+    implied: dict[str, set[str]]
+    weights: dict[str, float]
+
+    def names(self, text: str) -> frozenset[str]:
+        """The keys of the technologies the text shows: the profile's own terms ("Linux on-premise"), the
+        catalog's terms inside them ("Linux"), and what each one implies (Spring shows Java)."""
+        named = {self.key_of(t) for d in (self.terms, self.dictionary) for t in technologies_in(text, d)}
+        return frozenset(named.union(*(self.implied.get(k, ()) for k in named)))
+
+    def weight(self, text: str) -> float:
+        """How much of what the job asks the text names."""
+        return sum(self.weights.get(k, 0) for k in sorted(self.names(text)))
 
 
-def job_words(base: dict[str, Any], job: Mapping[str, Any], dictionary: TechDictionary) -> JobWords:
+def job_words(
+    base: dict[str, Any], job: Mapping[str, Any], dictionary: TechDictionary, catalog: Catalog
+) -> JobWords:
     terms = profile_terms(base, dictionary)
 
+    @cache
     def key_of(name: str) -> str:
         return term_key(canonical(name, dictionary))
 
@@ -78,7 +110,11 @@ def job_words(base: dict[str, Any], job: Mapping[str, Any], dictionary: TechDict
     by_key: dict[str, str] = {}
     for w in named:
         by_key[key_of(w)] = w
-    return JobWords(by_key, terms, key_of)
+    implied = {key_of(k): {key_of(x) for x in v} for k, v in catalog.vocabulary.implies.items()}
+    jw = JobWords(by_key, terms, key_of, dictionary, implied, {})
+    fields = (job["titulo"], job["requisitos"], job.get("atividades") or "")
+    jw.weights = weigh(*(jw.names(text) for text in fields))
+    return jw
 
 
 def in_job_words(text: str, jw: JobWords) -> str:
@@ -91,21 +127,23 @@ def in_job_words(text: str, jw: JobWords) -> str:
     return out
 
 
-def _relevance(text: str, jw: JobWords) -> float:
-    """How many of the job's technologies the text names; a number breaks ties."""
-    named = {jw.key_of(t) for t in technologies_in(text, jw.terms)}
-    return sum(1 for k in named if k in jw.by_key) + (0.1 if re.search(r"[0-9]", text) else 0)
-
-
 def _story_text(c: str | Mapping[str, Any]) -> str:
     if isinstance(c, Mapping):
         return f"{c['resultado']} {c['metrica']} {c['acao']} {c['contexto']} {', '.join(c['tecnologias'])}"
     return c
 
 
-def _ranked[T](items: Sequence[T], text: Callable[[T], str], jw: JobWords) -> list[T]:
-    """Stable sort, most relevant first."""
-    return sorted(items, key=lambda x: -_relevance(text(x), jw))
+def _picked[T](
+    sections: Sequence[Sequence[T]], text: Callable[[T], str], jw: JobWords, limit: int
+) -> list[list[T]]:
+    """Per section, the items that together show the most of the job, at most ``limit`` each."""
+    items = [(i, x) for i, section in enumerate(sections) for x in section]
+    lines = [Line(i, jw.names(text(x)), bool(re.search(r"[0-9]", text(x)))) for i, x in items]
+    out: list[list[T]] = [[] for _ in sections]
+    for n in pick(lines, jw.weights, limit):
+        section, item = items[n]
+        out[section].append(item)
+    return out
 
 
 def _tags(h: Mapping[str, Any], jw: JobWords) -> list[str]:
@@ -135,7 +173,7 @@ def compose_story(h: Mapping[str, Any], jw: JobWords) -> str:
         return ""
     lang = _text_lang(f"{result} {action}")
     w = WORDS[lang]
-    said = {jw.key_of(t) for t in technologies_in(f"{result} {action}", jw.terms)}
+    said = jw.names(f"{result} {action}")
     extra = [t for t in _tags(h, jw) if jw.key_of(t) not in said]
     if extra:
         items = join_list(extra, lang)
@@ -174,56 +212,67 @@ def _contacts(c: Mapping[str, str]) -> list[dict[str, str]]:
     return out
 
 
-def _skills(base: Mapping[str, Any], jw: JobWords) -> list[dict[str, str]]:
+# a separator outside parentheses: "Keycloak (SSO, OIDC, MFA)" is one item
+_SKILL_SEPARATOR = re.compile(r"[,;|](?![^()]*\))")
+
+
+def _skills(base: Mapping[str, Any], jw: JobWords, shown: Sequence[str], lang: str) -> list[dict[str, str]]:
+    """The groups that together show the most of the job; ``shown``: the job's technologies the base has, of
+    which the ones only the achievements name get a group of their own when there is room."""
     groups = []
-    for i, g in enumerate(base["skills"]):
-        atoms = [x for x in (y.strip() for y in re.split(r"[,;|]", g["itens"])) if x]
-        asked = [a for a in atoms if jw.key_of(a) in jw.by_key]
-        items = [jw.by_key[jw.key_of(a)] for a in asked] + [a for a in atoms if a not in asked]
-        listed = ", ".join(items[:MAX_SKILLS_PER_GROUP])
-        if listed:
-            groups.append((len(asked), i, {"categoria": g["categoria"], "itens": listed}))
-    groups.sort(key=lambda x: (-x[0], x[1]))
-    return [g for _, _, g in groups[:MAX_SKILL_GROUPS]]
+    for g in base["skills"]:
+        items = [x for x in (y.strip() for y in _SKILL_SEPARATOR.split(g["itens"])) if x]
+        items.sort(key=lambda x: -jw.weight(x))
+        # the job's wording only when the item is that technology and nothing else
+        written = [jw.by_key.get(jw.key_of(x), x) for x in items[:MAX_SKILLS_PER_GROUP]]
+        if written:
+            groups.append({"categoria": g["categoria"], "itens": ", ".join(dict.fromkeys(written))})
+    lines = [Line(0, jw.names(g["itens"])) for g in groups]
+    out = [groups[i] for i in pick(lines, jw.weights, MAX_SKILL_GROUPS)]
+    listed = jw.names("\n".join(g["itens"] for g in base["skills"]))
+    rest = [w for w in shown if jw.key_of(w) not in listed][:MAX_SKILLS_PER_GROUP]
+    if rest and len(out) < MAX_SKILL_GROUPS:
+        out.append({"categoria": WORDS[lang]["other"], "itens": ", ".join(rest)})
+    return out
 
 
 def build_resume_from_stories(
-    base: dict[str, Any], job: Mapping[str, Any], dictionary: TechDictionary
+    base: dict[str, Any], job: Mapping[str, Any], dictionary: TechDictionary, catalog: Catalog
 ) -> dict[str, Any]:
-    """The resume for ``job`` ({titulo, requisitos, atividades?, idioma?}) from ``base`` (the structured
-    profile), in the ``Curriculo`` shape the editor and the PDF use."""
+    """The resume for ``job`` ({titulo, requisitos, atividades?, idioma?, frente?}) from ``base`` (the
+    structured profile), in the ``Curriculo`` shape the editor and the PDF use."""
     lang = "en" if job.get("idioma") == "en" else "pt"
-    jw = job_words(base, job, dictionary)
+    jw = job_words(base, job, dictionary, catalog)
     every = "\n".join(_story_text(c) for e in base["experiencias"] for c in e["conquistas"])
     skill_text = ", ".join(g["itens"] for g in base["skills"])
-    have = {jw.key_of(t) for t in technologies_in(f"{every}\n{skill_text}", jw.terms)}
-    shown = [w for k, w in jw.by_key.items() if k in have]
+    have = jw.names(f"{every}\n{skill_text}")
+    # the most important first; ties keep the job's order
+    shown = [jw.by_key[k] for k in sorted(jw.by_key, key=lambda k: -jw.weights.get(k, 0)) if k in have]
+    label = catalog.label(job["titulo"], job.get("frente") or "", lang)
+    experiences = [e for e in base["experiencias"] if e["empresa"].strip() or e["cargo"].strip()]
+    bullets = _picked(
+        [[c for c in e["conquistas"] if _bullet(c, jw)] for e in experiences],
+        _story_text,
+        jw,
+        MAX_BULLETS,
+    )
+    projects = [p for p in base["projetos"] if p["nome"] or p["descricao"]]
     tail = f"{WORDS[lang]['tail']} {join_list(shown[:SUMMARY_TERMS], lang)}." if shown else ""
     return {
         "nome": base["contatos"]["nome"],
-        "subtitulo": " | ".join(x for x in (job["titulo"].strip(), " · ".join(shown[:SUBTITLE_TERMS])) if x),
+        "subtitulo": " | ".join(x for x in (label, " · ".join(shown[:SUBTITLE_TERMS])) if x),
         "contatos": _contacts(base["contatos"]),
         "resumo": " ".join(x for x in (cut(base["resumo"], SUMMARY_CHARS), tail) if x),
-        "competencias": _skills(base, jw),
+        "competencias": _skills(base, jw, shown, lang),
         "experiencias": [
             {
                 "cargo": e["cargo"],
                 "empresa": e["empresa"],
                 "periodo": e["periodo"],
                 "local": e["local"],
-                "topicos": [
-                    b
-                    for b in (
-                        _bullet(c, jw)
-                        for c in _ranked(
-                            [c for c in e["conquistas"] if _story_text(c).strip()], _story_text, jw
-                        )
-                    )
-                    if b
-                ][:MAX_BULLETS],
+                "topicos": [_bullet(c, jw) for c in chosen],
             }
-            for e in base["experiencias"]
-            if e["empresa"].strip() or e["cargo"].strip()
+            for e, chosen in zip(experiences, bullets, strict=True)
         ],
         "projetos": [
             {
@@ -232,11 +281,7 @@ def build_resume_from_stories(
                     x for x in (in_job_words(p["descricao"], jw), p["link"] and f"({p['link']})") if x
                 ),
             }
-            for p in _ranked(
-                [p for p in base["projetos"] if p["nome"] or p["descricao"]],
-                lambda p: f"{p['nome']} {p['descricao']}",
-                jw,
-            )[:MAX_PROJECTS]
+            for p in _picked([projects], lambda p: f"{p['nome']} {p['descricao']}", jw, MAX_PROJECTS)[0]
         ],
         "formacao": [
             {
