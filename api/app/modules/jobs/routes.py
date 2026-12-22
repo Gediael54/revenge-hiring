@@ -34,7 +34,10 @@ LIST_COLUMNS = (
     "id,perfil_id,coletada_em,url,titulo,empresa,tipo,localizacao,senioridade,requisitos,salario,plano_saude,"
     "beneficios,contrato,frente,origem,tipo_fonte,status,aderente,motivo,match_rule,match_score"
 )
-MAX_JOBS = 2000
+# the database answers at most 1,000 rows a read (max_rows in supabase/config.toml), whatever the limit asked:
+# the list is read in pages, at the same time
+PAGE_ROWS = 1000
+MAX_JOBS = 5000
 TRACK_TABLES = ("tracks", "track_rules", "track_neighbors", "track_promotions", "track_settings")
 NO_PROFILE = "Sua conta ainda não tem perfil. Peça a quem administra o site para conferir o seu acesso."
 
@@ -104,15 +107,16 @@ def list_jobs(user: CurrentUser, db: UserDatabase, q: str = "") -> JobList:
         "select": LIST_COLUMNS,
         "perfil_id": f"eq.{profile['id']}",
         "order": "coletada_em.desc,id.desc",
-        "limit": str(MAX_JOBS),
+        "limit": str(PAGE_ROWS),
     }
     words = search_query(q)
     if words:
         jobs_query["search"] = f"wfts(portuguese).{words}"
+    pages = range(0, MAX_JOBS, PAGE_ROWS)
     tables = db.select_many(
         {
             **_rule_queries(),
-            "vagas": jobs_query,
+            **{f"vagas#{at}": {**jobs_query, "offset": str(at)} for at in pages},
             "execucoes": {
                 "select": "iniciada_em,novas,descartadas,falhas",
                 "perfil_id": f"eq.{profile['id']}",
@@ -125,7 +129,7 @@ def list_jobs(user: CurrentUser, db: UserDatabase, q: str = "") -> JobList:
     return JobList(
         active=bool(profile.get("ativo")),
         last_run=next(iter(tables["execucoes"]), None),
-        jobs=[labeler.label(j) for j in tables["vagas"]],
+        jobs=[labeler.label(j) for at in pages for j in tables[f"vagas#{at}"]],
         options=labeler.options(),
     )
 
