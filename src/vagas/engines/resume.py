@@ -103,12 +103,9 @@ def _with_tags(action: str, tags: list[str], lang: str) -> str:
     return f"{action} {default} {listed}"
 
 
-def compose_achievement(achievement, skills: list[str], language: str = "pt") -> str:
+def compose_achievement(a: dict, skills: list[str], language: str = "pt") -> str:
     """One bullet. A story becomes 'resultado metrica, acao em <tags>' (Google XYZ: result, measure, how), with
-    the job-relevant tags written in the job's wording; the context stays out. A plain string keeps its text."""
-    if isinstance(achievement, str):
-        return job_wording(achievement, skills)
-    a = achievement
+    the job-relevant tags written in the job's wording; the context stays out."""
     result, measure = a["resultado"].rstrip(". "), a["metrica"].rstrip(". ")
     action = job_wording(a["acao"].rstrip(". "), skills)
     result = job_wording(result, skills)
