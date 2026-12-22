@@ -98,7 +98,7 @@ def _enrich_job(p: Perfil, v: Vaga, ai: dict, match: engines.MatchSettings, manu
             d.update({k: escritos[k] for k in ai_parts if escritos.get(k)})
         except ErroLLM as erro:
             log.warning("[%s] Claude failed writing %s for %s; keeping the engines' version: %s",
-                        p.nome, ", ".join(sorted(ai_parts)), v.url, erro)
+                        p.label, ", ".join(sorted(ai_parts)), v.url, erro)
     return e
 
 
@@ -499,7 +499,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.so_coletar:
         for p in perfis:
             for v in selecao[p.id]:
-                print(f"{p.nome:10.10} | {v.fonte:30.30} | {v.empresa:25.25} | {v.titulo:60.60} | {v.url}")
+                print(f"{p.label:10.10} | {v.fonte:30.30} | {v.empresa:25.25} | {v.titulo:60.60} | {v.url}")
         return 0
 
     resultados = {p.id: Resultado(p) for p in perfis}
