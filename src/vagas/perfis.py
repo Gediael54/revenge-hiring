@@ -20,6 +20,11 @@ def palavras_para_regex(palavras: list[str]) -> str:
     return "(" + "|".join(rf"(?<!\w){re.escape(p)}(?!\w)" for p in limpas) + ")"
 
 
+def profile_label(profile_id: str) -> str:
+    """The start of the profile's id: enough to tell profiles apart, and it names nobody."""
+    return profile_id[:8]
+
+
 @dataclass
 class Perfil:
     id: str
@@ -30,6 +35,11 @@ class Perfil:
     termos_busca: list[str] = field(default_factory=list)
     max_vagas: int = 30
     structured: dict | None = None  # perfis.perfil_estruturado (web/lib/perfil.ts); None for text-only profiles
+
+    @property
+    def label(self) -> str:
+        """How run logs and summaries call the profile: the repository is public, so never by the person's name."""
+        return profile_label(self.id)
 
     @classmethod
     def do_banco(cls, linha: dict, cfg_filtro: dict) -> "Perfil":

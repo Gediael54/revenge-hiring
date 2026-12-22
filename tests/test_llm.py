@@ -110,10 +110,12 @@ def test_claude_json_erro_guarda_so_o_fim_do_stderr(monkeypatch):
     assert len(str(e.value)) == 800 and str(e.value).endswith("FIM")
 
 
-def test_claude_json_erro_sem_stderr_usa_stdout(monkeypatch):
-    _roteiro(monkeypatch, Processo("lixo no stdout", ""))
-    with pytest.raises(llm.ErroLLM, match="lixo no stdout"):
-        llm.claude_json("p", {}, tentativas=1)
+def test_claude_json_never_logs_the_output_itself(monkeypatch, caplog):
+    """The output can hold the person's resume, and the run logs are public."""
+    _roteiro(monkeypatch, Processo("curriculo da Ana", ""), {"is_error": False, "result": "curriculo da Ana", "subtype": "success"})
+    with pytest.raises(llm.ErroLLM, match="success"):
+        llm.claude_json("p", {})
+    assert "saída que não é JSON" in caplog.text and "Ana" not in caplog.text
 
 
 # ---------- enriquecer ----------

@@ -171,7 +171,7 @@ def test_linha_banco_manual_entra_como_nova_mesmo_nao_aderente():
 def test_resumo_sem_vagas():
     r = m.Resultado(_perfil(nome="Ana"), descartadas=[object(), object()], falhas=1)
     assert m.resumo_markdown(r, "15/12/2026") == (
-        "## Ana — 15/12/2026\n\nNenhuma vaga nova aderente (2 descartadas, 1 com erro).\n")
+        "## p1 — 15/12/2026\n\nNenhuma vaga nova aderente (2 descartadas, 1 com erro).\n")
 
 
 def test_resumo_com_vagas_conta_e_monta_tabela():
@@ -182,7 +182,7 @@ def test_resumo_com_vagas_conta_e_monta_tabela():
     r = m.Resultado(_perfil(nome="Ana"), aceitas=[a, b, c], descartadas=[object()], falhas=2)
     md = m.resumo_markdown(r, "15/12/2026")
     linhas = md.splitlines()
-    assert linhas[0] == "## Ana — 15/12/2026: 3 vagas novas"
+    assert linhas[0] == "## p1 — 15/12/2026: 3 vagas novas"
     assert "**Por tipo de fonte:** Plataforma de vagas: 2, Portal direto: 1" in linhas
     assert "**Por fonte:** Gupy (2), Lever (c) (1)" in linhas
     assert "**Por frente:** Engenharia de Dados: 2, Backend: 1" in linhas
@@ -585,9 +585,10 @@ def test_main_com_banco_so_pedidos(ambiente, monkeypatch):
     assert ambiente["coletar"] == []
 
 
-def test_main_com_banco_completo(ambiente, monkeypatch):
+def test_main_com_banco_completo(ambiente, monkeypatch, caplog, capsys):
     import vagas.banco
 
+    caplog.set_level("INFO")
     banco = BancoFalso(
         perfis=[{"id": "p1", "nome": "Ana", "perfil": "texto", "termos_busca": ["dbt"]},
                 {"id": "p2", "nome": "Bia", "perfil": ""}],  # sem Meu Perfil: fica de fora
@@ -607,9 +608,12 @@ def test_main_com_banco_completo(ambiente, monkeypatch):
     assert [l["empresa"] for l in linhas] == ["Boa"]
     (exec_,) = banco.execucoes
     # "Erro" was published 2 days ago: outside the 1-day window of a source with no history (collection_settings)
-    assert exec_[:4] == ("p1", 1, 0, 0) and exec_[4].startswith("## Ana — ")
+    assert exec_[:4] == ("p1", 1, 0, 0) and exec_[4].startswith("## p1 — ")
     assert ambiente["pdfs"] == []  # com banco o PDF não é gerado aqui
-    assert (ambiente["saida"] / "Ana" / "linhas.json").exists()
+    assert (ambiente["saida"] / "p1" / "linhas.json").exists()
+    # the logs and the summary of a run are public: profiles by code, never by name
+    assert "perfis ativos: p1" in caplog.text
+    assert "Ana" not in caplog.text and "Ana" not in capsys.readouterr().out
 
 
 def test_main_daily_window_alerts_and_sample_check(ambiente, monkeypatch, capsys, caplog):

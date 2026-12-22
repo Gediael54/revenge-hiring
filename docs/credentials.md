@@ -1,5 +1,9 @@
 # Credentials: where each one lives and how to rotate it
 
+The repository is public: so are its issues, pull requests, Actions logs, run summaries and artifacts. Nothing
+about a person goes there (names, e-mails, resumes, jobs' reasons); the robot calls each profile by the start of its
+id and uploads no artifact.
+
 No credential is ever committed. `.env`, `.env.producao` and `web/.env*` (except `web/.env.exemplo`) are in
 `.gitignore`. Values are never pasted into issues, pull requests, logs or chat.
 

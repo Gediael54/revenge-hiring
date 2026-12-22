@@ -19,6 +19,7 @@ from dataclasses import dataclass
 from datetime import date, timedelta
 from typing import Callable
 
+from ..perfis import profile_label
 from .. import llm
 from . import carousel, coherence, problems, script, tips
 from . import rules as post_rules
@@ -136,7 +137,7 @@ def run(banco, today: date | None = None, call: Callable[..., dict] = llm.claude
     focuses = {r["id"]: problems.load_focus(r) for r in banco.content_focus()}
     created = 0
     for profile in banco.perfis_ativos():
-        pid, name = profile["id"], profile["nome"]
+        pid, name = profile["id"], profile_label(profile["id"])
         if banco.has_post(pid, today):
             log.info("[%s] posts: today's draft already exists", name)
             continue

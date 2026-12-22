@@ -79,7 +79,7 @@ def _enrich_job(p: Perfil, v: Vaga, ai: dict, match: engines.MatchSettings, manu
     if ai["enrichment"] and not deterministic:
         return enriquecer(v, p.texto, p.preferencias)
     if not engines.has_structured_profile(p):
-        log.info("[%s] no structured profile: %s goes fully through Claude", p.nome, v.url)
+        log.info("[%s] no structured profile: %s goes fully through Claude", p.label, v.url)
         return enriquecer(v, p.texto, p.preferencias)
     if ai["enrichment"]:
         e = enriquecer(v, p.texto, p.preferencias, skip=deterministic)
@@ -213,9 +213,9 @@ def selecionar(perfil: Perfil, brutas: list[Vaga], ja: tuple[set[str], set[str]]
     novas.sort(key=lambda v: v.publicada_em.timestamp() if v.publicada_em else 0, reverse=True)
     teto = limite if limite is not None else perfil.max_vagas
     if teto <= 0:  # 0 = sem limite
-        log.info("[%s] %d vagas novas passaram no filtro; processando todas", perfil.nome, len(novas))
+        log.info("[%s] %d vagas novas passaram no filtro; processando todas", perfil.label, len(novas))
         return novas
-    log.info("[%s] %d vagas novas passaram no filtro; processando até %d", perfil.nome, len(novas), teto)
+    log.info("[%s] %d vagas novas passaram no filtro; processando até %d", perfil.label, len(novas), teto)
     return novas[:teto]
 
 
@@ -266,7 +266,7 @@ class Resultado:
 
 
 def resumo_markdown(r: Resultado, hoje: str) -> str:
-    titulo = f"## {r.perfil.nome} — {hoje}"
+    titulo = f"## {r.perfil.label} — {hoje}"
     if not r.aceitas:
         return f"{titulo}\n\nNenhuma vaga nova aderente ({len(r.descartadas)} descartadas, {r.falhas} com erro).\n"
     por_tipo = Counter(e.vaga.tipo_fonte for e in r.aceitas)
@@ -327,7 +327,7 @@ def triar_selecao(selecao: dict[str, list[Vaga]], perfis: list[Perfil], resultad
             else:
                 dados = dados_minimos(v, d.reason or "descartada na triagem", d.rule, d.score)
                 resultados[p.id].descartadas.append(VagaEnriquecida(v, dados))
-        log.info("[%s] triagem: %d de %d seguem para a análise completa", p.nome, len(ficam), len(vagas))
+        log.info("[%s] triagem: %d de %d seguem para a análise completa", p.label, len(ficam), len(vagas))
         selecao[p.id] = ficam
 
 
@@ -342,13 +342,14 @@ def processar(pares: list[tuple[Perfil, Vaga]], resultados: dict[str, Resultado]
                 e = fut.result()
             except ErroLLM as erro:
                 r.falhas += 1
-                log.warning("[%s] Claude falhou em %s: %s", p.nome, v.url, erro)
+                log.warning("[%s] Claude falhou em %s: %s", p.label, v.url, erro)
                 continue
             if e.dados["aderente"] and e.dados["vaga_aberta"]:
                 r.aceitas.append(e)
             else:
                 r.descartadas.append(e)
-                log.info("[%s] descartada: %s | %s (%s)", p.nome, v.empresa, v.titulo, e.dados["motivo"])
+                # the reason stays in the database: it can tell what the person declared, and run logs are public
+                log.info("[%s] descartada: %s | %s", p.label, v.empresa, v.titulo)
     # as chamadas terminam fora de ordem: volta para "mais recentes primeiro"
     ordem = {id(v): i for i, (_, v) in enumerate(pares)}
     for r in resultados.values():
@@ -463,7 +464,7 @@ def main(argv: list[str] | None = None) -> int:
         if not perfis:
             log.error("nenhum perfil ativo com o Meu Perfil preenchido")
             return 2
-        log.info("perfis ativos: %s", ", ".join(p.nome for p in perfis))
+        log.info("perfis ativos: %s", ", ".join(p.label for p in perfis))
         processar_pedidos(banco, {p.id: p for p in perfis}, ai, match)
         if args.so_pedidos:
             return 0
@@ -514,7 +515,7 @@ def main(argv: list[str] | None = None) -> int:
         linhas = [linha_banco(p.id, e) for e in r.aceitas + r.descartadas]
         md = resumo_markdown(r, hoje)
         md_total.append(md)
-        pasta = saida / p.nome
+        pasta = saida / p.label
         pasta.mkdir(parents=True, exist_ok=True)
         (pasta / "linhas.json").write_text(json.dumps(linhas, ensure_ascii=False, indent=2), encoding="utf-8")
         if banco:

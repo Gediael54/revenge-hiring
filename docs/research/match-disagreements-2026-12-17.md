@@ -20,40 +20,40 @@ stored job was re-decided.
 
 | Profile | Jobs | Agreement before | Agreement after | Engine yes, Claude no (before -> after) | Engine no, Claude yes (before -> after) |
 |---|---|---|---|---|---|
-| Luiz | 946 | 91% | 91% | 14 -> 14 | 75 -> 75 |
+| Profile B | 946 | 91% | 91% | 14 -> 14 | 75 -> 75 |
 | Gediael | 529 | 86% | 86% | 30 -> 30 | 45 -> 45 |
-| Thiago | 754 | 80% | 89% | 14 -> 37 | 139 -> 46 |
+| Profile C | 754 | 80% | 89% | 14 -> 37 | 139 -> 46 |
 
-Thiago: the related tracks turn 93 "engine no, Claude yes" into agreements (45 data science/ML jobs, 36 AI jobs,
+Profile C: the related tracks turn 93 "engine no, Claude yes" into agreements (45 data science/ML jobs, 36 AI jobs,
 12 with both or with Backend) and add 23 "engine yes, Claude no" (group 2 below). Net: 80% -> 89%.
 
-Wanted tracks the engine reads from the profiles: Luiz: Analytics Engineering, Análise de Dados e BI, Arquitetura,
-Ciência de Dados e ML, Engenharia de Dados, IA e Agentes. Thiago: Analytics Engineering, Análise de Dados e BI,
+Wanted tracks the engine reads from the profiles: Profile B: Analytics Engineering, Análise de Dados e BI, Arquitetura,
+Ciência de Dados e ML, Engenharia de Dados, IA e Agentes. Profile C: Analytics Engineering, Análise de Dados e BI,
 Arquitetura, Engenharia de Dados. Gediael: none of his disagreements comes from the track rule.
 
 ## Disagreements after the related tracks, by rule
 
 247 in all: 81 where the engine says yes and Claude no, 166 the other way.
 
-### 1. `track`: engine no, Claude yes (121: Luiz 75, Thiago 46)
+### 1. `track`: engine no, Claude yes (121: Profile B 75, Profile C 46)
 
 The job's track is not one the profile wants nor a neighbor of one; Claude accepted it as close enough.
 
-- **Backend** (Luiz 51, Thiago 26, plus 5 with Backend and another track). Software engineering jobs with data or
+- **Backend** (Profile B 51, Profile C 26, plus 5 with Backend and another track). Software engineering jobs with data or
   Python work; Claude calls them "correlata ao perfil de dados".
   - "Evergreen - FDE Brazil (Sr. Forward Deployed Engineer)" (Databricks)
   - "Engenheiro de Software - Sênior (Construção base de dados)" (V.tal)
   - "Analista de Sistemas Pleno" (Buckler Group)
   - "Pessoa Desenvolvedora RPA Sênior (Python) | Híbrido| Maringá ou Porto Alegre" (Zallpy Digital)
   - "Desenvolvedor(a) Sênior de Research e Dados de Mercado | Digital Equites" (BTG Pactual)
-- **Outras áreas** (Luiz 14, Thiago 12). An exclusive "other" word in the title ("financeiro", "auxiliar",
+- **Outras áreas** (Profile B 14, Profile C 12). An exclusive "other" word in the title ("financeiro", "auxiliar",
   "pre-sales", "auditoria", "marketing") wins over the data or AI part.
   - "Analista de IA - Aplicada ao Mercado Financeiro" (KPMG)
   - "Analista Financeiro - Power BI" (Cushman & Wakefield)
   - "Pre-Sales Data and AI Architect" (Salesforce)
   - "Auxiliar em Tecnologia - ADI" (Grant Thornton Brasil)
   - "Consultor/Consultora Salesforce Marketing Cloud - Data Cloud" (Capgemini)
-- **Produto e Agilidade, Suporte de TI, Segurança, ERP, DevOps** (Luiz 7, Thiago 6): one to three each, where the
+- **Produto e Agilidade, Suporte de TI, Segurança, ERP, DevOps** (Profile B 7, Profile C 6): one to three each, where the
   description is BI or data work.
   - "AI Implementation Lead" (Jobgether)
   - "Assistente Suporte TI - Power BI" (Vivo Vita)
@@ -61,7 +61,7 @@ The job's track is not one the profile wants nor a neighbor of one; Claude accep
   - "ORACLE ERP/EPM-ANALISTA DE SISTEMAS FUNCIONAL" (Stefanini Group)
   - "Cloud Analyst - AWS" (EY)
 
-### 2. `related_track`: engine yes, Claude no (23: Thiago)
+### 2. `related_track`: engine yes, Claude no (23: Profile C)
 
 New with the related tracks. The title mentions AI as a second track ("| Atendimento IA", "(AI Driven)"), so the
 job counts as near a data track, but the main work is backend, full stack, security, product or operations.
@@ -72,10 +72,10 @@ job counts as near a data track, but the main work is backend, full stack, secur
 - "Senior AI Security Engineer"
 - "Assistente de CSC -  Monitoria de IA (Maringá/PR)" (Vitru Educação)
 
-### 3. `match`: engine yes, Claude no (58: Luiz 14, Gediael 30, Thiago 14)
+### 3. `match`: engine yes, Claude no (58: Profile B 14, Gediael 30, Profile C 14)
 
 Every rule passed. Causes, from Claude's reasons:
-- **Architecture is a wanted track** (Luiz and Thiago want "Arquiteto de Dados"), so any architect passes: software,
+- **Architecture is a wanted track** (Profile B and Profile C want "Arquiteto de Dados"), so any architect passes: software,
   security, cloud governance, solutions/pre-sales architects.
   - "Pessoa Arquiteta de Software Java SR" (Zallpy Digital)
   - "ARQUITETO DE SEGURANÇA DA INFORMAÇÃO" (Stefanini Group)
@@ -124,7 +124,7 @@ read the description as engineering work and accepted it.
 
 ## Questions for the owner
 
-1. Related tracks: keep the default (data <-> AI, both directions)? It is what moves Thiago from 80% to 89%.
+1. Related tracks: keep the default (data <-> AI, both directions)? It is what moves Profile C from 80% to 89%.
 2. Should a track the title only mentions on the side ("Backend | Atendimento IA") make a job related? Counting
    only the title's main track for `related` would remove most of group 2.
 3. Is Backend related to the data tracks? Claude says yes for 77 jobs (group 1), mostly software jobs with data

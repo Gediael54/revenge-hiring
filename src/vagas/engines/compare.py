@@ -48,6 +48,7 @@ class RuleGroup:
 @dataclass
 class ProfileReport:
     name: str
+    label: str = ""  # what the public run summary shows instead of the name
     total: int = 0
     agree: int = 0
     engine_yes_claude_no: list[Disagreement] = field(default_factory=list)
@@ -79,7 +80,7 @@ def compare(perfil, rows: list[dict], match: MatchSettings | None = None,
             catalog: Catalog | None = None) -> ProfileReport:
     match = match or MatchSettings()
     catalog = catalog or active_catalog()
-    report = ProfileReport(perfil.nome)
+    report = ProfileReport(perfil.nome, perfil.label)
     for row in rows:
         if not claude_decided(row):
             continue
@@ -118,10 +119,6 @@ def rule_groups(cases: list[Disagreement], examples: int = 5) -> list[RuleGroup]
     return sorted(groups, key=lambda g: (-g.count, g.rule))
 
 
-def first_name(name: str) -> str:
-    return (name or "").split(" ")[0]
-
-
 def as_markdown(reports: list[ProfileReport], limit: int = 40) -> str:
     """The agreement table, then, per profile, the disagreements grouped by the engine rule."""
     md = ["| Perfil | Vagas | Concordância | Motor sim, Claude não | Motor não, Claude sim |", "|---|---|---|---|---|"]
@@ -142,12 +139,12 @@ def as_markdown(reports: list[ProfileReport], limit: int = 40) -> str:
 
 
 def as_summary(reports: list[ProfileReport]) -> str:
-    """The agreement table and the disagreement counts by rule, for the CI run summary: first names only, no job
+    """The agreement table and the disagreement counts by rule, for the CI run summary: profile codes only, no job
     titles or companies."""
     md = ["### Motor x Claude (passo 2)", "",
           "| Perfil | Vagas | Concordância | Motor sim, Claude não | Motor não, Claude sim |", "|---|---|---|---|---|"]
     for r in reports:
-        md.append(f"| {first_name(r.name)} | {r.total} | {r.agreement}% | {len(r.engine_yes_claude_no)} "
+        md.append(f"| {r.label} | {r.total} | {r.agreement}% | {len(r.engine_yes_claude_no)} "
                   f"| {len(r.engine_no_claude_yes)} |")
     md.append("")
     for r in reports:
@@ -155,5 +152,5 @@ def as_summary(reports: list[ProfileReport]) -> str:
                                ("motor não, Claude sim", r.engine_no_claude_yes)):
             if cases:
                 rules = ", ".join(f"{g.rule} {g.count}" for g in rule_groups(cases))
-                md.append(f"- {first_name(r.name)}, {heading}: {rules}")
+                md.append(f"- {r.label}, {heading}: {rules}")
     return "\n".join(md) + "\n"

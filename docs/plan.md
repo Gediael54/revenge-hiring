@@ -38,17 +38,17 @@ Measured on 2026-12-16 over 1,744 jobs already decided by Claude, using only the
 
 | Profile | Agreement | Engine says yes, Claude no | Engine says no, Claude yes |
 |---|---|---|---|
-| Luiz | 91% | 12 | 62 |
-| Thiago | 80% | 10 | 101 |
+| Profile B | 91% | 12 | 62 |
+| Profile C | 80% | 10 | 101 |
 | Gediael | 77% | 84 | 6 |
 
 Why they differ:
-1. **"Funções correlatas".** Thiago asks for data analysis/engineering/BI "and related roles"; Claude accepted
+1. **"Funções correlatas".** Profile C asks for data analysis/engineering/BI "and related roles"; Claude accepted
    101 AI, ML and data science jobs that the track rule refuses. **Decision:** which tracks are related to which
    (stored as `track_neighbors`, so it is data, not code).
 2. **Eliminatory rules the engine skips without a structured profile.** Most of Gediael's 84: hybrid outside the
    accepted city, must live abroad, affirmative job for another group, pre-sales, BI area the person does not want.
-   Thiago has no structured profile, so every job went to Claude.
+   Profile C has no structured profile, so every job went to Claude.
 3. **Rule gaps.** "Data Center Engineer" falls into BI through the generic "data" rule; "Analista Financeiro -
    Power BI" counts as a tech role.
 
@@ -58,7 +58,7 @@ Tasks:
 - [x] Decide the neighbors (1) with the owner (2026-12-21): data <-> AI related (kept); only the job's main track
       makes it related (a side "| IA" does not); "Arquitetura" means data architecture (data architect titles are
       Engenharia de Dados, other architects no longer serve data profiles). "Backend related to data" was approved,
-      measured and dropped with the owner: Luiz 91% -> 80%, Thiago 90% -> 72%. Result: Luiz 91%, Thiago 89% -> 90%,
+      measured and dropped with the owner: Profile B 91% -> 80%, Profile C 90% -> 72%. Result: Profile B 91%, Profile C 89% -> 90%,
       Gediael 86% (`20261221100000_track_decisions.sql`)
 - [x] The engine decides for every profile, with or without a structured profile, behind `ai.decision`
       (2026-12-16): track rule + eliminatory rules (closed, abroad, work mode, salary, unwanted title and track);
@@ -69,7 +69,7 @@ Tasks:
       nothing). Patterns are data: `affirmative_groups`, `match_settings`
       (`20261221110000_city_and_affirmative_rules.sql`); 71 reserved titles among 3,268 production jobs, no false
       positive. Until each person declares their groups, the 18 exclusive jobs Claude accepted count as
-      disagreements (Gediael 86% -> 85%, Thiago 90% -> 89%)
+      disagreements (Gediael 86% -> 85%, Profile C 90% -> 89%)
 - [x] Then (decided 2026-12-21): `ai.triage`/`ai.enrichment` false (the engines decide and read the fields; Claude
       writes only the resume and "Sobre Mim"); `scripts/redecide_jobs.py --only-new` re-decides only the jobs
       still in status "Nova" (dry run on production: 251 of 1,705 leave Nova)
@@ -79,7 +79,7 @@ Tasks:
 - [x] Run in CI as a report: step in `.github/workflows/robo.yml` writes the agreement table to the run summary
       (first names and counts only; never fails the run; says so while production lacks the track tables)
 - [x] Disagreement report against production: [research/match-disagreements-2026-12-17.md](research/match-disagreements-2026-12-17.md)
-      (Thiago 80% -> 89% with the related tracks; Luiz 91%, Gediael 86%)
+      (Profile C 80% -> 89% with the related tracks; Profile B 91%, Gediael 86%)
 - [ ] Review the disagreements with Gediael; each accepted case becomes a unit test
 - [ ] Target: every disagreement either fixed or accepted as the engine being right; then `ai.triage: false` and
       `ai.enrichment: false`, and re-decide the stored jobs with the engine (status and reason)
@@ -88,7 +88,7 @@ Tasks:
 
 Decided on 2026-12-16: each account has exactly one profile, created at sign-up and edited in "Meu perfil"; the
 profiles list, the profile selector and "new profile" leave the site; the menu entry becomes "Publicações do
-LinkedIn" (step 6). Gediael, Luiz and Thiago keep their accounts and data.
+LinkedIn" (step 6). Gediael, Profile B and Profile C keep their accounts and data.
 
 - [x] Migration: `perfis.dono` unique (check first that no account has two profiles)
   (`20261217100000_one_profile_per_account.sql`: stops with the list of accounts if any has two profiles; trigger
@@ -98,7 +98,7 @@ LinkedIn" (step 6). Gediael, Luiz and Thiago keep their accounts and data.
   (`/perfil` and `/perfil/base`; "Adicionar vaga" has no profile choice; branch `feature/one-profile-per-account`)
 - [x] Robot unchanged (it already loops over active profiles); `scripts/importar_perfil.py` fills the account's
   profile instead of creating one
-- [x] Apply the migration in production (`supabase db push` on deploy) and check Gediael, Luiz and Thiago have one
+- [x] Apply the migration in production (`supabase db push` on deploy) and check Gediael, Profile B and Profile C have one
   profile each before it runs (checked 2026-12-18: 3 profiles, one per account)
 
 ## Step 4 - Profile mapping engine (interview, raw data, resume per job) [#14, #15, #16, #17]

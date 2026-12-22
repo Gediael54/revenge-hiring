@@ -8,7 +8,7 @@ Only reads. The jobs and profiles come from the database named in --jobs-env, or
 (SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY) without it. The track rules come from the environment's database, or
 from --rules-json (an object with the rows of the five track tables, as PostgREST returns them), so rules not yet
 deployed can be measured against production jobs. The full report names people and companies: keep it out of the
-repository; the summary has only first names and counts. With --summary the script never fails: a database
+repository; the summary has only profile codes and counts. With --summary the script never fails: a database
 without the track tables yet gets a line saying so.
 """
 from __future__ import annotations

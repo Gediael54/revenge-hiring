@@ -483,7 +483,7 @@ Cada prompt roda **3 vezes** por candidato (seeds diferentes) = 75 imagens. Cust
 | Custo real | do `usage` / fatura | 10% |
 | Latência p50 / falhas | medido no script | 10% |
 
-- Avaliadores: Gediael, Luiz e Thiago, de forma cega, numa página simples que mostra as imagens embaralhadas.
+- Avaliadores: Gediael, Profile B e Profile C, de forma cega, numa página simples que mostra as imagens embaralhadas.
 - Cada imagem também passa pelo template com título sobreposto, para julgar o resultado final, não só o fundo.
 - Script do teste: Python, chama o Gateway e a Cloudflare, salva PNG + JSON (modelo, seed, custo, latência).
 - Vence quem tiver maior nota ponderada com custo <= US$ 0,03. Empate: o mais barato.

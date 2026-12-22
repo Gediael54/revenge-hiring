@@ -80,12 +80,11 @@ def test_rule_groups_largest_first_with_a_few_examples():
     assert cmp.rule_groups([]) == []
 
 
-def test_summary_has_first_names_and_counts_but_no_job_titles():
+def test_summary_has_profile_codes_and_counts_but_no_job_titles():
     rows = [_row("Data Engineer", False, requisitos="Python"), _row("React Developer", True)]
     r = cmp.compare(perfil_engines(cargos="Data Engineer", nao_quero="front-end"), rows, MatchSettings(tracks=track_rules()))
-    r.name = "Maria Silva"
+    r.name, r.label = "Maria Silva", "1a2b3c4d"
     md = cmp.as_summary([r, cmp.ProfileReport("")])
-    assert "| Maria | 2 | 0% | 1 | 1 |" in md and "|  | 0 | 100% | 0 | 0 |" in md
-    assert "- Maria, motor sim, Claude não: match 1" in md and "- Maria, motor não, Claude sim: unwanted_track 1" in md
-    assert "Silva" not in md and "React Developer" not in md and "Acme" not in md
-    assert cmp.first_name(None) == ""
+    assert "| 1a2b3c4d | 2 | 0% | 1 | 1 |" in md and "|  | 0 | 100% | 0 | 0 |" in md
+    assert "- 1a2b3c4d, motor sim, Claude não: match 1" in md and "- 1a2b3c4d, motor não, Claude sim: unwanted_track 1" in md
+    assert "Maria" not in md and "React Developer" not in md and "Acme" not in md

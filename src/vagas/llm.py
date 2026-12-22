@@ -70,11 +70,12 @@ def claude_json(
         try:
             saida = json.loads(proc.stdout)
         except json.JSONDecodeError:
-            ultimo_erro = (proc.stderr or proc.stdout)[-800:]
+            # never the output itself: it can hold the person's resume, and run logs are public
+            ultimo_erro = proc.stderr[-800:] or "saída que não é JSON"
             log.warning("saída inválida do claude (tentativa %d): %s", n + 1, ultimo_erro)
             continue
         if saida.get("is_error") or saida.get("structured_output") is None:
-            ultimo_erro = str(saida.get("result") or saida.get("subtype"))[:800]
+            ultimo_erro = str((saida.get("is_error") and saida.get("result")) or saida.get("subtype"))[:800]
             log.warning("claude falhou (tentativa %d): %s", n + 1, ultimo_erro)
             continue
         uso = saida.get("usage") or {}

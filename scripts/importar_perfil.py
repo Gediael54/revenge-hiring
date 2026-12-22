@@ -1,7 +1,7 @@
 """Preenche o perfil de um usuário no Supabase, a partir de um arquivo de perfil ou da planilha antiga do Gemini.
 
     # planilha antiga (abas "Meu Perfil" e "Vagas"): importa o perfil e as vagas, mantendo os status
-    python scripts/importar_perfil.py --email luiz@exemplo.com --nome Luiz --xlsx "Vagas de Analista de Dados.xlsx"
+    python scripts/importar_perfil.py --email ana@exemplo.com --nome Ana --xlsx "Vagas de Analista de Dados.xlsx"
 
     # arquivo de texto com o perfil, e as preferências do config/fontes.yaml
     python scripts/importar_perfil.py --email eu@exemplo.com --nome Gediael --perfil perfil.md

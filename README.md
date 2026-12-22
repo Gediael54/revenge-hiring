@@ -91,7 +91,7 @@ No painel, em *Authentication*:
 - *URL Configuration*: **Site URL** = endereço do site na Vercel; em **Redirect URLs** inclua `https://<site>/**`.
 - *Users → Invite user*: convide cada pessoa pelo e-mail (ou use o script de importação abaixo, que cria o usuário).
 - *Emails → SMTP Settings*: o e-mail padrão do Supabase só entrega para membros da organização e tem limite baixo
-  por hora. Para o Luiz e outras pessoas receberem o link de acesso, configure um SMTP próprio (Resend, Brevo ou o
+  por hora. Para outras pessoas receberem o link de acesso, configure um SMTP próprio (Resend, Brevo ou o
   Gmail com senha de app).
 
 Essas três configurações de login também estão em `supabase/config.toml`, bloco `[remotes.producao]`, e podem ser
@@ -100,7 +100,7 @@ aplicadas com `npx supabase@2 config push` (mostra a diferença e pede confirma�
 Importar quem já usava a planilha do Gemini (preenche o perfil da conta e traz as vagas, mantendo os status):
 ```bash
 set -a; . ./.env.producao; set +a
-python scripts/importar_perfil.py --email luiz@exemplo.com --nome Luiz --xlsx "Vagas de Analista de Dados.xlsx"
+python scripts/importar_perfil.py --email ana@exemplo.com --nome Ana --xlsx "Vagas de Analista de Dados.xlsx"
 python scripts/importar_perfil.py --email eu@exemplo.com --nome Gediael --perfil perfil-gediael.md
 ```
 

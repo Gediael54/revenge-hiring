@@ -1,6 +1,6 @@
 -- Step 2 of docs/plan.md, "funções correlatas": DEFAULT PENDING OWNER CONFIRMATION.
 --
--- Thiago asks for data analysis, data engineering and BI "and related roles"; Claude accepted 101 AI, ML and data
+-- Profile C asks for data analysis, data engineering and BI "and related roles"; Claude accepted 101 AI, ML and data
 -- science jobs the track rule refused (measured on 2026-12-16). Until the owner confirms which tracks are related,
 -- the default is: every data track (data analysis and BI, data engineering, analytics engineering) is 'related' to
 -- every AI track (data science and ML, AI and agents), in both directions. A related job still matches, with the
