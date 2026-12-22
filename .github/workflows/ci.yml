@@ -184,9 +184,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
-      - name: Publicar o site na Vercel
-        # the Vercel project builds the Next.js app from web/ (a deploy from the repository root finds no app directory)
-        working-directory: web
+      - name: Instalar a CLI da Vercel
         run: |
           # without the token the site would silently stay on an old version while CI shows green: fail instead
           if [ -z "$VERCEL_TOKEN" ]; then
@@ -194,18 +192,7 @@ jobs:
             exit 1
           fi
           npm install -g vercel@latest
-          vercel pull --yes --environment=production --token="$VERCEL_TOKEN"
-          vercel build --prod --token="$VERCEL_TOKEN"
-          vercel deploy --prebuilt --prod --token="$VERCEL_TOKEN" | tee deploy-url.txt
-      - name: Conferir que a produção está com este commit
-        run: |
-          # the page carries the commit it was built from (NEXT_PUBLIC_COMMIT in next.config.ts)
-          for i in $(seq 1 20); do
-            if curl -fsS https://revenge-hiring.vercel.app/login | grep -q "data-commit=\"${GITHUB_SHA::7}\""; then echo "produção em ${GITHUB_SHA::7}"; exit 0; fi
-            sleep 6
-          done
-          echo "::error::A produção não está servindo o commit ${GITHUB_SHA::7}"; exit 1
-
+      # the API goes first: the new site may call routes that only the new API has
       # vercel build installs the API's Python dependencies with uv, for the Python of api/.python-version
       - uses: actions/setup-python@v5
         if: env.VERCEL_API_PROJECT_ID != ''
@@ -223,3 +210,18 @@ jobs:
           vercel build --prod --token="$VERCEL_TOKEN"
           vercel deploy --prebuilt --prod --token="$VERCEL_TOKEN"
           curl -fsS --retry 10 --retry-delay 6 --retry-all-errors https://revenge-hiring-api.vercel.app/health
+      - name: Publicar o site na Vercel
+        # the Vercel project builds the Next.js app from web/ (a deploy from the repository root finds no app directory)
+        working-directory: web
+        run: |
+          vercel pull --yes --environment=production --token="$VERCEL_TOKEN"
+          vercel build --prod --token="$VERCEL_TOKEN"
+          vercel deploy --prebuilt --prod --token="$VERCEL_TOKEN" | tee deploy-url.txt
+      - name: Conferir que a produção está com este commit
+        run: |
+          # the page carries the commit it was built from (NEXT_PUBLIC_COMMIT in next.config.ts)
+          for i in $(seq 1 20); do
+            if curl -fsS https://revenge-hiring.vercel.app/login | grep -q "data-commit=\"${GITHUB_SHA::7}\""; then echo "produção em ${GITHUB_SHA::7}"; exit 0; fi
+            sleep 6
+          done
+          echo "::error::A produção não está servindo o commit ${GITHUB_SHA::7}"; exit 1

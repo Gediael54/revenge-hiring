@@ -12,6 +12,10 @@ from app.shared.db import Database
 from .base import Profile, to_text
 
 PROFILE_COLUMNS = "id,nome,perfil,perfil_estruturado,cargos,modalidades,salario_minimo,cidades_aceitas"
+FORM_COLUMNS = (
+    "id,nome,ativo,perfil,perfil_estruturado,cargos,nao_quero,modalidades,salario_minimo,beneficios_desejados,"
+    "termos_busca,palavras_incluir,palavras_excluir,max_vagas_dia,cidades_aceitas,grupos_afirmativos"
+)
 DEMAND_JOBS = 300  # how many collected jobs feed "technology the jobs ask for": the newest matching ones
 
 
@@ -19,6 +23,22 @@ def load_profile(db: Database, user_id: str) -> dict[str, Any] | None:
     """The account's profile row (each account has exactly one)."""
     rows = db.select("perfis", {"select": PROFILE_COLUMNS, "dono": f"eq.{user_id}", "limit": "1"})
     return rows[0] if rows else None
+
+
+def load_form(db: Database, user_id: str) -> tuple[dict[str, Any] | None, list[dict[str, Any]]]:
+    """The profile with every field "Meu perfil" edits, and the affirmative groups it offers."""
+    found = db.select_many(
+        {
+            "perfis": {"select": FORM_COLUMNS, "dono": f"eq.{user_id}", "limit": "1"},
+            "affirmative_groups": {"select": "id,label", "order": "position"},
+        }
+    )
+    return (found["perfis"][0] if found["perfis"] else None), found["affirmative_groups"]
+
+
+def save_form(db: Database, user_id: str, columns: Mapping[str, Any]) -> bool:
+    """False when the account has no profile."""
+    return bool(db.update("perfis", columns, {"dono": f"eq.{user_id}", "select": "id"}))
 
 
 def load_dictionary(db: Database) -> TechDictionary:

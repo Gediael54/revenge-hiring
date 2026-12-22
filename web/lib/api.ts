@@ -11,8 +11,8 @@ export const SIGNED_OUT = "Entre de novo para continuar.";
 /** `status`: the API's HTTP status (404: not found); absent when the API did not answer or nobody is signed in. */
 export type ApiResult<T> = { data: T; erro?: undefined } | { data?: undefined; erro: string; status?: number };
 
-/** GET without a body, POST with one; `method` for the others (PATCH saves part of a record). */
-export async function callApi<T>(path: string, body?: unknown, method?: "PATCH"): Promise<ApiResult<T>> {
+/** GET without a body, POST with one; `method` for the others (PATCH saves part of a record, PUT all of it). */
+export async function callApi<T>(path: string, body?: unknown, method?: "PATCH" | "PUT"): Promise<ApiResult<T>> {
   const supabase = await supabaseServidor();
   const {
     data: { session },

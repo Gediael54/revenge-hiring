@@ -1,7 +1,7 @@
 """The profile endpoints the site's server calls (BFF): Minha base (raw text and whole resumes), the
-interview's questions and answers. The site passes what the person typed, as typed; every rule (limits, which
-engine reads the text, what is saved) is here. A message for the person comes as a 422 ``detail``, in
-Portuguese."""
+interview's questions and answers, and the "Meu perfil" form. The site passes what the person typed, as typed;
+every rule (limits, which engine reads the text, what is saved) is here. A message for the person comes as a
+422 ``detail``, in Portuguese."""
 
 from __future__ import annotations
 
@@ -15,7 +15,9 @@ from app.shared.auth import CurrentUser
 from app.shared.db import Database, UserDatabase
 
 from . import store
+from .base import to_text
 from .document import is_document, read_document
+from .form import WORK_MODES, FormError, ProfileForm, read_form, read_sections
 from .interview import (
     answer_question,
     build_questions,
@@ -32,6 +34,7 @@ from .organizer import organize
 
 router = APIRouter(prefix="/profiles", tags=["profiles"])
 
+NO_PROFILE = "Perfil não encontrado."
 MAX_TEXT = 20000
 ANSWER_MARK = re.compile(r"^\[#.+?\s+\w+\]")  # names a story id or "exp:<name>", and a name has spaces
 
@@ -43,8 +46,61 @@ def _say(message: str, code: int = status.HTTP_422_UNPROCESSABLE_CONTENT) -> HTT
 def _profile(db: Database, user_id: str) -> dict[str, Any]:
     row = store.load_profile(db, user_id)
     if row is None:
-        raise _say("Perfil não encontrado.", status.HTTP_404_NOT_FOUND)
+        raise _say(NO_PROFILE, status.HTTP_404_NOT_FOUND)
     return row
+
+
+class MyProfile(BaseModel):
+    """``profile``: the row, its sections always filled in (read from the text on an old profile)."""
+
+    profile: dict[str, Any]
+    work_modes: list[str]
+    affirmative_groups: list[dict[str, Any]]
+
+
+@router.get("/me")
+def my_profile(user: CurrentUser, db: UserDatabase) -> MyProfile:
+    """The account's only profile and the options its form offers."""
+    row, groups = store.load_form(db, user.id)
+    if row is None:
+        raise _say(NO_PROFILE, status.HTTP_404_NOT_FOUND)
+    return MyProfile(
+        profile={**row, "perfil_estruturado": profile_state(row).base},
+        work_modes=list(WORK_MODES),
+        affirmative_groups=groups,
+    )
+
+
+class Saved(BaseModel):
+    message: str
+
+
+@router.put("/me")
+def save_my_profile(body: ProfileForm, user: CurrentUser, db: UserDatabase) -> Saved:
+    try:
+        columns = read_form(body)
+    except FormError as e:
+        raise _say(str(e)) from e
+    if not store.save_form(db, user.id, columns):
+        raise _say(NO_PROFILE, status.HTTP_404_NOT_FOUND)
+    return Saved(message="Perfil salvo.")
+
+
+class Sections(BaseModel):
+    sections: str
+
+
+class ProfileText(BaseModel):
+    text: str
+
+
+@router.post("/text")
+def profile_text(body: Sections, user: CurrentUser) -> ProfileText:
+    """The text the robot reads for these sections, before they are saved."""
+    try:
+        return ProfileText(text=to_text(read_sections(body.sections)))
+    except FormError as e:
+        raise _say(str(e)) from e
 
 
 class RawText(BaseModel):

@@ -12,9 +12,6 @@ export const STATUS = [
 ] as const;
 export type Status = (typeof STATUS)[number];
 
-export const MODALIDADES = ["Remoto", "Híbrido", "Presencial"] as const;
-export type Modalidade = (typeof MODALIDADES)[number];
-
 export type Contato = { texto: string; url?: string };
 export type Competencia = { categoria: string; itens: string };
 export type Experiencia = {
@@ -103,13 +100,11 @@ export type Perfil = {
   id: string;
   nome: string;
   ativo: boolean;
-  /** Texto que o robô lê (gerado a partir de perfil_estruturado pelo site). */
-  perfil: string;
-  /** Seções do Meu Perfil; null em perfis antigos, que só têm o texto. */
-  perfil_estruturado: PerfilEstruturado | null;
+  /** The sections, always complete: the API reads an old text-only profile into them. */
+  perfil_estruturado: PerfilEstruturado;
   cargos: string;
   nao_quero: string;
-  modalidades: Modalidade[];
+  modalidades: string[];
   salario_minimo: number;
   beneficios_desejados: string;
   termos_busca: string[];
@@ -124,6 +119,9 @@ export type Perfil = {
 
 /** A row of affirmative_groups, for the profile screen. */
 export type AffirmativeGroup = { id: string; label: string };
+
+/** "Meu perfil" as the API sends it (GET /profiles/me): the profile and the options of its form. */
+export type MyProfile = { profile: Perfil; work_modes: string[]; affirmative_groups: AffirmativeGroup[] };
 
 /** The filters' fixed options, in the API's order (GET /jobs). */
 export type JobOptions = {

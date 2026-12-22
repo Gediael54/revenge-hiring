@@ -2,7 +2,8 @@
 
 import ListaConquistas from "@/components/ListaConquistas";
 import HelpTip from "@/components/HelpTip";
-import { useMemo, useState } from "react";
+import { useEffect, useState } from "react";
+import { profileText } from "@/app/acoes";
 import { BotoesItem, Campo, ListaTextos, Secao } from "@/components/PecasEditor";
 import { mover } from "@/lib/curriculo";
 import {
@@ -11,7 +12,6 @@ import {
   novoGrupoSkills,
   novoIdioma,
   novoProjeto,
-  paraTexto,
   type Contatos,
   type PerfilEstruturado,
 } from "@/lib/perfil";
@@ -35,12 +35,13 @@ const CONTATOS: { chave: keyof Contatos; rotulo: string; tipo?: "email" | "tel" 
 const Contagem = ({ n }: { n: number }) => (n ? <span className="suave font-normal"> ({n})</span> : null);
 
 /**
- * Editor do "Meu Perfil" em seções. Fica dentro do formulário do perfil e entrega dois campos escondidos:
- * perfil_estruturado (JSON das seções) e perfil (o texto que o robô lê, gerado por paraTexto).
+ * Editor do "Meu Perfil" em seções. Fica dentro do formulário do perfil e entrega um campo escondido,
+ * perfil_estruturado (JSON das seções). O texto que o robô lê é escrito pela API.
  */
 export default function EditorMeuPerfil({ inicial }: { inicial: PerfilEstruturado }) {
   const [p, setP] = useState<PerfilEstruturado>(inicial);
-  const texto = useMemo(() => paraTexto(p), [p]);
+
+  const sections = JSON.stringify(p);
 
   const mudar = (parcial: Partial<PerfilEstruturado>) => setP((atual) => ({ ...atual, ...parcial }));
 
@@ -71,8 +72,7 @@ export default function EditorMeuPerfil({ inicial }: { inicial: PerfilEstruturad
 
   return (
     <div className="space-y-3">
-      <input type="hidden" name="perfil_estruturado" value={JSON.stringify(p)} />
-      <input type="hidden" name="perfil" value={texto} />
+      <input type="hidden" name="perfil_estruturado" value={sections} />
 
       <Secao titulo="Contatos">
         <div className="grid gap-3 sm:grid-cols-2">
@@ -249,16 +249,36 @@ export default function EditorMeuPerfil({ inicial }: { inicial: PerfilEstruturad
         />
       </Secao>
 
-      <details className="painel-leve p-4">
-        <summary className="cursor-pointer text-[15px] font-semibold">Avançado: ver o texto que o robô lê</summary>
-        <p className="suave mb-2 mt-2 text-xs">Gerado a partir das seções acima. Para mudar, edite as seções.</p>
-        <pre
-          aria-label="Texto que o robô lê"
-          className="campo m-0 whitespace-pre-wrap break-words font-mono text-xs"
-        >
-          {texto || "(vazio)"}
-        </pre>
-      </details>
+      <RobotText sections={sections} />
     </div>
+  );
+}
+
+const PREVIEW_DELAY_MS = 400; // waits for a pause in the typing before asking for the text again
+
+/** The text the robot reads for the sections on the screen, asked of the API while the box is open. */
+function RobotText({ sections }: { sections: string }) {
+  const [open, setOpen] = useState(false);
+  const [preview, setPreview] = useState<{ text?: string; erro?: string }>({});
+  useEffect(() => {
+    if (!open) return;
+    let current = true;
+    const timer = setTimeout(async () => {
+      const answer = await profileText(sections);
+      if (current) setPreview(answer); // an answer about older sections is ignored
+    }, PREVIEW_DELAY_MS);
+    return () => {
+      current = false;
+      clearTimeout(timer);
+    };
+  }, [open, sections]);
+  return (
+    <details className="painel-leve p-4" onToggle={(e) => setOpen(e.currentTarget.open)}>
+      <summary className="cursor-pointer text-[15px] font-semibold">Avançado: ver o texto que o robô lê</summary>
+      <p className="suave mb-2 mt-2 text-xs">Gerado a partir das seções acima. Para mudar, edite as seções.</p>
+      <pre aria-label="Texto que o robô lê" className="campo m-0 whitespace-pre-wrap break-words font-mono text-xs">
+        {preview.erro ?? (preview.text === undefined ? "Carregando…" : preview.text || "(vazio)")}
+      </pre>
+    </details>
   );
 }
