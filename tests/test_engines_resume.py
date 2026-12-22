@@ -10,7 +10,7 @@ from vagas import curriculo_pdf
 from vagas.engines import extract_fields, job_skills
 from app.modules import profiles as prof
 from vagas.engines.about_me import MAX_CHARS, write_about_me
-from vagas.engines.resume import MAX_BULLETS, build_resume, compose_achievement, job_wording, skill_match
+from vagas.engines.resume import build_resume, compose_achievement, job_wording, skill_match
 
 FIX = Path(__file__).parent / "fixtures" / "engines"
 PT_JOB = (FIX / "vaga_pt_dados.txt").read_text(encoding="utf-8")
@@ -86,21 +86,21 @@ def test_missing_skills_never_in_the_resume():
 
 def test_skills_with_job_keywords_go_first_and_other_categories_fill_up():
     ai = _resume("Senior AI Engineer", EN_JOB)
-    assert [c["categoria"] for c in ai["competencias"]][:2] == ["Linguagens e Bancos", "Agentes de IA"]
-    assert ai["competencias"][1]["itens"] == "LLM, Anthropic Claude, tool calling, MCP, orquestração multiagente"
+    assert [c["categoria"] for c in ai["competencias"]][:2] == ["Agentes de IA", "Linguagens e Bancos"]
+    assert ai["competencias"][0]["itens"] == "Anthropic Claude, tool calling, servidores MCP, orquestração multiagente"
     data = _resume("Engenheiro de Dados", PT_JOB)
-    assert data["competencias"][1] == {"categoria": "Engenharia de Dados",
-                                       "itens": "Airflow, Git, CI/CD, Databricks, dbt, Spark, arquitetura Medallion"}
+    assert data["competencias"][0] == {"categoria": "Engenharia de Dados",
+                                       "itens": "Apache Airflow, dbt, Git, CI/CD, Spark, arquitetura Medallion"}
+    assert data["competencias"][1]["itens"].startswith("Python (Pandas, Polars, DuckDB), ")  # the person's own item
 
 
-def test_skill_only_in_achievements_gets_a_track_or_other_category():
+def test_skills_only_in_achievements_get_a_group_of_their_own():
     data = {"skills": [{"categoria": "Linguagens", "itens": "Python"}],
             "experiencias": [{"cargo": "Dev", "conquistas": [{"resultado": "Criei agentes", "tecnologias": ["LangGraph", "Temporal"]}]}]}
     job = _job("AI Engineer", "Requisitos:\n- Python, LangGraph e Temporal")
     cv = build_resume(data, job, _fields(job))
     assert cv["competencias"] == [{"categoria": "Linguagens", "itens": "Python"},
-                                  {"categoria": "Engenharia de IA e Agentes", "itens": "LangGraph"},
-                                  {"categoria": "Outras competências", "itens": "Temporal"}]
+                                  {"categoria": "Outras competências", "itens": "LangGraph, Temporal"}]
 
 
 # ---------------- achievements ----------------
@@ -130,6 +130,8 @@ def test_compose_achievement_variants():
     already = _story(resultado="Criei APIs", acao="usando FastAPI", tecnologias=["FastAPI", "Postgres"])
     assert compose_achievement(already, ["PostgreSQL", "FastAPI"]) == "Criei APIs, usando FastAPI e PostgreSQL."
     english = _story(resultado="Cut latency", metrica="by 40%", acao="rewriting the cache", tecnologias=["Redis"])
+    has_with = _story(acao="Montei a carga com cuidado", tecnologias=["Python"])
+    assert compose_achievement(has_with, ["Python"]) == "Montei a carga com cuidado, usando Python."
     assert compose_achievement(english, ["Redis"], "en") == "Cut latency by 40%, rewriting the cache with Redis."
     only_tags = _story(acao="Monitorei", tecnologias=[])
     assert compose_achievement(only_tags, []) == "Monitorei."
@@ -198,7 +200,7 @@ def test_subtitle_and_summary_follow_the_job_language():
     en = _resume("Senior AI Engineer", EN_JOB)
     assert pt["subtitulo"] == "Engenharia de Dados | Python · Pandas · Polars"
     assert en["subtitulo"] == "AI Engineering & Agents | Python · LLM · APIs"
-    assert pt["resumo"].endswith("Experiência prática com Python, Pandas, Polars, Airflow e Git.")
+    assert pt["resumo"].endswith("Experiência prática com Python, Pandas, Polars, Git e CI/CD.")
     assert en["resumo"].endswith("Hands-on experience with Python, LLM, APIs, Anthropic Claude and Docker.")
     assert en["resumo"].startswith("Engenheira de dados com foco")  # profile content is not translated
 
@@ -213,7 +215,7 @@ def test_at_most_five_bullets_and_sparse_profile():
     data["projetos"].append({"nome": "", "descricao": "Script sem nome", "link": ""})
     data["contatos"].update(linkedin="https://www.linkedin.com/in/x/", email="", portfolio="maria.dev")
     cv = _resume("Engenheiro de Dados", PT_JOB, data)
-    assert len(cv["experiencias"][0]["topicos"]) == MAX_BULLETS
+    assert len(cv["experiencias"][0]["topicos"]) == 5
     assert len(cv["experiencias"]) == 2 and len(cv["formacao"]) == 2 and len(cv["idiomas"]) == 2
     assert {"texto": "linkedin.com/in/x", "url": "https://www.linkedin.com/in/x/"} in cv["contatos"]
     assert {"texto": "maria.dev", "url": "https://maria.dev"} in cv["contatos"]
@@ -285,8 +287,8 @@ def test_generic_term_keeps_its_version_and_relevant_categories_fill_up():
     data = {"skills": [{"categoria": "Linguagens", "itens": "Python"}, {"categoria": "Cloud", "itens": "AWS, GCP"},
                        {"categoria": "Front", "itens": "React"}]}
     cv = _resume("Dev", text, data)
-    # AWS is not asked (it is in the intro) but the job mentions it: its category joins; Front does not
-    assert cv["competencias"] == [{"categoria": "Linguagens", "itens": "Python"}, {"categoria": "Cloud", "itens": "AWS, GCP"}]
+    # what the job asks goes first; the person's other groups fill the room left
+    assert [c["itens"] for c in cv["competencias"]] == ["Python", "AWS, GCP", "React"]
 
 
 def test_competencies_never_add_a_version_the_profile_lacks():

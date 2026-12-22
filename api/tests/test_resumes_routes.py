@@ -20,7 +20,7 @@ def test_the_resume_is_built_from_the_stories_and_saved(api: TestClient, db_tabl
     api.post("/profiles/raw-text", json={"text": f"{HEADING}\n{STORY}"})
     r = api.post("/resumes/from-stories", json={"job_id": 7})
     resume = r.json()["resume"]
-    assert resume["subtitulo"] == "Data Engineer | Python · Airflow"
+    assert resume["subtitulo"] == "Engenharia de Dados | Python · Airflow"
     assert resume["experiencias"][0]["topicos"][0].startswith("Reduzi o fechamento")
     assert db_tables["vagas"][0]["curriculo_editado"] == resume
 

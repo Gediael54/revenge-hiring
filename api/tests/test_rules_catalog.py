@@ -9,6 +9,7 @@ import pytest
 from app.modules.rules import (
     CATALOG_TABLES,
     Catalog,
+    TechDictionary,
     Vocabulary,
     VocabularyNotInstalledError,
     active_catalog,
@@ -22,6 +23,7 @@ from app.modules.rules import text as text_module
 from .rules_samples import GROUPS, area, build, catalog
 
 MIXED = "Misto"
+CATALOG_ROWS = Path(__file__).parent / "fixtures" / "catalog_rows.json"
 
 
 def test_normalize_title() -> None:
@@ -144,6 +146,13 @@ def test_from_rows_orders_by_position() -> None:
     assert cat.vocabulary.key("Go Lang") == "golang"
     assert cat.vocabulary.forms("golang") == ("golang", "go lang")
     assert cat.vocabulary.forms("rust") == ("rust",)
+
+
+def test_the_catalog_gives_the_dictionary_of_its_tables() -> None:
+    rows = json.loads(CATALOG_ROWS.read_text(encoding="utf-8"))
+    cat = Catalog.from_rows(rows)
+    assert cat.dictionary == TechDictionary.from_rows(rows)
+    assert cat.dictionary is cat.dictionary  # built once
 
 
 def test_the_seed_snapshot_has_every_table() -> None:
