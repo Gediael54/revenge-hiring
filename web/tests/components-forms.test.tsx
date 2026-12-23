@@ -79,14 +79,13 @@ describe("FormPedido", () => {
   it("sends the job to the robot for the account's only profile, with no profile choice", async () => {
     const pending = deferred();
     adicionarPedido.mockReturnValueOnce(pending.promise).mockResolvedValueOnce({ erro: "Informe o link ou a descrição." });
-    render(<FormPedido perfilId="p1" />);
+    render(<FormPedido />);
     expect(screen.queryByRole("combobox")).toBeNull();
     fireEvent.change(screen.getByLabelText("Link da vaga"), { target: { value: "https://vaga.com/1" } });
 
     await submit(screen.getByRole("button", { name: "Enviar para o robô" }));
     expect(screen.getByRole("button", { name: "Enviando…" }).hasAttribute("disabled")).toBe(true);
     const fd = lastForm(adicionarPedido);
-    expect(fd.get("perfil_id")).toBe("p1");
     expect(fd.get("url")).toBe("https://vaga.com/1");
     await act(async () => pending.finish({ ok: "Pedido enviado." }));
     expect(screen.getByRole("status").textContent).toContain("Pedido enviado.");
@@ -101,7 +100,7 @@ describe("FormSite", () => {
     const pending = deferred();
     adicionarSite
       .mockReturnValueOnce(pending.promise)
-      .mockResolvedValueOnce({ ok: "Site salvo, mas a página não parece listar vagas." })
+      .mockResolvedValueOnce({ ok: "Site salvo, mas a página não parece listar vagas.", warning: true })
       .mockResolvedValueOnce({ erro: "A página não abriu." });
     const { container } = render(<FormSite empresas={["Itaú", "Nubank"]} />);
     expect([...container.querySelectorAll("datalist option")].map((o) => o.getAttribute("value"))).toEqual(["Itaú", "Nubank"]);

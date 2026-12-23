@@ -277,9 +277,15 @@ Built on branch `feature/posts-engine` (2026-12-16), details in `docs/posts.md`;
          options), `PUT /profiles/me` (the form as typed; limits and messages in `profiles/form.py`) and
          `POST /profiles/text` (the text the robot reads, for the preview). The site's text format, normalization
          and form validation are deleted; `lib/perfil.ts` keeps the shapes and the live preview of a story's line
-   - [ ] Still in the site: filtering and sorting the list in the browser (`lib/vagas.ts`, `lib/busca.ts` field
-         search like `empresa:itaú`) over the API's labels; the resume editor's cleanup (`lib/curriculo.ts`); jobs
-         added by hand and career sites (`adicionarPedido`, `adicionarSite`) written straight to the database
+   - [x] Jobs added by hand and career sites (2026-12-23): `/job-requests` (`jobs`) and `/career-sites`
+         (`collection`), GET, POST and DELETE; both screens read and write through them. The words that say a page
+         lists jobs are the table `career_page_signs`; the guard against internal addresses now also checks what
+         the host resolves to and every redirect. `lib/careerSites.ts`, `formulario.ts`, `github.ts` deleted
+   - [ ] Still in the site: the resume editor's cleanup (`lib/curriculo.ts`); deleting an entry of Minha base
+         (`apagarEntrada`)
+   - [ ] **Decision:** filtering and sorting the list (`lib/vagas.ts`, `lib/busca.ts`) in the API. Measured on
+         2026-12-23 with 3,000 synthetic jobs: labelling them takes 1.4 s and the answer has 3.5 MB, so one
+         request per filter click would turn an instant filter into seconds unless the labels are stored
 10. collection, resumes and content modules [#27]
 11. English everywhere: tables and columns renamed by migrations (`vagas.frente`, `perfis`, ...) [#28]
 

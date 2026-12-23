@@ -72,6 +72,17 @@ def _sort_key(column: str, row: Mapping[str, Any]) -> tuple[bool, Any]:
     return (cell is None, cell if isinstance(cell, int | float) else str(cell))
 
 
+def _refused(table: str, row: Mapping[str, Any], rows: list[dict[str, Any]]) -> str | None:
+    """Postgres' code when a check or unique constraint of the migrations refuses the new row."""
+    if table == "pedidos" and not row["url"] and len(row["descricao"]) < 50:
+        return "23514"
+    if table == "sites_carreira" and len(row["empresa"]) > 80:
+        return "23514"
+    if table == "sites_carreira" and any(r["url"] == row["url"] for r in rows):
+        return "23505"
+    return None
+
+
 class FakePostgrest:
     def __init__(self, tables: dict[str, list[dict[str, Any]]]) -> None:
         self.tables = tables
@@ -79,7 +90,7 @@ class FakePostgrest:
         self.statuses = seeded_job_statuses()
         self.down = False
 
-    def __call__(
+    def __call__(  # noqa: PLR0911 - one answer per method
         self, method: str, url: str, headers: Mapping[str, str], body: bytes | None
     ) -> tuple[int, bytes]:
         parsed = urllib.parse.urlparse(url)
@@ -90,7 +101,11 @@ class FakePostgrest:
             return 503, b"upstream unavailable"
         rows = self.tables.setdefault(table, [])
         if method == "POST":
-            rows.append(json.loads(body or b"{}"))
+            row = json.loads(body or b"{}")
+            refused = _refused(table, row, rows)
+            if refused:
+                return 409, json.dumps({"code": refused}).encode()
+            rows.append(row)
             return 201, b""
         special = {k: query.pop(k) for k in ("select", "order", "limit", "offset", "search") if k in query}
         found = [r for r in rows if _matches(r, query)]
@@ -101,6 +116,9 @@ class FakePostgrest:
                 for r in found
                 if all(w in f"{r.get('titulo')} {r.get('requisitos')}".lower() for w in words)
             ]
+        if method == "DELETE":
+            rows[:] = [r for r in rows if r not in found]
+            return 200, json.dumps(found).encode()
         if method == "PATCH":
             values = json.loads(body or b"{}")
             if table == "vagas" and "status" in values and values["status"] not in self.statuses:

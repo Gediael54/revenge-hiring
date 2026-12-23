@@ -109,9 +109,10 @@ python scripts/importar_perfil.py --email eu@exemplo.com --nome Gediael --perfil
 npx vercel login
 cd web && npx vercel link        # projeto "revenge-hiring", Root Directory = web
 ```
-Variáveis do projeto (Production): `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` e, para disparar o
-robô na hora, `GITHUB_REPOSITORIO=Gediael54/revenge-hiring` e `GITHUB_TOKEN` (token *fine-grained* só deste
-repositório, permissão **Actions: Read and write**).
+Variáveis do projeto (Production): `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` e `API_URL`.
+Para disparar o robô na hora em que alguém adiciona uma vaga, no projeto da **API**:
+`ROBOT_REPOSITORY=Gediael54/revenge-hiring` e `ROBOT_GITHUB_TOKEN` (token *fine-grained* só deste repositório,
+permissão **Actions: Read and write**).
 
 ### 3. GitHub (Settings → Secrets and variables → Actions)
 | Secret | Para quê |

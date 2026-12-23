@@ -6,11 +6,10 @@ import { useServerForm } from "@/components/useServerForm";
 import { adicionarPedido, type Retorno } from "@/app/acoes";
 
 /** A job seen outside the robot's sources, for the account's only profile. */
-export default function FormPedido({ perfilId }: { perfilId: string }) {
+export default function FormPedido() {
   const [estado, acao, pendente] = useServerForm<Retorno>(adicionarPedido, {});
   return (
     <form onSubmit={acao} className="painel formulario grid gap-3.5 p-5 sm:grid-cols-2">
-      <input type="hidden" name="perfil_id" value={perfilId} />
       <label className="text-sm sm:col-span-2">
         Link da vaga
         <input name="url" type="url" placeholder="https://…" className="campo mt-1" />

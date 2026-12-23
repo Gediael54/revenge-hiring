@@ -21,7 +21,7 @@ No credential is ever committed. `.env`, `.env.producao` and `web/.env*` (except
 | `SUPABASE_JWT_SECRET` | Legacy HS256 secret. Production signs user tokens with an asymmetric key (ES256, public keys in `<SUPABASE_URL>/auth/v1/.well-known/jwks.json`), so production needs no secret | Local only: the local Supabase's throwaway secret, read by the CI integration job and API tests. **Never** in the Vercel env of `revenge-hiring-api` (it would make the API accept HS256 tokens) | API in local/CI only (`api/app/shared/auth.py`), integration tests |
 | `VERCEL_API_PROJECT_ID` | Which Vercel project receives the API | GitHub secret (**to create**) | CI deploy job (step 5 of `docs/plan.md`) |
 | `CLAUDE_CODE_OAUTH_TOKEN` | Claude subscription token for the robot's AI steps | GitHub secret | robot only. Never in the site |
-| `GITHUB_TOKEN` | Lets the site start the robot for a job added by hand | Vercel env | site server (server actions) |
+| `ROBOT_GITHUB_TOKEN` | Lets the API start the robot for a job added by hand (with `ROBOT_REPOSITORY`; unset, the job waits for the daily run) | Vercel env of `revenge-hiring-api` | API (`app/modules/jobs/robot.py`) |
 | `CLAUDE_MODEL`, `LLM_PARALELO` | Model name and parallel calls (not secret) | GitHub variables | robot |
 
 Local development uses the local Supabase (`npx supabase start`); its keys come from
@@ -35,9 +35,9 @@ those local values.
 gh secret list
 gh secret set VERCEL_TOKEN
 
-# Vercel environment variables of the site
-cd web && npx vercel env ls
-npx vercel env add GITHUB_TOKEN production
+# Vercel environment variables (web/: the site; api/: the API)
+cd api && npx vercel env ls
+npx vercel env add ROBOT_GITHUB_TOKEN production
 
 # Local file with production values, for read-only checks from your machine
 cp .env.producao.exemplo .env.producao   # then fill in; never commit it
@@ -51,7 +51,7 @@ cp .env.producao.exemplo .env.producao   # then fill in; never commit it
 | `SUPABASE_ACCESS_TOKEN` | If leaked; prefer a CI-only token (issue #6) | supabase.com/dashboard/account/tokens → revoke and create; `gh secret set SUPABASE_ACCESS_TOKEN` |
 | `VERCEL_TOKEN` | If leaked, or when it expires | vercel.com/account/tokens → revoke and create with an expiry; `gh secret set VERCEL_TOKEN` |
 | `CLAUDE_CODE_OAUTH_TOKEN` | When it expires or if leaked | `claude setup-token` on your machine; `gh secret set CLAUDE_CODE_OAUTH_TOKEN` |
-| `GITHUB_TOKEN` (site) | When it expires | GitHub → Settings → Developer settings → fine-grained token with "Actions: write" on this repository only; `npx vercel env add GITHUB_TOKEN production`; redeploy |
+| `ROBOT_GITHUB_TOKEN` (API) | When it expires | GitHub → Settings → Developer settings → fine-grained token with "Actions: write" on this repository only; `npx vercel env add ROBOT_GITHUB_TOKEN production` in `api/`; redeploy |
 
 After any rotation: run the CI on `main` (it uses the GitHub secrets) and open the site (it uses the Vercel env).
 
