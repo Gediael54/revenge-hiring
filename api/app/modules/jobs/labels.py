@@ -25,6 +25,7 @@ from app.modules.rules import (
 )
 
 from .listing import LISTING_TABLES, ListingRules
+from .sentence import SEARCH_WORDS, search_words
 
 Tables = Mapping[str, Sequence[Mapping[str, Any]]]
 
@@ -63,6 +64,7 @@ class Labeler:
         self.dictionary = TechDictionary.from_rows({t: tables[t] for t in DICTIONARY_TABLES})
         self.tracks = TrackRules.from_rows(*(tables[t] for t in TRACK_TABLES))
         self.listing = ListingRules.from_rows({t: tables[t] for t in LISTING_TABLES})
+        self.search_words = search_words(tables.get(SEARCH_WORDS, ()))  # not part of any label
         self.track_options = track_options(tables["tracks"], tables["track_rules"])
         self.benefit_names = {b["key"]: b["label"] for b in self.listing.benefit_labels()}
 

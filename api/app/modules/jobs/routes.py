@@ -31,7 +31,8 @@ from .filters import (
     sort_jobs,
 )
 from .labels import LABEL_COLUMNS, LABEL_TABLES, Labeler, LabelerCache, get_labeler_cache
-from .search import MAX_SEARCH_CHARS, matcher, search_query
+from .search import MAX_SEARCH_CHARS, search_query
+from .sentence import SEARCH_WORDS, read_sentence
 
 router = APIRouter(prefix="/jobs", tags=["jobs"])
 
@@ -64,7 +65,7 @@ NO_PROFILE = "Sua conta ainda não tem perfil. Peça a quem administra o site pa
 
 
 def get_labeler(db: UserDatabase, cache: Annotated[LabelerCache, Depends(get_labeler_cache)]) -> Labeler:
-    return cache.get(lambda: db.select_many({t: {"select": "*"} for t in LABEL_TABLES}))
+    return cache.get(lambda: db.select_many({t: {"select": "*"} for t in (*LABEL_TABLES, SEARCH_WORDS)}))
 
 
 CurrentLabeler = Annotated[Labeler, Depends(get_labeler)]
@@ -188,14 +189,14 @@ def list_jobs(
     """The account's jobs that pass the search box and the filters, sorted, the first ``limit`` of them; with
     each filter's options and counts, the jobs of each status and the robot's last run."""
     profile = _profile(db, user.id)
-    q = query.q[:MAX_SEARCH_CHARS].strip()
-    jobs, last_run = _labeled_jobs(db, labeler, profile["id"], q)
+    asked = read_sentence(query.q[:MAX_SEARCH_CHARS].strip(), labeler.search_words)
+    jobs, last_run = _labeled_jobs(db, labeler, profile["id"], asked.query)
     filters = JobFilters(
         status=query.status,
         chosen={facet: getattr(query, facet) for facet in FACETS},
         hide_companies=query.company_mode == "hide",
         published=query.published,
-        text=matcher(q),
+        text=asked.matcher(),
     )
     found = select(jobs, filters, labeler.listing, datetime.now(UTC))
     page_size = labeler.listing.jobs_per_page

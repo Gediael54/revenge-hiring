@@ -13,6 +13,7 @@ from functools import partial
 from pathlib import Path
 from typing import Any
 
+from app.modules.jobs.listing import plain
 from app.shared.db import Database
 
 MIGRATIONS = Path(__file__).parents[2] / "supabase" / "migrations"
@@ -118,12 +119,14 @@ class FakePostgrest:
             return 201, b""
         special = {k: query.pop(k) for k in ("select", "order", "limit", "offset", "search") if k in query}
         found = [r for r in rows if _matches(r, query)]
-        if "search" in special:  # full-text search: every word in the title or the requirements
+        if "search" in special:  # full-text search: every word in the title, the company or the requirements
             words = special["search"].split(".", 1)[1].lower().split()
             found = [
                 r
                 for r in found
-                if all(w in f"{r.get('titulo')} {r.get('requisitos')}".lower() for w in words)
+                if all(
+                    w in plain(f"{r.get('titulo')} {r.get('empresa')} {r.get('requisitos')}") for w in words
+                )
             ]
         if method == "DELETE":
             rows[:] = [r for r in rows if r not in found]

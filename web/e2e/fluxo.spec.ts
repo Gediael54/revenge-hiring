@@ -45,6 +45,9 @@ test("fluxo completo: vagas, currículo editado, PDF, status, perfil, pedido e s
   await expect(page.getByText("Vaga Não Aderente")).toHaveCount(0); // escondida em "Ativas"
   await page.getByLabel("Buscar", { exact: true }).fill("airflow");
   await expect(page.getByText("1 vaga", { exact: true })).toBeVisible();
+  await page.getByLabel("Buscar", { exact: true }).fill("vagas de airflow sem estágio");
+  await expect(page).toHaveURL(/q=vagas/);
+  await expect(page.getByText("1 vaga", { exact: true })).toBeVisible();
   await page.getByLabel("Buscar", { exact: true }).fill("");
 
   // detalhe da vaga

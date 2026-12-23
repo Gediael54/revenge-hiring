@@ -15,6 +15,7 @@ MORE_SETTINGS = (
     MIGRATIONS / "20261221170000_job_notes_limit.sql",
     MIGRATIONS / "20261223150000_job_labels_and_list_settings.sql",
 )
+SEARCH_WORDS = MIGRATIONS / "20261223190000_search_words.sql"
 _TEXT = r"'((?:[^']|'')*)'"
 _LABEL = re.compile(rf"\('(\w+)', (\d+), {_TEXT}, (null|'\w+'), {_TEXT}\)")
 _BAND = re.compile(rf"\((\d+), {_TEXT}, (\d+|null)\)")
@@ -65,3 +66,15 @@ def seeded_listing_rows() -> dict[str, list[dict[str, Any]]]:
         ],
         "job_list_settings": [{"key": k, "value": _text(v)} for k, v in _SETTING.findall(settings_sql)],
     }
+
+
+def seeded_search_words() -> list[dict[str, Any]]:
+    """The table search_words, ordered by word."""
+    sql = SEARCH_WORDS.read_text(encoding="utf-8")
+    _, filler, rest = sql.split("insert into public.search_words", 2)
+    words = " ".join("".join(re.findall(r"'([^']*)'", filler.split("string_to_array(")[1])[:2]).split())
+    rows = [(w, "filler", None) for w in words.split(" ")]
+    rows += [
+        (w, m, label or None) for w, m, label in re.findall(r"\('([^']+)', '(\w+)'(?:, '([^']+)')?\)", rest)
+    ]
+    return [{"word": w, "meaning": m, "label": label} for w, m, label in sorted(rows)]
