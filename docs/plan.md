@@ -293,8 +293,9 @@ Built on branch `feature/posts-engine` (2026-12-16), details in `docs/posts.md`;
          not the current one, so a rule change shows at once, only slower until the next run. With 3,000 jobs in the
          local database: 0.1 s and 69 KB a request (0.5 s without stored labels; it was 3.5 MB). The browser asks
          through `web/app/api/jobs`. `lib/busca.ts` and the filters of `lib/vagas.ts` deleted
-   - [ ] **Decision:** the search help promises plain sentences ("python remoto sem estágio no itaú"), but nothing on
-         the site turns them into a query: `lib/naturalQuery.ts` is used only by its tests
+   - [x] The search box reads plain sentences ("python remoto sem estágio no itaú", 2026-12-23): `jobs/sentence.py`,
+         with the words in the table `search_words`. Level, work mode and contract are matched by the job's labels, not
+         by its text; every other word is searched for. The site's unused `lib/naturalQuery.ts` deleted
 10. collection, resumes and content modules [#27]
 11. English everywhere: tables and columns renamed by migrations (`vagas.frente`, `perfis`, ...) [#28]
 

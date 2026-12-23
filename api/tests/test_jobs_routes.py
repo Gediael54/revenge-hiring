@@ -12,7 +12,7 @@ from app.modules.jobs import Labeler
 from app.modules.rules import track_options
 from app.shared.db import DatabaseError
 from tests.fake_postgrest import FakePostgrest
-from tests.listing_seed import seeded_listing_rows
+from tests.listing_seed import seeded_listing_rows, seeded_search_words
 from tests.rules_samples import track_rows
 from tests.test_profiles_routes import tables
 
@@ -53,6 +53,7 @@ def db_tables() -> dict[str, list[dict[str, Any]]]:
     return tables(
         **{name: [dict(r) for r in rows] for name, rows in track_rows().items()},
         **seeded_listing_rows(),
+        search_words=seeded_search_words(),
         vagas=[dict(j) for j in JOBS],
         execucoes=[
             {"perfil_id": "p1", "iniciada_em": "2026-12-20T08:00", "novas": 3, "descartadas": 1, "falhas": 0},
@@ -111,6 +112,15 @@ def test_the_search_box_goes_to_the_full_text_search(api: TestClient, wire: Fake
     # no words: nothing for the full-text search, the field filter alone
     assert [j["id"] for j in api.get("/jobs", params={"q": "empresa:itaú"}).json()["jobs"]] == [7]
     assert api.get("/jobs", params={"q": "(" * 5000}).json()["total"] == 2  # cut, never an error
+
+
+def test_the_search_box_reads_a_sentence(api: TestClient) -> None:
+    def ids(q: str) -> list[int]:
+        return [j["id"] for j in api.get("/jobs", params={"q": q}).json()["jobs"]]
+
+    assert ids("vagas híbridas de python sem estágio no itaú") == [7]
+    assert ids("vagas híbridas") == [7]
+    assert ids("sem ser híbrido") == [8]
 
 
 def test_the_list_goes_past_the_rows_the_database_answers_at_once(

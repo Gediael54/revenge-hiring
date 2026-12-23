@@ -42,7 +42,7 @@ FACETS: Mapping[str, Facet] = {
 fold = lru_cache(maxsize=8192)(plain)
 
 
-def _values(job: Job, facet: Facet) -> list[str]:
+def values(job: Job, facet: Facet) -> list[str]:
     value = job[facet.label]
     return [value] if isinstance(value, str) else value
 
@@ -79,7 +79,7 @@ def select(jobs: Iterable[Job], f: JobFilters, rules: ListingRules, now: datetim
         inactive = job["status"] in rules.inactive_statuses
         if (inactive if f.status == ACTIVE else job["status"] != f.status) or (f.text and not f.text(job)):
             continue
-        has = {name: {fold(v) for v in _values(job, facet)} for name, facet in FACETS.items()}
+        has = {name: {fold(v) for v in values(job, facet)} for name, facet in FACETS.items()}
         age = now - _collected(job)
         failed = [
             name
@@ -126,7 +126,7 @@ def names_in(jobs: Iterable[Job], facet: str) -> list[str]:
     names: dict[str, str] = {}
     count: Counter[str] = Counter()
     for job in jobs:
-        for key, name in {fold(v): v for v in _values(job, FACETS[facet])}.items():
+        for key, name in {fold(v): v for v in values(job, FACETS[facet])}.items():
             names.setdefault(key, name)
             count[key] += 1
     return [names[k] for k in sorted(names, key=lambda k: (-count[k], k))]

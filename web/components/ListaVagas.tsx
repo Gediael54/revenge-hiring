@@ -204,7 +204,7 @@ export default function ListaVagas({
             />
           </label>
           <HelpTip label="Como buscar">
-            <span className="block">Ex.: <code>python remoto sem estágio no itaú</code></span>
+            <span className="block">Escreva como falaria: <code>python remoto sem estágio no itaú</code>. Nível, modalidade e contrato valem como filtro; “sem” tira da lista; “ou” aceita qualquer uma das duas.</span>
             <span className="mt-1 block">Ou com operadores: <code>python OR go</code>, <code>-estágio</code>, <code>&quot;engenheiro de dados&quot;</code>, <code>empresa:itaú</code>, <code>titulo:sênior</code>, <code>local:remoto</code>.</span>
             <span className="suave mt-1 block">Procura em todas as vagas do perfil, no banco. Status: “Não aderente” são as vagas que o robô descartou (cada uma diz por quê); “Arquivada” são as “Nova” com mais de 21 dias sem você mexer.</span>
           </HelpTip>
