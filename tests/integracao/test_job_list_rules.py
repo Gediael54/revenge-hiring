@@ -15,10 +15,10 @@ from test_track_rules import ANON, SECRET, SERVICE, URL, user_token
 _SPEC = importlib.util.spec_from_file_location("listing_seed", Path(__file__).parents[2] / "api" / "tests" / "listing_seed.py")
 _SEED = importlib.util.module_from_spec(_SPEC)
 _SPEC.loader.exec_module(_SEED)
-seeded_listing_rows = _SEED.seeded_listing_rows
+seeded_listing_rows, seeded_search_words = _SEED.seeded_listing_rows, _SEED.seeded_search_words
 
 pytestmark = pytest.mark.skipif(not (URL and ANON and SERVICE and SECRET), reason="needs the local Supabase")
-ORDER = {"job_label_rules": "facet,position", "salary_bands": "position", "job_list_settings": "key"}
+ORDER = {"job_label_rules": "facet,position", "salary_bands": "position", "job_list_settings": "key", "search_words": "word"}
 
 
 def _get(table: str, token: str) -> requests.Response:
@@ -27,7 +27,7 @@ def _get(table: str, token: str) -> requests.Response:
 
 
 def test_the_tables_hold_the_seed():
-    seed = seeded_listing_rows()
+    seed = {**seeded_listing_rows(), "search_words": seeded_search_words()}
     token = user_token()
     for table, order in ORDER.items():
         keys = order.split(",")

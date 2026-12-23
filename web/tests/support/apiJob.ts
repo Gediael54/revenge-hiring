@@ -1,4 +1,5 @@
-import type { JobOptions, Vaga } from "@/lib/tipos";
+import { vi } from "vitest";
+import type { FacetKey, JobList, JobOption, Status, Vaga } from "@/lib/tipos";
 
 /**
  * A test job as GET /jobs answers it: the labels the API computes from the rule tables, here a stand-in that
@@ -24,13 +25,14 @@ const BENEFIT_WORDS: Record<string, [string, RegExp]> = {
 };
 const BENEFITS = Object.fromEntries(Object.entries(BENEFIT_WORDS).map(([k, [label]]) => [k, label]));
 
-export const OPTIONS: JobOptions = {
+const FIXED: Partial<Record<FacetKey, string[]>> = {
   track: ["Engenharia de Dados", "Backend", "Dados", "Outras áreas"],
   level: ["Estágio", "Júnior", "Pleno", "Sênior", "Especialista", "Liderança", "Não informado"],
   work_mode: ["Remoto", "Híbrido", "Presencial", "Não informado"],
   salary_band: ["Até R$ 5 mil", "R$ 5 a 10 mil", "R$ 10 a 15 mil", "R$ 15 a 20 mil", "Acima de R$ 20 mil", "Não informado"],
   contract: ["CLT", "PJ", "Estágio", "Outro", "Não informado"],
-  benefit: Object.entries(BENEFITS).map(([value, label]) => ({ value, label })),
+  benefit: Object.keys(BENEFITS),
+  published: ["0", "1", "3", "7", "30"],
 };
 
 function band(salario: string): string {
@@ -63,4 +65,59 @@ export function labeled(v: Vaga): Vaga {
     platform: (v.origem ?? "").replace(/\s*\(.*\)\s*$/, "") || "Não informada",
     ...v,
   };
+}
+
+const LABEL = {
+  track: "track", stack: "stack", level: "levels", work_mode: "work_mode", salary_band: "salary_band",
+  contract: "contracts", benefit: "benefits", company: "company", platform: "platform",
+} as const;
+const valuesOf = (v: Vaga, k: keyof typeof LABEL) => [v[LABEL[k]] ?? []].flat();
+const within = (v: Vaga, days: string) => days === "0" || Date.now() - Date.parse(v.coletada_em) <= Number(days) * 86_400_000;
+const INACTIVE: Status[] = ["Encerrada", "Descartada", "Não aderente", "Arquivada"];
+
+/** GET /jobs over these jobs: a stand-in with just enough of the filters for the screen's tests (the API's own
+ * tests check the real ones). */
+export function answer(jobs: Vaga[], query: string): JobList {
+  const q = new URLSearchParams(query);
+  const facets = Object.keys(LABEL) as (keyof typeof LABEL)[];
+  const passes = (v: Vaga, skip?: FacetKey) =>
+    (q.get("status") ? v.status === q.get("status") : !INACTIVE.includes(v.status)) &&
+    `${v.titulo} ${v.empresa} ${v.requisitos}`.toLowerCase().includes((q.get("q") ?? "").toLowerCase()) &&
+    (skip === "published" || within(v, q.get("published") ?? "0")) &&
+    facets.every((k) => {
+      const wanted = q.getAll(k);
+      if (k === skip || !wanted.length) return true;
+      const has = (x: string) => valuesOf(v, k).includes(x);
+      const hit = k === "stack" || k === "benefit" ? wanted.every(has) : wanted.some(has);
+      return k === "company" && q.get("company_mode") === "hide" ? !hit : hit;
+    });
+  const count = (k: FacetKey, value: string) =>
+    jobs.filter((v) => passes(v, k) && (k === "published" ? within(v, value) : valuesOf(v, k).includes(value))).length;
+  const times = (k: keyof typeof LABEL, x: string) => jobs.filter((v) => valuesOf(v, k).includes(x)).length;
+  const options = Object.fromEntries(
+    ([...facets, "published"] as FacetKey[]).map((k): [FacetKey, JobOption[]] => {
+      const inJobs = k === "published" ? [] : [...new Set(jobs.flatMap((v) => valuesOf(v, k)))].sort((a, b) => times(k, b) - times(k, a) || a.localeCompare(b));
+      const names = k === "track" ? FIXED.track!.filter((t) => inJobs.includes(t)) : (FIXED[k] ?? inJobs);
+      return [k, names.map((value) => ({ value, label: k === "benefit" ? BENEFITS[value] : value, count: count(k, value) }))];
+    }),
+  ) as JobList["options"];
+  const by: Record<string, (a: Vaga, b: Vaga) => number> = {
+    recent: (a, b) => b.coletada_em.localeCompare(a.coletada_em) || b.id - a.id,
+    title: (a, b) => a.titulo.localeCompare(b.titulo),
+    company: (a, b) => a.empresa.localeCompare(b.empresa),
+  };
+  const found = jobs.filter((v) => passes(v)).sort(by[q.get("sort") ?? "recent"]);
+  const status_counts: JobList["status_counts"] = {};
+  for (const v of jobs) status_counts[v.status] = (status_counts[v.status] ?? 0) + 1;
+  return {
+    active: true, last_run: null, total: found.length, page_size: 50, status_counts, options,
+    jobs: found.slice(0, Number(q.get("limit") ?? 50)) as JobList["jobs"],
+  };
+}
+
+/** The site's /api/jobs over these jobs, as `fetch`. */
+export function serveJobs(jobs: Vaga[]) {
+  const fetchJobs = vi.fn<(url: string, init?: RequestInit) => Promise<Response>>(async (url) => Response.json(answer(jobs, url.split("?")[1])));
+  vi.stubGlobal("fetch", fetchJobs);
+  return fetchJobs;
 }

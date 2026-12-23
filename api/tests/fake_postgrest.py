@@ -13,6 +13,7 @@ from functools import partial
 from pathlib import Path
 from typing import Any
 
+from app.modules.jobs.listing import plain
 from app.shared.db import Database
 
 MIGRATIONS = Path(__file__).parents[2] / "supabase" / "migrations"
@@ -90,6 +91,15 @@ class FakePostgrest:
         self.statuses = seeded_job_statuses()
         self.down = False
 
+    def _cell(self, row: Mapping[str, Any], column: str) -> Any:  # noqa: ANN401 - a cell
+        """A column, or a job's row of another table ("job_labels(version,labels)": null when it has none)."""
+        table, _, embedded = column.partition("(")
+        if not embedded:
+            return row.get(column)
+        fields = embedded.rstrip(")").split(",")
+        found = next((r for r in self.tables.get(table, []) if r["job_id"] == row["id"]), None)
+        return found and {f: found[f] for f in fields}
+
     def __call__(  # noqa: PLR0911 - one answer per method
         self, method: str, url: str, headers: Mapping[str, str], body: bytes | None
     ) -> tuple[int, bytes]:
@@ -109,12 +119,14 @@ class FakePostgrest:
             return 201, b""
         special = {k: query.pop(k) for k in ("select", "order", "limit", "offset", "search") if k in query}
         found = [r for r in rows if _matches(r, query)]
-        if "search" in special:  # full-text search: every word in the title or the requirements
+        if "search" in special:  # full-text search: every word in the title, the company or the requirements
             words = special["search"].split(".", 1)[1].lower().split()
             found = [
                 r
                 for r in found
-                if all(w in f"{r.get('titulo')} {r.get('requisitos')}".lower() for w in words)
+                if all(
+                    w in plain(f"{r.get('titulo')} {r.get('empresa')} {r.get('requisitos')}") for w in words
+                )
             ]
         if method == "DELETE":
             rows[:] = [r for r in rows if r not in found]
@@ -133,7 +145,8 @@ class FakePostgrest:
         found = found[: min(int(special.get("limit", MAX_ROWS)), MAX_ROWS)]
         columns = special.get("select", "*")
         if columns != "*":
-            found = [{c: r.get(c) for c in columns.split(",")} for r in found]
+            wanted = re.findall(r"[^,(]+(?:\([^)]*\))?", columns)
+            found = [{c.split("(")[0]: self._cell(r, c) for c in wanted} for r in found]
         return 200, json.dumps(found).encode()
 
 

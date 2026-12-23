@@ -20,6 +20,8 @@ from pathlib import Path
 
 import yaml
 
+from app.modules.jobs import Labeler
+
 from . import catalogo_sites, collection, curriculo_pdf, health
 from . import engines
 from .enriquecer import RAIZ, VagaEnriquecida, enriquecer, write_parts
@@ -38,7 +40,8 @@ TODAS_AS_FONTES = (
 SEM_CLAUDE = set(TODAS_AS_FONTES) - {"carreiras", "web"}
 
 # Where Claude is used (config/fontes.yaml, block "ai"). Missing keys keep the AI path.
-AI_DEFAULTS = {"decision": True, "triage": True, "enrichment": True, "about_me": True, "resume": True}
+AI_DEFAULTS = {"decision": True, "triage": True, "enrichment": True, "about_me": True, "resume": True,
+               "fallback": True}
 # "ai" part names -> keys of enriquecer.SCHEMA
 _PART_KEYS = {"about_me": "sobre_mim", "resume": "curriculo"}
 
@@ -74,23 +77,25 @@ def _engine_decides(e: VagaEnriquecida, p: Perfil, match: engines.MatchSettings)
 
 
 def _enrich_job(p: Perfil, v: Vaga, ai: dict, match: engines.MatchSettings, manual: bool) -> VagaEnriquecida:
-    """Profiles without a structured "Meu Perfil" always take the full Claude path."""
+    """Profiles the engines cannot read (neither "Meu Perfil" nor its text) always take the full Claude path."""
     deterministic = {key for part, key in _PART_KEYS.items() if not ai[part]}
     if ai["enrichment"] and not deterministic:
         return enriquecer(v, p.texto, p.preferencias)
-    if not engines.has_structured_profile(p):
-        log.info("[%s] no structured profile: %s goes fully through Claude", p.label, v.url)
+    if p.base is None:
+        log.info("[%s] nothing the engines can read in the profile: %s goes fully through Claude", p.label, v.url)
         return enriquecer(v, p.texto, p.preferencias)
     if ai["enrichment"]:
         e = enriquecer(v, p.texto, p.preferencias, skip=deterministic)
         if "curriculo" in deterministic:
-            e.dados["curriculo"] = engines.build_resume(p.structured, v, e.dados)
+            e.dados["curriculo"] = engines.build_resume(p.base, v, e.dados)
         if "sobre_mim" in deterministic:
-            e.dados["sobre_mim"] = engines.write_about_me(p.structured, v, e.dados)
+            e.dados["sobre_mim"] = engines.write_about_me(p.base, v, e.dados)
         return e
     e = engines.enrich_without_ai(v, p, match=match)
     ai_parts = set(_PART_KEYS.values()) - deterministic
     d = e.dados
+    if ai.get("fallback", True) and engines.needs_claude(v, p, d):
+        ai_parts = set(_PART_KEYS.values())
     # Claude only writes for jobs that will be shown (or that the person added by hand)
     if ai_parts and (manual or (d["aderente"] and d["vaga_aberta"])):
         try:
@@ -416,6 +421,25 @@ def registrar_coleta(banco, cfg: dict, iniciada: str, relatorio: dict[str, colle
         log.exception("não consegui gravar o registro da coleta")
 
 
+LABELS_BATCH = 200
+
+
+def refresh_job_labels(banco) -> int:
+    """Stores the labels the job list filters by (table job_labels) for the jobs without them and for the ones
+    labelled by older rules. The API computes what is missing, so a failure here only makes the list slower."""
+    try:
+        labeler = Labeler(banco.label_rules())
+        stale = [job for job, version in banco.label_versions().items() if version != labeler.version]
+        for i in range(0, len(stale), LABELS_BATCH):
+            banco.save_job_labels([{"job_id": job["id"], "version": labeler.version, "labels": labeler.labels(job)}
+                                   for job in banco.jobs_to_label(stale[i : i + LABELS_BATCH])])
+    except Exception:
+        log.exception("could not store the job labels")
+        return 0
+    log.info("labels stored for %d jobs", len(stale))
+    return len(stale)
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="vagas")
     ap.add_argument("--config", default=str(RAIZ / "config" / "fontes.yaml"))
@@ -467,6 +491,7 @@ def main(argv: list[str] | None = None) -> int:
         log.info("perfis ativos: %s", ", ".join(p.label for p in perfis))
         processar_pedidos(banco, {p.id: p for p in perfis}, ai, match)
         if args.so_pedidos:
+            refresh_job_labels(banco)
             return 0
         ja = {p.id: banco.chaves(p.id) for p in perfis}
         # a base do robô aparece na tela "Sites de carreira"; os sites que as pessoas cadastram somam-se aos do config
@@ -542,6 +567,7 @@ def main(argv: list[str] | None = None) -> int:
             banco.arquivar_antigas(limpeza.get("arquivar_nova_apos_dias", 21), limpeza.get("apagar_nao_aderente_apos_dias", 90))
         except Exception:  # limpeza é conveniência: não derruba a execução
             log.exception("não consegui arquivar as vagas antigas")
+        refresh_job_labels(banco)
     md_total.append(
         f"\n_Claude nesta execução: {llm.USO['chamadas']} chamadas, {llm.USO['entrada']:,} tokens de entrada e "
         f"{llm.USO['saida']:,} de saída._\n".replace(",", ".")

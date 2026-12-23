@@ -143,9 +143,11 @@ How it works (deterministic, the same principle as the match):
   Button "Montar currículo das minhas histórias" on the job page (asks before replacing an edited resume)
 - [ ] The old question list of #15 (`perguntasDaBase` / `TEXTO_PERGUNTA` in `organizar.ts`, still filling
   `relatorio.perguntas`) is no longer shown; remove it once nothing reads it
-- [ ] The robot's resume (`resume.py`) still reads the dictionary/catalog on its own; when the profiles module
-  moves to Python, one engine for both
-- [ ] Moves into the Python `profiles` module in step 8
+- [x] One resume engine for the site and the robot (2026-12-22); the engines moved to the Python modules (step 8)
+- [x] The robot writes the resume and "Sobre Mim" without Claude (2026-12-23), also for text-only profiles; "Sobre Mim"
+      rewritten in `app.modules.resumes.about` (first person, from the person's summary and achievements). Claude is left
+      with jobs in another language than the profile and with descriptions too short (`ai.fallback`, docs/engines.md)
+- [ ] An English version of the profile's lines, so jobs in English (29%) need no Claude either
 
 ## Step 5 - Backend skeleton [#23]
 
@@ -283,9 +285,17 @@ Built on branch `feature/posts-engine` (2026-12-16), details in `docs/posts.md`;
          the host resolves to and every redirect. `lib/careerSites.ts`, `formulario.ts`, `github.ts` deleted
    - [ ] Still in the site: the resume editor's cleanup (`lib/curriculo.ts`); deleting an entry of Minha base
          (`apagarEntrada`)
-   - [ ] **Decision:** filtering and sorting the list (`lib/vagas.ts`, `lib/busca.ts`) in the API. Measured on
-         2026-12-23 with 3,000 synthetic jobs: labelling them takes 1.4 s and the answer has 3.5 MB, so one
-         request per filter click would turn an instant filter into seconds unless the labels are stored
+   - [x] Filtering, sorting, counting and paging the list in the API (2026-12-23): `GET /jobs` takes the search, the
+         filters, the order and `limit`, and answers the first 50 jobs, the total, the jobs of each status and every
+         filter's options with their counts (`jobs/filters.py`, `jobs/search.py`; same answers as the site's old
+         code on 3,000 random queries over 700 jobs). The robot stores each job's labels in `job_labels` at the end of
+         every run, with the version of the rules that wrote them; the API computes them itself when the version is
+         not the current one, so a rule change shows at once, only slower until the next run. With 3,000 jobs in the
+         local database: 0.1 s and 69 KB a request (0.5 s without stored labels; it was 3.5 MB). The browser asks
+         through `web/app/api/jobs`. `lib/busca.ts` and the filters of `lib/vagas.ts` deleted
+   - [x] The search box reads plain sentences ("python remoto sem estágio no itaú", 2026-12-23): `jobs/sentence.py`,
+         with the words in the table `search_words`. Level, work mode and contract are matched by the job's labels, not
+         by its text; every other word is searched for. The site's unused `lib/naturalQuery.ts` deleted
 10. collection, resumes and content modules [#27]
 11. English everywhere: tables and columns renamed by migrations (`vagas.frente`, `perfis`, ...) [#28]
 

@@ -162,8 +162,13 @@ def _schema_without(skip) -> dict:
     }
 
 
+def short_description(vaga: Vaga) -> bool:
+    """The source sent too little of the job to write for it."""
+    return len(vaga.descricao.strip()) < 600
+
+
 def _tools(vaga: Vaga) -> list[str] | None:
-    return ["WebFetch"] if len(vaga.descricao.strip()) < 600 else None
+    return ["WebFetch"] if short_description(vaga) else None
 
 
 def enriquecer(vaga: Vaga, perfil: str, pref: dict | None = None, skip: frozenset[str] | set[str] = frozenset()) -> VagaEnriquecida:

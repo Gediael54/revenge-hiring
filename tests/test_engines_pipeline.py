@@ -65,10 +65,10 @@ def test_enrich_without_ai_returns_the_full_contract():
     assert linha["status"] == "Nova" and linha["curriculo"] is d["curriculo"]
 
 
-def test_enrich_without_ai_requires_the_structured_profile():
-    with pytest.raises(engines.MissingStructuredProfile, match="Maria"):
+def test_enrich_without_ai_requires_something_to_write_from():
+    with pytest.raises(engines.MissingBase, match="p1"):
         engines.enrich_without_ai(_job(), perfil_engines(structured=None))
-    with pytest.raises(engines.MissingStructuredProfile):
+    with pytest.raises(engines.MissingBase):
         engines.enrich_without_ai(_job(), perfil_engines(structured={"contatos": {"nome": "Só nome"}}))
 
 
@@ -83,16 +83,17 @@ def test_enrich_without_ai_not_matching_job():
 def test_ai_settings_and_threshold_defaults():
     assert m.ai_settings({}) == ALL_AI
     assert m.ai_settings({"ai": {"enrichment": False, "resume": 0, "unknown": False}}) == {
-        "decision": True, "triage": True, "enrichment": False, "about_me": True, "resume": False}
+        "decision": True, "triage": True, "enrichment": False, "about_me": True, "resume": False,
+        "fallback": True}
     assert m.match_threshold({}) == engines.DEFAULT_THRESHOLD
     assert m.match_threshold({"engines": {"match_threshold": "40"}}) == 40
 
 
-def test_repository_config_lets_the_engines_decide_and_read_and_claude_only_write():
-    """Since 2026-12-21 (step 2 of docs/plan.md): the engines decide and read the job's fields; Claude writes
-    only the resume and the "Sobre Mim"."""
+def test_repository_config_leaves_claude_only_what_the_engines_cannot_write():
+    """The engines decide and read the job's fields (2026-12-21) and write the resume and the "Sobre Mim"
+    (2026-12-23); Claude writes only the jobs of the fallback."""
     cfg = yaml.safe_load((m.RAIZ / "config" / "fontes.yaml").read_text(encoding="utf-8"))
-    expected = {**ALL_AI, "decision": False, "triage": False, "enrichment": False}
+    expected = {**ALL_AI, "decision": False, "triage": False, "enrichment": False, "about_me": False, "resume": False}
     assert m.ai_settings(cfg) == expected and m.match_threshold(cfg) == 25
 
 
@@ -129,7 +130,7 @@ def test_all_engines_never_calls_claude(claude):
     ai = {"triage": False, "enrichment": False, "about_me": False, "resume": False}
     e = m.enrich_job(perfil_engines(), _job(), ai)
     assert claude == {"enriquecer": [], "write_parts": []}
-    assert e.dados["curriculo"]["nome"] == "Maria Exemplo" and e.dados["sobre_mim"].startswith("Atuo como")
+    assert e.dados["curriculo"]["nome"] == "Maria Exemplo" and e.dados["sobre_mim"].startswith("Sou engenheira de dados")
 
 
 def test_engine_fields_and_resume_with_ai_only_for_about_me(claude):
@@ -156,7 +157,7 @@ def test_claude_failure_in_write_parts_keeps_the_engine_text(claude, monkeypatch
 
     monkeypatch.setattr(m, "write_parts", broken)
     e = m.enrich_job(perfil_engines(), _job(), {**ALL_AI, "enrichment": False})
-    assert e.dados["sobre_mim"].startswith("Atuo como") and "keeping the engines' version" in caplog.text
+    assert e.dados["sobre_mim"].startswith("Sou engenheira de dados") and "keeping the engines' version" in caplog.text
     assert "[p1]" in caplog.text  # the profile's code, never the person's name: run logs are public
 
 
@@ -165,7 +166,7 @@ def test_ai_fields_with_engine_resume_and_about_me(claude):
     e = m.enrich_job(perfil_engines(), _job(), ai)
     assert claude["enriquecer"] == [("Engenheiro(a) de Dados Pleno", frozenset({"sobre_mim", "curriculo"}))]
     assert e.dados["salario"] == "da IA"  # fields from Claude
-    assert e.dados["curriculo"]["nome"] == "Maria Exemplo" and e.dados["sobre_mim"].startswith("Atuo como")
+    assert e.dados["curriculo"]["nome"] == "Maria Exemplo" and e.dados["sobre_mim"].startswith("Sou engenheira de dados")
 
 
 def test_ai_fields_with_engine_resume_only(claude):
@@ -174,12 +175,41 @@ def test_ai_fields_with_engine_resume_only(claude):
     assert e.dados["sobre_mim"] == "da IA" and e.dados["curriculo"]["nome"] == "Maria Exemplo"
 
 
-def test_profile_without_structured_data_falls_back_to_claude(claude, caplog):
+def test_profile_the_engines_cannot_read_falls_back_to_claude(claude, caplog):
     caplog.set_level("INFO")
     ai = {"triage": False, "enrichment": False, "about_me": False, "resume": False}
     e = m.enrich_job(perfil_engines(structured=None), _job(), ai)
     assert claude["enriquecer"] == [("Engenheiro(a) de Dados Pleno", frozenset())]
-    assert e.dados["sobre_mim"] == "da IA" and "no structured profile" in caplog.text
+    assert e.dados["sobre_mim"] == "da IA" and "nothing the engines can read" in caplog.text
+
+
+TEXT_PROFILE = """Contatos | Nome | Ana Exemplo
+Resumo | Engenheira de dados, com Python e Airflow
+Skills | Dados | Python, Airflow, SQL
+Experiência | Acme Dados | Engenheira de dados | 2022 - atual | Reduziu a carga de 3 h para 20 min com Python"""
+ENGINES = {"decision": False, "triage": False, "enrichment": False, "about_me": False, "resume": False, "fallback": True}
+
+
+def test_a_text_only_profile_is_read_by_rules_and_written_without_claude(claude):
+    p = perfil_engines(structured=None, texto=TEXT_PROFILE)
+    e = m.enrich_job(p, _job(), ENGINES)
+    assert claude == {"enriquecer": [], "write_parts": []}
+    assert e.dados["curriculo"]["nome"] == "Ana Exemplo" and "competencias_vaga" in e.dados
+    assert e.dados["sobre_mim"].startswith("Sou engenheira de dados, com Python e Airflow. Na empresa Acme Dados, reduzi a carga")
+    assert p.structured is None  # the match decision still reads the text
+
+
+def test_claude_writes_what_the_engines_cannot(claude):
+    both = frozenset({"sobre_mim", "curriculo"})
+    english = _job("Senior AI Engineer", EN_JOB)
+    short = _job("Engenheiro de Dados", "Vaga de dados com Python e Airflow.")
+    for job in (english, short):
+        e = m.enrich_job(perfil_engines(), job, ENGINES)
+        assert e.dados["sobre_mim"] == "Sobre mim da IA"
+    assert [x[1] for x in claude["write_parts"]] == [both, both]
+    m.enrich_job(perfil_engines(), english, {**ENGINES, "fallback": False})
+    m.enrich_job(perfil_engines(), _job(), ENGINES)  # in the profile's language, with a whole description
+    assert len(claude["write_parts"]) == 2 and claude["enriquecer"] == []
 
 
 # ---------------- processar, triage and manual requests ----------------
@@ -218,7 +248,7 @@ def test_manual_requests_follow_the_switch(claude):
     from test_main import BancoFalso, _pedido
 
     banco = BancoFalso(pedidos=[_pedido(1, titulo="Desenvolvedor Front-end", descricao="Requisitos:\n- React")])
-    ai = {"triage": True, "enrichment": False, "about_me": False, "resume": False}
+    ai = {"triage": True, "enrichment": False, "about_me": False, "resume": False, "fallback": False}
     assert m.processar_pedidos(banco, {"p1": perfil_engines()}, ai, engines.MatchSettings()) == 1
     (linha,) = banco.inseridas
     assert linha["status"] == "Nova" and linha["curriculo"]["nome"] == "Maria Exemplo"
@@ -317,4 +347,4 @@ def test_ai_fields_with_engine_about_me_only(claude):
     e = m.enrich_job(perfil_engines(), _job(), {**ALL_AI, "about_me": False})
     assert claude["enriquecer"] == [("Engenheiro(a) de Dados Pleno", frozenset({"sobre_mim"}))]
     assert e.dados["curriculo"] == _claude_data()["curriculo"]  # resume from Claude
-    assert e.dados["sobre_mim"].startswith("Atuo como")
+    assert e.dados["sobre_mim"].startswith("Sou engenheira de dados")

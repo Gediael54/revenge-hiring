@@ -123,12 +123,28 @@ export type AffirmativeGroup = { id: string; label: string };
 /** "Meu perfil" as the API sends it (GET /profiles/me): the profile and the options of its form. */
 export type MyProfile = { profile: Perfil; work_modes: string[]; affirmative_groups: AffirmativeGroup[] };
 
-/** The filters' fixed options, in the API's order (GET /jobs). */
-export type JobOptions = {
-  track: string[];
-  level: string[];
-  work_mode: string[];
-  salary_band: string[];
-  contract: string[];
-  benefit: { value: string; label: string }[];
+/** The filters of the job list, as the API names them. */
+export type FacetKey =
+  | "track" | "stack" | "level" | "work_mode" | "salary_band" | "contract" | "benefit" | "company" | "platform" | "published";
+/** An option of a filter and how many jobs it would show with the other filters as they are. */
+export type JobOption = { value: string; label: string; count: number };
+
+/** A job as the list shows it: without its long texts. */
+export type JobCard = Pick<
+  Vaga,
+  | "id" | "coletada_em" | "url" | "titulo" | "empresa" | "localizacao" | "senioridade" | "salario" | "contrato" | "origem"
+  | "status" | "motivo" | "match_rule"
+> & { track: string; work_mode: string; benefit_labels: string[] };
+
+/** GET /jobs */
+export type JobList = {
+  active: boolean;
+  last_run: { iniciada_em: string; novas: number; descartadas: number; falhas: number } | null;
+  /** the first `limit` of the `total` jobs that pass the filters */
+  jobs: JobCard[];
+  total: number;
+  page_size: number;
+  /** jobs of each status among the ones the search found, whatever the filters */
+  status_counts: Partial<Record<Status, number>>;
+  options: Record<FacetKey, JobOption[]>;
 };
