@@ -40,7 +40,8 @@ TODAS_AS_FONTES = (
 SEM_CLAUDE = set(TODAS_AS_FONTES) - {"carreiras", "web"}
 
 # Where Claude is used (config/fontes.yaml, block "ai"). Missing keys keep the AI path.
-AI_DEFAULTS = {"decision": True, "triage": True, "enrichment": True, "about_me": True, "resume": True}
+AI_DEFAULTS = {"decision": True, "triage": True, "enrichment": True, "about_me": True, "resume": True,
+               "fallback": True}
 # "ai" part names -> keys of enriquecer.SCHEMA
 _PART_KEYS = {"about_me": "sobre_mim", "resume": "curriculo"}
 
@@ -76,23 +77,25 @@ def _engine_decides(e: VagaEnriquecida, p: Perfil, match: engines.MatchSettings)
 
 
 def _enrich_job(p: Perfil, v: Vaga, ai: dict, match: engines.MatchSettings, manual: bool) -> VagaEnriquecida:
-    """Profiles without a structured "Meu Perfil" always take the full Claude path."""
+    """Profiles the engines cannot read (neither "Meu Perfil" nor its text) always take the full Claude path."""
     deterministic = {key for part, key in _PART_KEYS.items() if not ai[part]}
     if ai["enrichment"] and not deterministic:
         return enriquecer(v, p.texto, p.preferencias)
-    if not engines.has_structured_profile(p):
-        log.info("[%s] no structured profile: %s goes fully through Claude", p.label, v.url)
+    if p.base is None:
+        log.info("[%s] nothing the engines can read in the profile: %s goes fully through Claude", p.label, v.url)
         return enriquecer(v, p.texto, p.preferencias)
     if ai["enrichment"]:
         e = enriquecer(v, p.texto, p.preferencias, skip=deterministic)
         if "curriculo" in deterministic:
-            e.dados["curriculo"] = engines.build_resume(p.structured, v, e.dados)
+            e.dados["curriculo"] = engines.build_resume(p.base, v, e.dados)
         if "sobre_mim" in deterministic:
-            e.dados["sobre_mim"] = engines.write_about_me(p.structured, v, e.dados)
+            e.dados["sobre_mim"] = engines.write_about_me(p.base, v, e.dados)
         return e
     e = engines.enrich_without_ai(v, p, match=match)
     ai_parts = set(_PART_KEYS.values()) - deterministic
     d = e.dados
+    if ai.get("fallback", True) and engines.needs_claude(v, p, d):
+        ai_parts = set(_PART_KEYS.values())
     # Claude only writes for jobs that will be shown (or that the person added by hand)
     if ai_parts and (manual or (d["aderente"] and d["vaga_aberta"])):
         try:

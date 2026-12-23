@@ -136,13 +136,13 @@ def in_job_words(text: str, jw: JobWords) -> str:
     return out
 
 
-def _story_text(c: str | Mapping[str, Any]) -> str:
+def story_text(c: str | Mapping[str, Any]) -> str:
     if isinstance(c, Mapping):
         return f"{c['resultado']} {c['metrica']} {c['acao']} {c['contexto']} {', '.join(c['tecnologias'])}"
     return c
 
 
-def _picked[T](
+def picked[T](
     sections: Sequence[Sequence[T]], text: Callable[[T], str], jw: JobWords, limit: int
 ) -> list[list[T]]:
     """Per section, the items that together show the most of the job, at most ``limit`` each."""
@@ -169,7 +169,7 @@ PORTUGUESE = re.compile(
 )
 
 
-def _text_lang(text: str) -> str:
+def text_lang(text: str) -> str:
     return "pt" if PORTUGUESE.search(text) else "en"
 
 
@@ -180,7 +180,7 @@ def compose_story(h: Mapping[str, Any], jw: JobWords) -> str:
     action = in_job_words(_no_stop(h["acao"]), jw)
     if not result and not action:
         return ""
-    lang = _text_lang(f"{result} {action}")
+    lang = text_lang(f"{result} {action}")
     w = WORDS[lang]
     said = jw.names(f"{result} {action}")
     extra = [t for t in _tags(h, jw) if jw.key_of(t) not in said]
@@ -200,7 +200,7 @@ def compose_story(h: Mapping[str, Any], jw: JobWords) -> str:
     return f"{action} ({measure})." if measure else f"{action}."
 
 
-def _bullet(c: str | Mapping[str, Any], jw: JobWords) -> str:
+def bullet(c: str | Mapping[str, Any], jw: JobWords) -> str:
     return compose_story(c, jw) if isinstance(c, Mapping) else in_job_words(c.strip(), jw)
 
 
@@ -247,6 +247,15 @@ def _skills(base: Mapping[str, Any], jw: JobWords, shown: Sequence[str], lang: s
     return out
 
 
+def words_shown(base: Mapping[str, Any], jw: JobWords) -> list[str]:
+    """What the job asks and the base has, in the job's wording: the most important first; ties keep the job's
+    order."""
+    every = "\n".join(story_text(c) for e in base["experiencias"] for c in e["conquistas"])
+    skill_text = ", ".join(g["itens"] for g in base["skills"])
+    have = jw.names(f"{every}\n{skill_text}")
+    return [jw.by_key[k] for k in sorted(jw.by_key, key=lambda k: -jw.weights.get(k, 0)) if k in have]
+
+
 def build_resume_from_stories(
     base: dict[str, Any], job: Mapping[str, Any], dictionary: TechDictionary, catalog: Catalog
 ) -> dict[str, Any]:
@@ -254,16 +263,12 @@ def build_resume_from_stories(
     structured profile), in the ``Curriculo`` shape the editor and the PDF use."""
     lang = "en" if job.get("idioma") == "en" else "pt"
     jw = job_words(base, job, dictionary, catalog)
-    every = "\n".join(_story_text(c) for e in base["experiencias"] for c in e["conquistas"])
-    skill_text = ", ".join(g["itens"] for g in base["skills"])
-    have = jw.names(f"{every}\n{skill_text}")
-    # the most important first; ties keep the job's order
-    shown = [jw.by_key[k] for k in sorted(jw.by_key, key=lambda k: -jw.weights.get(k, 0)) if k in have]
+    shown = words_shown(base, jw)
     label = catalog.label(job["titulo"], job.get("frente") or "", lang)
     experiences = [e for e in base["experiencias"] if e["empresa"].strip() or e["cargo"].strip()]
-    bullets = _picked(
-        [[c for c in e["conquistas"] if _bullet(c, jw)] for e in experiences],
-        _story_text,
+    bullets = picked(
+        [[c for c in e["conquistas"] if bullet(c, jw)] for e in experiences],
+        story_text,
         jw,
         MAX_BULLETS,
     )
@@ -281,7 +286,7 @@ def build_resume_from_stories(
                 "empresa": e["empresa"],
                 "periodo": e["periodo"],
                 "local": e["local"],
-                "topicos": [_bullet(c, jw) for c in chosen],
+                "topicos": [bullet(c, jw) for c in chosen],
             }
             for e, chosen in zip(experiences, bullets, strict=True)
         ],
@@ -292,7 +297,7 @@ def build_resume_from_stories(
                     x for x in (in_job_words(p["descricao"], jw), p["link"] and f"({p['link']})") if x
                 ),
             }
-            for p in _picked([projects], lambda p: f"{p['nome']} {p['descricao']}", jw, MAX_PROJECTS)[0]
+            for p in picked([projects], lambda p: f"{p['nome']} {p['descricao']}", jw, MAX_PROJECTS)[0]
         ],
         "formacao": [
             {

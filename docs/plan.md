@@ -143,9 +143,11 @@ How it works (deterministic, the same principle as the match):
   Button "Montar currículo das minhas histórias" on the job page (asks before replacing an edited resume)
 - [ ] The old question list of #15 (`perguntasDaBase` / `TEXTO_PERGUNTA` in `organizar.ts`, still filling
   `relatorio.perguntas`) is no longer shown; remove it once nothing reads it
-- [ ] The robot's resume (`resume.py`) still reads the dictionary/catalog on its own; when the profiles module
-  moves to Python, one engine for both
-- [ ] Moves into the Python `profiles` module in step 8
+- [x] One resume engine for the site and the robot (2026-12-22); the engines moved to the Python modules (step 8)
+- [x] The robot writes the resume and "Sobre Mim" without Claude (2026-12-23), also for text-only profiles; "Sobre Mim"
+      rewritten in `app.modules.resumes.about` (first person, from the person's summary and achievements). Claude is left
+      with jobs in another language than the profile and with descriptions too short (`ai.fallback`, docs/engines.md)
+- [ ] An English version of the profile's lines, so jobs in English (29%) need no Claude either
 
 ## Step 5 - Backend skeleton [#23]
 

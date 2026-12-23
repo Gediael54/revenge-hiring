@@ -4,7 +4,9 @@ from __future__ import annotations
 import logging
 import re
 from dataclasses import dataclass, field
+from functools import cached_property
 
+from app.modules.profiles import from_text, is_usable, normalize
 from app.modules.rules import Catalog
 
 from .filtros import Filtro
@@ -40,6 +42,15 @@ class Perfil:
     def label(self) -> str:
         """How run logs and summaries call the profile: the repository is public, so never by the person's name."""
         return profile_label(self.id)
+
+    @cached_property
+    def base(self) -> dict | None:
+        """The facts the engines write from: the structured profile, or the one read from the profile's text by
+        rules. None when neither has enough to write a resume. The match decision keeps reading `structured`."""
+        for data in (self.structured, from_text(self.texto or "")):
+            if is_usable(data):
+                return normalize(data)
+        return None
 
     @classmethod
     def do_banco(cls, linha: dict, cfg_filtro: dict) -> "Perfil":

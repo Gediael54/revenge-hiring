@@ -6,8 +6,8 @@ the Claude path (`enriquecer.SCHEMA`), so `linha_banco`, `resumo_markdown` and `
 AI becomes optional per step through `config/fontes.yaml`.
 
 Since 2026-12-18 the rules and the match decision live in the backend's modules (`api/app/modules`, see
-`docs/architecture.md`); the robot (`src/vagas/engines`) reaches them through `adapters.py` and keeps
-"Sobre Mim" until step 10.
+`docs/architecture.md`); the robot (`src/vagas/engines`) reaches them through `adapters.py` and hands the writing to
+`app.modules.resumes`.
 
 | Where | Entry point | What it does |
 |---|---|---|
@@ -17,9 +17,9 @@ Since 2026-12-18 the rules and the match decision live in the backend's modules 
 | `api/app/modules/rules` | `Catalog.from_rows`, `install`, `active_catalog`, `TrackRules`, `Doc`, `Vocabulary` | catalog and vocabulary (tables `catalog_*`, `technology_*`), tracks, accent-free term matching |
 | `src/vagas/engines/adapters.py` | `posting(vaga)`, `profile_view(perfil)`, `decide(vaga, perfil)` | the robot's Vaga/Perfil to the modules' types |
 | `src/vagas/banco.py` | `Banco.catalog()` | the catalog tables, read once per run and installed (`rules.install`) |
-| `src/vagas/engines/resume.py` | `build_resume(structured, job, fields)`, `compose_achievement(...)` | resume content (`SCHEMA_CURRICULO` shape) |
-| `src/vagas/engines/about_me.py` | `write_about_me(structured, job, fields)` | "Sobre Mim", 3–4 sentences, ≤ 900 chars |
-| `src/vagas/engines/__init__.py` | `enrich_without_ai(job, perfil)` | everything together; raises `MissingStructuredProfile` |
+| `api/app/modules/resumes` | `build_resume_from_stories(...)`, `write_about_me(...)` | resume content (`SCHEMA_CURRICULO` shape); "Sobre Mim", ≤ 900 chars |
+| `src/vagas/engines/resume.py` | `build_resume(...)`, `write_about_me(...)`, `skill_match(...)` | the robot's job handed to them; have/missing |
+| `src/vagas/engines/__init__.py` | `enrich_without_ai(job, perfil)` | everything together; raises `MissingBase` |
 
 Everything is pure and deterministic: no network, no randomness; `today` can be passed for reproducible years.
 Values shown on screen ("Remoto", "Não informado", the reason, the resume and "Sobre Mim") are in Portuguese
@@ -31,13 +31,16 @@ because they are user-facing; the code is in English.
 ai:
   triage: true       # false: score_job decides what goes on to the full analysis (no Haiku call)
   enrichment: true   # false: fields and match decision come from the engines
-  about_me: true     # false: "Sobre Mim" from templates
+  about_me: true     # false: "Sobre Mim" assembled from the profile
   resume: true       # false: resume assembled from the structured profile
+  fallback: true     # Claude writes both parts when the engines cannot (below); false: never
 engines:
   match_threshold: 25
 ```
 
-Defaults keep the current behavior (all `true`, one Sonnet call per job). Combinations:
+These are the defaults of the code. The repository's `config/fontes.yaml` sets `decision`, `triage`, `enrichment`
+(2026-12-21), `about_me` and `resume` (2026-12-23) to `false`: the engines do everything and Claude writes only the
+fallback. Combinations:
 
 | enrichment | about_me / resume | Claude calls per job |
 |---|---|---|
@@ -46,9 +49,15 @@ Defaults keep the current behavior (all `true`, one Sonnet call per job). Combin
 | false | one or both true | none for non-matching jobs; for matching jobs (and manual requests) one short call that writes only those parts (`write_parts`) |
 | false | both false | none |
 
-If `write_parts` fails, the engines' version is kept (logged as a warning). Profiles without a usable
-`perfil_estruturado` always take the full Claude path (logged as "no structured profile"). Triage with
-`triage: false` works for every profile (text-only profiles are scored against their free text).
+**Fallback** (`needs_claude`): the engines do not translate, and cannot tailor to a job they know nothing about. For a
+matching job in another language than the profile, or with a description under 600 characters, Claude writes the resume
+and "Sobre Mim" (`write_parts`; it opens the page of a short one). On the 1,919 matching jobs stored on 2026-12-23, 29%
+are in another language; how many come with a short description is not stored.
+
+If `write_parts` fails, the engines' version is kept (logged as a warning). The engines write from `Perfil.base`: the
+structured profile, or the profile's text read by rules (`profiles.from_text`). Only a profile with neither takes the
+full Claude path. The match decision still tells the two apart: skill overlap rules a job out only with a structured
+profile. Triage with `triage: false` works for every profile.
 
 `python -m vagas --seco --perfil perfil.json` reads a structured profile from a `.json` file (same shape as
 `perfis.perfil_estruturado`), so the engines can be tried without the database.
@@ -142,7 +151,7 @@ All fields are strings except `tecnologias` (list of strings); any may be empty,
 `acao`. The earlier keys `x` (→ resultado), `y` (→ metrica) and `z` (→ acao) are accepted as aliases. Anything
 containing `[PREENCHER]` is dropped (a field, or the whole string achievement).
 
-`compose_story` (and `compose_achievement`, its copy in "Sobre Mim" until step 10) builds one bullet (Google XYZ):
+`compose_story` builds one bullet (Google XYZ):
 `"<resultado> <metrica>, <acao> com <tags>."` — e.g. for a data job
 "Reduzi o SLA das tabelas fato de 12 h para 11 min, reescrevendo a carga incremental com Python, Polars e Airflow."
 and for a job that asks only Python: "…, reescrevendo a carga incremental com Python."
@@ -152,7 +161,7 @@ and for a job that asks only Python: "…, reescrevendo a carga incremental com 
 - connector: "com"/"with"; "usando FastAPI" continues the list ("usando FastAPI, Docker e PostgreSQL"); an action
   that already has "com" gets ", usando …". Without `resultado`, the action leads and the measure goes in
   parentheses. Write `acao` as a gerund ("reescrevendo …") so the bullet reads "X, fazendo Z".
-- `contexto` never goes into a bullet; it is used in "Sobre Mim".
+- `contexto` never goes into a bullet; it counts when the lines are chosen.
 - plain strings keep their text; only a term that is a synonym of a job skill is swapped for the job's wording
   ("Golang" → "Go" when the job says Go). Versions and implied skills are never added.
 
@@ -171,21 +180,26 @@ structured profile when there is one, else from the profile's free text. `linha_
 
 ## "Sobre Mim" rules
 
-3–4 first-person sentences in the job's language, ≤ 900 characters:
+`api/app/modules/resumes/about.py`. First person, in the profile's language, ≤ 900 characters:
 
-1. "Atuo como <cargo mais recente> na empresa <empresa> e somo <N> anos de experiência em tecnologia." (years from
-   the merged experience periods; omitted below one year);
-2. "No dia a dia trabalho com <3 have skills>, pontos centrais desta vaga." (or the profile's first skills);
-3. the achievement that best matches the job: a story becomes "Num cenário em que <contexto>, <its bullet for this
-   job>."; a string becomes "Um resultado que resume meu trabalho: <text>";
+1. the start of the person's own summary: "Engenheira de dados, com …" → "Sou engenheira de dados, com …"; a summary
+   already in the first person stays. Without one, "Atuo como <cargo> na empresa <empresa> e somo <N> anos …";
+2. the two achievements that together show the most of the job (the resume's weighted coverage): "Na empresa X, reduzi
+   … . Também migrei … ." A third-person line turns into the first person ("Reduziu" → "reduzi"); a line that is not
+   about an action goes as "Entre as minhas entregas na empresa X: …";
+3. up to 3 technologies the job asks and the base has that the text did not name yet;
 4. "Quero levar essa experiência para a vaga de <título> na empresa <empresa>."
+
+The job's area is never claimed as the person's.
+
+Measured on 2026-12-23 on up to 200 stored jobs of each of the 3 profiles: of the technologies the job asks and the
+person has, the engine's resume shows 98–100% (Claude's 93–98%); Claude's named 1.0 to 1.6 technologies per resume that
+are not in the profile, the engine's none by construction.
 
 ## Known limits compared with the AI path
 
-- **No translation**: for English jobs only the generated wording (subtitle, summary tail, "Sobre Mim" templates) is
-  in English; summary, achievements, job titles and categories stay as written in the profile. A mixed-language
-  "Sobre Mim" ("I work as Analista de Dados…") is expected. Use `about_me: true` / `resume: true` for English jobs
-  if that matters.
+- **No translation**: summary, achievements and job titles stay as written in the profile, so jobs in another language
+  go to Claude (`ai.fallback`).
 - **No rewriting**: string achievements are kept verbatim; stories are composed by a template, so grammar depends on
   how the fields are written (`resultado` starting with a past-tense verb, `acao` as a gerund).
 - **No reading between the lines**: skills are found by catalog keywords and surface patterns. Unusual tools in
