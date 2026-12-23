@@ -18,16 +18,18 @@ preferencias:
   beneficios_desejados: plano de saúde (de preferência), VR/VA e similares
 
 # Where Claude is used, per step. true = Claude (current behavior); false = deterministic engines
-# (src/vagas/engines, docs/engines.md): no LLM cost, but they need the profile's structured "Meu Perfil";
-# profiles without it always go through Claude. Cost: triage is one cheap Haiku call per 15 jobs; enrichment is one
-# Sonnet call per job and is most of the bill. With enrichment: false and about_me/resume true, Claude is called only
-# for matching jobs and writes only those parts (shorter answer, fewer output tokens).
+# (docs/engines.md), no LLM cost. They write from "Meu Perfil", or from the profile's text read by rules; a profile
+# with neither goes through Claude. Cost: triage is one cheap Haiku call per 15 jobs; enrichment is one Sonnet call per
+# job and is most of the bill. With enrichment: false Claude is called only for matching jobs and writes only the parts
+# asked of it (about_me, resume, or both by the fallback).
 ai:
   decision: false    # false: the match engine decides (triage and final verdict, rules in the database); Claude only writes
   triage: false      # only with decision: true. false: deterministic score decides what goes to the full analysis
   enrichment: false  # false: fields (salary, seniority, ...) and match decision come from the engines
-  about_me: true     # false: "Sobre Mim" from templates
-  resume: true       # false: resume assembled from the structured profile, ranked by the job's keywords
+  about_me: false    # false: "Sobre Mim" assembled from the profile (decided 2026-12-23)
+  resume: false      # false: resume assembled from the profile, by what the job asks (decided 2026-12-23)
+  fallback: true     # Claude writes both when the engines cannot: job in another language than the profile, or with
+                     # a description too short to write for. false: never
 engines:
   match_threshold: 25  # 0-100; below this the deterministic score marks the job as not matching (lenient on purpose)
 

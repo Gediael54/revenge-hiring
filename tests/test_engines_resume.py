@@ -1,23 +1,18 @@
-"""Job-tailored resume (vagas.engines.resume), job skills and have/missing, achievement stories and "Sobre Mim"."""
+"""Job-tailored resume (vagas.engines.resume), job skills and have/missing, "Sobre Mim"."""
 import re
 from datetime import date
 from pathlib import Path
-
-import pytest
 
 from falsos import perfil_estruturado, vaga
 from vagas import curriculo_pdf
 from vagas.engines import extract_fields, job_skills
 from app.modules import profiles as prof
-from vagas.engines.about_me import MAX_CHARS, write_about_me
-from vagas.engines.resume import build_resume, compose_achievement, job_wording, skill_match
+from vagas.engines.resume import build_resume, skill_match, write_about_me
 
 FIX = Path(__file__).parent / "fixtures" / "engines"
 PT_JOB = (FIX / "vaga_pt_dados.txt").read_text(encoding="utf-8")
 EN_JOB = (FIX / "vaga_en_ai.txt").read_text(encoding="utf-8")
 TODAY = date(2026, 12, 15)
-SLA = perfil_estruturado()["experiencias"][0]["conquistas"][0]
-GUIAS = perfil_estruturado()["experiencias"][0]["conquistas"][3]
 
 
 def _job(title, description, empresa="Acme"):
@@ -42,10 +37,6 @@ def _all_strings(obj):
     elif isinstance(obj, list):
         for v in obj:
             yield from _all_strings(v)
-
-
-def _story(**kw):
-    return prof.normalize_achievement({"contexto": "", "acao": "", "resultado": "", "metrica": "", "tecnologias": [], **kw})
 
 
 
@@ -105,51 +96,12 @@ def test_skills_only_in_achievements_get_a_group_of_their_own():
 
 # ---------------- achievements ----------------
 
-def test_same_story_gives_different_bullets_for_different_jobs():
-    pt = compose_achievement(_story(**GUIAS), job_skills(_job("Engenheiro de Dados", PT_JOB)))
-    en = compose_achievement(_story(**GUIAS), job_skills(_job("Senior AI Engineer", EN_JOB)))
-    assert pt == "Automatizei a conferência de guias, criando um agente de IA com tool calling, usando Python."
-    assert en == ("Automatizei a conferência de guias, criando um agente de IA com tool calling, usando Python, "
-                  "Anthropic Claude e PostgreSQL.")  # tag "Postgres" written as the job writes it
-    sla_pt = compose_achievement(_story(**SLA), job_skills(_job("Engenheiro de Dados", PT_JOB)))
-    sla_en = compose_achievement(_story(**SLA), job_skills(_job("Senior AI Engineer", EN_JOB)))
-    assert sla_pt == ("Reduzi o SLA das tabelas fato de 12 h para 11 min, reescrevendo a carga incremental com "
-                      "Python, Polars e Airflow.")
-    assert sla_en == "Reduzi o SLA das tabelas fato de 12 h para 11 min, reescrevendo a carga incremental com Python."
-
-
-def test_compose_achievement_variants():
-    none_match = _story(resultado="Reduzi custos", metrica="em 30%", acao="migrando jobs", tecnologias=["Spark", "EMR", "S3"])
-    assert compose_achievement(none_match, ["Java"]) == "Reduzi custos em 30%, migrando jobs com Spark e EMR."  # first two tags
-    no_result = _story(acao="Reescrevi a carga", metrica="40 tabelas", tecnologias=["Python"])
-    assert compose_achievement(no_result, ["Python"]) == "Reescrevi a carga com Python (40 tabelas)."
-    only_result = _story(resultado="Automatizei o fechamento.", tecnologias=["Python"])
-    assert compose_achievement(only_result, []) == "Automatizei o fechamento, usando Python."
-    no_tags = _story(resultado="Organizei o backlog", acao="conduzindo rituais")
-    assert compose_achievement(no_tags, ["Scrum"]) == "Organizei o backlog, conduzindo rituais."
-    already = _story(resultado="Criei APIs", acao="usando FastAPI", tecnologias=["FastAPI", "Postgres"])
-    assert compose_achievement(already, ["PostgreSQL", "FastAPI"]) == "Criei APIs, usando FastAPI e PostgreSQL."
-    english = _story(resultado="Cut latency", metrica="by 40%", acao="rewriting the cache", tecnologias=["Redis"])
-    has_with = _story(acao="Montei a carga com cuidado", tecnologias=["Python"])
-    assert compose_achievement(has_with, ["Python"]) == "Montei a carga com cuidado, usando Python."
-    assert compose_achievement(english, ["Redis"], "en") == "Cut latency by 40%, rewriting the cache with Redis."
-    only_tags = _story(acao="Monitorei", tecnologias=[])
-    assert compose_achievement(only_tags, []) == "Monitorei."
-
-
 def test_old_xyz_keys_are_aliases():
     story = prof.normalize_achievement({"x": "Reduzi o SLA", "y": "em 90%", "z": "reescrevendo a carga", "tecnologias": ["Python"]})
     assert story == {"contexto": "", "acao": "reescrevendo a carga", "resultado": "Reduzi o SLA", "metrica": "em 90%",
                      "tecnologias": ["Python"]}
     assert prof.normalize_achievement({"contexto": "só contexto"}) is None
     assert prof.normalize_achievement({"resultado": "[PREENCHER]", "acao": ""}) is None
-
-
-def test_plain_string_keeps_text_with_exact_synonym_swaps_only():
-    text = "Criei APIs em Golang com Postgres e Apache Airflow"
-    assert job_wording(text, ["Go", "PostgreSQL", "Airflow", "Java 17"]) == "Criei APIs em Go com PostgreSQL e Airflow"
-    assert job_wording("Usei Java", ["Java 17"]) == "Usei Java"  # never adds a version
-    assert job_wording("Usei GitHub Actions", ["CI/CD"]) == "Usei GitHub Actions"  # implied skills are not swapped
 
 
 def test_relevant_bullet_goes_first_per_job():
@@ -230,55 +182,22 @@ def test_empty_profile_still_renders(tmp_path):
 
 # ---------------- Sobre Mim ----------------
 
-def test_about_me_pt_uses_the_best_story_with_its_context():
+def test_about_me_is_written_from_the_profile_for_the_job():
     job = _job("Engenheiro(a) de Dados Pleno", PT_JOB, empresa="SaúdeTech")
     text = write_about_me(perfil_estruturado(), job, _fields(job), TODAY)
-    assert text.startswith("Atuo como Analista de Dados na empresa Operadora de Saúde Exemplo e somo 6 anos de experiência")
-    assert "No dia a dia trabalho com Python, Pandas e Polars, pontos centrais desta vaga." in text
-    assert ("Num cenário em que as tabelas fato levavam 12 h para carregar e atrasavam os relatórios da diretoria, "
-            "reduzi o SLA das tabelas fato de 12 h para 11 min, reescrevendo a carga incremental com Python, Polars e Airflow.") in text
+    assert text.startswith("Sou engenheira de dados com foco em pipelines em Python e SQL")
+    assert ("Na empresa Operadora de Saúde Exemplo, reduzi o SLA das tabelas fato de 12 h para 11 min, reescrevendo a "
+            "carga incremental com Python, Polars e Apache Airflow.") in text
     assert text.endswith("para a vaga de Engenheiro(a) de Dados Pleno na empresa SaúdeTech.")
-    assert 3 <= len(re.findall(r"[.!?](\s|$)", text)) <= 5 and len(text) <= MAX_CHARS
 
 
-def test_about_me_en():
-    job = _job("Senior AI Engineer", EN_JOB, empresa="FinAI")
-    text = write_about_me(perfil_estruturado(), job, _fields(job), TODAY)
-    assert text.startswith("I work as Analista de Dados at Operadora de Saúde Exemplo and have 6 years of experience")
-    assert "In a situation where a conferência de guias médicas era manual e levava dias: automatizei" in text
-    assert text.endswith("I would like to bring this experience to the Senior AI Engineer role at FinAI.")
-    assert len(text) <= MAX_CHARS
-
-
-def test_about_me_with_plain_string_and_story_without_context():
-    data = perfil_estruturado()
-    data["experiencias"] = [{"cargo": "Dev", "periodo": "2020 - 2024", "conquistas": ["Usei Golang e Postgres em produção"]}]
-    job = _job("Backend Engineer", "Requirements\n- Go and PostgreSQL")
-    text = write_about_me(data, job, _fields(job), TODAY)
-    assert "A result that sums up my work: Usei Go e PostgreSQL em produção." in text
-    data["experiencias"][0]["conquistas"] = [{"resultado": "Migrei o monólito", "tecnologias": ["Go"]}]
-    text = write_about_me(data, job, _fields(job), TODAY)
-    assert "A result that sums up my work: Migrei o monólito, usando Go." in text
-
-
-@pytest.mark.parametrize("story", [False, True])
-def test_about_me_stays_under_the_limit_with_a_huge_achievement(story):
-    data = perfil_estruturado()
-    long = "Reescrevi a carga em Python e Airflow " + "com cuidado " * 120
-    data["experiencias"][0]["conquistas"] = [{"contexto": long, "resultado": "Reduzi o SLA"} if story else long]
-    job = _job("Engenheiro de Dados", PT_JOB)
-    text = write_about_me(data, job, _fields(job), TODAY)
-    assert len(text) <= MAX_CHARS and "…" in text and text.endswith("na empresa Acme.")
-
-
-def test_about_me_without_experience_without_matches_and_without_company():
-    data = {"skills": [{"categoria": "", "itens": "Cobol, Fortran"}], "experiencias": [{"cargo": "Programador", "periodo": "2026"}]}
-    job = vaga("Engenheiro de Dados", empresa="", descricao="Requisitos:\n- Airflow")
-    text = write_about_me(data, job, _fields(job), TODAY)
-    assert text == ("Atuo como Programador. Minha base técnica inclui Cobol e Fortran. "
-                    "Quero levar essa experiência para a vaga de Engenheiro de Dados.")
-    bare = write_about_me({"resumo": "x"}, job, {**_fields(job), "idioma": "en"}, TODAY)
-    assert bare == "I have experience in Data Engineering. I would like to bring this experience to the Engenheiro de Dados role."
+def test_without_sections_the_whole_description_says_what_the_job_asks():
+    job = _job("Pessoa Desenvolvedora", "Buscamos alguém que conheça Kafka", empresa="")
+    data = {"resumo": "Sou dev.", "skills": [{"categoria": "", "itens": "Kafka"}]}
+    fields = {"requisitos": "Não informado", "atividades": "", "idioma": "pt"}
+    assert write_about_me(data, job, fields, TODAY) == (
+        "Sou dev. Do que a vaga pede, também trabalho com Kafka. Quero levar essa experiência para a vaga de "
+        "Pessoa Desenvolvedora.")
 
 
 def test_generic_term_keeps_its_version_and_relevant_categories_fill_up():
