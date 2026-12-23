@@ -19,6 +19,7 @@ from .fields import (
 )
 from .listing import LISTING_TABLES, ListingRules
 from .posting import JobPosting, work_mode_of
+from .requests import router as requests_router
 from .routes import router
 from .search import search_query
 
@@ -37,6 +38,7 @@ __all__ = [
     "extract_fields",
     "job_skills",
     "language",
+    "requests_router",
     "router",
     "search_query",
     "split_sections",

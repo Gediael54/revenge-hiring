@@ -6,13 +6,11 @@ import { callApi } from "@/lib/api";
 import type { Exchange, MapItem, Question, Relatorio } from "@/lib/interviewTypes";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { pedidoDoFormulario, urlValida } from "@/lib/formulario";
-import { checkPage, findDuplicate } from "@/lib/careerSites";
-import { dispararRobo } from "@/lib/github";
 import { supabaseServidor } from "@/lib/supabase/server";
 import type { Curriculo } from "@/lib/tipos";
 
-export type Retorno = { erro?: string; ok?: string };
+/** `warning`: saved, but the person should look at it. */
+export type Retorno = { erro?: string; ok?: string; warning?: boolean };
 
 // ------------------------------------------------------------------ sessão
 export async function entrar(_: Retorno, fd: FormData): Promise<Retorno> {
@@ -125,57 +123,40 @@ export async function profileText(sections: string): Promise<{ text?: string; er
 }
 
 // ------------------------------------------------------------------ vagas adicionadas à mão
+/** Sends the job as typed: the API (POST /job-requests) checks it, saves it and starts the robot when it can. */
 export async function adicionarPedido(_: Retorno, fd: FormData): Promise<Retorno> {
-  const lido = pedidoDoFormulario(fd);
-  if ("erro" in lido) return { erro: lido.erro };
-  const supabase = await supabaseServidor();
-  const { error } = await supabase.from("pedidos").insert(lido.dados);
-  if (error) return { erro: error.message };
+  const field = (name: string) => String(fd.get(name) ?? "");
+  const r = await callApi<{ message: string }>("/job-requests", {
+    url: field("url"),
+    title: field("titulo"),
+    company: field("empresa"),
+    description: field("descricao"),
+    notes: field("observacoes"),
+  });
+  if (r.erro !== undefined) return { erro: r.erro };
   revalidatePath("/adicionar");
-  const disparado = await dispararRobo({ so_pedidos: "true" }).catch(() => false);
-  return {
-    ok: disparado
-      ? "Vaga enviada. O robô já começou: em alguns minutos o currículo e o Sobre Mim aparecem aqui."
-      : "Vaga enviada. O robô gera o currículo e o Sobre Mim na próxima execução.",
-  };
+  return { ok: r.data.message };
 }
 
 export async function apagarPedido(id: number) {
-  const supabase = await supabaseServidor();
-  await supabase.from("pedidos").delete().eq("id", id);
+  await callApi(`/job-requests/${id}`, undefined, "DELETE");
   revalidatePath("/adicionar");
 }
 
 // ------------------------------------------------------------------ sites de carreira
+/** Sends the page as typed: the API (POST /career-sites) opens it, refuses a repeated one and saves it. */
 export async function adicionarSite(_: Retorno, fd: FormData): Promise<Retorno> {
-  const empresa = String(fd.get("empresa") ?? "").trim();
-  const url = String(fd.get("url") ?? "").trim();
-  if (!empresa) return { erro: "Informe a empresa." };
-  if (!urlValida(url)) return { erro: "O link precisa começar com http:// ou https://." };
-  const supabase = await supabaseServidor();
-
-  // already monitored (same page or same company), automatic sources included
-  const { data: existing } = await supabase.from("sites_carreira").select("empresa, url, sistema");
-  const duplicate = findDuplicate(existing ?? [], empresa, url);
-  if (duplicate) return { erro: `Já monitorada: ${duplicate.empresa} (${duplicate.sistema}). Não é preciso cadastrar de novo.` };
-
-  // the page must open; if it shows no sign of jobs, save anyway with a warning (pages built by JavaScript)
-  const check = await checkPage(url);
-  if (!check.ok) return { erro: `Não consegui abrir essa página: ${check.reason}. Confira o endereço.` };
-
-  const { error } = await supabase.from("sites_carreira").insert({ empresa, url });
-  if (error) return { erro: error.code === "23505" ? "Esse site já está na lista." : error.message };
+  const r = await callApi<{ message: string; warning: boolean }>("/career-sites", {
+    company: String(fd.get("empresa") ?? ""),
+    url: String(fd.get("url") ?? ""),
+  });
+  if (r.erro !== undefined) return { erro: r.erro };
   revalidatePath("/sites");
-  return check.looksLikeJobs
-    ? { ok: "Site adicionado. O robô passa a ler essa página na próxima execução." }
-    : {
-        ok: "Site adicionado, mas a página não parece listar vagas. Confira se é a página de vagas (e não a página inicial). O robô vai tentar ler mesmo assim.",
-      };
+  return { ok: r.data.message, warning: r.data.warning };
 }
 
 export async function apagarSite(id: number) {
-  const supabase = await supabaseServidor();
-  await supabase.from("sites_carreira").delete().eq("id", id);
+  await callApi(`/career-sites/${id}`, undefined, "DELETE");
   revalidatePath("/sites");
 }
 

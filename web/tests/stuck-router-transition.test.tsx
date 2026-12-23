@@ -32,7 +32,7 @@ describe("a form whose server action leaves the router transition stranded (issu
         <Suspense fallback={null}>
           <Router />
         </Suspense>
-        <FormPedido perfilId="p1" />
+        <FormPedido />
       </>,
     );
     await screen.findByText("ready");

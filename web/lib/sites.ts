@@ -2,7 +2,8 @@ export type Site = {
   id: number;
   empresa: string;
   url: string;
-  criado_por: string | null;
+  /** added by the person signed in, who can remove it */
+  mine: boolean;
   sistema: string;
   da_base: boolean;
   last_checked_at?: string | null;

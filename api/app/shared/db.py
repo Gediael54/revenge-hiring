@@ -2,7 +2,8 @@
 and the user's own access token, so Row Level Security decides what each call may read and write, exactly as
 for the site. Nothing here holds a privileged key.
 
-Only the calls the modules need: ``select`` (a query in PostgREST's syntax), ``update`` and ``insert``."""
+Only the calls the modules need: ``select`` (a query in PostgREST's syntax), ``update``, ``insert``
+and ``delete``."""
 
 from __future__ import annotations
 
@@ -37,6 +38,7 @@ class DatabaseError(RuntimeError):
 
 
 CHECK_VIOLATION = "23514"
+UNIQUE_VIOLATION = "23505"
 
 
 def _error_code(answer: bytes) -> str | None:
@@ -110,6 +112,11 @@ class Database:
 
     def insert(self, table: str, row: Mapping[str, Any]) -> None:
         self._call("POST", table, {}, row, "return=minimal")
+
+    def delete(self, table: str, filters: Mapping[str, str]) -> list[dict[str, Any]]:
+        """Deletes the rows ``filters`` match (and RLS lets this user delete); returns them."""
+        rows: list[dict[str, Any]] = self._call("DELETE", table, filters, prefer="return=representation")
+        return rows
 
 
 def get_database(user: CurrentUser, settings: Annotated[Settings, Depends(get_settings)]) -> Database:

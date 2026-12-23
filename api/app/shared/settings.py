@@ -25,6 +25,10 @@ class Settings(BaseSettings):
     # How long the fetched JWKS is trusted before it is fetched again.
     supabase_jwks_ttl_seconds: float = Field(default=600, gt=0)
 
+    # Starts the robot when a person adds a job (app/modules/jobs/robot.py); unset: wait for the daily run.
+    robot_github_token: SecretStr | None = Field(default=None, min_length=1)
+    robot_repository: str | None = Field(default=None, pattern=r"^[\w.-]+/[\w.-]+$")
+
     @property
     def jwks_url(self) -> str:
         """Where the project publishes its signing keys."""

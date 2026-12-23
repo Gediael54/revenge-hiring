@@ -144,3 +144,11 @@ def test_several_reads_go_out_together_and_come_back_by_name() -> None:
         f"{SUPABASE_URL}/rest/v1/perfis?select=id",
         f"{SUPABASE_URL}/rest/v1/vagas?limit=1",
     ]
+
+
+def test_delete_returns_the_rows_deleted() -> None:
+    wire = Wire(body=b'[{"id": 3}]')
+    assert Database(SUPABASE_URL, "anon", "t", wire).delete("pedidos", {"id": "eq.3"}) == [{"id": 3}]
+    method, url, headers, body = wire.calls[0]
+    assert (method, url, body) == ("DELETE", f"{SUPABASE_URL}/rest/v1/pedidos?id=eq.3", None)
+    assert headers["Prefer"] == "return=representation"

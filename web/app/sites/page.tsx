@@ -3,30 +3,23 @@ import HelpTip from "@/components/HelpTip";
 import PageHeader from "@/components/PageHeader";
 import { apagarSite } from "@/app/acoes";
 import { agruparSites, type Site } from "@/lib/sites";
-import { supabaseServidor } from "@/lib/supabase/server";
+import { callApi } from "@/lib/api";
 
 export default async function Sites() {
-  const supabase = await supabaseServidor();
-  const [{ data: claims }, { data: sites }] = await Promise.all([
-    supabase.auth.getClaims(),
-    supabase
-      .from("sites_carreira")
-      .select("id, empresa, url, criado_por, sistema, da_base, last_checked_at, last_found_count, last_error")
-      .order("empresa"),
-  ]);
-  const meuId = claims?.claims?.sub;
-  const grupos = agruparSites((sites ?? []) as Site[]);
-  const total = sites?.length ?? 0;
+  const r = await callApi<{ sites: Site[] }>("/career-sites");
+  if (r.erro !== undefined) return <PageHeader title="Sites de carreira" context={r.erro} />;
+  const { sites } = r.data;
+  const grupos = agruparSites(sites);
 
   return (
     <div>
       <div className="space-y-5">
         <PageHeader
           title="Sites de carreira"
-          context={`${total} empresas e páginas visitadas todo dia pelo robô.`}
+          context={`${sites.length} empresas e páginas visitadas todo dia pelo robô.`}
           help={<HelpTip label="Sites de carreira">Falta alguma empresa? Cadastre a página de vagas dela aqui embaixo. O robô passa a visitá-la todo dia.</HelpTip>}
         >
-          <FormSite empresas={[...new Set((sites ?? []).map((s) => s.empresa))].sort()} />
+          <FormSite empresas={[...new Set(sites.map((s) => s.empresa))].sort()} />
         </PageHeader>
         {grupos.map((g) => (
           <details key={g.sistema} className="painel-leve p-3" open={g.sistema === "Página (Claude)"}>
@@ -45,7 +38,7 @@ export default async function Sites() {
                   </div>
                   {s.da_base ? (
                     <span className="etiqueta etiqueta-verde">base</span>
-                  ) : s.criado_por === meuId ? (
+                  ) : s.mine ? (
                     <form action={apagarSite.bind(null, s.id)}>
                       <button className="botao botao-perigo text-xs">Remover</button>
                     </form>

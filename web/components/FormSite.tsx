@@ -35,7 +35,7 @@ export default function FormSite({ empresas = [] }: { empresas?: string[] }) {
         Adicionar
       </button>
       {estado.erro && <div className="w-full"><Notice tone="error">{estado.erro}</Notice></div>}
-      {estado.ok && <div className="w-full"><Notice tone={estado.ok.includes("não parece") ? "warning" : "success"}>{estado.ok}</Notice></div>}
+      {estado.ok && <div className="w-full"><Notice tone={estado.warning ? "warning" : "success"}>{estado.ok}</Notice></div>}
     </form>
   );
 }

@@ -47,6 +47,12 @@ describe("callApi", () => {
     expect(fetchMock.mock.lastCall![1]).toMatchObject({ method: "PATCH", body: '{"status":"Nova"}' });
   });
 
+  it("removes a record with DELETE, without a body", async () => {
+    reply(200, { message: "Site removido." });
+    expect(await callApi("/career-sites/2", undefined, "DELETE")).toEqual({ data: { message: "Site removido." } });
+    expect(fetchMock.mock.lastCall![1]).toMatchObject({ method: "DELETE", body: undefined });
+  });
+
   it("hides anything else behind one message", async () => {
     reply(422, { detail: [{ loc: ["body"], msg: "invalid" }] });
     reply(500, { detail: "Internal" });
