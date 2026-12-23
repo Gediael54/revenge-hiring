@@ -8,6 +8,7 @@ from typing import Any
 import pytest
 from fastapi.testclient import TestClient
 
+from app.modules.jobs import Labeler
 from app.modules.rules import track_options
 from app.shared.db import DatabaseError
 from tests.fake_postgrest import FakePostgrest
@@ -87,20 +88,29 @@ def test_the_list_has_each_job_with_its_labels(api: TestClient, db_tables: dict[
 
 
 def test_the_filters_options_come_from_the_tables(api: TestClient) -> None:
-    options = api.get("/jobs").json()["options"]
-    assert options["track"] == ["Full", "Front", "Data", "AI", "BI", "Back", "Other"]
+    whole = api.get("/jobs").json()["options"]
+    assert whole["track"] == [
+        {"value": "Data", "label": "Data", "count": 1},  # only the tracks some job has
+        {"value": "Other", "label": "Other", "count": 1},
+    ]
+    assert whole["benefit"][0] == {"value": "saude", "label": "Plano de saúde", "count": 1}
+    options = {facet: [o["value"] for o in found] for facet, found in whole.items()}
     assert options["level"][-2:] == ["Liderança", "Não informado"]
     assert options["work_mode"] == ["Remoto", "Híbrido", "Presencial", "Não informado"]
     assert options["salary_band"][0] == "Até R$ 5 mil" and options["salary_band"][-1] == "Não informado"
     assert options["contract"] == ["CLT", "PJ", "Estágio", "Outro", "Não informado"]
-    assert options["benefit"][0] == {"value": "saude", "label": "Plano de saúde"}
+    assert options["stack"] == ["Airflow", "Python", "Spark"]
+    assert options["company"] == ["Itaú", "Não informada"]
+    assert options["published"] == ["0", "1", "3", "7", "30"]
 
 
 def test_the_search_box_goes_to_the_full_text_search(api: TestClient, wire: FakePostgrest) -> None:
     body = api.get("/jobs", params={"q": "spark empresa:itaú"}).json()
     assert [j["id"] for j in body["jobs"]] == [7]
     assert body["last_run"]["novas"] == 5
-    assert api.get("/jobs", params={"q": "empresa:itaú"}).json()["jobs"][0]["id"] == 8  # no words: no search
+    # no words: nothing for the full-text search, the field filter alone
+    assert [j["id"] for j in api.get("/jobs", params={"q": "empresa:itaú"}).json()["jobs"]] == [7]
+    assert api.get("/jobs", params={"q": "(" * 5000}).json()["total"] == 2  # cut, never an error
 
 
 def test_the_list_goes_past_the_rows_the_database_answers_at_once(
@@ -108,8 +118,44 @@ def test_the_list_goes_past_the_rows_the_database_answers_at_once(
 ) -> None:
     job = {**JOBS[1], "titulo": "Data Engineer"}
     db_tables["vagas"][:] = [{**job, "id": n} for n in range(1, 2302)]
-    ids = [j["id"] for j in api.get("/jobs").json()["jobs"]]
-    assert ids == list(range(2301, 0, -1))  # every one, once, in order
+    body = api.get("/jobs", params={"limit": 5000}).json()
+    assert [j["id"] for j in body["jobs"]] == list(range(2301, 0, -1))  # every one, once, in order
+    page = api.get("/jobs").json()
+    assert (len(page["jobs"]), page["page_size"], page["total"]) == (50, 50, 2301)
+    assert page["status_counts"] == {"Nova": 2301}
+
+
+def test_the_filters_choose_and_sort_the_jobs(api: TestClient, db_tables: dict[str, Any]) -> None:
+    def ids(**params: str | list[str]) -> list[int]:
+        return [j["id"] for j in api.get("/jobs", params=params).json()["jobs"]]
+
+    db_tables["vagas"].append({**JOBS[0], "id": 10, "status": "Arquivada", "empresa": "Acme"})
+    assert ids(stack=["python", "Spark"], level="Liderança", benefit="saude") == [7]
+    assert ids(company="Itaú", company_mode="hide") == [8]
+    assert ids(status="Arquivada") == [10]
+    assert ids(sort="oldest") == [7, 8]
+    assert api.get("/jobs").json()["status_counts"] == {"Nova": 2, "Arquivada": 1}
+    assert api.get("/jobs", params={"sort": "random"}).status_code == 422
+
+
+def test_stored_labels_are_used_while_the_rules_are_the_same(
+    api: TestClient, db_tables: dict[str, Any], wire: FakePostgrest
+) -> None:
+    version = Labeler(db_tables).version
+    stored = {**Labeler(db_tables).labels(JOBS[0]), "track": "From the table"}
+    db_tables["job_labels"] = [{"job_id": n, "version": version, "labels": stored} for n in (7, 8)]
+    body = api.get("/jobs").json()
+    assert [j["track"] for j in body["jobs"]] == ["From the table"] * 2
+    assert not {"job_labels", "requisitos", "beneficios"} & set(body["jobs"][0])  # only what a card shows
+    assert wire.calls.count(("GET", "vagas")) == 5  # one read of each page
+    db_tables["job_labels"][0]["version"] = "older"
+    assert [j["track"] for j in api.get("/jobs").json()["jobs"]] == ["Other", "Data"]  # computed again
+
+
+def test_the_rules_are_read_once_for_several_requests(api: TestClient, wire: FakePostgrest) -> None:
+    api.get("/jobs")
+    api.get("/jobs/7")
+    assert wire.calls.count(("GET", "job_label_rules")) == 1
 
 
 def test_without_a_profile_the_list_says_so(api: TestClient, db_tables: dict[str, Any]) -> None:

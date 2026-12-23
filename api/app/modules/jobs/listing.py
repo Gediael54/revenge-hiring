@@ -78,6 +78,23 @@ class ListingRules:
     def not_informed(self) -> str:
         return self.settings["not_informed_label"]
 
+    def _list(self, key: str) -> list[str]:
+        return [x.strip() for x in self.settings[key].split(",")]
+
+    @property
+    def inactive_statuses(self) -> list[str]:
+        """Statuses that ask for nothing more: hidden until the person picks one of them."""
+        return self._list("inactive_statuses")
+
+    @property
+    def published_days(self) -> list[int]:
+        """The windows of the "published" filter, in days."""
+        return [int(d) for d in self._list("published_days")]
+
+    @property
+    def jobs_per_page(self) -> int:
+        return int(self.settings["jobs_per_page"])
+
     # ------------------------------------------------------------------ labels of one job
     def levels(self, seniority: str | None) -> list[str]:
         """Every level the job states ("Sênior (Tech Lead)": Sênior and Liderança); none: not informed."""

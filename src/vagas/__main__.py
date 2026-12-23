@@ -20,6 +20,8 @@ from pathlib import Path
 
 import yaml
 
+from app.modules.jobs import Labeler
+
 from . import catalogo_sites, collection, curriculo_pdf, health
 from . import engines
 from .enriquecer import RAIZ, VagaEnriquecida, enriquecer, write_parts
@@ -416,6 +418,25 @@ def registrar_coleta(banco, cfg: dict, iniciada: str, relatorio: dict[str, colle
         log.exception("não consegui gravar o registro da coleta")
 
 
+LABELS_BATCH = 200
+
+
+def refresh_job_labels(banco) -> int:
+    """Stores the labels the job list filters by (table job_labels) for the jobs without them and for the ones
+    labelled by older rules. The API computes what is missing, so a failure here only makes the list slower."""
+    try:
+        labeler = Labeler(banco.label_rules())
+        stale = [job for job, version in banco.label_versions().items() if version != labeler.version]
+        for i in range(0, len(stale), LABELS_BATCH):
+            banco.save_job_labels([{"job_id": job["id"], "version": labeler.version, "labels": labeler.labels(job)}
+                                   for job in banco.jobs_to_label(stale[i : i + LABELS_BATCH])])
+    except Exception:
+        log.exception("could not store the job labels")
+        return 0
+    log.info("labels stored for %d jobs", len(stale))
+    return len(stale)
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="vagas")
     ap.add_argument("--config", default=str(RAIZ / "config" / "fontes.yaml"))
@@ -467,6 +488,7 @@ def main(argv: list[str] | None = None) -> int:
         log.info("perfis ativos: %s", ", ".join(p.label for p in perfis))
         processar_pedidos(banco, {p.id: p for p in perfis}, ai, match)
         if args.so_pedidos:
+            refresh_job_labels(banco)
             return 0
         ja = {p.id: banco.chaves(p.id) for p in perfis}
         # a base do robô aparece na tela "Sites de carreira"; os sites que as pessoas cadastram somam-se aos do config
@@ -542,6 +564,7 @@ def main(argv: list[str] | None = None) -> int:
             banco.arquivar_antigas(limpeza.get("arquivar_nova_apos_dias", 21), limpeza.get("apagar_nao_aderente_apos_dias", 90))
         except Exception:  # limpeza é conveniência: não derruba a execução
             log.exception("não consegui arquivar as vagas antigas")
+        refresh_job_labels(banco)
     md_total.append(
         f"\n_Claude nesta execução: {llm.USO['chamadas']} chamadas, {llm.USO['entrada']:,} tokens de entrada e "
         f"{llm.USO['saida']:,} de saída._\n".replace(",", ".")

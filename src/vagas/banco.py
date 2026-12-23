@@ -65,6 +65,28 @@ class Banco:
 
         return Catalog.from_rows({t: self._get_tudo(t, {"select": "*"}) for t in CATALOG_TABLES})
 
+    def label_rules(self) -> dict[str, list[dict]]:
+        """The rule tables behind a job's labels (app.modules.jobs Labeler)."""
+        from app.modules.jobs import LABEL_TABLES
+
+        return {t: self._get_tudo(t, {"select": "*"}) for t in LABEL_TABLES}
+
+    def label_versions(self) -> dict[int, str | None]:
+        """{job id: version of its stored labels, None without them}, for every job."""
+        rows = self._get_tudo("vagas", {"select": "id,job_labels(version)", "order": "id"})
+        return {r["id"]: (r["job_labels"] or {}).get("version") for r in rows}
+
+    def jobs_to_label(self, ids: list[int]) -> list[dict]:
+        from app.modules.jobs import LABEL_COLUMNS
+
+        return self._get_tudo("vagas", {"id": f"in.({','.join(map(str, ids))})", "order": "id",
+                                        "select": ",".join(("id", *LABEL_COLUMNS))})
+
+    def save_job_labels(self, rows: list[dict]) -> None:
+        r = self.http.post(f"{self.url}/job_labels", params={"on_conflict": "job_id"}, json=rows,
+                           headers={"Prefer": "resolution=merge-duplicates,return=minimal"}, timeout=60)
+        r.raise_for_status()
+
     def perfis_ativos(self) -> list[dict]:
         return self._get_tudo("perfis", {"ativo": "eq.true", "select": "*", "order": "criado_em"})
 

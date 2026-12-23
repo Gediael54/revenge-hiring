@@ -7,7 +7,8 @@ from datetime import datetime, timedelta, timezone
 import pytest
 import yaml
 
-from falsos import bloquear_rede, vaga  # noqa: F401
+from app.modules.jobs import Labeler
+from falsos import bloquear_rede, label_rules, vaga  # noqa: F401
 from vagas import __main__ as m
 from vagas.enriquecer import VagaEnriquecida
 from vagas.llm import ErroLLM
@@ -281,6 +282,23 @@ class BancoFalso:
 
     def registrar_execucao(self, perfil_id, iniciada, novas, descartadas, falhas, resumo):
         self.execucoes.append((perfil_id, novas, descartadas, falhas, resumo))
+
+    # the job list's labels (refresh_job_labels): only this run's jobs lack them
+    labels_down = False
+
+    def label_rules(self):
+        if self.labels_down:
+            raise RuntimeError("database down")
+        return label_rules()
+
+    def label_versions(self):
+        return getattr(self, "versions", {})
+
+    def jobs_to_label(self, ids):
+        return [{"id": i, "titulo": "Data Engineer", "requisitos": "Python"} for i in ids]
+
+    def save_job_labels(self, rows):
+        self.label_batches = [*getattr(self, "label_batches", []), rows]
 
     # reliable collection (vagas.collection): no history, sightings in memory
     historico = ()
@@ -574,15 +592,35 @@ def test_main_com_banco_sem_perfis_ativos(ambiente, monkeypatch):
     assert ambiente["coletar"] == []
 
 
+def test_refresh_job_labels_only_the_missing_and_the_outdated_in_batches(monkeypatch):
+    monkeypatch.setattr(m, "LABELS_BATCH", 2)
+    current = Labeler(label_rules()).version
+    banco = BancoFalso()
+    banco.versions = {1: current, 2: None, 3: "older", 4: None}
+    assert m.refresh_job_labels(banco) == 3
+    assert [[r["job_id"] for r in rows] for rows in banco.label_batches] == [[2, 3], [4]]
+    row = banco.label_batches[0][0]
+    assert row["version"] == current and row["labels"]["stack"] == ["Python"]
+
+
+def test_refresh_job_labels_never_stops_the_run(caplog):
+    banco = BancoFalso()
+    banco.labels_down = True
+    assert m.refresh_job_labels(banco) == 0
+    assert "could not store the job labels" in caplog.text
+
+
 def test_main_com_banco_so_pedidos(ambiente, monkeypatch):
     import vagas.banco
 
     banco = BancoFalso(perfis=[{"id": "p1", "nome": "Ana", "perfil": "texto"}], pedidos=[_pedido(1, descricao="d")])
+    banco.versions = {101: None}  # the job just added
     monkeypatch.setattr(vagas.banco, "Banco", lambda: banco)
     monkeypatch.setattr(m, "enriquecer", lambda v, t, p: VagaEnriquecida(v, _dados()))
     assert m.main(_args(ambiente, "--so-pedidos")) == 0
     assert banco.concluidos == [(1, 101, "")]
     assert ambiente["coletar"] == []
+    assert [r["job_id"] for r in banco.label_batches[0]] == [101]
 
 
 def test_main_com_banco_completo(ambiente, monkeypatch, caplog, capsys):

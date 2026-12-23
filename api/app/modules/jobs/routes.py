@@ -1,87 +1,73 @@
-"""The jobs endpoints the site's server calls (BFF): the account's job list and one job, each with its labels
-(track, technologies, level, work mode, salary band, contract, benefits, company, platform) computed here from
-the rule tables; and the changes a person makes to a job (status, notes, edited resume). The database is read
-and written as the signed-in user, so RLS shows and changes each person's own jobs only."""
+"""The jobs endpoints the site's server calls (BFF): the account's job list (searched, filtered, sorted,
+counted and paged here) and one job, each job with its labels; and the changes a person makes to a job
+(status, notes, edited resume). The database is read and written as the signed-in user, so RLS shows and
+changes each person's own jobs only."""
 
 from __future__ import annotations
 
-from typing import Any
+from collections import Counter
+from collections.abc import Iterable, Mapping, Sequence
+from datetime import UTC, datetime
+from typing import Annotated, Any, Literal
 
-from fastapi import APIRouter, HTTPException, status
-from pydantic import BaseModel
+from fastapi import APIRouter, Depends, HTTPException, Query, status
+from pydantic import BaseModel, Field
 
-from app.modules.profiles import technologies_in
 from app.modules.resumes import complete, drop_empty
-from app.modules.rules import (
-    CATALOG_TABLES,
-    DICTIONARY_TABLES,
-    Catalog,
-    TechDictionary,
-    TrackRules,
-    install,
-    job_track,
-    track_options,
-)
 from app.shared.auth import CurrentUser
 from app.shared.db import CHECK_VIOLATION, Database, DatabaseError, UserDatabase
 
-from .listing import LISTING_TABLES, ListingRules
-from .search import search_query
+from .filters import (
+    ACTIVE,
+    FACETS,
+    PUBLISHED,
+    Job,
+    JobFilters,
+    Selection,
+    Sort,
+    fold,
+    names_in,
+    select,
+    sort_jobs,
+)
+from .labels import LABEL_COLUMNS, LABEL_TABLES, Labeler, LabelerCache, get_labeler_cache
+from .search import MAX_SEARCH_CHARS, matcher, search_query
 
 router = APIRouter(prefix="/jobs", tags=["jobs"])
 
-LIST_COLUMNS = (
-    "id,perfil_id,coletada_em,url,titulo,empresa,tipo,localizacao,senioridade,requisitos,salario,plano_saude,"
-    "beneficios,contrato,frente,origem,tipo_fonte,status,aderente,motivo,match_rule,match_score"
+# what the list shows of each job, besides its labels
+CARD_COLUMNS = (
+    "id",
+    "coletada_em",
+    "url",
+    "titulo",
+    "empresa",
+    "tipo",
+    "localizacao",
+    "senioridade",
+    "salario",
+    "contrato",
+    "frente",
+    "origem",
+    "status",
+    "aderente",
+    "motivo",
+    "match_rule",
+    "match_score",
 )
+STORED_LABELS = "job_labels(version,labels)"
 # the database answers at most 1,000 rows a read (max_rows in supabase/config.toml), whatever the limit asked:
 # the list is read in pages, at the same time
 PAGE_ROWS = 1000
 MAX_JOBS = 5000
-TRACK_TABLES = ("tracks", "track_rules", "track_neighbors", "track_promotions", "track_settings")
 NO_PROFILE = "Sua conta ainda não tem perfil. Peça a quem administra o site para conferir o seu acesso."
 
 
-class Labeler:
-    """The rule tables read once per request, and what they say about each job."""
-
-    def __init__(self, tables: dict[str, list[dict[str, Any]]]) -> None:
-        self.catalog = Catalog.from_rows({t: tables[t] for t in CATALOG_TABLES})
-        install(self.catalog)  # the catalog's vocabulary, which job_track's term keys use
-        self.dictionary = TechDictionary.from_rows({t: tables[t] for t in DICTIONARY_TABLES})
-        self.tracks = TrackRules.from_rows(*(tables[t] for t in TRACK_TABLES))
-        self.listing = ListingRules.from_rows({t: tables[t] for t in LISTING_TABLES})
-        self.track_options = track_options(tables["tracks"], tables["track_rules"])
-        self.benefit_names = {b["key"]: b["label"] for b in self.listing.benefit_labels()}
-
-    def label(self, job: dict[str, Any]) -> dict[str, Any]:
-        title, requirements = job.get("titulo") or "", job.get("requisitos") or ""
-        benefits = self.listing.benefits(job.get("beneficios"), job.get("plano_saude"))
-        return {
-            **job,
-            # the match engine's track, over the text the job keeps (title and requirements)
-            "track": job_track(title, requirements, self.catalog, self.tracks),
-            "stack": technologies_in(f"{title}. {requirements}", self.dictionary),
-            "levels": self.listing.levels(job.get("senioridade")),
-            "work_mode": self.listing.work_mode(job.get("tipo")),
-            "salary_band": self.listing.salary_band(job.get("salario")),
-            "contracts": self.listing.contracts(job.get("contrato")),
-            "benefits": benefits,
-            "benefit_labels": [self.benefit_names[b] for b in benefits],
-            "company": self.listing.company(job.get("empresa")),
-            "platform": self.listing.platform(job.get("origem")),
-        }
-
-    def options(self) -> dict[str, Any]:
-        return {
-            "track": self.track_options,
-            **self.listing.options(),
-            "benefit": [{"value": b["key"], "label": b["label"]} for b in self.listing.benefit_labels()],
-        }
+def get_labeler(db: UserDatabase, cache: Annotated[LabelerCache, Depends(get_labeler_cache)]) -> Labeler:
+    return cache.get(lambda: db.select_many({t: {"select": "*"} for t in LABEL_TABLES}))
 
 
-def _rule_queries() -> dict[str, dict[str, str]]:
-    return {t: {"select": "*"} for t in (*CATALOG_TABLES, *TRACK_TABLES, *LISTING_TABLES)}
+CurrentLabeler = Annotated[Labeler, Depends(get_labeler)]
 
 
 def _profile(db: Database, user_id: str) -> dict[str, Any]:
@@ -91,46 +77,138 @@ def _profile(db: Database, user_id: str) -> dict[str, Any]:
     return rows[0]
 
 
+class ListQuery(BaseModel):
+    """What the list shows. Every filter is a list of the options marked (values of ``JobList.options``)."""
+
+    q: str = ""
+    status: str = ACTIVE
+    track: list[str] = []
+    stack: list[str] = []
+    level: list[str] = []
+    work_mode: list[str] = []
+    salary_band: list[str] = []
+    contract: list[str] = []
+    benefit: list[str] = []
+    company: list[str] = []
+    company_mode: Literal["only", "hide"] = "only"
+    platform: list[str] = []
+    published: int | None = Field(None, ge=0)
+    sort: Sort = "recent"
+    limit: int | None = Field(None, ge=1, le=MAX_JOBS)
+
+
+class Option(BaseModel):
+    value: str
+    label: str
+    count: int
+
+
 class JobList(BaseModel):
     active: bool
     last_run: dict[str, Any] | None
     jobs: list[dict[str, Any]]
-    options: dict[str, Any]
+    total: int  # jobs that pass the filters; ``jobs`` has the first ``limit`` of them
+    page_size: int
+    status_counts: dict[str, int]  # over every job the search found, whatever the filters
+    options: dict[str, list[Option]]
+
+
+Rows = list[dict[str, Any]]
+
+
+def _read_jobs(
+    db: Database, query: Mapping[str, str], columns: Iterable[str], **others: Mapping[str, str]
+) -> tuple[Rows, dict[str, Rows]]:
+    """Every page of the jobs, and the ``others`` ({table: query}), read at the same time."""
+    pages = [f"vagas#{at}" for at in range(0, MAX_JOBS, PAGE_ROWS)]
+    read = {**query, "select": ",".join(columns), "limit": str(PAGE_ROWS)}
+    rows = db.select_many({**{p: {**read, "offset": p.split("#")[1]} for p in pages}, **others})
+    return [job for page in pages for job in rows.pop(page)], rows
+
+
+def _labeled_jobs(
+    db: Database, labeler: Labeler, profile_id: str, q: str
+) -> tuple[list[Job], dict[str, Any] | None]:
+    """The profile's jobs the search box's words find, and the robot's last run. The labels are the stored
+    ones, or, when some job has none of the current rules (before the robot's next run), computed here, which
+    needs the long texts."""
+    query = {"perfil_id": f"eq.{profile_id}", "order": "coletada_em.desc,id.desc"}
+    words = search_query(q)
+    if words:
+        query["search"] = f"wfts(portuguese).{words}"
+    # the requirements are most of the list's weight: read only when the search looks into them
+    columns = (*CARD_COLUMNS, *(["requisitos"] if q else []))
+    jobs, others = _read_jobs(
+        db,
+        query,
+        (*columns, STORED_LABELS),
+        execucoes={
+            "select": "iniciada_em,novas,descartadas,falhas",
+            "perfil_id": f"eq.{profile_id}",
+            "order": "iniciada_em.desc",
+            "limit": "1",
+        },
+    )
+    last_run = next(iter(others["execucoes"]), None)
+    if all(labeler.is_current(j["job_labels"]) for j in jobs):
+        return [{**j, **j["job_labels"]["labels"]} for j in jobs], last_run
+    whole, _ = _read_jobs(db, query, dict.fromkeys((*CARD_COLUMNS, *LABEL_COLUMNS)))
+    return [{**j, **labeler.labels(j)} for j in whole], last_run
+
+
+def _options(labeler: Labeler, jobs: Sequence[Job], found: Selection) -> dict[str, list[Option]]:
+    """Every filter's options: the fixed ones in the tables' order, the others from the jobs."""
+    seen = {j["track"] for j in jobs}
+    names = {
+        "track": [t for t in labeler.track_options if t in seen],
+        **labeler.listing.options(),
+        **{facet: names_in(jobs, facet) for facet in ("stack", "company", "platform")},
+    }
+    options = {
+        facet: [Option(value=n, label=n, count=found.counts[facet][fold(n)]) for n in names[facet]]
+        for facet in FACETS
+        if facet != "benefit"
+    }
+    options["benefit"] = [
+        Option(value=key, label=name, count=found.counts["benefit"][fold(key)])
+        for key, name in labeler.benefit_names.items()
+    ]
+    # the windows in days ("0": any date); the site words them
+    options[PUBLISHED] = [
+        Option(value=str(d), label=str(d), count=found.counts[PUBLISHED][str(d)])
+        for d in (0, *labeler.listing.published_days)
+    ]
+    return options
 
 
 @router.get("")
-def list_jobs(user: CurrentUser, db: UserDatabase, q: str = "") -> JobList:
-    """The account's newest jobs (the search box's words through the database's full-text search), each
-    with its labels, the filters' options and the robot's last run."""
+def list_jobs(
+    user: CurrentUser, db: UserDatabase, labeler: CurrentLabeler, query: Annotated[ListQuery, Query()]
+) -> JobList:
+    """The account's jobs that pass the search box and the filters, sorted, the first ``limit`` of them; with
+    each filter's options and counts, the jobs of each status and the robot's last run."""
     profile = _profile(db, user.id)
-    jobs_query = {
-        "select": LIST_COLUMNS,
-        "perfil_id": f"eq.{profile['id']}",
-        "order": "coletada_em.desc,id.desc",
-        "limit": str(PAGE_ROWS),
-    }
-    words = search_query(q)
-    if words:
-        jobs_query["search"] = f"wfts(portuguese).{words}"
-    pages = range(0, MAX_JOBS, PAGE_ROWS)
-    tables = db.select_many(
-        {
-            **_rule_queries(),
-            **{f"vagas#{at}": {**jobs_query, "offset": str(at)} for at in pages},
-            "execucoes": {
-                "select": "iniciada_em,novas,descartadas,falhas",
-                "perfil_id": f"eq.{profile['id']}",
-                "order": "iniciada_em.desc",
-                "limit": "1",
-            },
-        }
+    q = query.q[:MAX_SEARCH_CHARS].strip()
+    jobs, last_run = _labeled_jobs(db, labeler, profile["id"], q)
+    filters = JobFilters(
+        status=query.status,
+        chosen={facet: getattr(query, facet) for facet in FACETS},
+        hide_companies=query.company_mode == "hide",
+        published=query.published,
+        text=matcher(q),
     )
-    labeler = Labeler(tables)
+    found = select(jobs, filters, labeler.listing, datetime.now(UTC))
+    page_size = labeler.listing.jobs_per_page
+    shown = sort_jobs(found.jobs, query.sort, labeler.listing)[: query.limit or page_size]
+    hidden = {"job_labels", "requisitos", "beneficios", "plano_saude"}
     return JobList(
         active=bool(profile.get("ativo")),
-        last_run=next(iter(tables["execucoes"]), None),
-        jobs=[labeler.label(j) for at in pages for j in tables[f"vagas#{at}"]],
-        options=labeler.options(),
+        last_run=last_run,
+        jobs=[{k: v for k, v in j.items() if k not in hidden} for j in shown],
+        total=len(found.jobs),
+        page_size=page_size,
+        status_counts=Counter(j["status"] for j in jobs),
+        options=_options(labeler, jobs, found),
     )
 
 
@@ -139,12 +217,12 @@ class OneJob(BaseModel):
 
 
 @router.get("/{job_id}")
-def get_job(job_id: int, user: CurrentUser, db: UserDatabase) -> OneJob:
+def get_job(job_id: int, db: UserDatabase, labeler: CurrentLabeler) -> OneJob:
     """One job with all its columns and its labels (the job page)."""
-    tables = db.select_many({**_rule_queries(), "vagas": {"select": "*", "id": f"eq.{job_id}", "limit": "1"}})
-    if not tables["vagas"]:
+    rows = db.select("vagas", {"select": "*", "id": f"eq.{job_id}", "limit": "1"})
+    if not rows:
         raise HTTPException(status.HTTP_404_NOT_FOUND, NOT_FOUND)
-    return OneJob(job=Labeler(tables).label(tables["vagas"][0]))
+    return OneJob(job={**rows[0], **labeler.labels(rows[0])})
 
 
 class JobChanges(BaseModel):
