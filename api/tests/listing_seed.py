@@ -10,7 +10,11 @@ MIGRATIONS = Path(__file__).parents[2] / "supabase" / "migrations"
 MIGRATION = MIGRATIONS / "20261221150000_job_list_rules.sql"
 # later migrations that change the seeded work modes: (label, position, pattern or None to keep it)
 WORK_MODE_ORDER = MIGRATIONS / "20261221160000_work_mode_order.sql"
-NOTES_LIMIT = MIGRATIONS / "20261221170000_job_notes_limit.sql"
+# later migrations that add settings
+MORE_SETTINGS = (
+    MIGRATIONS / "20261221170000_job_notes_limit.sql",
+    MIGRATIONS / "20261223150000_job_labels_and_list_settings.sql",
+)
 _TEXT = r"'((?:[^']|'')*)'"
 _LABEL = re.compile(rf"\('(\w+)', (\d+), {_TEXT}, (null|'\w+'), {_TEXT}\)")
 _BAND = re.compile(rf"\((\d+), {_TEXT}, (\d+|null)\)")
@@ -42,6 +46,7 @@ def seeded_listing_rows() -> dict[str, list[dict[str, Any]]]:
         label: (int(p), _text(pattern) if pattern else None)
         for p, pattern, label in _UPDATE.findall(WORK_MODE_ORDER.read_text(encoding="utf-8"))
     }
+    settings_sql += "".join(m.read_text(encoding="utf-8").split("values")[-1] for m in MORE_SETTINGS)
     return {
         "job_label_rules": [
             {
@@ -58,10 +63,5 @@ def seeded_listing_rows() -> dict[str, list[dict[str, Any]]]:
             {"position": int(p), "label": _text(label), "max_monthly": None if m == "null" else int(m)}
             for p, label, m in _BAND.findall(bands_sql)
         ],
-        "job_list_settings": [
-            {"key": k, "value": _text(v)}
-            for k, v in _SETTING.findall(
-                settings_sql + NOTES_LIMIT.read_text(encoding="utf-8").split("values")[-1]
-            )
-        ],
+        "job_list_settings": [{"key": k, "value": _text(v)} for k, v in _SETTING.findall(settings_sql)],
     }

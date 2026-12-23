@@ -15,6 +15,7 @@ from jwt.algorithms import ECAlgorithm, RSAAlgorithm
 from pydantic import HttpUrl, SecretStr
 
 from app.main import create_app
+from app.modules.jobs.labels import LabelerCache, get_labeler_cache
 from app.modules.rules import Catalog, install
 from app.shared.auth import get_jwks
 from app.shared.db import Database, get_database
@@ -148,5 +149,7 @@ def api(settings: Settings, jwks: JwksCache, wire: Any, make_token: TokenFactory
     app.dependency_overrides[get_jwks] = lambda: jwks
     database = Database("http://db", "anon", "token", wire)
     app.dependency_overrides[get_database] = lambda: database
+    labelers = LabelerCache()  # one per test: the rule rows of one test are not the next one's
+    app.dependency_overrides[get_labeler_cache] = lambda: labelers
     with TestClient(app, headers={"Authorization": f"Bearer {make_token()}"}) as client:
         yield client

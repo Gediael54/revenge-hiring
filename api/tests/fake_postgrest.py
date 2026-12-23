@@ -90,6 +90,15 @@ class FakePostgrest:
         self.statuses = seeded_job_statuses()
         self.down = False
 
+    def _cell(self, row: Mapping[str, Any], column: str) -> Any:  # noqa: ANN401 - a cell
+        """A column, or a job's row of another table ("job_labels(version,labels)": null when it has none)."""
+        table, _, embedded = column.partition("(")
+        if not embedded:
+            return row.get(column)
+        fields = embedded.rstrip(")").split(",")
+        found = next((r for r in self.tables.get(table, []) if r["job_id"] == row["id"]), None)
+        return found and {f: found[f] for f in fields}
+
     def __call__(  # noqa: PLR0911 - one answer per method
         self, method: str, url: str, headers: Mapping[str, str], body: bytes | None
     ) -> tuple[int, bytes]:
@@ -133,7 +142,8 @@ class FakePostgrest:
         found = found[: min(int(special.get("limit", MAX_ROWS)), MAX_ROWS)]
         columns = special.get("select", "*")
         if columns != "*":
-            found = [{c: r.get(c) for c in columns.split(",")} for r in found]
+            wanted = re.findall(r"[^,(]+(?:\([^)]*\))?", columns)
+            found = [{c.split("(")[0]: self._cell(r, c) for c in wanted} for r in found]
         return 200, json.dumps(found).encode()
 
 

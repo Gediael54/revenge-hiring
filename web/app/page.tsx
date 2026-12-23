@@ -2,26 +2,18 @@ import Link from "next/link";
 import ListaVagas from "@/components/ListaVagas";
 import PageHeader from "@/components/PageHeader";
 import { callApi } from "@/lib/api";
-import type { JobOptions, Vaga } from "@/lib/tipos";
+import type { JobList } from "@/lib/tipos";
 
-type JobList = {
-  active: boolean;
-  last_run: { iniciada_em: string; novas: number; descartadas: number; falhas: number } | null;
-  jobs: Vaga[];
-  options: JobOptions;
-};
-
-/** The account's jobs with their labels, from the API (GET /jobs: search, track, filters' options). */
+/** The first page of the account's jobs, from the API (GET /jobs); the filters then go through app/api/jobs. */
 export default async function Inicio({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
   const { q = "" } = await searchParams;
   const r = await callApi<JobList>(`/jobs?q=${encodeURIComponent(q)}`);
   if (r.erro !== undefined) return <PageHeader title="Vagas" context={r.erro} />;
-  const { active, last_run: execucao, jobs, options } = r.data;
+  const { active, last_run: execucao } = r.data;
 
   return (
     <ListaVagas
-      vagas={jobs}
-      options={options}
+      initial={r.data}
       buscaInicial={q}
       contexto={
         active

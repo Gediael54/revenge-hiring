@@ -124,3 +124,25 @@ class LeitorDoCatalogo:
         from conftest import CATALOG
         self.lidos += 1
         return CATALOG
+
+
+def label_rules() -> dict[str, list[dict]]:
+    """The rule tables of the job labels (Banco.label_rules): the seeded catalog and list rules, small track rules."""
+    import importlib.util
+    import json
+    from pathlib import Path
+
+    from app.modules.jobs import LABEL_TABLES
+
+    api_tests = Path(__file__).parents[1] / "api" / "tests"
+    # by path: "tests" is this suite's folder too
+    spec = importlib.util.spec_from_file_location("listing_seed", api_tests / "listing_seed.py")
+    seed = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(seed)
+    tables = {
+        **json.loads((api_tests / "fixtures" / "catalog_rows.json").read_text(encoding="utf-8")),
+        **seed.seeded_listing_rows(),
+        "tracks": [{"id": "other", "label": "Other", "catalog_area": None, "is_fallback": True}],
+        "track_settings": [{"key": "tech_role_pattern", "value": "developer"}, {"key": "related_penalty", "value": "15"}],
+    }
+    return {t: tables.get(t, []) for t in LABEL_TABLES}

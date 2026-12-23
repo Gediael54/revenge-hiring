@@ -307,3 +307,30 @@ def test_record_source_runs_and_sample_checks_skip_empty_lists():
     b, s = _banco(Resposta(status_code=500))
     with pytest.raises(requests.HTTPError):
         b.record_source_runs([{"source": "lever"}])
+
+
+def test_label_rules_reads_every_table():
+    from app.modules.jobs import LABEL_TABLES
+
+    b, s = _banco()
+    assert b.label_rules() == {t: [] for t in LABEL_TABLES}
+    assert [c["url"] for c in s.chamadas] == [f"{REST}/{t}" for t in LABEL_TABLES]
+
+
+def test_label_versions_and_the_jobs_to_label():
+    b, s = _banco(Resposta([{"id": 1, "job_labels": {"version": "v1"}}, {"id": 2, "job_labels": None}]),
+                  Resposta([{"id": 2, "titulo": "Data Engineer"}]))
+    assert b.label_versions() == {1: "v1", 2: None}
+    assert b.jobs_to_label([2, 5]) == [{"id": 2, "titulo": "Data Engineer"}]
+    assert s.chamadas[0]["params"] == {"select": "id,job_labels(version)", "order": "id"}
+    assert s.chamadas[1]["params"]["id"] == "in.(2,5)"
+    assert s.chamadas[1]["params"]["select"].startswith("id,titulo,requisitos,")
+
+
+def test_save_job_labels_replaces_the_stored_ones():
+    b, s = _banco()
+    rows = [{"job_id": 2, "version": "v1", "labels": {}}]
+    b.save_job_labels(rows)
+    (c,) = s.chamadas
+    assert (c["metodo"], c["url"], c["params"], c["json"]) == ("POST", f"{REST}/job_labels", {"on_conflict": "job_id"}, rows)
+    assert c["headers"] == {"Prefer": "resolution=merge-duplicates,return=minimal"}

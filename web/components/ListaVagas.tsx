@@ -1,107 +1,102 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useMemo, useRef, useState, useTransition } from "react";
+import { useEffect, useRef, useState } from "react";
 import { mudarStatus } from "@/app/acoes";
 import { AvatarVaga } from "@/components/Floresta";
 import FilterPill from "@/components/FilterPill";
 import HelpTip from "@/components/HelpTip";
 import Etiqueta from "@/components/Etiqueta";
 import MatchChips from "@/components/MatchChips";
+import Notice from "@/components/Notice";
 import OptionPicker, { type Option } from "@/components/OptionPicker";
 import PageHeader from "@/components/PageHeader";
-import { type JobOptions, STATUS, type Status, type Vaga } from "@/lib/tipos";
-import {
-  activeCount,
-  asList,
-  contagem,
-  contarPorStatus,
-  dataBr,
-  facetCounts,
-  FACETS,
-  FILTROS_PADRAO,
-  filtrarVagas,
-  optionKey,
-  ORDENS,
-  PUBLISHED,
-  sortJobs,
-  type FacetKey,
-  type Filtros,
-  type Ordem,
-} from "@/lib/vagas";
+import { TYPING_MS, useJobList } from "@/components/useJobList";
+import { API_DOWN } from "@/lib/messages";
+import { type FacetKey, type JobCard, type JobList, STATUS, type Status } from "@/lib/tipos";
+import { activeCount, dataBr, FACETS, type JobFilters, listQuery, NO_FILTERS, publishedLabel, type Sort, SORTS } from "@/lib/vagas";
 
-const POR_PAGINA = 50;
-type PickerKey = FacetKey | "publicada";
+const MAX_SEARCH = 200; // the API reads no more than this
 const NOTES: Partial<Record<FacetKey, string>> = {
   stack: "Lidas dos requisitos de cada vaga. A vaga precisa pedir todas as marcadas.",
-  quero: "A vaga precisa ter todos os marcados.",
+  benefit: "A vaga precisa ter todos os marcados.",
 };
+const PICKERS: FacetKey[] = [...FACETS.map((x) => x.key), "published"];
+const titulo = (k: FacetKey) => (k === "published" ? "Publicada" : FACETS.find((x) => x.key === k)!.label);
 const plural = (n: number) => `${n} ${n === 1 ? "vaga" : "vagas"}`;
 
+/** The jobs screen: what is marked here goes to the API, which answers the jobs, the counts and the options. */
 export default function ListaVagas({
-  vagas: iniciais,
+  initial,
   contexto,
   acao,
   buscaInicial = "",
-  options,
 }: {
-  vagas: Vaga[];
-  /** the filters' fixed options, as the API orders them (GET /jobs) */
-  options: JobOptions;
+  /** the first page of the list, for `buscaInicial` and no filter */
+  initial: JobList;
   /** the header's line of context and main action */
   contexto?: React.ReactNode;
   acao?: React.ReactNode;
   buscaInicial?: string;
 }) {
-  const router = useRouter();
-  const pathname = usePathname();
-  const params = useSearchParams();
-  const [mostrar, setMostrar] = useState(POR_PAGINA);
-  const [vagas, setVagas] = useState(iniciais);
-  const [f, setF] = useState<Filtros>({ ...FILTROS_PADRAO, texto: buscaInicial });
-  const [ordem, setOrdem] = useState<Ordem>("recentes");
-  const [aberto, setAberto] = useState<PickerKey | "ordem" | null>(null);
+  const [f, setFilters] = useState<JobFilters>({ ...NO_FILTERS, text: buscaInicial });
+  const [ordem, setOrdem] = useState<Sort>("recent");
+  const [limit, setLimit] = useState(0);
+  const [aberto, setAberto] = useState<FacetKey | "ordem" | null>(null);
   const [todos, setTodos] = useState(false);
   const painelTodos = useRef<HTMLElement>(null);
-  // a new search comes back from the server with a new list
-  useEffect(() => setVagas(iniciais), [iniciais]);
-  // the search runs in the database (all jobs of the profile), 400 ms after the last key
+  const [statusError, setStatusError] = useState("");
+  const [typing, setTyping] = useState(false);
+  const { list, busy, error, refresh, showStatus } = useJobList(
+    initial,
+    listQuery({ ...NO_FILTERS, text: buscaInicial }),
+    listQuery(f, ordem, limit),
+    typing,
+  );
+  // another choice starts again from the first page
+  const setF = (next: JobFilters, isTyping = false) => {
+    setFilters(next);
+    setLimit(0);
+    setTyping(isTyping);
+  };
+  // the search stays in the address (to share it, or to come back to it), without asking the server for the page
   useEffect(() => {
     const t = setTimeout(() => {
-      if ((params.get("q") ?? "") === f.texto) return;
-      const next = new URLSearchParams(params.toString());
-      if (f.texto) next.set("q", f.texto);
-      else next.delete("q");
-      router.replace(`${pathname}?${next.toString()}`, { scroll: false });
-    }, 400);
+      const url = new URL(window.location.href);
+      if ((url.searchParams.get("q") ?? "") === f.text) return;
+      if (f.text) url.searchParams.set("q", f.text);
+      else url.searchParams.delete("q");
+      window.history.replaceState(null, "", url);
+    }, TYPING_MS);
     return () => clearTimeout(t);
-  }, [f.texto, params, pathname, router]);
+  }, [f.text]);
 
   // the order, the wanted benefits and the picked companies stay in this browser
   useEffect(() => {
     try {
       const savedOrder = localStorage.getItem("ordem-vagas");
-      if (savedOrder && savedOrder in ORDENS) setOrdem(savedOrder as Ordem);
+      if (savedOrder && savedOrder in SORTS) setOrdem(savedOrder as Sort);
       const salvo = JSON.parse(localStorage.getItem("beneficios-quero") ?? "[]");
-      if (Array.isArray(salvo) && salvo.length) setF((x) => ({ ...x, quero: salvo }));
+      if (Array.isArray(salvo) && salvo.length) setFilters((x) => ({ ...x, benefit: salvo }));
       const emp = JSON.parse(localStorage.getItem("empresas-filtro") ?? "null");
       if (emp && Array.isArray(emp.lista) && emp.lista.length)
-        setF((x) => ({ ...x, empresas: emp.lista, empresasModo: emp.modo === "sem" ? "sem" : "so" }));
+        setFilters((x) => ({ ...x, company: emp.lista, company_mode: emp.modo === "sem" ? "hide" : "only" }));
     } catch {
       /* sem localStorage: segue sem preferência */
     }
   }, []);
   useEffect(() => {
     try {
-      localStorage.setItem("beneficios-quero", JSON.stringify(f.quero));
-      localStorage.setItem("empresas-filtro", JSON.stringify({ lista: f.empresas, modo: f.empresasModo }));
+      localStorage.setItem("beneficios-quero", JSON.stringify(f.benefit));
+      localStorage.setItem("empresas-filtro", JSON.stringify({ lista: f.company, modo: f.company_mode === "hide" ? "sem" : "so" }));
     } catch {
       /* ignora */
     }
-  }, [f.quero, f.empresas, f.empresasModo]);
-  function ordenar(o: Ordem) {
+  }, [f.benefit, f.company, f.company_mode]);
+  function ordenar(o: Sort) {
     setOrdem(o);
+    setLimit(0);
+    setTyping(false);
     try {
       localStorage.setItem("ordem-vagas", o);
     } catch {
@@ -113,74 +108,38 @@ export default function ListaVagas({
     if (todos) painelTodos.current?.scrollIntoView?.({ block: "nearest" });
   }, [todos]);
 
-  const [, iniciar] = useTransition();
-  const visiveis = useMemo(() => sortJobs(filtrarVagas(vagas, f), ordem), [vagas, f, ordem]);
-  const porStatus = useMemo(() => contarPorStatus(vagas), [vagas]);
+  const { jobs, total, page_size: pageSize, status_counts: porStatus } = list;
   const ativos = activeCount(f);
-
-  // every option of each filter, from the whole list (counts come from facetCounts, with the other filters on)
-  const opcoes = useMemo((): Record<PickerKey, Option[]> => {
-    const fromData = (values: (v: Vaga) => string[]) => contagem(vagas, values).map((x) => ({ value: x.valor, label: x.valor }));
-    const fixed = (xs: readonly string[]) => xs.map((x) => ({ value: x, label: x }));
-    // only the tracks some job has
-    const seen = new Set(vagas.map((v) => v.track));
-    return {
-      frente: fixed(options.track.filter((t) => seen.has(t))),
-      stack: fromData((v) => asList(v.stack)),
-      nivel: fixed(options.level),
-      modalidade: fixed(options.work_mode),
-      salario: fixed(options.salary_band),
-      contrato: fixed(options.contract),
-      quero: options.benefit,
-      empresas: fromData((v) => asList(v.company)),
-      plataforma: fromData((v) => asList(v.platform)),
-      publicada: PUBLISHED.map((p) => ({ value: p.value, label: p.label })),
-    };
-  }, [vagas, options]);
-  // counts only for the lists on screen, each once per change of the filters
-  const contar = useMemo(() => {
-    const cache = new Map<PickerKey, Map<string, number>>();
-    return (k: PickerKey) => {
-      if (!cache.has(k)) cache.set(k, facetCounts(vagas, f, k));
-      return cache.get(k)!;
-    };
-  }, [vagas, f]);
-  const comContagem = (k: PickerKey): Option[] => {
-    const n = contar(k);
-    return opcoes[k].map((o) => ({ ...o, count: n.get(k === "publicada" ? o.value : optionKey(o.value)) ?? 0 }));
+  const opcoes = (k: FacetKey): Option[] =>
+    k === "published" ? list.options[k].map((o) => ({ ...o, label: publishedLabel(o.value) })) : list.options[k];
+  const valores = (k: FacetKey): string[] => (k === "published" ? [f.published] : f[k]);
+  const alternar = (k: FacetKey, value: string) => {
+    if (k === "published") return setF({ ...f, published: value });
+    setF({ ...f, [k]: f[k].includes(value) ? f[k].filter((x) => x !== value) : [...f[k], value] });
   };
+  const limpar = (k: FacetKey) => setF({ ...f, [k]: k === "published" ? "0" : [] });
+  const limparTudo = () => setF({ ...NO_FILTERS });
+  const marcadas = (k: FacetKey) => (k === "published" ? (f.published !== "0" ? 1 : 0) : f[k].length);
 
-  const valores = (k: PickerKey): string[] => (k === "publicada" ? [f.publicada] : (f[k] as string[]));
-  const alternar = (k: PickerKey, value: string) => {
-    if (k === "publicada") return setF({ ...f, publicada: value });
-    const now = f[k] as string[];
-    setF({ ...f, [k]: now.includes(value) ? now.filter((x) => x !== value) : [...now, value] });
-  };
-  const limpar = (k: PickerKey) => setF({ ...f, [k]: k === "publicada" ? "" : [] });
-  const limparTudo = () => setF({ ...FILTROS_PADRAO });
-  const titulo = (k: PickerKey) => (k === "publicada" ? "Publicada" : FACETS.find((x) => x.key === k)!.label);
-  const marcadas = (k: PickerKey) => (k === "publicada" ? (f.publicada ? 1 : 0) : f[k].length);
-  const pickers: PickerKey[] = [...FACETS.map((x) => x.key), "publicada"];
-
-  const picker = (k: PickerKey, fechar: () => void, inPanel = false) => (
+  const picker = (k: FacetKey, fechar: () => void, inPanel = false) => (
     <OptionPicker
       title={titulo(k)}
       heading={inPanel ? "h3" : "h2"}
-      options={comContagem(k)}
+      options={opcoes(k)}
       selected={valores(k)}
-      single={k === "publicada"}
+      single={k === "published"}
       onToggle={(v) => alternar(k, v)}
       onClear={() => limpar(k)}
       onDone={fechar}
       onClose={inPanel ? undefined : fechar}
-      resultCount={visiveis.length}
-      note={NOTES[k as FacetKey]}
+      resultCount={total}
+      note={NOTES[k]}
       extra={
-        k === "empresas" ? (
+        k === "company" ? (
           <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="O que fazer com as marcadas">
-            {(["so", "sem"] as const).map((m) => (
-              <button key={m} type="button" role="radio" aria-checked={f.empresasModo === m} className={`pilula ${f.empresasModo === m ? "pilula-ativa" : ""}`} onClick={() => setF({ ...f, empresasModo: m })}>
-                {m === "so" ? "Só as marcadas" : "Esconder as marcadas"}
+            {(["only", "hide"] as const).map((m) => (
+              <button key={m} type="button" role="radio" aria-checked={f.company_mode === m} className={`pilula ${f.company_mode === m ? "pilula-ativa" : ""}`} onClick={() => setF({ ...f, company_mode: m })}>
+                {m === "only" ? "Só as marcadas" : "Esconder as marcadas"}
               </button>
             ))}
           </div>
@@ -190,22 +149,24 @@ export default function ListaVagas({
   );
 
   // the removable chips under the bar: one per marked option
-  const optionLabel = (k: PickerKey, v: string) => opcoes[k].find((o) => o.value === v)?.label ?? v;
+  const optionLabel = (k: FacetKey, v: string) => opcoes(k).find((o) => o.value === v)?.label ?? v;
   const chips: { text: string; remove: () => void }[] = [
-    ...(f.texto ? [{ text: `Busca: ${f.texto}`, remove: () => setF({ ...f, texto: "" }) }] : []),
-    ...(f.status !== "Ativas" ? [{ text: `Status: ${f.status}`, remove: () => setF({ ...f, status: "Ativas" }) }] : []),
+    ...(f.text ? [{ text: `Busca: ${f.text}`, remove: () => setF({ ...f, text: "" }) }] : []),
+    ...(f.status !== "active" ? [{ text: `Status: ${f.status}`, remove: () => setF({ ...f, status: "active" }) }] : []),
     ...FACETS.flatMap((x) =>
-      (f[x.key] as string[]).map((v) => ({
-        text: `${x.label}: ${x.key === "empresas" && f.empresasModo === "sem" ? "sem " : ""}${optionLabel(x.key, v)}`,
+      f[x.key].map((v) => ({
+        text: `${x.label}: ${x.key === "company" && f.company_mode === "hide" ? "sem " : ""}${optionLabel(x.key, v)}`,
         remove: () => alternar(x.key, v),
       })),
     ),
-    ...(f.publicada ? [{ text: `Publicada: ${optionLabel("publicada", f.publicada)}`, remove: () => limpar("publicada") }] : []),
+    ...(f.published !== "0" ? [{ text: `Publicada: ${publishedLabel(f.published)}`, remove: () => limpar("published") }] : []),
   ];
 
-  function trocarStatus(id: number, status: Status) {
-    setVagas((vs) => vs.map((v) => (v.id === id ? { ...v, status } : v)));
-    iniciar(() => void mudarStatus(id, status));
+  async function trocarStatus(id: number, status: Status) {
+    showStatus(id, status);
+    const { erro = "" } = await mudarStatus(id, status).catch(() => ({ erro: API_DOWN }));
+    setStatusError(erro);
+    refresh(); // the job may leave the list; after an error, its real status comes back
   }
 
   return (
@@ -216,7 +177,7 @@ export default function ListaVagas({
             <button
               key={st}
               type="button"
-              onClick={() => setF({ ...f, status: f.status === st ? "Ativas" : st })}
+              onClick={() => setF({ ...f, status: f.status === st ? "active" : st })}
               aria-pressed={f.status === st}
               className={`painel-leve flex min-w-0 flex-[1_1_7rem] flex-col items-start px-3 py-2 text-left ${f.status === st ? "pilula-ativa" : ""}`}
             >
@@ -237,8 +198,9 @@ export default function ListaVagas({
               aria-label="Buscar"
               type="search"
               placeholder="Buscar por título, empresa ou tecnologia"
-              value={f.texto}
-              onChange={(e) => setF({ ...f, texto: e.target.value })}
+              maxLength={MAX_SEARCH}
+              value={f.text}
+              onChange={(e) => setF({ ...f, text: e.target.value }, true)}
             />
           </label>
           <HelpTip label="Como buscar">
@@ -258,7 +220,7 @@ export default function ListaVagas({
               </svg>
               Todos os filtros · {ativos}
             </button>
-            {pickers.map((k) => (
+            {PICKERS.map((k) => (
               <FilterPill key={k} label={titulo(k)} count={marcadas(k)} open={aberto === k} onOpenChange={(o) => setAberto(o ? k : null)} className="max-md:hidden">
                 {picker(k, () => setAberto(null))}
               </FilterPill>
@@ -268,19 +230,19 @@ export default function ListaVagas({
             <OptionPicker
               title="Ordenar por"
               single
-              options={Object.entries(ORDENS).map(([value, label]) => ({ value, label }))}
+              options={Object.entries(SORTS).map(([value, label]) => ({ value, label }))}
               selected={[ordem]}
-              onToggle={(v) => ordenar(v as Ordem)}
-              onClear={() => ordenar("recentes")}
+              onToggle={(v) => ordenar(v as Sort)}
+              onClear={() => ordenar("recent")}
               onDone={() => setAberto(null)}
               onClose={() => setAberto(null)}
-              resultCount={visiveis.length}
+              resultCount={total}
             />
           </FilterPill>
         </div>
         {chips.length > 0 && (
           <div className="flex flex-wrap items-center gap-1.5">
-            <span className="text-[13px] font-semibold">{plural(visiveis.length)} com:</span>
+            <span className="text-[13px] font-semibold">{plural(total)} com:</span>
             {chips.map((c) => (
               <button key={c.text} type="button" className="chip-filtro" aria-label={`Tirar ${c.text}`} onClick={c.remove}>
                 {c.text} ✕
@@ -313,7 +275,7 @@ export default function ListaVagas({
             data-own-scroll
             style={{ "--min": "17rem" } as React.CSSProperties}
           >
-            {pickers.map((k) => (
+            {PICKERS.map((k) => (
               <div key={k} className="cartao-filtro">
                 {picker(k, () => setTodos(false), true)}
               </div>
@@ -324,14 +286,27 @@ export default function ListaVagas({
               Limpar tudo
             </button>
             <button type="button" className="botao botao-primario" onClick={() => setTodos(false)}>
-              Ver {plural(visiveis.length)}
+              Ver {plural(total)}
             </button>
           </div>
         </section>
       )}
 
-      <p className="suave mb-0 mt-4 text-sm">{plural(visiveis.length)}</p>
-      {visiveis.length === 0 && (
+      {statusError && (
+        <div className="mt-4">
+          <Notice tone="error">{statusError}</Notice>
+        </div>
+      )}
+      {error && (
+        <div className="mt-4 flex flex-wrap items-center gap-2">
+          <Notice tone="error">{error}</Notice>
+          <button type="button" className="botao" onClick={refresh}>
+            Tentar de novo
+          </button>
+        </div>
+      )}
+      <p className="suave mb-0 mt-4 text-sm">{plural(total)}</p>
+      {total === 0 && !busy && (
         <div className="painel mt-3 flex flex-col items-start gap-3 p-5">
           <h2 className="m-0 text-lg">Nenhuma vaga com todos esses filtros</h2>
           {ativos > 0 && (
@@ -342,11 +317,12 @@ export default function ListaVagas({
         </div>
       )}
       <ul
-        className="grade mt-3 list-none p-0"
+        className={`grade mt-3 list-none p-0 transition-opacity ${busy ? "opacity-60" : ""}`}
+        aria-busy={busy}
         // while a filter is open, fewer results must not shorten the page: that pulls the view up
         style={{ "--min": "420px", "--gap": "0.85rem", minHeight: todos || aberto ? "100dvh" : undefined } as React.CSSProperties}
       >
-        {visiveis.slice(0, mostrar).map((v, i) => {
+        {jobs.map((v, i) => {
           const fora = v.status === "Não aderente";
           // cartões surgem em sequência (até 12 de atraso, para listas longas não demorarem)
           const entrada = { animationDelay: `${Math.min(i, 12) * 45}ms` };
@@ -387,7 +363,7 @@ export default function ListaVagas({
                   <>
                     <div className="mt-2 flex flex-wrap gap-1.5">
                       <MatchChips vaga={v} />
-                      <Etiqueta rotulo="Frente" valor={asList(v.track).join("")} cor="verde" />
+                      <Etiqueta rotulo="Frente" valor={v.track} cor="verde" />
                       {v.senioridade && <Etiqueta rotulo="Nível" valor={v.senioridade} />}
                       {v.salario && v.salario !== "Não informado" && <Etiqueta rotulo="Salário" valor={v.salario} />}
                       {v.contrato && v.contrato !== "Não informado" && <Etiqueta rotulo="Contrato" valor={v.contrato} />}
@@ -408,9 +384,9 @@ export default function ListaVagas({
           );
         })}
       </ul>
-      {visiveis.length > mostrar && (
-        <button type="button" className="botao mx-auto mt-4 flex" onClick={() => setMostrar((n) => n + POR_PAGINA)}>
-          Mostrar mais {Math.min(POR_PAGINA, visiveis.length - mostrar)} de {visiveis.length - mostrar} restantes
+      {total > jobs.length && (
+        <button type="button" className="botao mx-auto mt-4 flex" disabled={busy} onClick={() => setLimit(jobs.length + pageSize)}>
+          Mostrar mais {Math.min(pageSize, total - jobs.length)} de {total - jobs.length} restantes
         </button>
       )}
     </div>
@@ -418,8 +394,8 @@ export default function ListaVagas({
 }
 
 /** Benefícios encontrados na vaga: os 3 primeiros e "+N". */
-function EtiquetaBeneficios({ v }: { v: Vaga }) {
-  const nomes = asList(v.benefit_labels);
+function EtiquetaBeneficios({ v }: { v: JobCard }) {
+  const nomes = v.benefit_labels;
   if (!nomes.length) return null;
   return (
     <span className="etiqueta etiqueta-flor" title={nomes.join(", ")}>

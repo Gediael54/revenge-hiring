@@ -1,3 +1,4 @@
+import { API_DOWN } from "@/lib/messages";
 import { supabaseServidor } from "@/lib/supabase/server";
 
 /**
@@ -5,7 +6,7 @@ import { supabaseServidor } from "@/lib/supabase/server";
  * the API reads and writes the database as them (RLS applies). The site keeps no business rule of these flows: it
  * passes what was typed and shows what comes back, including the API's messages ("detail", in Portuguese).
  */
-export const API_DOWN = "Não deu para falar com o servidor. Tente de novo.";
+export { API_DOWN };
 export const SIGNED_OUT = "Entre de novo para continuar.";
 
 /** `status`: the API's HTTP status (404: not found); absent when the API did not answer or nobody is signed in. */
