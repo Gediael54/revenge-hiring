@@ -67,7 +67,7 @@ const tiles = () =>
   [...screen.getByLabelText("Resumo da base").children].map((tile) => tile.textContent);
 const submit = (button: HTMLElement) => act(async () => fireEvent.submit(button.closest("form")!));
 const report = (r: Partial<Relatorio>): Relatorio => ({
-  historias: [], completadas: [], experienciasNovas: [], skillsNovas: [], repetidas: 0, naoEntendidas: [], perguntas: [], ...r,
+  historias: [], completadas: [], experienciasNovas: [], skillsNovas: [], repetidas: 0, naoEntendidas: [], ...r,
 });
 
 describe("MinhaBase", () => {

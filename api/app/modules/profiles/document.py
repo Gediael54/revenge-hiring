@@ -26,7 +26,6 @@ from .organizer import (
     MONTH,
     Report,
     add_skills,
-    base_questions,
     experience_name,
     key,
     looks_like_story,
@@ -216,7 +215,6 @@ def read_document(text: str, profile: Profile, dictionary: TechDictionary) -> tu
 
     for e in p["experiencias"]:
         e["conquistas"] = [c for c in e["conquistas"] if isinstance(c, dict) or c.strip()]
-    report.questions = base_questions(p)
     return p, report
 
 

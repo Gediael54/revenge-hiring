@@ -8,7 +8,7 @@ import HelpTip from "@/components/HelpTip";
 import Interview from "@/components/Interview";
 import PageHeader from "@/components/PageHeader";
 import Notice from "@/components/Notice";
-import type { InterviewReport, MapItem, Pergunta, Question, Relatorio } from "@/lib/interviewTypes";
+import type { CampoPergunta, InterviewReport, MapItem, Question, Relatorio } from "@/lib/interviewTypes";
 import { useServerForm } from "@/components/useServerForm";
 import { ehHistoria, linhaXYZ, type PerfilEstruturado } from "@/lib/perfil";
 
@@ -17,7 +17,7 @@ export type Entrada = { id: number; texto: string; relatorio: Partial<InterviewR
 /** "1 história", "2 histórias". */
 const n = (q: number, um: string, varios: string) => `${q} ${q === 1 ? um : varios}`;
 
-const CAMPO: Record<Pergunta["campo"], string> = {
+const CAMPO: Record<CampoPergunta, string> = {
   metrica: "número",
   contexto: "contexto",
   tecnologias: "tecnologias",

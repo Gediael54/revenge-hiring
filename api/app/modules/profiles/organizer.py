@@ -32,21 +32,6 @@ from .base import Profile, Story, looks_like_role, new_id
 JS_W = "A-Za-z0-9_"
 JS_B = rf"(?:(?<![{JS_W}])(?=[{JS_W}])|(?<=[{JS_W}])(?![{JS_W}]))"
 
-QUESTION_FIELDS = ("metrica", "contexto", "tecnologias", "resultado", "periodo", "cargo")
-MAX_QUESTIONS = 6
-
-
-@dataclass
-class Question:
-    experience: str
-    field: str  # one of QUESTION_FIELDS
-    text: str
-    story: str | None = None  # the story's id; None for a question about the experience
-
-    def to_json(self) -> dict[str, Any]:
-        out = {"experiencia": self.experience, "campo": self.field, "texto": self.text}
-        return out if self.story is None else {"historia": self.story, **out}
-
 
 @dataclass
 class Report:
@@ -58,7 +43,6 @@ class Report:
     new_skills: list[str] = field(default_factory=list)
     repeated: int = 0
     not_understood: list[str] = field(default_factory=list)
-    questions: list[Question] = field(default_factory=list)
     filled: list[str] | None = None  # what a whole document filled besides the stories (documents only)
 
     def to_json(self) -> dict[str, Any]:
@@ -72,7 +56,6 @@ class Report:
             "skillsNovas": self.new_skills,
             "repetidas": self.repeated,
             "naoEntendidas": self.not_understood,
-            "perguntas": [q.to_json() for q in self.questions],
         }
 
 
@@ -457,15 +440,7 @@ def add_skills(p: Profile, technologies: Sequence[str], terms: TechDictionary, r
         report.new_skills.append(t)
 
 
-# ------------------------------------------------------------------ questions
-QUESTION_TEXT = {
-    "metrica": 'Teve número em "{}"? Tempo antes e depois, %, volume, R$, pessoas atendidas…',
-    "contexto": 'Qual era a situação ou o problema antes de "{}"?',
-    "tecnologias": 'Com quais ferramentas ou tecnologias você fez "{}"?',
-    "resultado": 'O que mudou depois de "{}"? Para o time, o cliente ou o negócio.',
-    "periodo": "Qual o período em {}? Ex.: jan/2024 \u2013 atual.",
-    "cargo": "Qual era o seu cargo em {}?",
-}
+# ------------------------------------------------------------------ answers
 SUMMARY_MAX = 70
 
 
@@ -474,52 +449,10 @@ def summary(h: Story) -> str:
     return f"{t[: SUMMARY_MAX - 3].strip()}…" if len(t) > SUMMARY_MAX else t
 
 
-def story_questions(h: Story, experience: str) -> list[Question]:
-    target = summary(h)
-    gaps = [
-        ("metrica", not has_number(h)),
-        ("contexto", not h["contexto"]),
-        ("resultado", not h["resultado"]),
-        ("tecnologias", not h["tecnologias"]),
-    ]
-    return [
-        Question(experience, f, QUESTION_TEXT[f].format(target), h["id"]) for f, missing in gaps if missing
-    ]
-
-
-def base_questions(p: Profile, limit: int = MAX_QUESTIONS) -> list[Question]:
-    """Open questions over the whole base: stories with gaps and experiences without period or role."""
-    out: list[Question] = []
-    for e in p["experiencias"]:
-        name = experience_name(e)
-        if e["empresa"] and not e["periodo"]:
-            out.append(Question(name, "periodo", QUESTION_TEXT["periodo"].format(e["empresa"])))
-        if e["empresa"] and not e["cargo"]:
-            out.append(Question(name, "cargo", QUESTION_TEXT["cargo"].format(e["empresa"])))
-    # a missing number first (it weighs most in a resume), then the situation, the result and the tools
-    order = ["metrica", "contexto", "resultado", "tecnologias"]
-    every = [
-        q
-        for e in p["experiencias"]
-        for h in e["conquistas"]
-        if isinstance(h, dict)
-        for q in story_questions(h, experience_name(e))
-    ]
-    every.sort(key=lambda q: order.index(q.field))
-    # at most one question per story, so the list reaches several stories
-    seen: set[str] = set()
-    for q in every:
-        if q.story and q.story in seen:
-            continue
-        if q.story:
-            seen.add(q.story)
-        out.append(q)
-    return out[:limit]
-
-
-def answer_mark(q: Question) -> str:
-    """The line the site puts in the box when a question is clicked; the organizer reads it back."""
-    return f"[#{q.story if q.story is not None else f'exp:{q.experience}'} {q.field}] "
+def answer_mark(field_: str, experience: str, story: str | None = None) -> str:
+    """The line put before an answer to a question about a field of a story (its id) or of an experience; the
+    organizer reads it back."""
+    return f"[#{story if story is not None else f'exp:{experience}'} {field_}] "
 
 
 # the target is a story id or "exp:<name>", and an experience name has spaces ("Alfa — Analista")
@@ -620,7 +553,6 @@ def organize(
     # empty placeholder lines the editor leaves behind do not count as achievements
     for e in p["experiencias"]:
         e["conquistas"] = [c for c in e["conquistas"] if isinstance(c, dict) or c.strip()]
-    report.questions = base_questions(p)
     return p, report
 
 

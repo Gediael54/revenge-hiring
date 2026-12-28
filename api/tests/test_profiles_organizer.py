@@ -42,10 +42,6 @@ def _dictionary_json(d: TechDictionary) -> dict[str, Any]:
 DICTIONARIES = [_dictionary(d) for d in FIXTURE["dictionaries"]]
 
 
-def _question(q: o.Question) -> dict[str, Any]:
-    return q.to_json()
-
-
 def _report(r: o.Report) -> dict[str, Any]:
     """The report as the TypeScript engine wrote it (without "preenchidos", which only documents have)."""
     out = r.to_json()
@@ -91,7 +87,6 @@ CALLS: dict[str, Callable[..., object]] = {
     "historiaDaFrase": o.story_from_sentence,
     "repetida": o.repeated,
     "cabecalho": _heading,
-    "perguntasDaBase": lambda p, limit=o.MAX_QUESTIONS: [_question(q) for q in o.base_questions(p, limit)],
     "organizar": _organize,
     "adicionarSkills": _add_skills,
     "termosDoPerfil": lambda p, d: _dictionary_json(o.profile_terms(p, d)),
@@ -138,8 +133,8 @@ def test_an_abbreviation_does_not_end_a_sentence() -> None:
 
 
 def test_the_answer_mark_names_the_story_or_the_experience() -> None:
-    assert o.answer_mark(o.Question("Alfa — Analista", "metrica", "?", "h1")) == "[#h1 metrica] "
-    assert o.answer_mark(o.Question("Alfa — Analista", "periodo", "?")) == "[#exp:Alfa — Analista periodo] "
+    assert o.answer_mark("metrica", "Alfa — Analista", "h1") == "[#h1 metrica] "
+    assert o.answer_mark("periodo", "Alfa — Analista") == "[#exp:Alfa — Analista periodo] "
 
 
 def test_the_compiled_forms_are_kept_for_a_few_dictionaries() -> None:
