@@ -9,7 +9,7 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
   const { q = "" } = await searchParams;
   const r = await callApi<JobList>(`/jobs?q=${encodeURIComponent(q)}`);
   if (r.erro !== undefined) return <PageHeader title="Vagas" context={r.erro} />;
-  const { active, last_run: execucao } = r.data;
+  const { active, last_run: run } = r.data;
 
   return (
     <ListaVagas
@@ -17,8 +17,8 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
       buscaInicial={q}
       contexto={
         active
-          ? execucao &&
-            `Última busca: ${new Date(execucao.iniciada_em).toLocaleString("pt-BR")} · ${execucao.novas} novas, ${execucao.descartadas} não aderentes, ${execucao.falhas} com erro`
+          ? run &&
+            `Última busca: ${new Date(run.started_at).toLocaleString("pt-BR")} · ${run.new_jobs} novas, ${run.ruled_out} não aderentes, ${run.failed} com erro`
           : "Seu perfil está pausado: preencha o Meu perfil e marque “Ativo” para o robô buscar vagas para você."
       }
       acao={

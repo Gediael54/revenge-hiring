@@ -224,16 +224,16 @@ describe("MinhaBase", () => {
       entradas: [
         {
           id: 11,
-          texto: "[#h1 metrica] de 1 h para 5 min",
-          relatorio: { historias: [{ experiencia: "x", historia: historia({}) }], completadas: [], skillsNovas: [] },
-          criado_em: "2026-12-10T12:00:00Z",
+          text: "[#h1 metrica] de 1 h para 5 min",
+          report: { historias: [{ experiencia: "x", historia: historia({}) }], completadas: [], skillsNovas: [] },
+          created_at: "2026-12-10T12:00:00Z",
         },
-        { id: 12, texto: "Itaú — Engenheira", relatorio: { question: "Onde você trabalha?" }, criado_em: "2026-12-11T12:00:00Z" },
+        { id: 12, text: "Itaú — Engenheira", report: { question: "Onde você trabalha?" }, created_at: "2026-12-11T12:00:00Z" },
         {
           id: 13,
-          texto: "outro",
-          relatorio: { historias: [], completadas: [{ experiencia: "x", historia: historia({}), campo: "metrica" }], skillsNovas: ["Go", "Kafka"] },
-          criado_em: "2026-12-12T12:00:00Z",
+          text: "outro",
+          report: { historias: [], completadas: [{ experiencia: "x", historia: historia({}), campo: "metrica" }], skillsNovas: ["Go", "Kafka"] },
+          created_at: "2026-12-12T12:00:00Z",
         },
       ],
     });

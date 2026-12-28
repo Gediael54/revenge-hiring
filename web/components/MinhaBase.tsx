@@ -12,7 +12,7 @@ import type { CampoPergunta, InterviewReport, MapItem, Question, Relatorio } fro
 import { useServerForm } from "@/components/useServerForm";
 import { ehHistoria, linhaXYZ, type PerfilEstruturado } from "@/lib/perfil";
 
-export type Entrada = { id: number; texto: string; relatorio: Partial<InterviewReport>; criado_em: string };
+export type Entrada = { id: number; text: string; report: Partial<InterviewReport>; created_at: string };
 
 /** "1 história", "2 histórias". */
 const n = (q: number, um: string, varios: string) => `${q} ${q === 1 ? um : varios}`;
@@ -193,11 +193,11 @@ export default function MinhaBase({
               <li key={e.id} className="painel-leve flex flex-wrap items-start gap-3 p-3 text-sm">
                 <div className="min-w-0 flex-1">
                   <div className="suave text-xs">
-                    {new Date(e.criado_em).toLocaleString("pt-BR")} · {n(e.relatorio.historias?.length ?? 0, "história", "histórias")},{" "}
-                    {n(e.relatorio.completadas?.length ?? 0, "completada", "completadas")}, {n(e.relatorio.skillsNovas?.length ?? 0, "skill", "skills")}
+                    {new Date(e.created_at).toLocaleString("pt-BR")} · {n(e.report.historias?.length ?? 0, "história", "histórias")},{" "}
+                    {n(e.report.completadas?.length ?? 0, "completada", "completadas")}, {n(e.report.skillsNovas?.length ?? 0, "skill", "skills")}
                   </div>
-                  {e.relatorio.question && <p className="m-0 font-semibold">{e.relatorio.question}</p>}
-                  <p className="m-0 line-clamp-3 whitespace-pre-line break-words">{e.texto.replace(/^\[#\S+\s+\w+\]\s*/, "↳ ")}</p>
+                  {e.report.question && <p className="m-0 font-semibold">{e.report.question}</p>}
+                  <p className="m-0 line-clamp-3 whitespace-pre-line break-words">{e.text.replace(/^\[#\S+\s+\w+\]\s*/, "↳ ")}</p>
                 </div>
                 <ConfirmButton
                   className="botao botao-perigo text-xs"

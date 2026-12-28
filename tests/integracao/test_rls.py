@@ -94,7 +94,7 @@ def test_cada_um_ve_so_os_proprios_perfis_e_vagas():
 
 def test_anonimo_nao_le_nada():
     anon = Cliente(None)
-    for tabela in ("perfis", "vagas", "pedidos", "execucoes", "career_sites"):
+    for tabela in ("perfis", "vagas", "job_requests", "robot_runs", "career_sites"):
         r = anon.get(tabela)
         assert r.status_code in (401, 403) or r.json() == [], tabela
 
@@ -156,10 +156,10 @@ def test_a_new_account_gets_its_only_profile_paused(meta, nome):
 
 def test_pedido_so_no_proprio_perfil():
     dono = Cliente(DONO)
-    assert dono.post("pedidos", {"perfil_id": PERFIL_DONO, "url": "https://exemplo.com/v"}).status_code == 201
-    assert dono.post("pedidos", {"perfil_id": PERFIL_OUTRO, "url": "https://exemplo.com/v"}).status_code in (401, 403)
+    assert dono.post("job_requests", {"profile_id": PERFIL_DONO, "url": "https://exemplo.com/v"}).status_code == 201
+    assert dono.post("job_requests", {"profile_id": PERFIL_OUTRO, "url": "https://exemplo.com/v"}).status_code in (401, 403)
     # o usuário não marca pedido como processado: isso é do robô
-    r = dono.post("pedidos", {"perfil_id": PERFIL_DONO, "url": "https://exemplo.com/w", "status": "Processado"})
+    r = dono.post("job_requests", {"profile_id": PERFIL_DONO, "url": "https://exemplo.com/w", "status": "Processado"})
     assert r.status_code in (401, 403)
 
 
@@ -175,13 +175,13 @@ def test_site_de_carreira_compartilhado_mas_so_o_autor_apaga():
 
 def test_minha_base_so_no_proprio_perfil():
     dono, outro = Cliente(DONO), Cliente(OUTRO)
-    r = dono.post("entradas_perfil", {"perfil_id": PERFIL_DONO, "texto": "Reduzi 400 ms por requisição."})
+    r = dono.post("profile_entries", {"profile_id": PERFIL_DONO, "text": "Reduzi 400 ms por requisição."})
     assert r.status_code == 201
-    assert dono.post("entradas_perfil", {"perfil_id": PERFIL_OUTRO, "texto": "invasão"}).status_code in (401, 403)
-    assert outro.get("entradas_perfil", select="texto", perfil_id=f"eq.{PERFIL_DONO}").json() == []
-    assert Cliente(None).get("entradas_perfil", select="texto").status_code in (401, 403) or Cliente(None).get("entradas_perfil", select="texto").json() == []
+    assert dono.post("profile_entries", {"profile_id": PERFIL_OUTRO, "text": "invasão"}).status_code in (401, 403)
+    assert outro.get("profile_entries", select="text", profile_id=f"eq.{PERFIL_DONO}").json() == []
+    assert Cliente(None).get("profile_entries", select="text").status_code in (401, 403) or Cliente(None).get("profile_entries", select="text").json() == []
     # the text is kept as written: there is no update
-    assert dono.patch("entradas_perfil", {"perfil_id": f"eq.{PERFIL_DONO}"}, {"texto": "outro"}).status_code in (401, 403)
+    assert dono.patch("profile_entries", {"profile_id": f"eq.{PERFIL_DONO}"}, {"text": "outro"}).status_code in (401, 403)
 
 
 def test_profile_translations_are_read_and_corrected_only_by_the_owner():
@@ -202,14 +202,27 @@ def test_profile_translations_are_read_and_corrected_only_by_the_owner():
     assert Cliente(DONO).post("profile_translations", row).status_code == 201
 
 
-def test_the_old_name_of_a_renamed_table_still_answers_with_the_same_rules():
-    """Until the next migration drops it, sites_carreira is a view of career_sites (step 11)."""
+@pytest.mark.parametrize(("table", "old_row", "new_name", "column", "value"), [
+    ("sites_carreira", {"empresa": "Empresa Teste", "url": "https://exemplo.com/old-name"}, "career_sites", "company",
+     "Empresa Teste"),
+    ("pedidos", {"perfil_id": PERFIL_DONO, "titulo": "Old name", "url": "https://exemplo.com/old"}, "job_requests",
+     "title", "Old name"),
+    ("entradas_perfil", {"perfil_id": PERFIL_DONO, "texto": "Old name"}, "profile_entries", "text", "Old name"),
+])
+def test_the_old_name_of_a_renamed_table_still_answers_with_the_same_rules(table, old_row, new_name, column, value):
+    """Until the last migration of step 11 drops them, views keep the old names working."""
     owner, other = Cliente(DONO), Cliente(OUTRO)
-    r = owner.post("sites_carreira", {"empresa": "Empresa Teste", "url": "https://exemplo.com/old-name"})
-    assert r.status_code == 201
-    assert r.json()[0]["criado_por"] == DONO
-    site = r.json()[0]["id"]
-    assert other.get("career_sites", id=f"eq.{site}").json()[0]["company"] == "Empresa Teste"
-    assert other.delete("sites_carreira", {"id": f"eq.{site}"}).json() == []
-    assert Cliente(None).get("sites_carreira").status_code in (401, 403)
-    assert owner.delete("sites_carreira", {"id": f"eq.{site}"}).json()[0]["id"] == site
+    r = owner.post(table, old_row)
+    assert r.status_code == 201, r.text
+    row = {"id": f"eq.{r.json()[0]['id']}"}
+    assert owner.get(new_name, **row).json()[0][column] == value
+    assert other.delete(table, row).json() == []
+    assert Cliente(None).get(table).status_code in (401, 403)
+    assert len(owner.delete(table, row).json()) == 1
+    assert owner.get(new_name, **row).json() == []
+
+
+def test_the_old_name_of_the_runs_is_read_only():
+    owner = Cliente(DONO)
+    assert owner.get("execucoes", select="iniciada_em,novas,descartadas,falhas").status_code == 200
+    assert owner.post("execucoes", {"perfil_id": PERFIL_DONO}).status_code in (401, 403)

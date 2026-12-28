@@ -8,18 +8,18 @@ import PageHeader from "@/components/PageHeader";
 type JobRequest = {
   id: number;
   url: string;
-  titulo: string;
-  empresa: string;
+  title: string;
+  company: string;
   status: string;
-  erro: string;
-  vaga_id: number | null;
-  criado_em: string;
+  error: string;
+  job_id: number | null;
+  created_at: string;
 };
 
 export default async function Adicionar() {
   const r = await callApi<{ has_profile: boolean; requests: JobRequest[] }>("/job-requests");
   if (r.erro !== undefined) return <PageHeader title="Adicionar vaga" context={r.erro} />;
-  const { has_profile: hasProfile, requests: pedidos } = r.data;
+  const { has_profile: hasProfile, requests } = r.data;
   return (
     <div className="space-y-4">
       <PageHeader
@@ -31,18 +31,18 @@ export default async function Adicionar() {
       <section>
         <h2 className="mb-3 text-[22px] font-semibold">Enviadas</h2>
         <ul className="space-y-2.5">
-          {pedidos.map((p) => (
+          {requests.map((p) => (
             <li key={p.id} className="painel-leve flex flex-wrap items-center gap-3.5 p-3.5 text-sm">
               <div className="min-w-0 flex-1">
-                <div className="truncate">{p.titulo || p.url || "Vaga colada como texto"}</div>
+                <div className="truncate">{p.title || p.url || "Vaga colada como texto"}</div>
                 <div className="suave">
-                  {new Date(p.criado_em).toLocaleString("pt-BR")}
-                  {p.erro && <span className="erro"> · {p.erro}</span>}
+                  {new Date(p.created_at).toLocaleString("pt-BR")}
+                  {p.error && <span className="erro"> · {p.error}</span>}
                 </div>
               </div>
               <span className={p.status === "Processado" ? "etiqueta etiqueta-verde" : p.status === "Pendente" ? "etiqueta etiqueta-flor" : "etiqueta erro"}>{p.status}</span>
-              {p.vaga_id && (
-                <Link href={`/vagas/${p.vaga_id}`} className="botao text-sm">
+              {p.job_id && (
+                <Link href={`/vagas/${p.job_id}`} className="botao text-sm">
                   Abrir a vaga gerada
                 </Link>
               )}

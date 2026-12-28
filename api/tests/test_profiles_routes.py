@@ -44,7 +44,7 @@ def tables(**extra: list[dict[str, Any]]) -> dict[str, list[dict[str, Any]]]:
             }
         ],
         "interview_questions": seeded_question_rows(),
-        "entradas_perfil": [],
+        "profile_entries": [],
         "vagas": [
             {
                 "id": 7,
@@ -80,8 +80,8 @@ def test_loose_text_becomes_stories_and_is_kept(api: TestClient, db_tables: dict
     saved = profile(db_tables)
     assert saved["perfil_estruturado"]["experiencias"][0]["empresa"] == "Acme"
     assert "Experiência | Empresa: Acme" in saved["perfil"]
-    (entry,) = db_tables["entradas_perfil"]
-    assert entry["perfil_id"] == "p1" and entry["relatorio"] == report and entry["texto"].startswith("Acme")
+    (entry,) = db_tables["profile_entries"]
+    assert entry["profile_id"] == "p1" and entry["report"] == report and entry["text"].startswith("Acme")
 
 
 def test_a_whole_resume_goes_through_the_document_reader(api: TestClient, db_tables: dict[str, Any]) -> None:
@@ -163,20 +163,20 @@ def test_an_answer_is_saved_with_its_question(api: TestClient, db_tables: dict[s
     assert body["answer"] == "R$ 9.500" and body["question"].startswith("Qual")
     assert all(q["kind"] != "salary" for q in body["questions"]) and body["map"]
     assert profile(db_tables)["salario_minimo"] == 9500
-    assert db_tables["entradas_perfil"][0]["relatorio"]["key"] == "salary:"
+    assert db_tables["profile_entries"][0]["report"]["key"] == "salary:"
 
 
 def test_a_negative_answer_changes_nothing_and_is_not_asked_again(
     api: TestClient, db_tables: dict[str, Any]
 ) -> None:
-    wire_calls_before = len(db_tables["entradas_perfil"])
+    wire_calls_before = len(db_tables["profile_entries"])
     r = api.post(
         "/profiles/interview/answers", json={"question": question(api, "salary"), "text": "não tenho"}
     )
     assert r.json()["summary"] == "Anotado: essa pergunta não volta."
     assert r.json()["questions"] is None
     assert profile(db_tables)["salario_minimo"] == 0
-    assert len(db_tables["entradas_perfil"]) == wire_calls_before + 1
+    assert len(db_tables["profile_entries"]) == wire_calls_before + 1
     assert all(
         q["kind"] != "salary"
         for q in api.get("/profiles/interview", params={"scope": "base"}).json()["questions"]
@@ -227,14 +227,14 @@ def test_the_database_runs_as_the_signed_in_user(api: TestClient, wire: FakePost
 def test_the_texts_sent_are_listed_newest_first_and_deleted_one_by_one(
     api: TestClient, db_tables: dict[str, Any]
 ) -> None:
-    db_tables["entradas_perfil"] = [
-        {"id": i, "perfil_id": "p1", "texto": f"t{i}", "relatorio": {}, "criado_em": f"2026-12-{i:02}"}
+    db_tables["profile_entries"] = [
+        {"id": i, "profile_id": "p1", "text": f"t{i}", "report": {}, "created_at": f"2026-12-{i:02}"}
         for i in range(1, 32)
     ]
     entries = api.get("/profiles/entries").json()["entries"]
     assert [e["id"] for e in entries] == list(range(31, 1, -1))
     r = api.delete("/profiles/entries/31")
     assert (r.status_code, r.json()) == (200, {"message": "Texto apagado."})
-    assert len(db_tables["entradas_perfil"]) == 30
+    assert len(db_tables["profile_entries"]) == 30
     r = api.delete("/profiles/entries/31")  # gone, or another person's (RLS deletes nothing)
     assert (r.status_code, r.json()) == (404, {"detail": "Texto não encontrado."})

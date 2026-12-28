@@ -196,7 +196,7 @@ type AnswerResult = Exchange & { questions: Question[] | null; map: MapItem[] | 
 
 /**
  * One answer of the interview (Minha base and the job page), sent as typed with the question it answers: the API
- * parses it by rules, adds it to the profile without overwriting anything and keeps it in entradas_perfil.
+ * parses it by rules, adds it to the profile without overwriting anything and keeps it in profile_entries.
  */
 export async function answerInterview(prev: InterviewReturn, fd: FormData): Promise<InterviewReturn> {
   const history = prev.history;

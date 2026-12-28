@@ -143,14 +143,14 @@ def _labeled_jobs(
         db,
         query,
         (*columns, STORED_LABELS),
-        execucoes={
-            "select": "iniciada_em,novas,descartadas,falhas",
-            "perfil_id": f"eq.{profile_id}",
-            "order": "iniciada_em.desc",
+        robot_runs={
+            "select": "started_at,new_jobs,ruled_out,failed",
+            "profile_id": f"eq.{profile_id}",
+            "order": "started_at.desc",
             "limit": "1",
         },
     )
-    last_run = next(iter(others["execucoes"]), None)
+    last_run = next(iter(others["robot_runs"]), None)
     if all(labeler.is_current(j["job_labels"]) for j in jobs):
         return [{**j, **j["job_labels"]["labels"]} for j in jobs], last_run
     whole, _ = _read_jobs(db, query, dict.fromkeys((*CARD_COLUMNS, *LABEL_COLUMNS)))

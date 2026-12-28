@@ -289,10 +289,10 @@ def test_requests_are_stored_as_new_and_a_broken_one_does_not_stop_the_others(
     monkeypatch.setattr(processing, "enrich", enrich)
     store = FakeStore(
         requests=[
-            request(1, url="https://acme.example/j/1", observacoes="indicação do João"),
+            request(1, url="https://acme.example/j/1", notes="indicação do João"),
             request(2, profile_id="inactive"),
-            request(3, titulo="Quebra"),
-            request(4, descricao=None),
+            request(3, title="Quebra"),
+            request(4, description=None),
         ]
     )
     assert process_requests(store, {"p1": profile()}, Policy()) == 2
@@ -314,7 +314,7 @@ def test_requests_are_stored_as_new_and_a_broken_one_does_not_stop_the_others(
 
 
 def test_requests_follow_the_switches(claude: Calls) -> None:
-    store = FakeStore(requests=[request(1, titulo=FRONT, descricao="Requisitos:\n- React")])
+    store = FakeStore(requests=[request(1, title=FRONT, description="Requisitos:\n- React")])
     assert process_requests(store, {"p1": search_profile()}, Policy(NO_CLAUDE)) == 1
     (row,) = store.upserted
     assert row["status"] == "Nova" and row["curriculo"]["nome"] == "Maria Exemplo"

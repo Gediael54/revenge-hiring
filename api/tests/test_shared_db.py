@@ -50,7 +50,7 @@ def test_update_and_insert_send_json_and_say_what_to_return() -> None:
     database = Database(SUPABASE_URL, "anon", "t", wire)
     assert database.update("perfis", {"cargos": "Dados"}, {"id": "eq.p1"}) == [{"id": "p1"}]
     wire.body = b""
-    database.insert("entradas_perfil", {"texto": "ação"})
+    database.insert("profile_entries", {"text": "ação"})
     (m1, u1, h1, b1), (m2, u2, h2, b2) = wire.calls
     assert (m1, u1, h1["Prefer"], b1) == (
         "PATCH",
@@ -60,9 +60,9 @@ def test_update_and_insert_send_json_and_say_what_to_return() -> None:
     )
     assert (m2, u2, h2["Prefer"], b2) == (
         "POST",
-        f"{SUPABASE_URL}/rest/v1/entradas_perfil",
+        f"{SUPABASE_URL}/rest/v1/profile_entries",
         "return=minimal",
-        {"texto": "ação"},
+        {"text": "ação"},
     )
 
 
@@ -148,7 +148,7 @@ def test_several_reads_go_out_together_and_come_back_by_name() -> None:
 
 def test_delete_returns_the_rows_deleted() -> None:
     wire = Wire(body=b'[{"id": 3}]')
-    assert Database(SUPABASE_URL, "anon", "t", wire).delete("pedidos", {"id": "eq.3"}) == [{"id": 3}]
+    assert Database(SUPABASE_URL, "anon", "t", wire).delete("job_requests", {"id": "eq.3"}) == [{"id": 3}]
     method, url, headers, body = wire.calls[0]
-    assert (method, url, body) == ("DELETE", f"{SUPABASE_URL}/rest/v1/pedidos?id=eq.3", None)
+    assert (method, url, body) == ("DELETE", f"{SUPABASE_URL}/rest/v1/job_requests?id=eq.3", None)
     assert headers["Prefer"] == "return=representation"

@@ -46,7 +46,7 @@ class Report:
     filled: list[str] | None = None  # what a whole document filled besides the stories (documents only)
 
     def to_json(self) -> dict[str, Any]:
-        """The report as the site stores it in entradas_perfil.relatorio and shows it (its keys are data)."""
+        """The report as the site stores it in profile_entries.report and shows it (its keys are data)."""
         out: dict[str, Any] = {} if self.filled is None else {"preenchidos": self.filled}
         return {
             **out,

@@ -55,9 +55,21 @@ def db_tables() -> dict[str, list[dict[str, Any]]]:
         **seeded_listing_rows(),
         search_words=seeded_search_words(),
         vagas=[dict(j) for j in JOBS],
-        execucoes=[
-            {"perfil_id": "p1", "iniciada_em": "2026-12-20T08:00", "novas": 3, "descartadas": 1, "falhas": 0},
-            {"perfil_id": "p1", "iniciada_em": "2026-12-21T08:00", "novas": 5, "descartadas": 2, "falhas": 1},
+        robot_runs=[
+            {
+                "profile_id": "p1",
+                "started_at": "2026-12-20T08:00",
+                "new_jobs": 3,
+                "ruled_out": 1,
+                "failed": 0,
+            },
+            {
+                "profile_id": "p1",
+                "started_at": "2026-12-21T08:00",
+                "new_jobs": 5,
+                "ruled_out": 2,
+                "failed": 1,
+            },
         ],
     )
 
@@ -66,7 +78,7 @@ def test_the_list_has_each_job_with_its_labels(api: TestClient, db_tables: dict[
     db_tables["perfis"][0]["ativo"] = True
     body = api.get("/jobs").json()
     assert body["active"] is True
-    assert body["last_run"] == {"iniciada_em": "2026-12-21T08:00", "novas": 5, "descartadas": 2, "falhas": 1}
+    assert body["last_run"] == {"started_at": "2026-12-21T08:00", "new_jobs": 5, "ruled_out": 2, "failed": 1}
     assert [j["id"] for j in body["jobs"]] == [8, 7]  # this profile's, newest first (then the highest id)
     job = body["jobs"][1]
     assert {k: job[k] for k in ("track", "stack", "levels", "work_mode", "salary_band", "contracts")} == {
@@ -108,7 +120,7 @@ def test_the_filters_options_come_from_the_tables(api: TestClient) -> None:
 def test_the_search_box_goes_to_the_full_text_search(api: TestClient, wire: FakePostgrest) -> None:
     body = api.get("/jobs", params={"q": "spark empresa:itaú"}).json()
     assert [j["id"] for j in body["jobs"]] == [7]
-    assert body["last_run"]["novas"] == 5
+    assert body["last_run"]["new_jobs"] == 5
     # no words: nothing for the full-text search, the field filter alone
     assert [j["id"] for j in api.get("/jobs", params={"q": "empresa:itaú"}).json()["jobs"]] == [7]
     assert api.get("/jobs", params={"q": "(" * 5000}).json()["total"] == 2  # cut, never an error
@@ -170,7 +182,7 @@ def test_the_rules_are_read_once_for_several_requests(api: TestClient, wire: Fak
 
 def test_without_a_profile_the_list_says_so(api: TestClient, db_tables: dict[str, Any]) -> None:
     db_tables["perfis"].clear()
-    db_tables["execucoes"].clear()
+    db_tables["robot_runs"].clear()
     r = api.get("/jobs")
     assert r.status_code == 404
     assert r.json()["detail"].startswith("Sua conta ainda não tem perfil.")
