@@ -339,6 +339,7 @@ for (const [width, height] of SIZES) {
       "/perfil/traducoes",
       "/adicionar",
       "/sites",
+      "/regras",
       "/publicacoes",
     ]) {
       await page.goto(path);

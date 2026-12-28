@@ -3,7 +3,7 @@
 from fastapi import FastAPI
 
 from app import system
-from app.modules import collection, content, jobs, profiles, resumes
+from app.modules import collection, content, jobs, profiles, resumes, rules
 
 
 def create_app() -> FastAPI:
@@ -16,6 +16,7 @@ def create_app() -> FastAPI:
     api.include_router(jobs.requests_router)
     api.include_router(profiles.router)
     api.include_router(resumes.router)
+    api.include_router(rules.router)
     return api
 
 

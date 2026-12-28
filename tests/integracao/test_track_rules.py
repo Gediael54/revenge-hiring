@@ -149,7 +149,9 @@ def test_signed_in_users_cannot_change_the_rules():
     signed_in = {"apikey": ANON, "Authorization": f"Bearer {user_token()}", "Prefer": "return=representation"}
     r = requests.patch(f"{URL}/rest/v1/tracks", headers=signed_in, params={"id": "eq.backend"},
                        json={"label": "Hacked"}, timeout=30)
-    assert r.status_code in (401, 403)
+    assert r.json() == []  # only administrators write (test_track_rules_admin.py): the policy leaves no row to change
+    stored = requests.get(f"{URL}/rest/v1/tracks", headers=signed_in, params={"id": "eq.backend"}, timeout=30).json()
+    assert [t["label"] for t in stored] == ["Backend"]
     r = requests.post(f"{URL}/rest/v1/track_rules", headers=signed_in,
                       json={"track_id": "backend", "position": 1, "pattern": "x"}, timeout=30)
     assert r.status_code in (401, 403)
