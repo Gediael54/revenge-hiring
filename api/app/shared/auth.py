@@ -34,6 +34,7 @@ class AuthenticatedUser(BaseModel):
 
     id: str
     access_token: str
+    is_admin: bool = False  # app_metadata.role, which only the project's owner sets; RLS checks it too
 
 
 def _unauthorized(detail: str) -> HTTPException:
@@ -111,7 +112,9 @@ def get_current_user(
     subject = claims["sub"]
     if not subject:
         raise _unauthorized("Invalid token")
-    return AuthenticatedUser(id=subject, access_token=token)
+    metadata = claims.get("app_metadata")
+    is_admin = isinstance(metadata, dict) and metadata.get("role") == "admin"
+    return AuthenticatedUser(id=subject, access_token=token, is_admin=is_admin)
 
 
 CurrentUser = Annotated[AuthenticatedUser, Depends(get_current_user)]

@@ -11,7 +11,7 @@ import Menu from "@/components/Menu";
  * account. The page flows beside and under it at full width. On phones it is the top bar; "Menu" opens the
  * signposts and the account right under it, in the flow (nothing on top of the page).
  */
-export default function CornerMenu({ email }: { email: string }) {
+export default function CornerMenu({ email, admin }: { email: string; admin?: boolean }) {
   const [open, setOpen] = useState(false);
   const path = usePathname();
   useEffect(() => setOpen(false), [path]);
@@ -28,7 +28,7 @@ export default function CornerMenu({ email }: { email: string }) {
       </div>
       <div id="canto-menu" className={`canto-corpo ${open ? "" : "max-md:hidden"}`}>
         <div className="trilha">
-          <Menu />
+          <Menu admin={admin} />
         </div>
         <AccountRow email={email} />
       </div>

@@ -8,6 +8,7 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { supabaseServidor } from "@/lib/supabase/server";
 import type { Curriculo } from "@/lib/tipos";
+import type { TrackRulesCheck, TrackRulesDraft } from "@/lib/trackRules";
 
 /** `warning`: saved, but the person should look at it. */
 export type Retorno = { erro?: string; ok?: string; warning?: boolean };
@@ -221,6 +222,18 @@ export async function answerInterview(prev: InterviewReturn, fd: FormData): Prom
 export async function saveTranslation(source: string, text: string): Promise<Retorno> {
   const r = await callApi<{ message: string; warning: boolean }>("/resumes/translations", { source, text }, "PUT");
   return r.erro !== undefined ? { erro: r.erro } : { ok: r.data.message, warning: r.data.warning };
+}
+
+/** What a draft of the track rules would change (POST /rules/tracks/check); nothing is saved. */
+export async function checkTrackRules(draft: TrackRulesDraft, title: string): Promise<{ erro?: string; check?: TrackRulesCheck }> {
+  const r = await callApi<TrackRulesCheck>("/rules/tracks/check", { draft, title });
+  return r.erro !== undefined ? { erro: r.erro } : { check: r.data };
+}
+
+/** Replaces the track rules (PUT /rules/tracks). `version`: of the set just saved, for the next save. */
+export async function saveTrackRules(version: string, draft: TrackRulesDraft): Promise<Retorno & { version?: string }> {
+  const r = await callApi<{ message: string; version: string }>("/rules/tracks", { version, draft }, "PUT");
+  return r.erro !== undefined ? { erro: r.erro } : { ok: r.data.message, version: r.data.version };
 }
 
 export async function apagarEntrada(id: number) {

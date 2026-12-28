@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, act, fireEvent, render, screen } from "@testing-library/react";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 
 let pathname = "/";
@@ -11,7 +11,7 @@ import { EsqueletoFormulario, EsqueletoLista, EsqueletoVaga, EsqueletoVagas, Blo
 import Etiqueta from "@/components/Etiqueta";
 import { AvatarVaga, Canteiro, CenaLogin, CopaCabecalho, FaixaFlores, Folha, TucanoCarteiro } from "@/components/Floresta";
 import JobFacts from "@/components/JobFacts";
-import Menu, { ativo, MENU } from "@/components/Menu";
+import Menu, { ADMIN_MENU, ativo, MENU } from "@/components/Menu";
 import Notice from "@/components/Notice";
 
 // jsdom has no modal dialogs: a minimal stand-in that only toggles the open attribute
@@ -80,6 +80,9 @@ describe("Menu", () => {
     pathname = "/sites";
     render(<Menu />);
     expect(screen.getAllByRole("link").map((l) => l.textContent)).toEqual(MENU.map((m) => m.rotulo));
+    cleanup();
+    render(<Menu admin />);
+    expect(screen.getAllByRole("link").map((l) => l.textContent)).toEqual([...MENU, ...ADMIN_MENU].map((m) => m.rotulo));
     const current = screen.getByRole("link", { name: "Sites de carreira" });
     expect(current.getAttribute("aria-current")).toBe("page");
     expect(current.className).toContain("ativo");
