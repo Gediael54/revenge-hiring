@@ -176,8 +176,12 @@ def test_without_a_profile_the_list_says_so(api: TestClient, db_tables: dict[str
     assert r.json()["detail"].startswith("Sua conta ainda não tem perfil.")
 
 
-def test_one_job_with_its_labels(api: TestClient) -> None:
-    job = api.get("/jobs/7").json()["job"]
+def test_one_job_with_its_labels(api: TestClient, db_tables: dict[str, Any]) -> None:
+    page = api.get("/jobs/7").json()
+    job = page["job"]
+    assert page["has_profile"] is True
+    db_tables["perfis"].clear()
+    assert api.get("/jobs/7").json()["has_profile"] is False
     assert (job["id"], job["track"], job["work_mode"]) == (7, "Data", "Híbrido")
     r = api.get("/jobs/99")
     assert (r.status_code, r.json()) == (404, {"detail": "Vaga não encontrada."})

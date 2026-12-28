@@ -26,7 +26,7 @@ python -m vagas.content                                     /publicacoes/[id] ->
 | Background: AI | site | `web/lib/posts/gateway.ts`, tables `image_settings`, `image_models` |
 | Background: code | site | `web/lib/posts/background.ts` (seeded shapes or the chart of the most asked skills) |
 | Title on the image | site | `web/lib/posts/compose.tsx` (Fraunces and Inter files in `web/lib/posts/fonts`, OFL) |
-| Make once, store, record | site | `web/lib/posts/image.ts`, `web/lib/posts/store.ts` |
+| Make once, store, record | site draws, API keeps the rows | `web/lib/posts/image.ts`, `web/lib/posts/store.ts`, `api/app/modules/content/drawing.py` |
 | Screens | site | `web/app/publicacoes`, `web/components/Post*.tsx` |
 | List, edit, approve, measure | API and site | `api/app/modules/content/{routes,review}.py`, `web/components/Post{Text,Review,Metrics}.tsx`, tables `post_transitions`, `post_metrics` |
 | Carousel script and its checks | robot | `src/vagas/content/carousel.py`, table `carousel_rules` |

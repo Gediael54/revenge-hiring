@@ -103,7 +103,6 @@ function memoryStore(start: Post | null, settings: Partial<ImageSettings> = {}) 
     saveSets: vi.fn(async (_id: number, sets: Record<string, ImageSet>, style: StyleId) => {
       current = { ...current!, image_sets: sets, image_style: style };
     }),
-    rememberStyle: vi.fn(async () => undefined),
   } satisfies CarouselStore;
   return { store, files, current: () => current };
 }
@@ -286,7 +285,6 @@ describe("generateSet", () => {
       created_at: "2026-12-17T10:00:00.000Z",
     });
     expect(m.store.saveSets).toHaveBeenCalledWith(9, sets, "diagrama");
-    expect(m.store.rememberStyle).toHaveBeenCalledWith("p1", "diagrama");
   });
 
   it("with AI on, the cost counts every call to the model and the note keeps the failures", async () => {

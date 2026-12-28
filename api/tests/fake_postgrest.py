@@ -1,7 +1,7 @@
 """An in-memory PostgREST for the route tests: the real ``Database`` runs over it, so the queries the
-routes send are the ones checked. Only what the routes use: eq/neq/in filters (``relatorio->>key`` too), order
-(one or more columns), limit, a plain stand-in for the full-text search, the check of ``vagas.status`` (as
-the migration declares it) and a database that is down."""
+routes send are the ones checked. Only what the routes use: eq/neq/in/is/lt filters and "or" of them
+(``relatorio->>key`` too), order (one or more columns), limit, a plain stand-in for the full-text search, the
+check of ``vagas.status`` (as the migration declares it) and a database that is down."""
 
 from __future__ import annotations
 
@@ -60,10 +60,18 @@ def _value(row: Mapping[str, Any], column: str) -> Any:  # noqa: ANN401 - a cell
 
 def _matches(row: Mapping[str, Any], filters: Mapping[str, str]) -> bool:
     for column, condition in filters.items():
+        if column == "or":
+            parts = [c.split(".", 1) for c in condition.strip("()").split(",")]
+            if not any(_matches(row, {name: rest}) for name, rest in parts):
+                return False
+            continue
         op, _, wanted = condition.partition(".")
+        wanted = wanted.strip('"')  # quoted inside an "or"
         cell = _value(row, column)
         text = str(cell).lower() if isinstance(cell, bool) else str(cell)
         if (op == "eq" and text != wanted) or (op == "neq" and text == wanted):
+            return False
+        if (op == "is" and cell is not None) or (op == "lt" and (cell is None or not text < wanted)):
             return False
         if op == "in" and text not in wanted.strip("()").split(","):
             return False

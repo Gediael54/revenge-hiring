@@ -1,7 +1,11 @@
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const callApi = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/api", () => ({ callApi }));
+
 import { chartLayout, chartSvg, codeBackground, random, seedOf, shapesSvg } from "@/lib/posts/background";
 import { GATEWAY_URL, generateBackground, imagePrompt, sniff } from "@/lib/posts/gateway";
-import { supabaseCarouselStore, supabaseStore, CACHE_SECONDS } from "@/lib/posts/store";
+import { postStore, CACHE_SECONDS } from "@/lib/posts/store";
 import type { ImageSet } from "@/lib/posts/styles/sets";
 import type { ImageModel } from "@/lib/posts/types";
 import { carouselChip, discardedNote, downloadName, firstLine, gatewayToken, imageUrl, postDate, rejectedNote } from "@/lib/posts/view";
@@ -149,102 +153,63 @@ describe("view helpers", () => {
   });
 });
 
-/** A chainable fake of the parts of the Supabase client the store uses; records every call. */
-function fakeClient(results: Record<string, { data?: unknown; error?: { message: string } | null }>) {
-  const calls: unknown[][] = [];
-  const chain = (table: string): Record<string, unknown> => {
-    const q: Record<string, unknown> = {};
-    for (const m of ["select", "update", "eq", "is", "or", "order"]) {
-      q[m] = (...a: unknown[]) => {
-        calls.push([table, m, ...a]);
-        if (m === "update") q.kind = "update";
-        return q;
-      };
-    }
-    const result = () => results[`${table}.${q.kind ?? "select"}`] ?? { data: null, error: null };
-    q.maybeSingle = async () => result();
-    q.single = async () => result();
-    q.then = (resolve: (v: unknown) => void) => resolve(result());
-    return q;
-  };
-  const upload = vi.fn(async () => results["storage.upload"] ?? { error: null });
-  const download = vi.fn(async () => results["storage.download"] ?? { data: null, error: null });
-  const client = { from: (t: string) => chain(t), storage: { from: (b: string) => (calls.push(["storage", b]), { upload, download }) } };
-  return { client: client as unknown as Parameters<typeof supabaseStore>[0], calls, upload, download };
+function fakeStorage(results: { upload?: object; download?: object } = {}) {
+  const upload = vi.fn(async () => results.upload ?? { error: null });
+  const download = vi.fn(async () => results.download ?? { data: new Blob([PNG]), error: null });
+  const from = vi.fn(() => ({ upload, download }));
+  return { storage: { from } as unknown as Parameters<typeof postStore>[0], from, upload, download };
 }
 
-describe("supabase store", () => {
-  it("loads, claims, reads settings, uploads and saves", async () => {
-    const { client, calls, upload } = fakeClient({
-      "posts.select": { data: { id: 7 } },
-      "posts.update": { data: [{ id: 7 }] },
-      "image_settings.select": { data: { source: "ai", model: { id: "m" } } },
-    });
-    const store = supabaseStore(client);
+describe("post store", () => {
+  beforeEach(() => void callApi.mockReset());
+  const DRAWING = { post: { id: 7 }, settings: { source: "ai" }, model: { id: "m" }, checks: [{ id: "size" }] };
+
+  it("one read gives the post, the settings and the checks", async () => {
+    callApi.mockResolvedValueOnce({ data: DRAWING });
+    const store = postStore(fakeStorage().storage);
     expect(await store.load(7)).toEqual({ id: 7 });
-    expect(await store.claim(7, "NOW", "OLD")).toBe(true);
-    expect(calls).toContainEqual(["posts", "or", "image_claimed_at.is.null,image_claimed_at.lt.OLD"]);
     expect(await store.settings()).toEqual({ settings: { source: "ai" }, model: { id: "m" } });
+    expect(await store.checks()).toEqual([{ id: "size" }]);
+    expect(callApi.mock.calls).toEqual([["/posts/7/drawing"]]);
+  });
+
+  it("claims, saves the image and the sets through the API", async () => {
+    callApi.mockResolvedValueOnce({ data: { claimed: false } }).mockResolvedValue({ data: { ok: true } });
+    const store = postStore(fakeStorage().storage);
+    expect(await store.claim(7)).toBe(false);
+    await store.save(7, { image_error: "x" });
+    const set = { slide_paths: ["p1/7-a-1.png"] } as unknown as ImageSet;
+    await store.saveSets(7, { rabisco: set }, "rabisco");
+    expect(callApi.mock.calls).toEqual([
+      ["/posts/7/image/claim", {}],
+      ["/posts/7/image", { image_error: "x" }, "PUT"],
+      ["/posts/7/image-sets", { sets: { rabisco: set }, style: "rabisco" }, "PUT"],
+    ]);
+  });
+
+  it("writes and reads the files in the post-images bucket", async () => {
+    const { storage, from, upload, download } = fakeStorage();
+    const store = postStore(storage);
+    expect(from).toHaveBeenCalledWith("post-images");
     await store.upload("p/1.png", PNG);
     expect(upload).toHaveBeenCalledWith("p/1.png", PNG, { contentType: "image/png", cacheControl: CACHE_SECONDS, upsert: false });
-    expect(calls).toContainEqual(["storage", "post-images"]);
     await store.upload("p/1.pdf", PNG, "application/pdf");
     expect(upload).toHaveBeenLastCalledWith("p/1.pdf", PNG, { contentType: "application/pdf", cacheControl: CACHE_SECONDS, upsert: false });
-    await store.save(7, { image_error: "" });
-    expect(calls).toContainEqual(["posts", "update", { image_error: "" }]);
+    expect(Array.from(await store.download("p/1.png"))).toEqual(Array.from(PNG));
+    expect(download).toHaveBeenCalledWith("p/1.png");
   });
 
-  it("missing rows and lost claims", async () => {
-    const store = supabaseStore(fakeClient({ "posts.update": { data: null } }).client);
+  it("a missing post is null; every other failure is an exception", async () => {
+    const error = { message: "denied" };
+    const store = postStore(fakeStorage({ upload: { error }, download: { data: null, error } }).storage);
+    callApi.mockResolvedValueOnce({ erro: "Publicação não encontrada.", status: 404 });
     expect(await store.load(1)).toBeNull();
-    expect(await store.claim(1, "a", "b")).toBe(false);
-  });
-
-  it("turns Supabase errors into exceptions", async () => {
-    const error = { message: "denied" };
-    const store = supabaseStore(
-      fakeClient({ "posts.select": { error }, "posts.update": { error }, "image_settings.select": { error }, "storage.upload": { error } }).client,
-    );
-    await expect(store.load(1)).rejects.toThrow("post: denied");
-    await expect(store.claim(1, "a", "b")).rejects.toThrow("claim: denied");
-    await expect(store.settings()).rejects.toThrow("image settings: denied");
+    callApi.mockResolvedValue({ erro: "fora do ar", status: 500 });
+    await expect(store.load(1)).rejects.toThrow("post: fora do ar");
+    await expect(store.claim(1)).rejects.toThrow("claim: fora do ar");
+    await expect(store.save(1, {})).rejects.toThrow("save: fora do ar");
+    await expect(store.saveSets(1, {}, "sistema")).rejects.toThrow("save sets: fora do ar");
     await expect(store.upload("x", PNG)).rejects.toThrow("upload: denied");
-    await expect(store.save(1, {})).rejects.toThrow("save: denied");
-  });
-});
-
-describe("supabase carousel store", () => {
-  it("reads the checks in order, downloads a slide, saves the sets, the profile's style", async () => {
-    const { client, calls, download } = fakeClient({
-      "posts.select": { data: { id: 7 } },
-      "image_checks.select": { data: [{ id: "size" }] },
-      "storage.download": { data: new Blob([PNG]) },
-    });
-    const store = supabaseCarouselStore(client);
-    expect(await store.load(7)).toEqual({ id: 7 });
-    expect(await store.checks()).toEqual([{ id: "size" }]);
-    expect(calls).toContainEqual(["image_checks", "order", "position"]);
-    expect(Array.from(await store.download("p1/7-a-1.png"))).toEqual(Array.from(PNG));
-    expect(download).toHaveBeenCalledWith("p1/7-a-1.png");
-    const set = { slide_paths: ["p1/7-a-1.png", "p1/7-a-2.png"] } as unknown as ImageSet;
-    await store.saveSets(7, { rabisco: set }, "rabisco");
-    // the cover of the shown set is the post's thumbnail
-    expect(calls).toContainEqual(["posts", "update", { image_sets: { rabisco: set }, image_style: "rabisco", image_path: "p1/7-a-1.png" }]);
-    await store.saveSets(7, {}, "diagrama");
-    expect(calls).toContainEqual(["posts", "update", { image_sets: {}, image_style: "diagrama", image_path: null }]);
-    await store.rememberStyle("p1", "diagrama");
-    expect(calls).toContainEqual(["perfis", "update", { carousel_style: "diagrama" }]);
-    expect(calls).toContainEqual(["perfis", "eq", "id", "p1"]);
-  });
-
-  it("turns Supabase errors into exceptions", async () => {
-    const error = { message: "denied" };
-    const store = supabaseCarouselStore(
-      fakeClient({ "image_checks.select": { error }, "storage.download": { error }, "posts.update": { error }, "perfis.update": { error } }).client,
-    );
-    await expect(store.checks()).rejects.toThrow("image checks: denied");
     await expect(store.download("x")).rejects.toThrow("download: denied");
-    await expect(store.saveSets(1, {}, "sistema")).rejects.toThrow("save sets: denied");
-    await expect(store.rememberStyle("p1", "sistema")).rejects.toThrow("profile style: denied");
   });
 });

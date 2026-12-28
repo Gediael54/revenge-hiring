@@ -11,9 +11,11 @@ from pydantic import BaseModel
 from app.shared.auth import CurrentUser
 from app.shared.db import Database, UserDatabase
 
-from . import review, rules
+from . import drawing, review, rules
+from .store import Done, load_post, save_post
 
 router = APIRouter(prefix="/posts", tags=["posts"])
+router.include_router(drawing.router)
 
 PAGE = 6
 MOST_SHOWN = 600
@@ -89,28 +91,8 @@ class Title(BaseModel):
     title: str
 
 
-class Done(BaseModel):
-    ok: bool = True
-
-
 def _refused(error: review.RefusedError) -> HTTPException:
     return HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, str(error))
-
-
-def _not_found() -> HTTPException:
-    return HTTPException(status.HTTP_404_NOT_FOUND, "Publicação não encontrada.")
-
-
-def _post(db: Database, post_id: int) -> dict[str, Any]:
-    rows = db.select("posts", {"select": "*", "id": f"eq.{post_id}"})
-    if not rows:
-        raise _not_found()
-    return rows[0]
-
-
-def _save(db: Database, post_id: int, values: dict[str, Any]) -> None:
-    if not db.update("posts", values, {"id": f"eq.{post_id}"}):
-        raise _not_found()
 
 
 def _slides(post: dict[str, Any]) -> int:
@@ -157,7 +139,7 @@ def list_posts(
 @router.get("/{post_id}")
 def get_post(post_id: int, user: CurrentUser, db: UserDatabase) -> PostPage:
     """Everything the post's screen shows."""
-    post = _post(db, post_id)
+    post = load_post(db, post_id)
     found = db.select_many(
         {
             "image_settings": {"select": "width,height"},
@@ -184,14 +166,14 @@ def _rule_rows(db: Database) -> list[dict[str, Any]]:
 @router.post("/{post_id}/check")
 def check_text(post_id: int, body: Body, user: CurrentUser, db: UserDatabase) -> Results:
     """The rules on a text being typed; nothing is saved."""
-    return Results(results=rules.recheck(_post(db, post_id), body.body, _rule_rows(db)))
+    return Results(results=rules.recheck(load_post(db, post_id), body.body, _rule_rows(db)))
 
 
 @router.put("/{post_id}/text")
 def save_text(post_id: int, body: TextInput, user: CurrentUser, db: UserDatabase) -> SavedText:
     """The draft's new text, checked again. A single post with a new title gets a new
     image when next opened."""
-    post = _post(db, post_id)
+    post = load_post(db, post_id)
     try:
         if post["status"] != "draft":
             raise review.RefusedError(
@@ -204,20 +186,20 @@ def save_text(post_id: int, body: TextInput, user: CurrentUser, db: UserDatabase
     reset = review.redraws_image(post, text)
     saved = {"title": text.title, "subtitle": text.subtitle, "body": text.body}
     image = {"image_path": None, "image_claimed_at": None} if reset else {}
-    _save(db, post_id, {**saved, "rule_results": results, **image})
+    save_post(db, post_id, {**saved, "rule_results": results, **image})
     return SavedText(text=TextInput(**saved), results=results, image_reset=reset)
 
 
 @router.patch("/{post_id}/status")
 def change_status(post_id: int, body: Move, user: CurrentUser, db: UserDatabase) -> Done:
     """Approves, discards, marks as published or goes back to draft, as ``post_transitions`` allows."""
-    post = _post(db, post_id)
+    post = load_post(db, post_id)
     transitions = db.select("post_transitions", {"select": "from_status,to_status,position,label"})
     try:
         values = review.status_change(post, body.to, body.published_on, transitions, review.today())
     except review.RefusedError as e:
         raise _refused(e) from e
-    _save(db, post_id, values)
+    save_post(db, post_id, values)
     return Done()
 
 
@@ -229,7 +211,7 @@ def save_publication_title(post_id: int, body: Title, user: CurrentUser, db: Use
         raise _refused(
             review.RefusedError(f"O título precisa ter de 1 a {review.LIMITS['title']} caracteres.")
         )
-    _save(db, post_id, {"publication_title": title})
+    save_post(db, post_id, {"publication_title": title})
     return Title(title=title)
 
 
@@ -238,7 +220,7 @@ def save_numbers(post_id: int, body: Numbers, user: CurrentUser, db: UserDatabas
     """The numbers of a day: the same day is corrected, another day is added."""
     typed = {"likes": body.likes, "comments": body.comments, "views": body.views}
     try:
-        day, values = review.clean_numbers(body.measured_on, typed, _post(db, post_id), review.today())
+        day, values = review.clean_numbers(body.measured_on, typed, load_post(db, post_id), review.today())
     except review.RefusedError as e:
         raise _refused(e) from e
     if not db.update("post_metrics", values, {"post_id": f"eq.{post_id}", "measured_on": f"eq.{day}"}):

@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import { callApi, type ApiResult } from "@/lib/api";
 import { ensurePostImage, type ImageOutcome } from "@/lib/posts/image";
-import { supabaseCarouselStore, supabaseStore } from "@/lib/posts/store";
+import { postStore } from "@/lib/posts/store";
 import { isStyle } from "@/lib/posts/styles/script";
 import { generateSet, redoSlide, type SetResult } from "@/lib/posts/styles/sets";
 import type { Answer, Fail, MetricInput, TextAnswer, TextInput } from "@/lib/posts/review";
@@ -12,25 +12,23 @@ import type { PostStatus, RuleResult } from "@/lib/posts/types";
 import { gatewayToken } from "@/lib/posts/view";
 import { supabaseServidor } from "@/lib/supabase/server";
 
-/** Makes the post's image the first time it is opened (with the person's session: RLS limits it to their posts). */
-export async function makePostImage(id: number): Promise<ImageOutcome> {
-  const supabase = await supabaseServidor();
-  const h = await headers();
-  const outcome = await ensurePostImage(id, { store: supabaseStore(supabase), token: gatewayToken(h.get("x-vercel-oidc-token")) });
-  if (outcome.status === "ready") revalidatePath("/publicacoes");
-  return outcome;
+/** The rows through the API, the files with the person's session, and the AI Gateway credential. */
+async function imageDeps() {
+  const [supabase, h] = await Promise.all([supabaseServidor(), headers()]);
+  return { store: postStore(supabase.storage), token: gatewayToken(h.get("x-vercel-oidc-token")) };
 }
 
-async function carouselDeps() {
-  const supabase = await supabaseServidor();
-  const h = await headers();
-  return { store: supabaseCarouselStore(supabase), token: gatewayToken(h.get("x-vercel-oidc-token")) };
+/** Makes the post's image the first time it is opened. */
+export async function makePostImage(id: number): Promise<ImageOutcome> {
+  const outcome = await ensurePostImage(id, await imageDeps());
+  if (outcome.status === "ready") revalidatePath("/publicacoes");
+  return outcome;
 }
 
 /** "Gerar imagens": the carousel's set in the chosen style (a new set each time, under its own names). */
 export async function makeCarouselSet(id: number, style: string): Promise<SetResult> {
   if (!isStyle(style)) return { status: "error", message: "design desconhecido" };
-  const result = await generateSet(id, style, await carouselDeps());
+  const result = await generateSet(id, style, await imageDeps());
   revalidatePath(`/publicacoes/${id}`);
   return result;
 }
@@ -38,7 +36,7 @@ export async function makeCarouselSet(id: number, style: string): Promise<SetRes
 /** "Refazer este quadro": one slide of the set drawn again, the set checked again. */
 export async function redoCarouselSlide(id: number, style: string, index: number): Promise<SetResult> {
   if (!isStyle(style)) return { status: "error", message: "design desconhecido" };
-  const result = await redoSlide(id, style, index, await carouselDeps());
+  const result = await redoSlide(id, style, index, await imageDeps());
   revalidatePath(`/publicacoes/${id}`);
   return result;
 }

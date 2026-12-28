@@ -11,8 +11,6 @@ import { themeOf } from "./theme";
 import type { ImageModel, ImageSettings, Picture, Post } from "./types";
 
 export const BUCKET = "post-images";
-/** A claim older than this is considered abandoned (the request died) and can be taken again. */
-export const CLAIM_MS = 2 * 60_000;
 
 export type PostImageFields = Pick<
   Post,
@@ -22,18 +20,18 @@ export type PostImageFields = Pick<
   | "image_error"
   | "image_width"
   | "image_height"
-  | "image_claimed_at"
   | "slide_paths"
   | "pdf_path"
-> & { image_cost_usd: number | null; image_created_at: string | null };
+> & { image_cost_usd: number | null };
 
-/** What the image maker needs from the database and Storage (lib/posts/store.ts implements it with Supabase). */
+/** What the image maker needs from the database and Storage (lib/posts/store.ts: the API and Supabase Storage). */
 export type PostStore = {
   load(id: number): Promise<Post | null>;
   /** Marks the post as being worked on; false when another request holds a fresh claim or the image exists. */
-  claim(id: number, now: string, staleBefore: string): Promise<boolean>;
+  claim(id: number): Promise<boolean>;
   settings(): Promise<{ settings: ImageSettings; model: ImageModel }>;
   upload(path: string, bytes: Uint8Array, contentType?: "image/png" | "application/pdf"): Promise<void>;
+  /** the image made, or why it was not; frees the claim */
   save(id: number, fields: Partial<PostImageFields>): Promise<void>;
 };
 
@@ -41,7 +39,6 @@ export type ImageDeps = {
   store: PostStore;
   token?: string;
   fetcher?: typeof fetch;
-  now?: () => Date;
   randomId?: () => string;
   compose?: typeof composePostImage;
   composeSlide?: typeof composeSlide;
@@ -126,27 +123,20 @@ async function makeCarousel(post: Post, settings: ImageSettings, model: ImageMod
 
 export async function ensurePostImage(id: number, deps: ImageDeps): Promise<ImageOutcome> {
   const { store } = deps;
-  const now = (deps.now ?? (() => new Date()))();
   const post = await store.load(id);
   if (!post) return { status: "missing" };
   if (post.image_path) return { status: "ready", path: post.image_path };
-  if (!(await store.claim(id, now.toISOString(), new Date(now.getTime() - CLAIM_MS).toISOString()))) return { status: "busy" };
+  if (!(await store.claim(id))) return { status: "busy" };
   try {
     const { settings, model } = await store.settings();
     const base = `${post.perfil_id}/${post.id}-${(deps.randomId ?? (() => crypto.randomUUID()))()}`;
     const carousel = post.format === "carousel" && (post.carousel?.slides.length ?? 0) > 0;
     const made = await (carousel ? makeCarousel : makeSingle)(post, settings, model, deps, base);
-    await store.save(id, {
-      ...made,
-      image_width: settings.width,
-      image_height: settings.height,
-      image_created_at: now.toISOString(),
-      image_claimed_at: null,
-    });
+    await store.save(id, { ...made, image_width: settings.width, image_height: settings.height });
     return { status: "ready", path: made.image_path! };
   } catch (e) {
     const message = (e instanceof Error ? e.message : String(e)).slice(0, 300);
-    await store.save(id, { image_claimed_at: null, image_error: message });
+    await store.save(id, { image_error: message });
     return { status: "error", message };
   }
 }

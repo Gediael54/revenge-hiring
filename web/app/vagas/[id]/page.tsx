@@ -8,7 +8,6 @@ import JobFacts from "@/components/JobFacts";
 import MatchChips from "@/components/MatchChips";
 import PageHeader from "@/components/PageHeader";
 import { callApi } from "@/lib/api";
-import { supabaseServidor } from "@/lib/supabase/server";
 import type { Vaga } from "@/lib/tipos";
 import { dataBr } from "@/lib/vagas";
 
@@ -24,18 +23,16 @@ function Bloco({ titulo, texto }: { titulo: string; texto: string }) {
 
 export default async function PaginaVaga({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const supabase = await supabaseServidor();
   // the job with its labels from the API (GET /jobs/<id>: track, work mode, benefits by the rule tables)
-  const [r, { questions }, { data: perfil }] = await Promise.all([
-    callApi<{ job: Vaga }>(`/jobs/${Number(id)}`),
+  const [r, { questions }] = await Promise.all([
+    callApi<{ job: Vaga; has_profile: boolean }>(`/jobs/${Number(id)}`),
     loadScopeQuestions(`job:${Number(id)}`),
-    supabase.from("perfis").select("id").maybeSingle(),
   ]);
   if (r.erro !== undefined) {
     if (r.status === 404) notFound();
     return <PageHeader title="Vaga" context={r.erro} />;
   }
-  const v = r.data.job;
+  const { job: v, has_profile: hasProfile } = r.data;
   const ben = v.benefit_labels ?? [];
 
   return (
@@ -88,7 +85,7 @@ export default async function PaginaVaga({ params }: { params: Promise<{ id: str
         </div>
         <div className="space-y-4">
           <AcoesVaga vaga={v} />
-          {perfil && (
+          {hasProfile && (
             <Interview
               scope={`job:${v.id}`}
               questions={questions}
@@ -108,7 +105,7 @@ export default async function PaginaVaga({ params }: { params: Promise<{ id: str
         </div>
       </div>
 
-      <JobResume vaga={v} canBuild={Boolean(perfil)} />
+      <JobResume vaga={v} canBuild={hasProfile} />
     </div>
   );
 }

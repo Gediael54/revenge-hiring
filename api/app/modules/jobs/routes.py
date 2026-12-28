@@ -215,17 +215,23 @@ def list_jobs(
 
 class OneJob(BaseModel):
     job: dict[str, Any]
+    has_profile: bool  # without one there is nothing to write a resume from
 
 
 @router.get("/{job_id}")
-def get_job(job_id: int, db: UserDatabase, labeler: CurrentLabeler) -> OneJob:
+def get_job(job_id: int, user: CurrentUser, db: UserDatabase, labeler: CurrentLabeler) -> OneJob:
     """One job with all its columns and its labels (the job page); its resumes with every field filled."""
-    rows = db.select("vagas", {"select": "*", "id": f"eq.{job_id}", "limit": "1"})
-    if not rows:
+    found = db.select_many(
+        {
+            "vagas": {"select": "*", "id": f"eq.{job_id}", "limit": "1"},
+            "perfis": {"select": "id", "dono": f"eq.{user.id}", "limit": "1"},
+        }
+    )
+    if not found["vagas"]:
         raise HTTPException(status.HTTP_404_NOT_FOUND, NOT_FOUND)
-    job = rows[0]
+    job = found["vagas"][0]
     resumes = {c: complete(job[c]) if job.get(c) else None for c in ("curriculo", "curriculo_editado")}
-    return OneJob(job={**job, **resumes, **labeler.labels(job)})
+    return OneJob(job={**job, **resumes, **labeler.labels(job)}, has_profile=bool(found["perfis"]))
 
 
 class JobChanges(BaseModel):
