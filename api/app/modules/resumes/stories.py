@@ -84,6 +84,7 @@ class JobWords:
     dictionary: TechDictionary
     implied: dict[str, set[str]]
     weights: dict[str, float]
+    written: str | None = None  # the language of the profile's lines; None: each line's own (text_lang)
 
     def names(self, text: str) -> frozenset[str]:
         """The keys of the technologies the text shows: the profile's own terms ("Linux on-premise"), the
@@ -97,7 +98,11 @@ class JobWords:
 
 
 def job_words(
-    base: dict[str, Any], job: Mapping[str, Any], dictionary: TechDictionary, catalog: Catalog
+    base: dict[str, Any],
+    job: Mapping[str, Any],
+    dictionary: TechDictionary,
+    catalog: Catalog,
+    written: str | None = None,
 ) -> JobWords:
     # the technologies tagged in the stories count as the profile's too, in the catalog or not
     tags = [
@@ -120,7 +125,7 @@ def job_words(
     for w in named:
         by_key[key_of(w)] = w
     implied = {key_of(k): {key_of(x) for x in v} for k, v in catalog.vocabulary.implies.items()}
-    jw = JobWords(by_key, terms, key_of, dictionary, implied, {})
+    jw = JobWords(by_key, terms, key_of, dictionary, implied, {}, written)
     fields = (job["titulo"], job["requisitos"], job.get("atividades") or "")
     jw.weights = weigh(*(jw.names(text) for text in fields))
     return jw
@@ -180,7 +185,7 @@ def compose_story(h: Mapping[str, Any], jw: JobWords) -> str:
     action = in_job_words(_no_stop(h["acao"]), jw)
     if not result and not action:
         return ""
-    lang = text_lang(f"{result} {action}")
+    lang = jw.written or text_lang(f"{result} {action}")
     w = WORDS[lang]
     said = jw.names(f"{result} {action}")
     extra = [t for t in _tags(h, jw) if jw.key_of(t) not in said]
@@ -257,12 +262,17 @@ def words_shown(base: Mapping[str, Any], jw: JobWords) -> list[str]:
 
 
 def build_resume_from_stories(
-    base: dict[str, Any], job: Mapping[str, Any], dictionary: TechDictionary, catalog: Catalog
+    base: dict[str, Any],
+    job: Mapping[str, Any],
+    dictionary: TechDictionary,
+    catalog: Catalog,
+    written: str | None = None,
 ) -> dict[str, Any]:
     """The resume for ``job`` ({titulo, requisitos, atividades?, idioma?, frente?}) from ``base`` (the
-    structured profile), in the ``Curriculo`` shape the editor and the PDF use."""
+    structured profile), in the ``Curriculo`` shape the editor and the PDF use. ``written``: the language of a
+    translated base (profiles.translate)."""
     lang = "en" if job.get("idioma") == "en" else "pt"
-    jw = job_words(base, job, dictionary, catalog)
+    jw = job_words(base, job, dictionary, catalog, written)
     shown = words_shown(base, jw)
     label = catalog.label(job["titulo"], job.get("frente") or "", lang)
     experiences = [e for e in base["experiencias"] if e["empresa"].strip() or e["cargo"].strip()]

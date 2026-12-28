@@ -26,7 +26,7 @@ from . import catalogo_sites, collection, curriculo_pdf, health
 from . import engines
 from .enriquecer import RAIZ, VagaEnriquecida, enriquecer, write_parts
 from .fontes import ats, corporativos, gupy, inhire, linkedin, solides, web
-from . import llm, triagem
+from . import llm, translations, triagem
 from .llm import ErroLLM
 from .modelos import Vaga
 from .perfis import Perfil, juntar_areas, juntar_termos
@@ -86,10 +86,8 @@ def _enrich_job(p: Perfil, v: Vaga, ai: dict, match: engines.MatchSettings, manu
         return enriquecer(v, p.texto, p.preferencias)
     if ai["enrichment"]:
         e = enriquecer(v, p.texto, p.preferencias, skip=deterministic)
-        if "curriculo" in deterministic:
-            e.dados["curriculo"] = engines.build_resume(p.base, v, e.dados)
-        if "sobre_mim" in deterministic:
-            e.dados["sobre_mim"] = engines.write_about_me(p.base, v, e.dados)
+        written = engines.write(v, p, e.dados)
+        e.dados.update({k: written[k] for k in deterministic})
         return e
     e = engines.enrich_without_ai(v, p, match=match)
     ai_parts = set(_PART_KEYS.values()) - deterministic
@@ -489,6 +487,11 @@ def main(argv: list[str] | None = None) -> int:
             log.error("nenhum perfil ativo com o Meu Perfil preenchido")
             return 2
         log.info("perfis ativos: %s", ", ".join(p.label for p in perfis))
+        if ai["fallback"] and not (ai["about_me"] and ai["resume"]):  # the engines write: in both languages
+            stored = banco.profile_translations()
+            for p in perfis:
+                p.translations = stored.get(p.id, {})
+            translations.refresh(banco, perfis, catalog)
         processar_pedidos(banco, {p.id: p for p in perfis}, ai, match)
         if args.so_pedidos:
             refresh_job_labels(banco)

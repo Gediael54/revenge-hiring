@@ -74,6 +74,15 @@ def load_job(
     return rows[0] if rows else None
 
 
+def load_translations(db: Database, profile_id: str, language: str) -> dict[str, str]:
+    """{line of the profile: the line in ``language``}."""
+    rows = db.select(
+        "profile_translations",
+        {"select": "source,text", "perfil_id": f"eq.{profile_id}", "language": f"eq.{language}"},
+    )
+    return {r["source"]: r["text"] for r in rows}
+
+
 def save_profile(
     db: Database, profile_id: str, base: Profile, columns: Mapping[str, Any] | None = None
 ) -> None:

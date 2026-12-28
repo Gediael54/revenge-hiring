@@ -6,7 +6,8 @@ import re
 from dataclasses import dataclass, field
 from functools import cached_property
 
-from app.modules.profiles import from_text, is_usable, normalize
+from app.modules.profiles import from_text, is_usable, normalize, translate
+from app.modules.resumes import base_language
 from app.modules.rules import Catalog
 
 from .filtros import Filtro
@@ -37,6 +38,7 @@ class Perfil:
     termos_busca: list[str] = field(default_factory=list)
     max_vagas: int = 30
     structured: dict | None = None  # perfis.perfil_estruturado (web/lib/perfil.ts); None for text-only profiles
+    translations: dict[str, dict[str, str]] = field(default_factory=dict)  # {language: {line: its translation}}
 
     @property
     def label(self) -> str:
@@ -51,6 +53,13 @@ class Perfil:
             if is_usable(data):
                 return normalize(data)
         return None
+
+    def base_in(self, language: str) -> dict | None:
+        """`base` in that language: as it is when it is written in it, else translated; None while a line of the
+        profile has no translation."""
+        if self.base is None or base_language(self.base) == language:
+            return self.base
+        return translate(self.base, self.translations.get(language, {}))
 
     @classmethod
     def do_banco(cls, linha: dict, cfg_filtro: dict) -> "Perfil":

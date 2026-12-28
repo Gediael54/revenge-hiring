@@ -49,10 +49,19 @@ fallback. Combinations:
 | false | one or both true | none for non-matching jobs; for matching jobs (and manual requests) one short call that writes only those parts (`write_parts`) |
 | false | both false | none |
 
-**Fallback** (`needs_claude`): the engines do not translate, and cannot tailor to a job they know nothing about. For a
-matching job in another language than the profile, or with a description under 600 characters, Claude writes the resume
-and "Sobre Mim" (`write_parts`; it opens the page of a short one). On the 1,919 matching jobs stored on 2026-12-23, 29%
-are in another language; how many come with a short description is not stored.
+**Fallback** (`needs_claude`): the engines cannot tailor to a job they know nothing about, nor write in a language the
+profile is not in. For a matching job with a description under 600 characters, or in another language while a line of the
+profile has no translation, Claude writes the resume and "Sobre Mim" (`write_parts`; it opens the page of a short one).
+How many jobs come with a short description is not stored.
+
+**Translations** (`src/vagas/translations.py`, table `profile_translations`): at the start of a run, Claude translates the
+profile's lines that have no translation yet (Portuguese <-> English), one call per profile, not per job; a line that
+changes is translated again, the others are kept. `profiles.faithful` refuses a translation with another number or
+another technology name; a refused line is asked again once, then in the next run. `profiles.translate` gives the whole
+profile in the other language or nothing, so a resume is never half in each. Names, companies, institutions, contacts and
+technology tags are not translated. The site's "Montar currículo das minhas histórias" uses the same lines. Measured on
+2026-12-28 (production, read only): 105 lines of the 3 profiles, all accepted, about 15 s per profile; 891 of the 2,872
+matching jobs stored (31%) are in another language than the profile.
 
 If `write_parts` fails, the engines' version is kept (logged as a warning). The engines write from `Perfil.base`: the
 structured profile, or the profile's text read by rules (`profiles.from_text`). Only a profile with neither takes the
@@ -180,7 +189,7 @@ structured profile when there is one, else from the profile's free text. `linha_
 
 ## "Sobre Mim" rules
 
-`api/app/modules/resumes/about.py`. First person, in the profile's language, ≤ 900 characters:
+`api/app/modules/resumes/about.py`. First person, in the profile's language or the translated profile's, ≤ 900 characters:
 
 1. the start of the person's own summary: "Engenheira de dados, com …" → "Sou engenheira de dados, com …"; a summary
    already in the first person stays. Without one, "Atuo como <cargo> na empresa <empresa> e somo <N> anos …";
@@ -198,8 +207,7 @@ are not in the profile, the engine's none by construction.
 
 ## Known limits compared with the AI path
 
-- **No translation**: summary, achievements and job titles stay as written in the profile, so jobs in another language
-  go to Claude (`ai.fallback`).
+- **Translation is per line**: the lines are translated once, by Claude, without knowing the job (above).
 - **No rewriting**: string achievements are kept verbatim; stories are composed by a template, so grammar depends on
   how the fields are written (`resultado` starting with a past-tense verb, `acao` as a gerund).
 - **No reading between the lines**: skills are found by catalog keywords and surface patterns. Unusual tools in

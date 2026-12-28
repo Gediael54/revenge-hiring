@@ -1,6 +1,6 @@
 """The robot's side of the writing: build_resume and write_about_me hand the job to the backend's engines
-(app.modules.resumes); skill_match says which of the job's skills the profile has. Nothing is invented and nothing
-is translated."""
+(app.modules.resumes); skill_match says which of the job's skills the profile has. Nothing is invented. `written`: the
+language of a translated profile (Perfil.base_in)."""
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -44,13 +44,16 @@ def _wanted(job: Vaga, fields: dict) -> dict:
             "frente": fields.get("frente", ""), "idioma": fields.get("idioma"), **asked}
 
 
-def build_resume(structured: dict, job: Vaga, fields: dict, catalog: Catalog | None = None) -> dict:
+def build_resume(structured: dict, job: Vaga, fields: dict, catalog: Catalog | None = None,
+                 written: str | None = None) -> dict:
     """Resume dict for curriculo_pdf.gerar: the same the site builds."""
     catalog = catalog or active_catalog()
-    return resumes.build_resume_from_stories(prof.normalize(structured), _wanted(job, fields), catalog.dictionary, catalog)
+    return resumes.build_resume_from_stories(prof.normalize(structured), _wanted(job, fields), catalog.dictionary, catalog,
+                                             written)
 
 
 def write_about_me(structured: dict, job: Vaga, fields: dict, today: date | None = None,
-                   catalog: Catalog | None = None) -> str:
+                   catalog: Catalog | None = None, written: str | None = None) -> str:
     catalog = catalog or active_catalog()
-    return resumes.write_about_me(prof.normalize(structured), _wanted(job, fields), catalog.dictionary, catalog, today)
+    return resumes.write_about_me(prof.normalize(structured), _wanted(job, fields), catalog.dictionary, catalog, today,
+                                  written=written)

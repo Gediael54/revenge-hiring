@@ -7,8 +7,9 @@
 3. what else the job asks and the base has, when the text did not name it yet;
 4. the job.
 
-It is written in the language of the profile: nothing is translated. Nothing is invented either: a
-technology the base does not have, or an area only the job names, never appears."""
+It is written in the language of the lines it gets: the profile's, or the translated profile's
+(profiles.translate). Nothing is invented: a technology the base does not have, or an area only the job
+names, never appears."""
 
 from __future__ import annotations
 
@@ -182,18 +183,20 @@ def base_language(base: Mapping[str, Any]) -> str:
     return "en" if len(english) > len(portuguese) else "pt"
 
 
-def write_about_me(
+def write_about_me(  # noqa: PLR0913 - the engine's inputs
     base: dict[str, Any],
     job: Mapping[str, Any],
     dictionary: TechDictionary,
     catalog: Catalog,
     today: date | None = None,
+    *,
+    written: str | None = None,
 ) -> str:
     """The text for ``job`` ({titulo, empresa?, requisitos, atividades?}) from ``base`` (the structured
-    profile)."""
-    lang = base_language(base)
+    profile). ``written``: the language of a translated base."""
+    lang = written or base_language(base)
     t = T[lang]
-    jw = job_words(base, job, dictionary, catalog)
+    jw = job_words(base, job, dictionary, catalog, written)
     company = (job.get("empresa") or "").strip()
     closing = t["closing" if company else "closing_no_company"].format(
         title=cut(job_title(job["titulo"]), 120), company=cut(company, 80)

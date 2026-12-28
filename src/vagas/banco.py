@@ -90,6 +90,22 @@ class Banco:
     def perfis_ativos(self) -> list[dict]:
         return self._get_tudo("perfis", {"ativo": "eq.true", "select": "*", "order": "criado_em"})
 
+    def profile_translations(self) -> dict[str, dict[str, dict[str, str]]]:
+        """{profile id: {language: {line of the profile: the line in that language}}}."""
+        out: dict[str, dict[str, dict[str, str]]] = {}
+        for r in self._get_tudo("profile_translations", {"select": "perfil_id,language,source,text",
+                                                         "order": "perfil_id,language,source_hash"}):
+            out.setdefault(r["perfil_id"], {}).setdefault(r["language"], {})[r["source"]] = r["text"]
+        return out
+
+    def save_profile_translations(self, rows: list[dict]) -> None:
+        if not rows:
+            return
+        r = self.http.post(f"{self.url}/profile_translations",
+                           params={"on_conflict": "perfil_id,language,source_hash"}, json=rows,
+                           headers={"Prefer": "resolution=merge-duplicates,return=minimal"}, timeout=60)
+        r.raise_for_status()
+
     def chaves(self, perfil_id: str) -> tuple[set[str], set[str]]:
         linhas = self._get_tudo("vagas", {"perfil_id": f"eq.{perfil_id}", "select": "chave_url,chave_titulo"})
         return {l["chave_url"] for l in linhas}, {l["chave_titulo"] for l in linhas if l["chave_titulo"]}
