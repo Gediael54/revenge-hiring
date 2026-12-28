@@ -12,10 +12,11 @@ from dataclasses import dataclass
 from difflib import SequenceMatcher
 from itertools import combinations
 
+from app.modules.content import RuleResult
 from app.modules.rules import plain
+
 from . import carousel
 from .contracts import SCENE_IDS
-from .rules import RuleResult
 from .tips import DocSources
 
 SHARED = {"slide_count", "has_kinds", "last_asks_question", "caption_max_words", "caption_max_chars", "first_kind"}

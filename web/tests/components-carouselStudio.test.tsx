@@ -186,21 +186,20 @@ describe("CarouselStudio with a set", () => {
 describe("CarouselStudio's publication title", () => {
   const field = () => screen.getByRole("textbox", { name: "Título da publicação" }) as HTMLInputElement;
 
-  it("saves the cleaned title; the PDF name follows it", async () => {
+  it("saves the title and shows it as the API cleaned it; the PDF name follows it", async () => {
     const saveTitle = vi.fn(async (): Promise<TitleAnswer> => ({ ok: true, title: "Novo título" }));
     studio({ saveTitle });
     expect(button("Salvar título").disabled).toBe(true);
     fireEvent.change(field(), { target: { value: "  Novo   título " } });
     fireEvent.click(button("Salvar título"));
     expect(await screen.findByText("Título salvo.")).toBeTruthy();
-    expect(saveTitle).toHaveBeenCalledWith("Novo título");
+    expect(saveTitle).toHaveBeenCalledWith("  Novo   título ");
     expect(field().value).toBe("Novo título");
     expect(screen.getByText("O título vai no PDF e no nome do arquivo: Novo título.pdf")).toBeTruthy();
     expect(button("Salvar título").disabled).toBe(true);
   });
 
   it.each<[string, string, () => Promise<TitleAnswer>, string]>([
-    ["a blank title", "   ", async () => ({ ok: true, title: "x" }), "O título precisa ter de 1 a 120 caracteres."],
     ["a refusal", "Outro", async () => ({ ok: false, message: "título longo demais" }), "título longo demais"],
     ["a failing server call", "Outro", async () => Promise.reject(new Error("offline")), "Error: offline"],
   ])("explains %s and keeps the saved title", async (_, typed, saveTitle, message) => {

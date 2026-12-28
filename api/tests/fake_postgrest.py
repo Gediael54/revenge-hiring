@@ -1,5 +1,5 @@
 """An in-memory PostgREST for the route tests: the real ``Database`` runs over it, so the queries the
-routes send are the ones checked. Only what the routes use: eq/neq filters (``relatorio->>key`` too), order
+routes send are the ones checked. Only what the routes use: eq/neq/in filters (``relatorio->>key`` too), order
 (one or more columns), limit, a plain stand-in for the full-text search, the check of ``vagas.status`` (as
 the migration declares it) and a database that is down."""
 
@@ -64,6 +64,8 @@ def _matches(row: Mapping[str, Any], filters: Mapping[str, str]) -> bool:
         cell = _value(row, column)
         text = str(cell).lower() if isinstance(cell, bool) else str(cell)
         if (op == "eq" and text != wanted) or (op == "neq" and text == wanted):
+            return False
+        if op == "in" and text not in wanted.strip("()").split(","):
             return False
     return True
 

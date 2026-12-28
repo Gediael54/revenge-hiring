@@ -10,7 +10,6 @@ import { encodePng } from "@/lib/posts/styles/png";
 import { STYLE_IMPL } from "@/lib/posts/styles/render";
 import { parseScript, type StyleId } from "@/lib/posts/styles/script";
 import {
-  cleanTitle,
   generateSet,
   pdfName,
   publicationTitle,
@@ -105,7 +104,6 @@ function memoryStore(start: Post | null, settings: Partial<ImageSettings> = {}) 
       current = { ...current!, image_sets: sets, image_style: style };
     }),
     rememberStyle: vi.fn(async () => undefined),
-    saveTitle: vi.fn(async () => undefined),
   } satisfies CarouselStore;
   return { store, files, current: () => current };
 }
@@ -238,10 +236,7 @@ describe("what the post screen reads from a post", () => {
     expect(startStyle({ image_style: "editorial" }, 3)).toBe("sistema");
   });
 
-  it("the title as typed: one line, trimmed, within the limit; the PDF name without characters a disk refuses", () => {
-    expect(cleanTitle("  Meu   título\n novo ")).toBe("Meu título novo");
-    expect(cleanTitle("   ")).toBeNull();
-    expect(cleanTitle("x".repeat(121))).toBeNull();
+  it("the PDF name without characters a disk refuses", () => {
     expect(pdfName("Meu título: ação?")).toBe("Meu título - ação.pdf");
     expect(pdfName("a/b\\c")).toBe("a - b - c.pdf");
     expect(pdfName("...")).toBe("carrossel.pdf");

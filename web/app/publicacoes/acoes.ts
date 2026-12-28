@@ -2,22 +2,13 @@
 
 import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
+import { callApi, type ApiResult } from "@/lib/api";
 import { ensurePostImage, type ImageOutcome } from "@/lib/posts/image";
 import { supabaseCarouselStore, supabaseStore } from "@/lib/posts/store";
 import { isStyle } from "@/lib/posts/styles/script";
-import { cleanTitle, generateSet, redoSlide, type SetResult } from "@/lib/posts/styles/sets";
-import {
-  changeStatus,
-  guarded,
-  saveMetric,
-  saveText,
-  supabaseReviewStore,
-  type Answer,
-  type MetricInput,
-  type TextAnswer,
-  type TextInput,
-} from "@/lib/posts/review";
-import type { PostStatus } from "@/lib/posts/types";
+import { generateSet, redoSlide, type SetResult } from "@/lib/posts/styles/sets";
+import type { Answer, Fail, MetricInput, TextAnswer, TextInput } from "@/lib/posts/review";
+import type { PostStatus, RuleResult } from "@/lib/posts/types";
 import { gatewayToken } from "@/lib/posts/view";
 import { supabaseServidor } from "@/lib/supabase/server";
 
@@ -52,55 +43,53 @@ export async function redoCarouselSlide(id: number, style: string, index: number
   return result;
 }
 
-/** The publication title the person typed: the PDF's title and file name. */
-export async function savePublicationTitle(id: number, title: string): Promise<{ ok: true; title: string } | { ok: false; message: string }> {
-  const clean = cleanTitle(title);
-  if (!clean) return { ok: false, message: "O título precisa ter de 1 a 120 caracteres." };
-  try {
-    await (await carouselDeps()).store.saveTitle(id, clean);
-  } catch (e) {
-    return { ok: false, message: e instanceof Error ? e.message : String(e) };
-  }
-  revalidatePath(`/publicacoes/${id}`);
-  return { ok: true, title: clean };
-}
-
-async function reviewStore() {
-  return supabaseReviewStore(await supabaseServidor());
-}
-
 function refresh(id: number) {
   revalidatePath(`/publicacoes/${id}`);
   revalidatePath("/publicacoes");
 }
 
-/** "Salvar texto": the draft's title, subtitle and body, checked again against post_rules. */
+const refusal = (r: ApiResult<unknown>): Fail => ({ ok: false, message: r.erro! });
+
+/** The publication title the person typed: the PDF's title and file name (PUT /posts/{id}/title). */
+export async function savePublicationTitle(id: number, title: string): Promise<{ ok: true; title: string } | Fail> {
+  const r = await callApi<{ title: string }>(`/posts/${id}/title`, { title }, "PUT");
+  if (r.erro !== undefined) return refusal(r);
+  revalidatePath(`/publicacoes/${id}`);
+  return { ok: true, title: r.data.title };
+}
+
+/** The best practices on a text being typed (POST /posts/{id}/check); nothing is saved. */
+export async function checkPostText(id: number, body: string): Promise<RuleResult[] | null> {
+  const r = await callApi<{ results: RuleResult[] }>(`/posts/${id}/check`, { body });
+  return r.data?.results ?? null;
+}
+
+/** "Salvar texto": the draft's title, subtitle and body, checked again (PUT /posts/{id}/text). */
 export async function savePostText(id: number, input: TextInput): Promise<TextAnswer> {
-  const answer = await guarded(async () => saveText(id, input, await reviewStore()));
-  if (answer.ok) refresh(id);
-  return answer;
+  const r = await callApi<{ text: TextInput; results: RuleResult[]; image_reset: boolean }>(`/posts/${id}/text`, input, "PUT");
+  if (r.erro !== undefined) return refusal(r);
+  refresh(id);
+  return { ok: true, text: r.data.text, results: r.data.results, imageReset: r.data.image_reset };
 }
 
-/** "Aprovar", "Descartar", "Marcar como publicada", "Voltar a editar" (rows of post_transitions). */
+async function change(id: number, request: Promise<ApiResult<unknown>>): Promise<Answer> {
+  const r = await request;
+  if (r.erro !== undefined) return refusal(r);
+  refresh(id);
+  return { ok: true };
+}
+
+/** "Aprovar", "Descartar", "Marcar como publicada", "Voltar a editar" (PATCH /posts/{id}/status). */
 export async function movePost(id: number, to: PostStatus, publishedOn: string | null): Promise<Answer> {
-  const answer = await guarded(async () => changeStatus(id, to, publishedOn, await reviewStore()));
-  if (answer.ok) refresh(id);
-  return answer;
+  return change(id, callApi(`/posts/${id}/status`, { to, published_on: publishedOn ?? "" }, "PATCH"));
 }
 
-/** "Salvar números": likes, comments and views of a day, typed in by the person. */
+/** "Salvar números": likes, comments and views of a day, typed in by the person (PUT /posts/{id}/metrics). */
 export async function savePostMetric(id: number, input: MetricInput): Promise<Answer> {
-  const answer = await guarded(async () => saveMetric(id, input, await reviewStore()));
-  if (answer.ok) refresh(id);
-  return answer;
+  return change(id, callApi(`/posts/${id}/metrics`, input, "PUT"));
 }
 
 /** "Apagar" a measurement typed in by mistake. */
 export async function deletePostMetric(id: number, metricId: number): Promise<Answer> {
-  const answer = await guarded(async () => {
-    await (await reviewStore()).deleteMetric(id, metricId);
-    return { ok: true as const };
-  });
-  if (answer.ok) refresh(id);
-  return answer;
+  return change(id, callApi(`/posts/${id}/metrics/${metricId}`, undefined, "DELETE"));
 }

@@ -8,7 +8,7 @@ import type { ImageModel, ImageSettings, Post } from "../types";
 import { checksOf, type CheckResult, type ImageCheck } from "./checks";
 import { finishSet, makeSet, makeSlide, type Log, type SceneGateway } from "./make";
 import { STYLE_IMPL } from "./render";
-export { cleanTitle, pdfName } from "./title";
+export { pdfName } from "./title";
 import { isStyle, scriptOfPost, type Kind, type SceneId, type Script, type StyleId } from "./script";
 
 export type ImageSet = {
@@ -38,7 +38,6 @@ export type CarouselStore = {
   saveSets(id: number, sets: Record<string, ImageSet>, style: StyleId): Promise<void>;
   /** the profile's last style: the default of the selector next time */
   rememberStyle(perfilId: string, style: StyleId): Promise<void>;
-  saveTitle(id: number, title: string): Promise<void>;
 };
 
 export type SetDeps = { store: CarouselStore; token?: string; fetcher?: typeof fetch; now?: () => Date; randomId?: () => string; log?: Log };

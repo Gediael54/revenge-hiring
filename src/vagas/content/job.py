@@ -19,10 +19,11 @@ from dataclasses import dataclass
 from datetime import date, timedelta
 from typing import Callable
 
+from app.modules.content import rules as post_rules
+
 from ..perfis import profile_label
 from .. import llm
 from . import carousel, coherence, problems, script, tips
-from . import rules as post_rules
 from .drafts import write_draft
 from .topics import Topic, pick_topic
 

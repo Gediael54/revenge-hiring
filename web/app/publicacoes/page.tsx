@@ -1,31 +1,19 @@
 import Link from "next/link";
-import PostCard, { type PostSummary } from "@/components/PostCard";
+import PageHeader from "@/components/PageHeader";
+import PostCard from "@/components/PostCard";
+import { callApi } from "@/lib/api";
+import type { PostList } from "@/lib/posts/review";
 import { discardedNote, rejectedNote } from "@/lib/posts/view";
-import { supabaseServidor } from "@/lib/supabase/server";
 
 /** How many posts the list shows at first and adds on each "Mostrar mais" (docs/ui-rules.md, rule 1). */
 const PAGE = 6;
 
 export default async function Publicacoes({ searchParams }: { searchParams: Promise<{ ver?: string }> }) {
   const { ver } = await searchParams;
-  const shown = Math.max(PAGE, Math.min(Number(ver) || PAGE, 600));
-  const supabase = await supabaseServidor();
-  const [{ data, count }, { count: rejected }, { count: discarded }] = await Promise.all([
-    supabase
-      .from("posts")
-      .select(
-        "id, created_on, title, body, topic_label, image_path, format, status, published_on, slides:carousel->slides, metrics:post_metrics(post_id, measured_on, likes, comments, views)",
-        { count: "exact" },
-      )
-      .in("status", ["draft", "approved", "published"])
-      .order("created_on", { ascending: false })
-      .limit(shown),
-    // the robot's rejections (failed the rules) and the person's (discarded on the screen) are told apart
-    supabase.from("posts").select("id", { count: "exact", head: true }).eq("status", "rejected").is("status_changed_at", null),
-    supabase.from("posts").select("id", { count: "exact", head: true }).eq("status", "rejected").not("status_changed_at", "is", null),
-  ]);
-  const posts = (data ?? []) as PostSummary[];
-  const total = count ?? posts.length;
+  const shown = Math.max(PAGE, Math.min(Math.floor(Number(ver)) || PAGE, 600));
+  const r = await callApi<PostList>(`/posts?limit=${shown}`);
+  if (r.erro !== undefined) return <PageHeader title="Publicações do LinkedIn" context={r.erro} />;
+  const { posts, total, rejected, discarded } = r.data;
 
   return (
     <div className="mx-auto max-w-[2000px] space-y-5">

@@ -1,3 +1,11 @@
-"""LinkedIn posts: topic picker, drafts and carousels.
+"""LinkedIn posts: the drafts the robot writes, and what the person does with them (docs/posts.md).
 
-Empty until its phase moves the code in (docs/plan.md, steps 7-10)."""
+- rules: LinkedIn best practices (table ``post_rules``) checked on a text, by the robot and on each edit.
+- review: the text's limits, the status changes and the numbers typed in after publishing.
+- routes: the "Publicações do LinkedIn" screens."""
+
+from . import rules
+from .routes import router
+from .rules import PostRule, RuleResult
+
+__all__ = ["PostRule", "RuleResult", "router", "rules"]

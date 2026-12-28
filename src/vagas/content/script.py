@@ -14,11 +14,12 @@ import re
 from dataclasses import dataclass
 from typing import Callable
 
+from app.modules.content import RuleResult
+
 from .. import llm
 from .coherence import TipRule, check
 from .contracts import SCENE_IDS, TIP_KINDS, Code, Script, Slide, Term, Tip, tip_block
 from .drafts import _hashtag
-from .rules import RuleResult
 from .tips import DocSources, doc_host
 
 log = logging.getLogger(__name__)

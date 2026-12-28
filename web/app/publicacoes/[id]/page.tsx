@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import PageHeader from "@/components/PageHeader";
 import PostActions from "@/components/PostActions";
 import CarouselStudio from "@/components/CarouselStudio";
 import PostChips from "@/components/PostChips";
@@ -8,6 +9,7 @@ import PostMetrics from "@/components/PostMetrics";
 import PostReview from "@/components/PostReview";
 import PostText from "@/components/PostText";
 import {
+  checkPostText,
   deletePostMetric,
   makeCarouselSet,
   makePostImage,
@@ -17,13 +19,11 @@ import {
   savePostText,
   savePublicationTitle,
 } from "@/app/publicacoes/acoes";
-import { movesFrom, today } from "@/lib/posts/review";
-import type { PostRuleRow } from "@/lib/posts/rules";
+import { callApi } from "@/lib/api";
+import type { PostPage } from "@/lib/posts/review";
 import { scriptOfPost } from "@/lib/posts/styles/script";
 import { publicationTitle, startStyle, studioSets } from "@/lib/posts/styles/sets";
-import type { Metric, Post, Transition } from "@/lib/posts/types";
 import { downloadName, imageUrl, postDate } from "@/lib/posts/view";
-import { supabaseServidor } from "@/lib/supabase/server";
 
 // making the image (AI calls + drawing + upload; a carousel set draws, re-checks and uploads 3 to 10 slides) runs in
 // this function
@@ -31,34 +31,29 @@ export const maxDuration = 60;
 
 export default async function Publicacao({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const supabase = await supabaseServidor();
-  const [{ data }, { data: size }, { data: transitions }, { data: ruleRows }, { data: metricRows }] = await Promise.all([
-    supabase.from("posts").select("*").eq("id", Number(id)).maybeSingle(),
-    supabase.from("image_settings").select("width, height").maybeSingle(),
-    supabase.from("post_transitions").select("from_status, to_status, position, label"),
-    supabase.from("post_rules").select("id, position, kind, params, label, active, applies_to"),
-    supabase.from("post_metrics").select("*").eq("post_id", Number(id)).order("measured_on", { ascending: false }),
-  ]);
-  if (!data) notFound();
-  const post = data as Post;
-  const metrics = (metricRows ?? []) as Metric[];
-  const day = today();
+  if (!/^\d+$/.test(id)) notFound();
+  const r = await callApi<PostPage>(`/posts/${id}`);
+  if (r.erro !== undefined) {
+    if (r.status === 404) notFound();
+    return <PageHeader title="Publicações do LinkedIn" context={r.erro} />;
+  }
+  const { post, metrics, moves, limits, today: day, image_size: size, carousel_style: style } = r.data;
   const width = post.image_width ?? size?.width ?? 1080;
   const height = post.image_height ?? size?.height ?? 1350;
   const src = post.image_path ? imageUrl(post.image_path) : null;
   const make = makePostImage.bind(null, post.id);
   const script = post.format === "carousel" && post.carousel?.slides.length ? scriptOfPost(post.carousel, post.title) : null;
   const legacy = script && post.slide_paths?.length ? post.slide_paths.map((p) => imageUrl(p)) : null;
-  const { data: perfil } = script ? await supabase.from("perfis").select("carousel_style").eq("id", post.perfil_id).maybeSingle() : { data: null };
 
   const text = (
     <section className="min-w-0 space-y-3">
       <PostActions text={post.body} download={script ? undefined : src ? { href: src, name: downloadName(post.created_on, post.topic_label) } : null} />
       <PostText
-        post={post}
         text={{ title: post.title, subtitle: post.subtitle, body: post.body }}
-        rules={(ruleRows ?? []) as PostRuleRow[]}
+        results={post.rule_results}
+        limits={limits}
         editable={post.status === "draft"}
+        check={checkPostText.bind(null, post.id)}
         save={savePostText.bind(null, post.id)}
       />
       {post.image_source === "code" && post.image_error ? (
@@ -84,7 +79,7 @@ export default async function Publicacao({ params }: { params: Promise<{ id: str
         <PostReview
           status={post.status}
           publishedOn={post.published_on ?? null}
-          moves={movesFrom(post.status, (transitions ?? []) as Transition[])}
+          moves={moves}
           createdOn={post.created_on}
           today={day}
           move={movePost.bind(null, post.id)}
@@ -97,7 +92,7 @@ export default async function Publicacao({ params }: { params: Promise<{ id: str
             captions={script.slides.map((s) => s.caption)}
             width={1080}
             height={1350}
-            initialStyle={startStyle(post, perfil?.carousel_style)}
+            initialStyle={startStyle(post, style)}
             sets={studioSets(post, imageUrl)}
             legacy={legacy}
             title={publicationTitle(post)}

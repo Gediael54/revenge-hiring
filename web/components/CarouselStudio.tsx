@@ -7,7 +7,7 @@ import Notice from "@/components/Notice";
 import OptionPicker from "@/components/OptionPicker";
 import { carouselPdf } from "@/lib/posts/pdfFile";
 import { STYLE_LABELS, STYLES, type StyleId } from "@/lib/posts/styles/script";
-import { cleanTitle, pdfName } from "@/lib/posts/styles/title";
+import { pdfName } from "@/lib/posts/styles/title";
 import { slidesZip } from "@/lib/posts/zip";
 
 /** A set as the screen needs it: the slide URLs and what the re-check found. */
@@ -92,9 +92,7 @@ export default function CarouselStudio({
   }
 
   async function keepTitle() {
-    const clean = cleanTitle(draft);
-    if (!clean) return setTitleNote({ ok: false, text: "O título precisa ter de 1 a 120 caracteres." });
-    const answer = await saveTitle(clean).catch((e: unknown): TitleAnswer => ({ ok: false, message: String(e) }));
+    const answer = await saveTitle(draft).catch((e: unknown): TitleAnswer => ({ ok: false, message: String(e) }));
     if (!answer.ok) return setTitleNote({ ok: false, text: answer.message });
     setSaved(answer.title);
     setDraft(answer.title);

@@ -8,8 +8,8 @@ import re
 from dataclasses import dataclass
 from datetime import date
 
+from app.modules.content import RuleResult
 from app.modules.rules import plain
-from .rules import RuleResult
 
 # the story's beats, in the order a script tells them; the site draws one scene per kind
 KINDS = ("cover", "problem", "turn", "how", "lesson", "question")
