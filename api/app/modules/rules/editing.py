@@ -14,6 +14,7 @@ from pydantic import BaseModel, Field
 from .tracks import Row, TrackRules, title_track
 
 TRACK_TABLES = ("tracks", "track_rules", "track_neighbors", "track_promotions", "track_settings")
+IDENTIFIED = ("tracks", "catalog_areas")  # the tables whose id is data; in the others it is only a number
 POSITION_STEP = 10
 MAX_PATTERN = 4000
 BY_THE_TEXT = "pelo texto da vaga"  # no title rule matches: the job's text decides
@@ -69,7 +70,8 @@ def version(tables: Mapping[str, Sequence[Row]]) -> str:
     """The same for the same rows: a draft made over an older set is not saved over a newer one."""
     rows = {
         t: sorted(
-            json.dumps({k: v for k, v in r.items() if k != "id" or t == "tracks"}, sort_keys=True) for r in rs
+            json.dumps({k: v for k, v in r.items() if k != "id" or t in IDENTIFIED}, sort_keys=True)
+            for r in rs
         )
         for t, rs in tables.items()
     }

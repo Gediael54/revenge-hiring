@@ -67,7 +67,11 @@ def test_signed_in_users_cannot_change_the_catalog():
     signed_in = {"apikey": ANON, "Authorization": f"Bearer {user_token()}", "Prefer": "return=representation"}
     r = requests.patch(f"{URL}/rest/v1/catalog_areas", headers=signed_in, params={"id": "eq.backend"},
                        json={"label": "Hacked"}, timeout=30)
-    assert r.status_code in (401, 403)
+    assert r.json() == []  # only administrators' rows pass the policy: no row changed
+    assert not [a for a in _rows("catalog_areas") if a["label"] == "Hacked"]
+    r = requests.patch(f"{URL}/rest/v1/catalog_track_groups", headers=signed_in, params={"name": "eq.Backend"},
+                       json={"position": 50}, timeout=30)
+    assert r.status_code in (401, 403)  # nobody edits the groups on the site
     r = requests.post(f"{URL}/rest/v1/technology_synonyms", headers=signed_in,
                       json={"canonical": "x", "position": 1, "form": "x"}, timeout=30)
     assert r.status_code in (401, 403)

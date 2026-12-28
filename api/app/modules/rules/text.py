@@ -10,7 +10,9 @@ from __future__ import annotations
 
 import re
 import unicodedata
-from collections.abc import Mapping, Sequence
+from collections.abc import Iterator, Mapping, Sequence
+from contextlib import contextmanager
+from contextvars import ContextVar
 from dataclasses import dataclass, field
 from functools import lru_cache
 from typing import Any
@@ -82,7 +84,24 @@ def install_vocabulary(vocabulary: Vocabulary) -> None:
     _installed[:] = [vocabulary]
 
 
+_trial: ContextVar[Vocabulary | None] = ContextVar("trial_vocabulary", default=None)
+
+
+@contextmanager
+def trying(vocabulary: Vocabulary) -> Iterator[None]:
+    """The lookups made inside use this vocabulary, for this request only: a draft being checked never reaches
+    the others running in the same process."""
+    token = _trial.set(vocabulary)
+    try:
+        yield
+    finally:
+        _trial.reset(token)
+
+
 def vocabulary() -> Vocabulary:
+    trial = _trial.get()
+    if trial is not None:
+        return trial
     if not _installed:
         raise VocabularyNotInstalledError("load the catalog (Catalog.from_rows) and install it first")
     return _installed[0]

@@ -11,11 +11,13 @@ and ``Doc`` use the installed vocabulary (``vocabulary()``); - tracks: ``TrackRu
 the track tables) and the functions that place a job or a profile in tracks: ``title_track``, ``job_track``,
 ``job_tracks``, ``profile_tracks``, ``serves``, ``near``.
 
-- editing: ``router``, the endpoints administrators edit the track rules with.
+- editing: ``router`` and ``catalog_router``, the endpoints administrators edit the track rules and the
+catalog with.
 
 Only the endpoints read the database: everywhere else the caller loads the rows and passes them in."""
 
 from .catalog import CATALOG_TABLES, Area, Catalog, TrackGroup, active_catalog, install, normalize_title
+from .catalog_routes import router as catalog_router
 from .dictionary import DICTIONARY_TABLES, TechDictionary, Term
 from .routes import router
 from .text import (
@@ -64,6 +66,7 @@ __all__ = [
     "Vocabulary",
     "VocabularyNotInstalledError",
     "active_catalog",
+    "catalog_router",
     "clean_item",
     "cut",
     "find_terms",

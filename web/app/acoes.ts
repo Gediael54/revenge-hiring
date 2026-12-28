@@ -8,6 +8,7 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { supabaseServidor } from "@/lib/supabase/server";
 import type { Curriculo } from "@/lib/tipos";
+import type { Catalog, CatalogCheck } from "@/lib/catalog";
 import type { TrackRulesCheck, TrackRulesDraft } from "@/lib/trackRules";
 
 /** `warning`: saved, but the person should look at it. */
@@ -234,6 +235,18 @@ export async function checkTrackRules(draft: TrackRulesDraft, title: string): Pr
 export async function saveTrackRules(version: string, draft: TrackRulesDraft): Promise<Retorno & { version?: string }> {
   const r = await callApi<{ message: string; version: string }>("/rules/tracks", { version, draft }, "PUT");
   return r.erro !== undefined ? { erro: r.erro } : { ok: r.data.message, version: r.data.version };
+}
+
+/** What a draft of the technologies and areas would change (POST /rules/catalog/check); nothing is saved. */
+export async function checkCatalog(draft: Catalog): Promise<{ erro?: string; check?: CatalogCheck }> {
+  const r = await callApi<CatalogCheck>("/rules/catalog/check", { draft });
+  return r.erro !== undefined ? { erro: r.erro } : { check: r.data };
+}
+
+/** Replaces the technologies and areas (PUT /rules/catalog). `draft`: as it was stored, with the lines tidied. */
+export async function saveCatalog(version: string, draft: Catalog): Promise<Retorno & { version?: string; draft?: Catalog }> {
+  const r = await callApi<{ message: string; version: string; draft: Catalog }>("/rules/catalog", { version, draft }, "PUT");
+  return r.erro !== undefined ? { erro: r.erro } : { ok: r.data.message, version: r.data.version, draft: r.data.draft };
 }
 
 export async function apagarEntrada(id: number) {

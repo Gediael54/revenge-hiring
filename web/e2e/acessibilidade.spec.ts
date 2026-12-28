@@ -44,7 +44,7 @@ test("login screen has no accessibility or contrast problems", async ({ page }) 
 test("logged-in screens have no accessibility or contrast problems", async ({ page }) => {
   test.skip(!process.env.SUPABASE_SERVICE_ROLE_KEY || !process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY, "needs local Supabase keys");
   await loggedIn(page);
-  for (const path of ["/", "/perfil", "/perfil/base", "/perfil/traducoes", "/adicionar", "/sites", "/regras", "/publicacoes"]) {
+  for (const path of ["/", "/perfil", "/perfil/base", "/perfil/traducoes", "/adicionar", "/sites", "/regras", "/tecnologias", "/publicacoes"]) {
     await check(page, path);
   }
   const first = await page.goto("/").then(() => page.locator("main a[href^='/vagas/']").first().getAttribute("href"));

@@ -9,7 +9,10 @@ export const MENU = [
   { href: "/sites", rotulo: "Sites de carreira" },
 ];
 /** Only administrators see it; the API and the database refuse anyone else who opens it. */
-export const ADMIN_MENU = [{ href: "/regras", rotulo: "Regras das áreas" }];
+export const ADMIN_MENU = [
+  { href: "/regras", rotulo: "Regras das áreas" },
+  { href: "/tecnologias", rotulo: "Tecnologias e áreas" },
+];
 
 /** A vaga aberta (/vagas/123) conta como "Vagas"; o resto pelo começo do caminho. */
 export function ativo(caminho: string, href: string): boolean {
