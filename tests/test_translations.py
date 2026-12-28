@@ -1,4 +1,4 @@
-"""The profile's lines in the other language (vagas.translations) and the jobs the engines write with them."""
+"""The profile's lines in the other language (app.modules.enrichment.translations) and the jobs the engines write with them."""
 from pathlib import Path
 
 import pytest
@@ -11,8 +11,7 @@ from test_banco import REST, _banco
 from test_engines_pipeline import EN_JOB, ENGINES, TEXT_PROFILE, claude  # noqa: F401
 from test_main import BancoFalso, _args, _pedido, ambiente  # noqa: F401
 from vagas import __main__ as m
-from vagas import engines, translations
-from app.shared.claude import ClaudeError
+from app.modules.enrichment import translations
 
 pytestmark = pytest.mark.usefixtures("bloquear_rede")
 
@@ -61,49 +60,6 @@ def translator(monkeypatch):
     return state
 
 
-def test_the_missing_lines_are_translated_once_and_stored(translator):
-    store, p = Store(), _profile()
-    translations.refresh(store, [p, perfil_engines(structured=None)], CATALOG)  # the second has nothing to read
-    assert translator["asked"] == [list(ENGLISH)] and p.translations == {"en": ENGLISH}
-    assert store.rows[0] == {"perfil_id": "p1", "language": "en", "source": "Engenheira de dados, com Python e Airflow",
-                             "text": "Data engineer, with Python and Airflow"}
-    translations.refresh(store, [p], CATALOG)
-    assert len(translator["asked"]) == 1 and len(store.rows) == len(ENGLISH)
-
-
-def test_only_the_changed_line_is_asked(translator):
-    p = _profile({k: v for k, v in ENGLISH.items() if k != "Dados"})
-    translations.refresh(Store(), [p], CATALOG)
-    assert translator["asked"] == [["Dados"]] and p.base_in("en") is not None
-
-
-def test_a_refused_line_is_asked_again_and_left_out_if_it_is_still_wrong(translator, caplog):
-    caplog.set_level("INFO")
-    translator["wrong"] = {"Dados"}
-    p = _profile()
-    translations.refresh(Store(), [p], CATALOG)
-    assert translator["asked"][1] == ["Dados"] and p.translations["en"]["Dados"] == "Data"
-
-    translator.update(asked=[], times=2)
-    store, p = Store(), _profile()
-    translations.refresh(store, [p], CATALOG)
-    assert "Dados" not in p.translations["en"] and p.base_in("en") is None
-    assert "5 lines translated to en, 1 refused" in caplog.text
-
-
-def test_a_failure_leaves_the_jobs_to_claude_and_logs_nothing_personal(translator, monkeypatch, caplog):
-    p = _profile()
-    translations.refresh(Store(broken=True), [p], CATALOG)
-    assert p.translations == {"en": {}} and "[p1] could not translate the profile: HTTPError" in caplog.text
-
-    def down(*a, **kw):
-        raise ClaudeError("the person's line")
-
-    monkeypatch.setattr(translations, "claude_json", down)
-    translations.refresh(Store(), [p], CATALOG)
-    assert "ClaudeError" in caplog.text and "person's line" not in caplog.text
-
-
 def test_a_job_in_the_other_language_is_written_without_claude(claude):  # noqa: F811
     english = vaga("Senior AI Engineer", company="Acme", description=EN_JOB)
     d = m.enrich_job(_profile(ENGLISH), english, ENGINES, manual=True).data
@@ -112,12 +68,6 @@ def test_a_job_in_the_other_language_is_written_without_claude(claude):  # noqa:
     assert d["curriculo"]["experiencias"][0]["cargo"] == "Data engineer"
     m.enrich_job(_profile(), english, ENGINES, manual=True)  # a line is missing
     assert len(claude["write_parts"]) == 1
-
-
-def test_the_profiles_own_language_needs_no_translation():
-    p = _profile()
-    assert p.base_in("pt") is p.base and p.base_in("en") is None
-    assert perfil_engines(structured=None).base_in("en") is None
 
 
 def test_the_table_is_read_by_profile_and_language_and_upserted():

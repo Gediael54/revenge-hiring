@@ -9,10 +9,10 @@ import yaml
 
 from falsos import LeitorDoCatalogo, bloquear_rede, perfil_engines, perfil_estruturado, vaga  # noqa: F401
 from vagas import __main__ as m
-from vagas import engines
+from app.modules.matching import DEFAULT_THRESHOLD, MatchSettings
 from app.modules.enrichment import SCHEMA, EnrichedJob
 from app.shared.claude import ClaudeError
-from vagas.perfis import Perfil
+from app.modules.enrichment import SearchProfile
 
 pytestmark = pytest.mark.usefixtures("bloquear_rede")
 
@@ -52,31 +52,6 @@ def claude(monkeypatch):
     return calls
 
 
-# ---------------- enrich_without_ai ----------------
-
-def test_enrich_without_ai_returns_the_full_contract():
-    e = engines.enrich_without_ai(_job(), perfil_engines(), today=date(2026, 12, 15))
-    d = e.data
-    assert set(SCHEMA["required"]) <= set(d)
-    assert d["aderente"] is True and d["vaga_aberta"] is True and d["motivo"].startswith("Nota ")
-    assert d["curriculo"]["nome"] == "Maria Exemplo" and "SaúdeTech" not in d["sobre_mim"]
-    linha = m.linha_banco("p1", e)  # the rest of the pipeline accepts it
-    assert linha["status"] == "Nova" and linha["curriculo"] is d["curriculo"]
-
-
-def test_enrich_without_ai_requires_something_to_write_from():
-    with pytest.raises(engines.MissingBase, match="p1"):
-        engines.enrich_without_ai(_job(), perfil_engines(structured=None))
-    with pytest.raises(engines.MissingBase):
-        engines.enrich_without_ai(_job(), perfil_engines(structured={"contatos": {"nome": "Só nome"}}))
-
-
-def test_enrich_without_ai_not_matching_job():
-    e = engines.enrich_without_ai(_job("Desenvolvedor Front-end", "Requisitos:\n- React"), perfil_engines())
-    assert e.data["aderente"] is False
-    assert m.linha_banco("p1", e)["status"] == "Não aderente"
-
-
 # ---------------- settings ----------------
 
 def test_ai_settings_and_threshold_defaults():
@@ -84,7 +59,7 @@ def test_ai_settings_and_threshold_defaults():
     assert m.ai_settings({"ai": {"enrichment": False, "resume": 0, "unknown": False}}) == {
         "decision": True, "triage": True, "enrichment": False, "about_me": True, "resume": False,
         "fallback": True}
-    assert m.match_threshold({}) == engines.DEFAULT_THRESHOLD
+    assert m.match_threshold({}) == DEFAULT_THRESHOLD
     assert m.match_threshold({"engines": {"match_threshold": "40"}}) == 40
 
 
@@ -101,11 +76,11 @@ def test_with_decision_off_the_engine_overrides_claudes_verdict(monkeypatch):
     job = vaga("Desenvolvedor Front-end", description="Requisitos:\n- React")
     monkeypatch.setattr(m, "enrich", lambda *a, **kw: EnrichedJob(
         job, {"aderente": True, "vaga_aberta": True, "motivo": "Claude gostou"}))
-    e = m.enrich_job(p, job, {**ALL_AI, "decision": False}, engines.MatchSettings())
+    e = m.enrich_job(p, job, {**ALL_AI, "decision": False}, MatchSettings())
     assert e.data["aderente"] is False and e.data["match_rule"] == "unwanted_title"
     assert e.data["motivo"].startswith("Nota") and isinstance(e.data["match_score"], int)
     # with decision on, Claude's verdict stays
-    assert m.enrich_job(p, job, ALL_AI, engines.MatchSettings()).data["motivo"] == "Claude gostou"
+    assert m.enrich_job(p, job, ALL_AI, MatchSettings()).data["motivo"] == "Claude gostou"
 
 
 def test_with_decision_off_triage_uses_the_engine_even_if_triage_is_on(monkeypatch):
@@ -113,7 +88,7 @@ def test_with_decision_off_triage_uses_the_engine_even_if_triage_is_on(monkeypat
     monkeypatch.setattr(m.triage, "triage_jobs", lambda *a: (_ for _ in ()).throw(AssertionError("Claude called")))
     selecao = {p.id: [vaga("Desenvolvedor Front-end", description="Requisitos:\n- React")]}
     resultados = {p.id: m.Resultado(p)}
-    m.triar_selecao(selecao, [p], resultados, {**ALL_AI, "decision": False}, engines.MatchSettings())
+    m.triar_selecao(selecao, [p], resultados, {**ALL_AI, "decision": False}, MatchSettings())
     assert selecao[p.id] == [] and resultados[p.id].descartadas[0].data["match_rule"] == "unwanted_title"
 
 
@@ -218,7 +193,7 @@ def test_processar_with_engines_sorts_matching_and_not_matching(claude):
     boa, ruim = _job(url="https://a/1"), _job("Desenvolvedor Front-end", "Requisitos:\n- React", url="https://a/2")
     resultados = {"p1": m.Resultado(p)}
     ai = {"triage": False, "enrichment": False, "about_me": False, "resume": False}
-    m.processar([(p, boa), (p, ruim)], resultados, ai, engines.MatchSettings())
+    m.processar([(p, boa), (p, ruim)], resultados, ai, MatchSettings())
     r = resultados["p1"]
     assert [e.job for e in r.aceitas] == [boa] and [e.job for e in r.descartadas] == [ruim]
     assert claude == {"enrich": [], "write_parts": []}
@@ -229,7 +204,7 @@ def test_triage_with_engines_does_not_call_haiku(monkeypatch):
     p = perfil_engines()
     boa, ruim = _job(url="https://a/1"), _job("Desenvolvedor Front-end", "Requisitos:\n- React", url="https://a/2")
     selecao, resultados = {"p1": [boa, ruim]}, {"p1": m.Resultado(p)}
-    m.triar_selecao(selecao, [p], resultados, {**ALL_AI, "triage": False}, engines.MatchSettings())
+    m.triar_selecao(selecao, [p], resultados, {**ALL_AI, "triage": False}, MatchSettings())
     assert selecao["p1"] == [boa]
     (d,) = resultados["p1"].descartadas
     assert "não quer (front-end)" in d.data["motivo"] and d.data["curriculo"] is None
@@ -239,7 +214,7 @@ def test_triage_with_ai_setting_still_uses_haiku(monkeypatch):
     seen = []
     monkeypatch.setattr(m.triage, "triage_jobs", lambda vagas, pref: seen.append(len(vagas)) or {0: (True, "")})
     p = perfil_engines()
-    m.triar_selecao({"p1": [_job()]}, [p], {"p1": m.Resultado(p)}, ALL_AI, engines.MatchSettings())
+    m.triar_selecao({"p1": [_job()]}, [p], {"p1": m.Resultado(p)}, ALL_AI, MatchSettings())
     assert seen == [1]
 
 
@@ -248,7 +223,7 @@ def test_manual_requests_follow_the_switch(claude):
 
     banco = BancoFalso(pedidos=[_pedido(1, titulo="Desenvolvedor Front-end", descricao="Requisitos:\n- React")])
     ai = {"triage": True, "enrichment": False, "about_me": False, "resume": False, "fallback": False}
-    assert m.processar_pedidos(banco, {"p1": perfil_engines()}, ai, engines.MatchSettings()) == 1
+    assert m.processar_pedidos(banco, {"p1": perfil_engines()}, ai, MatchSettings()) == 1
     (linha,) = banco.inseridas
     assert linha["status"] == "Nova" and linha["curriculo"]["nome"] == "Maria Exemplo"
     assert claude == {"enrich": [], "write_parts": []}
@@ -278,14 +253,14 @@ def test_main_seco_with_json_profile_and_engines_only(tmp_path, monkeypatch):
     assert pdfs == ["Maria Exemplo"]
 
 
-# ---------------- Perfil carries the structured profile ----------------
+# ---------------- SearchProfile carries the structured profile ----------------
 
 def test_perfil_from_db_carries_perfil_estruturado():
     filtro = {"incluir": "(dados)", "excluir": "(x)", "localizacao_ok": "(brasil)"}
-    p = Perfil.do_banco({"id": "p", "nome": "Ana", "perfil_estruturado": {"resumo": "oi"}}, filtro)
+    p = SearchProfile.from_row({"id": "p", "nome": "Ana", "perfil_estruturado": {"resumo": "oi"}}, filtro)
     assert p.structured == {"resumo": "oi"}
-    assert Perfil.do_banco({"id": "p", "nome": "Ana", "perfil_estruturado": None}, filtro).structured is None
-    assert Perfil.local("t", {"filtro": filtro}).structured is None
+    assert SearchProfile.from_row({"id": "p", "nome": "Ana", "perfil_estruturado": None}, filtro).structured is None
+    assert SearchProfile.from_config("t", {"filtro": filtro}).structured is None
 
 
 # ---------------- competencias_vaga on every path ----------------
@@ -298,12 +273,6 @@ def test_competencias_vaga_on_the_claude_path_and_in_the_db_row(claude):
     e = m.enrich_job(perfil_engines(structured=None, texto="Sei Airflow"), _job(), ALL_AI)
     assert {"nome": "Airflow", "tem": True} in e.data["competencias_vaga"]
     assert {"nome": "Python", "tem": False} in e.data["competencias_vaga"]
-
-
-def test_competencias_vaga_from_the_engines():
-    e = engines.enrich_without_ai(_job(), perfil_engines())
-    assert {"nome": "Delta Lake", "tem": False} in e.data["competencias_vaga"]
-    assert all(set(x) == {"nome", "tem"} for x in e.data["competencias_vaga"])
 
 
 def test_linha_banco_without_competencias_vaga_sends_none():

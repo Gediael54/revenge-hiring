@@ -13,7 +13,7 @@ from vagas import __main__ as m
 from app.modules.enrichment import EnrichedJob
 from app.shared.claude import ClaudeError
 from app.modules.collection.sources.job_ad import DIRECT, PLATFORM
-from vagas.perfis import Perfil
+from app.modules.enrichment import SearchProfile
 
 pytestmark = pytest.mark.usefixtures("bloquear_rede")
 
@@ -22,7 +22,7 @@ AGORA = datetime.now(timezone.utc)
 
 
 def _perfil(id="p1", nome="Ana", max_vagas=30, **linha):
-    return Perfil.do_banco({"id": id, "nome": nome, "perfil": f"perfil de {nome}", "max_vagas_dia": max_vagas,
+    return SearchProfile.from_row({"id": id, "nome": nome, "perfil": f"perfil de {nome}", "max_vagas_dia": max_vagas,
                             "cargos": "Eng. de Dados", **linha}, FILTRO)
 
 
@@ -539,7 +539,7 @@ def test_main_so_coletar_lista_sem_claude(ambiente, monkeypatch, capsys):
     assert m.main(_args(ambiente, "--so-coletar")) == 0
     (cfg, fontes, perfis), = ambiente["coletar"]
     assert fontes == m.SEM_CLAUDE and "web" not in fontes and "carreiras" not in fontes
-    assert [p.id for p in perfis] == ["local"] and perfis[0].texto == ""
+    assert [p.id for p in perfis] == ["local"] and perfis[0].text == ""
     saida = capsys.readouterr().out.splitlines()
     assert len(saida) == 3  # o "Vendedor" não passa no filtro
     assert saida[0].startswith("local      | Greenhouse (Acme)") and saida[0].endswith("| https://boa/1")
@@ -565,7 +565,7 @@ def test_main_seco_grava_linhas_resumo_e_pdfs(ambiente, monkeypatch, capsys, tmp
     assert m.main(_args(ambiente, "--seco", "--perfil", str(ambiente["perfil"]))) == 0
 
     (cfg, fontes, perfis), = ambiente["coletar"]
-    assert fontes is None and perfis[0].texto == "Sou engenheira de dados."
+    assert fontes is None and perfis[0].text == "Sou engenheira de dados."
     pasta = ambiente["saida"] / "local"
     linhas = json.loads((pasta / "linhas.json").read_text(encoding="utf-8"))
     assert [(l["empresa"], l["status"]) for l in linhas] == [("Boa", "Nova"), ("Fraca", "Não aderente")]
@@ -726,10 +726,10 @@ def test_main_daily_window_alerts_and_sample_check(ambiente, monkeypatch, capsys
 def test_selecionar_ignora_empresas_excluidas():
     from app.modules.collection.job_filter import JobFilter
     from app.modules.collection.sources.job_ad import DIRECT, JobAd
-    from vagas.perfis import Perfil
+    from app.modules.enrichment import SearchProfile
 
     cfg = {"filtro": {"incluir": "dados", "excluir": "estagio", "localizacao_ok": "brasil"}, "empresas_excluir": r"unimed\s*caruaru"}
-    perfil = Perfil("p", "P", "texto", {}, JobFilter(cfg["filtro"]))
+    perfil = SearchProfile("p", "P", "texto", {}, JobFilter(cfg["filtro"]))
     vagas = [
         JobAd("Gupy", DIRECT, "Engenheiro de Dados", "Unimed Caruaru", "https://a/1"),
         JobAd("Gupy", DIRECT, "Analista de Dados", "UNIMED  CARUARU", "https://a/3"),
@@ -741,11 +741,11 @@ def test_selecionar_ignora_empresas_excluidas():
 def test_selecionar_zero_e_sem_limite():
     from app.modules.collection.job_filter import JobFilter
     from app.modules.collection.sources.job_ad import DIRECT, JobAd
-    from vagas.perfis import Perfil
+    from app.modules.enrichment import SearchProfile
 
     cfg = {"filtro": {"incluir": "dados", "excluir": "estagio", "localizacao_ok": "brasil"}}
     vagas = [JobAd("Gupy", DIRECT, f"Engenheiro de Dados {i}", f"E{i}", f"https://a/{i}") for i in range(5)]
-    sem_limite = Perfil("p", "P", "t", {}, JobFilter(cfg["filtro"]), max_vagas=0)
+    sem_limite = SearchProfile("p", "P", "t", {}, JobFilter(cfg["filtro"]), max_jobs=0)
     assert len(m.selecionar(sem_limite, vagas, (set(), set()), cfg, None)) == 5
     assert len(m.selecionar(sem_limite, vagas, (set(), set()), cfg, 2)) == 2
     assert len(m.selecionar(sem_limite, vagas, (set(), set()), cfg, 0)) == 5
@@ -753,9 +753,9 @@ def test_selecionar_zero_e_sem_limite():
 
 def test_triar_selecao_descartadas_viram_nao_aderente_sem_curriculo(monkeypatch):
     from app.modules.collection.job_filter import JobFilter
-    from vagas.perfis import Perfil
+    from app.modules.enrichment import SearchProfile
 
-    p = Perfil("p", "P", "t", {"cargos": "dados"}, JobFilter(FILTRO))
+    p = SearchProfile("p", "P", "t", {"cargos": "dados"}, JobFilter(FILTRO))
     boa, ruim = _v("Engenheiro de Dados", company="Boa"), _v("Vendas", company="Ruim", url="https://r/1")
     monkeypatch.setattr(m.triage, "triage_jobs", lambda vagas, pref: {0: (True, ""), 1: (False, "fora da área")})
     selecao = {"p": [boa, ruim]}

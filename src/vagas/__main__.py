@@ -23,16 +23,15 @@ import yaml
 from app.modules.jobs import Labeler
 
 from app.modules.resumes import pdf
-from . import engines
-from . import translations
-from app.modules.enrichment import EnrichedJob, enrich, triage, write_parts
+from app.modules.enrichment import EnrichedJob, SearchProfile, engines, enrich, translations, triage, write_parts
+from app.modules.matching import DEFAULT_THRESHOLD, MatchDecision, MatchSettings
 from app.shared import claude
 from app.shared.claude import ClaudeError
 from app.modules.collection import daily, health
 from app.modules.collection.base_sites import base_sites
 from app.modules.collection.sources import ats, companies, gupy, inhire, linkedin, solides, web_search
 from app.modules.collection.sources.job_ad import JobAd
-from .perfis import Perfil, juntar_areas, juntar_termos
+from app.modules.collection.search_terms import with_area_terms, with_terms
 
 log = logging.getLogger("vagas")
 RAIZ = Path(__file__).resolve().parents[2]
@@ -57,14 +56,14 @@ def ai_settings(cfg: dict) -> dict:
 
 
 def match_threshold(cfg: dict) -> int:
-    return int((cfg.get("engines") or {}).get("match_threshold", engines.DEFAULT_THRESHOLD))
+    return int((cfg.get("engines") or {}).get("match_threshold", DEFAULT_THRESHOLD))
 
 
-def enrich_job(p: Perfil, v: JobAd, ai: dict | None = None, match: engines.MatchSettings | None = None,
+def enrich_job(p: SearchProfile, v: JobAd, ai: dict | None = None, match: MatchSettings | None = None,
                manual: bool = False) -> EnrichedJob:
     """One job for one profile, with Claude or the deterministic engines per step (see docs/engines.md), plus the
     deterministic 'competencias_vaga' (asked skills, have/missing) on every path."""
-    ai, match = ai or AI_DEFAULTS, match or engines.MatchSettings()
+    ai, match = ai or AI_DEFAULTS, match or MatchSettings()
     e = _enrich_job(p, v, ai, match, manual)
     if not ai.get("decision", True):
         _engine_decides(e, p, match)
@@ -73,23 +72,23 @@ def enrich_job(p: Perfil, v: JobAd, ai: dict | None = None, match: engines.Match
     return e
 
 
-def _engine_decides(e: EnrichedJob, p: Perfil, match: engines.MatchSettings) -> None:
+def _engine_decides(e: EnrichedJob, p: SearchProfile, match: MatchSettings) -> None:
     """With ai.decision false the engine's verdict is final, whoever wrote the fields: Claude's opinion on the
     match is replaced by the engine's rule, reason and score. A job Claude found closed stays closed."""
     d = engines.decide(e.job, p, match=match)
     e.data.update(aderente=d.is_match, motivo=d.reason, match_rule=d.rule, match_score=d.score)
 
 
-def _enrich_job(p: Perfil, v: JobAd, ai: dict, match: engines.MatchSettings, manual: bool) -> EnrichedJob:
+def _enrich_job(p: SearchProfile, v: JobAd, ai: dict, match: MatchSettings, manual: bool) -> EnrichedJob:
     """Profiles the engines cannot read (neither "Meu Perfil" nor its text) always take the full Claude path."""
     deterministic = {key for part, key in _PART_KEYS.items() if not ai[part]}
     if ai["enrichment"] and not deterministic:
-        return enrich(v, p.texto, p.preferencias)
+        return enrich(v, p.text, p.preferences)
     if p.base is None:
         log.info("[%s] nothing the engines can read in the profile: %s goes fully through Claude", p.label, v.url)
-        return enrich(v, p.texto, p.preferencias)
+        return enrich(v, p.text, p.preferences)
     if ai["enrichment"]:
-        e = enrich(v, p.texto, p.preferencias, skip=deterministic)
+        e = enrich(v, p.text, p.preferences, skip=deterministic)
         written = engines.write(v, p, e.data)
         e.data.update({k: written[k] for k in deterministic})
         return e
@@ -101,7 +100,7 @@ def _enrich_job(p: Perfil, v: JobAd, ai: dict, match: engines.MatchSettings, man
     # Claude only writes for jobs that will be shown (or that the person added by hand)
     if ai_parts and (manual or (d["aderente"] and d["vaga_aberta"])):
         try:
-            escritos = write_parts(v, p.texto, p.preferencias, ai_parts, d)
+            escritos = write_parts(v, p.text, p.preferences, ai_parts, d)
             d.update({k: escritos[k] for k in ai_parts if escritos.get(k)})
         except ClaudeError as erro:
             log.warning("[%s] Claude failed writing %s for %s; keeping the engines' version: %s",
@@ -109,7 +108,7 @@ def _enrich_job(p: Perfil, v: JobAd, ai: dict, match: engines.MatchSettings, man
     return e
 
 
-def coletar(cfg: dict, fontes: set[str] | None, perfis: list[Perfil],
+def coletar(cfg: dict, fontes: set[str] | None, perfis: list[SearchProfile],
             report: dict[str, daily.SourceResult] | None = None) -> list[JobAd]:
     """Runs the chosen sources in parallel. Each job is tagged with its source (JobAd.extra["_source"]); `report`
     receives one result per configured source (and per career page): how many jobs came back, or the error."""
@@ -133,7 +132,7 @@ def coletar(cfg: dict, fontes: set[str] | None, perfis: list[Perfil],
         "ibm": lambda: companies.ibm() if cfg.get("ibm") else [],
         "carreiras": lambda: web_search.career_pages(paginas, errors=erros_paginas),
         # uma busca web por perfil: cada um procura cargos diferentes
-        "web": lambda: [v for p in perfis for v in web_search.open_search(cfg.get("busca_web", {}), p.preferencias)],
+        "web": lambda: [v for p in perfis for v in web_search.open_search(cfg.get("busca_web", {}), p.preferences)],
     }
     escolhidas = {k: f for k, f in tarefas.items() if not fontes or k in fontes}
     vagas: list[JobAd] = []
@@ -194,18 +193,18 @@ def completar_descricoes(vagas: list[JobAd], cfg: dict) -> None:
         _completar(v, cfg)
 
 
-def selecionar(perfil: Perfil, brutas: list[JobAd], ja: tuple[set[str], set[str]], cfg: dict, limite: int | None,
+def selecionar(perfil: SearchProfile, brutas: list[JobAd], ja: tuple[set[str], set[str]], cfg: dict, limite: int | None,
                janela: daily.Window | None = None) -> list[JobAd]:
     """Vagas novas do perfil: passam no filtro, não estão no banco, mais recentes primeiro, até o limite.
 
     janela: the run's collection window (docs/plan.md step 12); without it (runs without the database) the profile
     filter's dias_max decides and jobs without a date pass."""
-    recente = janela.allows if janela else perfil.filtro.is_recent
+    recente = janela.allows if janela else perfil.job_filter.is_recent
     links, chaves = set(ja[0]), set(ja[1])
     excluir = re.compile(cfg["empresas_excluir"], re.I) if cfg.get("empresas_excluir") else None
     novas = []
     for v in brutas:
-        if not v.url or not perfil.filtro.accepts(v) or (v.published_at and not recente(v)):
+        if not v.url or not perfil.job_filter.accepts(v) or (v.published_at and not recente(v)):
             continue
         if excluir and excluir.search(v.company):
             continue
@@ -218,7 +217,7 @@ def selecionar(perfil: Perfil, brutas: list[JobAd], ja: tuple[set[str], set[str]
     completar_descricoes([v for v in novas if v.published_at is None and v.source.startswith(("InHire", "Workday"))], cfg)
     novas = [v for v in novas if recente(v)]
     novas.sort(key=lambda v: v.published_at.timestamp() if v.published_at else 0, reverse=True)
-    teto = limite if limite is not None else perfil.max_vagas
+    teto = limite if limite is not None else perfil.max_jobs
     if teto <= 0:  # 0 = sem limite
         log.info("[%s] %d vagas novas passaram no filtro; processando todas", perfil.label, len(novas))
         return novas
@@ -266,7 +265,7 @@ def linha_banco(perfil_id: str, e: EnrichedJob, manual: bool = False) -> dict:
 
 @dataclass
 class Resultado:
-    perfil: Perfil
+    perfil: SearchProfile
     aceitas: list[EnrichedJob] = field(default_factory=list)
     descartadas: list[EnrichedJob] = field(default_factory=list)
     falhas: int = 0
@@ -310,8 +309,8 @@ def dados_minimos(v: JobAd, motivo: str, rule: str = "", score: int | None = Non
     }
 
 
-def triar_selecao(selecao: dict[str, list[JobAd]], perfis: list[Perfil], resultados: dict[str, Resultado],
-                  ai: dict | None = None, match: engines.MatchSettings | None = None) -> None:
+def triar_selecao(selecao: dict[str, list[JobAd]], perfis: list[SearchProfile], resultados: dict[str, Resultado],
+                  ai: dict | None = None, match: MatchSettings | None = None) -> None:
     """Triagem barata (Haiku, em lote) antes da análise completa; o que cai aqui vira "Não aderente".
 
     With ai.triage false, the deterministic scorer decides (no Claude call)."""
@@ -320,10 +319,10 @@ def triar_selecao(selecao: dict[str, list[JobAd]], perfis: list[Perfil], resulta
         if not vagas:
             continue
         if ai is None or (ai.get("decision", True) and ai["triage"]):
-            veredito = {i: engines.MatchDecision(ok, None, "", motivo)
-                        for i, (ok, motivo) in triage.triage_jobs(vagas, p.preferencias).items()}
+            veredito = {i: MatchDecision(ok, None, "", motivo)
+                        for i, (ok, motivo) in triage.triage_jobs(vagas, p.preferences).items()}
         else:
-            match = match or engines.MatchSettings()
+            match = match or MatchSettings()
             veredito = {i: engines.decide(v, p, match=match)
                         for i, v in enumerate(vagas)}
         ficam = []
@@ -338,8 +337,8 @@ def triar_selecao(selecao: dict[str, list[JobAd]], perfis: list[Perfil], resulta
         selecao[p.id] = ficam
 
 
-def processar(pares: list[tuple[Perfil, JobAd]], resultados: dict[str, Resultado], ai: dict | None = None,
-              match: engines.MatchSettings | None = None) -> None:
+def processar(pares: list[tuple[SearchProfile, JobAd]], resultados: dict[str, Resultado], ai: dict | None = None,
+              match: MatchSettings | None = None) -> None:
     with ThreadPoolExecutor(max_workers=int(os.environ.get("LLM_PARALELO", "3"))) as pool:
         futuros = {pool.submit(enrich_job, p, v, ai, match): (p, v) for p, v in pares}
         for fut in as_completed(futuros):
@@ -363,8 +362,8 @@ def processar(pares: list[tuple[Perfil, JobAd]], resultados: dict[str, Resultado
         r.aceitas.sort(key=lambda e: ordem[id(e.job)])
 
 
-def processar_pedidos(banco, perfis_por_id: dict[str, Perfil], ai: dict | None = None,
-                      match: engines.MatchSettings | None = None) -> int:
+def processar_pedidos(banco, perfis_por_id: dict[str, SearchProfile], ai: dict | None = None,
+                      match: MatchSettings | None = None) -> int:
     """Vagas adicionadas à mão na página: uma chamada ao Claude por pedido, gravada como Nova."""
     from app.modules.collection.sources.job_ad import PLATFORM
 
@@ -394,7 +393,7 @@ def processar_pedidos(banco, perfis_por_id: dict[str, Perfil], ai: dict | None =
     return feitos
 
 
-def conferir_amostra(cfg: dict, perfis: list[Perfil], brutas: list[JobAd], ja: dict[str, tuple[set[str], set[str]]],
+def conferir_amostra(cfg: dict, perfis: list[SearchProfile], brutas: list[JobAd], ja: dict[str, tuple[set[str], set[str]]],
                      relatorio: dict[str, daily.SourceResult], ajustes: daily.Settings,
                      agora: datetime) -> list[daily.SampleResult]:
     """Sample check (#21): the day's sites of the sources read in this run, read again on their own. A sampled job
@@ -406,7 +405,7 @@ def conferir_amostra(cfg: dict, perfis: list[Perfil], brutas: list[JobAd], ja: d
     excluir = re.compile(cfg["empresas_excluir"], re.I) if cfg.get("empresas_excluir") else None
 
     def elegivel(v: JobAd) -> bool:
-        return not (excluir and excluir.search(v.company)) and any(p.filtro.accepts(v) for p in perfis)
+        return not (excluir and excluir.search(v.company)) and any(p.job_filter.accepts(v) for p in perfis)
 
     return daily.sample_check(sites, lambda site: health.list_jobs(site, cfg), (links, chaves), elegivel,
                                    ajustes, agora.date())
@@ -457,7 +456,7 @@ def main(argv: list[str] | None = None) -> int:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
     cfg = yaml.safe_load(Path(args.config).read_text(encoding="utf-8"))
     ai = ai_settings(cfg)
-    match = engines.MatchSettings(threshold=match_threshold(cfg))
+    match = MatchSettings(threshold=match_threshold(cfg))
     hoje = date.today().strftime("%d/%m/%Y")
     agora = datetime.now(timezone.utc)
     iniciada = agora.isoformat()
@@ -478,15 +477,15 @@ def main(argv: list[str] | None = None) -> int:
             return 2
         # a .json profile is the structured "Meu Perfil" (same shape as perfis.perfil_estruturado)
         structured = json.loads(texto) if args.perfil and args.perfil.endswith(".json") else None
-        perfis = [Perfil.local(texto, cfg, structured)]
+        perfis = [SearchProfile.from_config(texto, cfg, structured)]
         ja = {"local": (set(), set())}
     else:
         banco = leitor
         # the track and eligibility rules come from the database (editable without a deploy), once per run
-        match = engines.MatchSettings(threshold=match.threshold, tracks=banco.track_rules(),
+        match = MatchSettings(threshold=match.threshold, tracks=banco.track_rules(),
                                       eligibility=banco.eligibility())
-        perfis = [Perfil.do_banco(l, cfg["filtro"]) for l in banco.perfis_ativos()]
-        perfis = [p for p in perfis if p.texto.strip()]
+        perfis = [SearchProfile.from_row(l, cfg["filtro"]) for l in banco.perfis_ativos()]
+        perfis = [p for p in perfis if p.text.strip()]
         if not perfis:
             log.error("nenhum perfil ativo com o Meu Perfil preenchido")
             return 2
@@ -517,7 +516,7 @@ def main(argv: list[str] | None = None) -> int:
         ap.error(f"fonte desconhecida: {', '.join(sorted(desconhecidas))}. Válidas: {', '.join(TODAS_AS_FONTES)}")
     # as áreas de areas_padrao somam os termos de busca do catálogo às buscas
     relatorio: dict[str, daily.SourceResult] = {}
-    brutas = coletar(juntar_termos(juntar_areas(cfg, catalog), perfis), fontes, perfis, relatorio)
+    brutas = coletar(with_terms(with_area_terms(cfg, catalog), [t for p in perfis for t in p.search_terms]), fontes, perfis, relatorio)
     log.info("coletadas %d vagas", len(brutas))
 
     janela, historico, ajustes, amostra = None, [], daily.Settings(), []

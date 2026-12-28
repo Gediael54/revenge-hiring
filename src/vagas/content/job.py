@@ -21,7 +21,7 @@ from typing import Callable
 
 from app.modules.content import rules as post_rules
 
-from ..perfis import profile_label
+from app.modules.enrichment import profile_label
 from app.shared import claude
 from . import carousel, coherence, problems, script, tips
 from .drafts import write_draft
@@ -172,7 +172,7 @@ def run(banco, today: date | None = None, call: Callable[..., dict] = claude.cla
 
 def main() -> int:
     from ..banco import Banco
-    from ..engines import use_catalog
+    from app.modules.enrichment.engines import use_catalog
 
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
     banco = Banco()
