@@ -182,3 +182,15 @@ def test_minha_base_so_no_proprio_perfil():
     assert Cliente(None).get("entradas_perfil", select="texto").status_code in (401, 403) or Cliente(None).get("entradas_perfil", select="texto").json() == []
     # the text is kept as written: there is no update
     assert dono.patch("entradas_perfil", {"perfil_id": f"eq.{PERFIL_DONO}"}, {"texto": "outro"}).status_code in (401, 403)
+
+
+def test_profile_translations_are_read_by_the_owner_and_written_by_the_robot():
+    line = "Reduzi a carga"
+    psql(f"""insert into public.profile_translations (perfil_id, language, source, text)
+             values ('{PERFIL_DONO}', 'en', '{line}', 'Reduced the load')""".encode())
+    mine = Cliente(DONO).get("profile_translations", select="source,text,source_hash").json()
+    assert mine == [{"source": line, "text": "Reduced the load", "source_hash": hashlib.md5(line.encode()).hexdigest()}]
+    assert Cliente(OUTRO).get("profile_translations", select="text").json() == []
+    assert Cliente(None).get("profile_translations").status_code in (401, 403)
+    row = {"perfil_id": PERFIL_DONO, "language": "en", "source": "x", "text": "y"}
+    assert Cliente(DONO).post("profile_translations", row).status_code in (401, 403)

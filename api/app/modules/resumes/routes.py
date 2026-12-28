@@ -7,11 +7,12 @@ from typing import Any
 from fastapi import APIRouter, HTTPException, status
 from pydantic import BaseModel
 
-from app.modules.profiles import load_job, load_profile, profile_state
+from app.modules.profiles import load_job, load_profile, load_translations, profile_state, translate
 from app.modules.rules import CATALOG_TABLES, Catalog, TechDictionary
 from app.shared.auth import CurrentUser
 from app.shared.db import UserDatabase
 
+from .about import base_language
 from .stories import build_resume_from_stories, complete, drop_empty
 
 router = APIRouter(prefix="/resumes", tags=["resumes"])
@@ -40,7 +41,20 @@ def from_stories(body: FromStories, user: CurrentUser, db: UserDatabase) -> Resu
             "Sua base ainda não tem histórias: responda a entrevista na Minha base.",
         )
     rules = db.select_many({t: {"select": "*"} for t in CATALOG_TABLES})
-    built = build_resume_from_stories(base, job, TechDictionary.from_rows(rules), Catalog.from_rows(rules))
+    # in the job's language when every line of the profile has its translation; else as the person wrote it
+    language = "en" if job.get("idioma") == "en" else "pt"
+    translated = (
+        None
+        if base_language(base) == language
+        else translate(base, load_translations(db, row["id"], language))
+    )
+    built = build_resume_from_stories(
+        translated or base,
+        job,
+        TechDictionary.from_rows(rules),
+        Catalog.from_rows(rules),
+        language if translated else None,
+    )
     resume = drop_empty(complete(built))
     db.update("vagas", {"curriculo_editado": resume}, {"id": f"eq.{body.job_id}"})
     return ResumeResult(resume=resume)

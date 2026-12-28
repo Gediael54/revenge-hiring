@@ -7,6 +7,7 @@ from typing import Any
 import pytest
 from fastapi.testclient import TestClient
 
+from app.modules.profiles import source_lines
 from app.modules.resumes import complete, drop_empty
 from tests.test_profiles_routes import HEADING, STORY, profile, tables
 
@@ -55,3 +56,21 @@ def test_a_resume_is_completed_and_its_empty_items_dropped() -> None:
     assert [e["topicos"] for e in clean["experiencias"]] == [["x"]]
     assert (clean["projetos"], clean["formacao"], clean["competencias"]) == ([], [], [])
     assert (clean["certificacoes"], clean["idiomas"]) == ([], ["Inglês"])
+
+
+def test_a_job_in_english_gets_the_translated_lines(api: TestClient, db_tables: dict[str, Any]) -> None:
+    api.post("/profiles/raw-text", json={"text": f"{HEADING}\n{STORY}"})
+    db_tables["vagas"][0]["idioma"] = "en"
+    db_tables["profile_translations"] = []
+
+    def first_line() -> str:
+        resume = api.post("/resumes/from-stories", json={"job_id": 7}).json()["resume"]
+        line: str = resume["experiencias"][0]["topicos"][0]
+        return line
+
+    assert first_line().startswith("Reduzi o fechamento")  # no translation yet: as the person wrote it
+    lines = source_lines(profile(db_tables)["perfil_estruturado"])
+    db_tables["profile_translations"] = [
+        {"perfil_id": "p1", "language": "en", "source": s, "text": f"EN {s}"} for s in lines
+    ] + [{"perfil_id": "p1", "language": "pt", "source": s, "text": "x"} for s in lines]
+    assert first_line().startswith("EN Reduzi o fechamento")

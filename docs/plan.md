@@ -147,7 +147,10 @@ How it works (deterministic, the same principle as the match):
 - [x] The robot writes the resume and "Sobre Mim" without Claude (2026-12-23), also for text-only profiles; "Sobre Mim"
       rewritten in `app.modules.resumes.about` (first person, from the person's summary and achievements). Claude is left
       with jobs in another language than the profile and with descriptions too short (`ai.fallback`, docs/engines.md)
-- [ ] An English version of the profile's lines, so jobs in English (29%) need no Claude either
+- [x] An English version of the profile's lines, so jobs in English need no Claude either (2026-12-28): each line is
+      translated once and stored (`profile_translations`), with rules that refuse a changed number or technology
+      (docs/engines.md)
+- [ ] The person sees and corrects the translated lines in "Meu perfil"
 
 ## Step 5 - Backend skeleton [#23]
 
