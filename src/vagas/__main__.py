@@ -22,12 +22,14 @@ import yaml
 
 from app.modules.jobs import Labeler
 
-from . import catalogo_sites, collection, curriculo_pdf, health
+from . import curriculo_pdf
 from . import engines
 from .enriquecer import RAIZ, VagaEnriquecida, enriquecer, write_parts
 from .fontes import web
 from . import llm, translations, triagem
 from .llm import ErroLLM
+from app.modules.collection import daily, health
+from app.modules.collection.base_sites import base_sites
 from app.modules.collection.sources import ats, companies, gupy, inhire, linkedin, solides
 from app.modules.collection.sources.job_ad import JobAd
 from .perfis import Perfil, juntar_areas, juntar_termos
@@ -107,7 +109,7 @@ def _enrich_job(p: Perfil, v: JobAd, ai: dict, match: engines.MatchSettings, man
 
 
 def coletar(cfg: dict, fontes: set[str] | None, perfis: list[Perfil],
-            report: dict[str, collection.SourceResult] | None = None) -> list[JobAd]:
+            report: dict[str, daily.SourceResult] | None = None) -> list[JobAd]:
     """Runs the chosen sources in parallel. Each job is tagged with its source (JobAd.extra["_source"]); `report`
     receives one result per configured source (and per career page): how many jobs came back, or the error."""
     paginas = cfg.get("paginas_carreira", [])
@@ -136,7 +138,7 @@ def coletar(cfg: dict, fontes: set[str] | None, perfis: list[Perfil],
     vagas: list[JobAd] = []
     if not escolhidas:
         return vagas
-    resultados: dict[str, collection.SourceResult] = {}
+    resultados: dict[str, daily.SourceResult] = {}
     with ThreadPoolExecutor(max_workers=len(escolhidas)) as pool:
         futuros = {pool.submit(f): nome for nome, f in escolhidas.items()}
         for fut in as_completed(futuros):
@@ -145,19 +147,19 @@ def coletar(cfg: dict, fontes: set[str] | None, perfis: list[Perfil],
                 lote = fut.result()
             except Exception as erro:  # uma fonte fora do ar não derruba as outras
                 log.exception("fonte %s falhou", nome)
-                resultados[nome] = collection.SourceResult(nome, error=str(erro)[:300] or type(erro).__name__)
+                resultados[nome] = daily.SourceResult(nome, error=str(erro)[:300] or type(erro).__name__)
                 continue
             for v in lote:
-                v.extra[collection.SOURCE] = nome
-            resultados[nome] = collection.SourceResult(nome, found=len(lote))
+                v.extra[daily.SOURCE] = nome
+            resultados[nome] = daily.SourceResult(nome, found=len(lote))
             vagas += lote
     if report is not None:
-        report.update({k: r for k, r in resultados.items() if collection.configured(cfg, k, len(perfis))})
+        report.update({k: r for k, r in resultados.items() if daily.configured(cfg, k, len(perfis))})
         if "carreiras" in report:
             # each page is alerted on its own; the family row only keeps the total (and a crash of the whole task)
             report["carreiras"].alert_on_zero = False
             if not report["carreiras"].error:
-                report.update(collection.page_results(paginas, [v for v in vagas if collection.source_of(v) == "carreiras"],
+                report.update(daily.page_results(paginas, [v for v in vagas if daily.source_of(v) == "carreiras"],
                                                       erros_paginas))
     return vagas
 
@@ -192,17 +194,17 @@ def completar_descricoes(vagas: list[JobAd], cfg: dict) -> None:
 
 
 def selecionar(perfil: Perfil, brutas: list[JobAd], ja: tuple[set[str], set[str]], cfg: dict, limite: int | None,
-               janela: collection.Window | None = None) -> list[JobAd]:
+               janela: daily.Window | None = None) -> list[JobAd]:
     """Vagas novas do perfil: passam no filtro, não estão no banco, mais recentes primeiro, até o limite.
 
     janela: the run's collection window (docs/plan.md step 12); without it (runs without the database) the profile
     filter's dias_max decides and jobs without a date pass."""
-    recente = janela.allows if janela else perfil.filtro.recente
+    recente = janela.allows if janela else perfil.filtro.is_recent
     links, chaves = set(ja[0]), set(ja[1])
     excluir = re.compile(cfg["empresas_excluir"], re.I) if cfg.get("empresas_excluir") else None
     novas = []
     for v in brutas:
-        if not v.url or not perfil.filtro.passa(v) or (v.published_at and not recente(v)):
+        if not v.url or not perfil.filtro.accepts(v) or (v.published_at and not recente(v)):
             continue
         if excluir and excluir.search(v.company):
             continue
@@ -296,12 +298,12 @@ def resumo_markdown(r: Resultado, hoje: str) -> str:
 
 def dados_minimos(v: JobAd, motivo: str, rule: str = "", score: int | None = None) -> dict:
     """Vaga descartada na triagem: só o necessário para gravar como "Não aderente" (sem currículo)."""
-    from .filtros import modalidade_normalizada
+    from app.modules.jobs import work_mode_of
 
     return {
         "aderente": False, "vaga_aberta": True, "motivo": motivo, "idioma": "pt", "frente": "", "salario": "",
         "plano_saude": "Não informado", "contrato": "", "titulo": v.title, "empresa": v.company,
-        "tipo": modalidade_normalizada(v.work_mode), "localizacao": v.location, "senioridade": "",
+        "tipo": work_mode_of(v.work_mode), "localizacao": v.location, "senioridade": "",
         "atividades": "", "requisitos": "", "beneficios": "", "sobre_mim": "", "curriculo": None,
         "match_rule": rule, "match_score": score,
     }
@@ -392,30 +394,30 @@ def processar_pedidos(banco, perfis_por_id: dict[str, Perfil], ai: dict | None =
 
 
 def conferir_amostra(cfg: dict, perfis: list[Perfil], brutas: list[JobAd], ja: dict[str, tuple[set[str], set[str]]],
-                     relatorio: dict[str, collection.SourceResult], ajustes: collection.Settings,
-                     agora: datetime) -> list[collection.SampleResult]:
+                     relatorio: dict[str, daily.SourceResult], ajustes: daily.Settings,
+                     agora: datetime) -> list[daily.SampleResult]:
     """Sample check (#21): the day's sites of the sources read in this run, read again on their own. A sampled job
     that some profile would search for must have arrived: collected now or already stored for some profile."""
-    familias = {collection.family_of_key(k) for k in relatorio}
-    sites = [s for s in catalogo_sites.sites_da_base(cfg) if health.family_of(s) in familias]
+    familias = {daily.family_of_key(k) for k in relatorio}
+    sites = [s for s in base_sites(cfg) if health.family_of(s) in familias]
     links = {v.url_key for v in brutas}.union(*(j[0] for j in ja.values()))
     chaves = {v.title_key for v in brutas}.union(*(j[1] for j in ja.values()))
     excluir = re.compile(cfg["empresas_excluir"], re.I) if cfg.get("empresas_excluir") else None
 
     def elegivel(v: JobAd) -> bool:
-        return not (excluir and excluir.search(v.company)) and any(p.filtro.passa(v) for p in perfis)
+        return not (excluir and excluir.search(v.company)) and any(p.filtro.accepts(v) for p in perfis)
 
-    return collection.sample_check(sites, lambda site: health.list_jobs(site, cfg), (links, chaves), elegivel,
+    return daily.sample_check(sites, lambda site: health.list_jobs(site, cfg), (links, chaves), elegivel,
                                    ajustes, agora.date())
 
 
-def registrar_coleta(banco, cfg: dict, iniciada: str, relatorio: dict[str, collection.SourceResult],
-                     alertas: dict[str, str], amostra: list[collection.SampleResult]) -> None:
+def registrar_coleta(banco, cfg: dict, iniciada: str, relatorio: dict[str, daily.SourceResult],
+                     alertas: dict[str, str], amostra: list[daily.SampleResult]) -> None:
     """source_runs (the next run's window starts from here), career page status and the sample check."""
     try:
-        banco.record_source_runs(collection.run_rows(iniciada, relatorio, alertas))
+        banco.record_source_runs(daily.run_rows(iniciada, relatorio, alertas))
         banco.record_sample_checks([r.row(iniciada) for r in amostra])
-        health.save(banco, collection.page_status_rows(cfg.get("paginas_carreira", []), relatorio, alertas, iniciada))
+        banco.record_site_status(daily.page_status_rows(cfg.get("paginas_carreira", []), relatorio, alertas, iniciada))
     except Exception:  # the jobs are already stored: bookkeeping must not fail the run
         log.exception("não consegui gravar o registro da coleta")
 
@@ -500,7 +502,7 @@ def main(argv: list[str] | None = None) -> int:
         ja = {p.id: banco.chaves(p.id) for p in perfis}
         # a base do robô aparece na tela "Sites de carreira"; os sites que as pessoas cadastram somam-se aos do config
         try:
-            banco.sincronizar_sites(catalogo_sites.sites_da_base(cfg))
+            banco.sincronizar_sites(base_sites(cfg))
         except Exception:  # a lista na tela é informativa: falhar aqui não pode parar a busca
             log.exception("não consegui sincronizar a base de sites")
         urls = {s["url"] for s in cfg.get("paginas_carreira", [])}
@@ -513,15 +515,15 @@ def main(argv: list[str] | None = None) -> int:
     if desconhecidas:
         ap.error(f"fonte desconhecida: {', '.join(sorted(desconhecidas))}. Válidas: {', '.join(TODAS_AS_FONTES)}")
     # as áreas de areas_padrao somam os termos de busca do catálogo às buscas
-    relatorio: dict[str, collection.SourceResult] = {}
+    relatorio: dict[str, daily.SourceResult] = {}
     brutas = coletar(juntar_termos(juntar_areas(cfg, catalog), perfis), fontes, perfis, relatorio)
     log.info("coletadas %d vagas", len(brutas))
 
-    janela, historico, ajustes, amostra = None, [], collection.Settings(), []
+    janela, historico, ajustes, amostra = None, [], daily.Settings(), []
     if banco:
-        ajustes = collection.Settings.from_rows(banco.collection_settings())
-        lidas = set(relatorio) | {collection.source_of(v) for v in brutas}
-        janela, historico = collection.daily_window(banco, brutas, lidas, agora, ajustes)
+        ajustes = daily.Settings.from_rows(banco.collection_settings())
+        lidas = set(relatorio) | {daily.source_of(v) for v in brutas}
+        janela, historico = daily.daily_window(banco, brutas, lidas, agora, ajustes)
         amostra = conferir_amostra(cfg, perfis, brutas, ja, relatorio, ajustes, agora)
     selecao = {p.id: selecionar(p, brutas, ja[p.id], cfg, args.max, janela) for p in perfis}
 
@@ -556,15 +558,15 @@ def main(argv: list[str] | None = None) -> int:
                 nome = curriculo_pdf.nome_arquivo(e.dados["empresa"] or e.vaga.company, e.dados["titulo"] or e.vaga.title, data_arquivo)
                 curriculo_pdf.gerar(e.dados["curriculo"], e.dados["idioma"], pasta / "curriculos" / nome)
 
-    alertas = collection.source_alerts(relatorio, historico, ajustes)
+    alertas = daily.source_alerts(relatorio, historico, ajustes)
     linhas_alerta = [f"{r.label}: falhou ({r.error})" for _, r in sorted(relatorio.items()) if r.error]
-    linhas_alerta += list(alertas.values()) + collection.sample_alerts(amostra, ajustes)
+    linhas_alerta += list(alertas.values()) + daily.sample_alerts(amostra, ajustes)
     if banco:
         registrar_coleta(banco, cfg, iniciada, relatorio, alertas, amostra)
     if os.environ.get("GITHUB_ACTIONS") == "true":
         for linha in linhas_alerta:
-            print(collection.annotation(linha))
-    md_total.append(collection.alerts_markdown(linhas_alerta))
+            print(daily.annotation(linha))
+    md_total.append(daily.alerts_markdown(linhas_alerta))
     if banco:
         try:
             limpeza = cfg.get("limpeza", {})

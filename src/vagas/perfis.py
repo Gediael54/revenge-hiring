@@ -10,7 +10,7 @@ from app.modules.profiles import from_text, is_usable, normalize, translate
 from app.modules.resumes import base_language
 from app.modules.rules import Catalog
 
-from .filtros import Filtro
+from app.modules.collection.job_filter import JobFilter
 
 log = logging.getLogger(__name__)
 
@@ -34,7 +34,7 @@ class Perfil:
     nome: str
     texto: str
     preferencias: dict
-    filtro: Filtro
+    filtro: JobFilter
     termos_busca: list[str] = field(default_factory=list)
     max_vagas: int = 30
     structured: dict | None = None  # perfis.perfil_estruturado (web/lib/perfil.ts); None for text-only profiles
@@ -83,7 +83,7 @@ class Perfil:
             nome=linha["nome"],
             texto=linha.get("perfil", ""),
             preferencias=pref,
-            filtro=Filtro(f, pref["modalidades"]),
+            filtro=JobFilter(f, pref["modalidades"]),
             termos_busca=list(linha.get("termos_busca") or []),
             max_vagas=int(linha.get("max_vagas_dia", 30)),
             structured=linha.get("perfil_estruturado") or None,
@@ -98,7 +98,7 @@ class Perfil:
             nome="local",
             texto=texto,
             preferencias=pref,
-            filtro=Filtro(cfg["filtro"], pref.get("modalidades")),
+            filtro=JobFilter(cfg["filtro"], pref.get("modalidades")),
             max_vagas=cfg.get("max_vagas_por_execucao", 60),
             structured=structured,
         )

@@ -214,7 +214,7 @@ class Banco:
         r.raise_for_status()
         log.info("arquivadas as Novas de antes de %s; apagadas as Não aderentes de antes de %s", limite_nova, limite_fora)
 
-    # ---------------------------------------------------------------- reliable collection (src/vagas/collection.py)
+    # ---------------------------------------------------------------- reliable collection (app.modules.collection.daily)
     def collection_settings(self) -> list[dict]:
         return self._get_tudo("collection_settings", {"select": "key,value"})
 
@@ -252,6 +252,18 @@ class Banco:
 
     def record_source_runs(self, rows: list[dict]) -> None:
         self._insert("source_runs", rows)
+
+    def record_site_status(self, results: list[dict]) -> None:
+        """What each career site's last reading gave, on its row (matched by url)."""
+        for r in results:
+            resp = self.http.patch(
+                f"{self.url}/sites_carreira",
+                params={"url": f"eq.{r['url']}"},
+                json={k: r[k] for k in ("last_checked_at", "last_found_count", "last_error")},
+                headers={"Prefer": "return=minimal"},
+                timeout=60,
+            )
+            resp.raise_for_status()
 
     def record_sample_checks(self, rows: list[dict]) -> None:
         self._insert("sample_checks", rows)
