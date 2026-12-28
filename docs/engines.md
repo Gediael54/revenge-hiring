@@ -2,7 +2,7 @@
 
 The engines do, without any LLM, what the Claude calls do today: extract the job fields, decide whether the job
 matches the profile, assemble a job-tailored resume and write the "Sobre Mim" text. They return the same dict as
-the Claude path (`enriquecer.SCHEMA`), so `linha_banco`, `resumo_markdown` and `curriculo_pdf` work unchanged.
+the Claude path (`app.modules.enrichment.SCHEMA`), so `linha_banco`, `resumo_markdown` and `app.modules.resumes.pdf` work unchanged.
 AI becomes optional per step through `config/fontes.yaml`.
 
 Since 2026-12-18 the rules and the match decision live in the backend's modules (`api/app/modules`, see
@@ -17,7 +17,7 @@ Since 2026-12-18 the rules and the match decision live in the backend's modules 
 | `api/app/modules/rules` | `Catalog.from_rows`, `install`, `active_catalog`, `TrackRules`, `Doc`, `Vocabulary` | catalog and vocabulary (tables `catalog_*`, `technology_*`), tracks, accent-free term matching |
 | `src/vagas/engines/adapters.py` | `posting(vaga)`, `profile_view(perfil)`, `decide(vaga, perfil)` | the robot's Vaga/Perfil to the modules' types |
 | `src/vagas/banco.py` | `Banco.catalog()` | the catalog tables, read once per run and installed (`rules.install`) |
-| `api/app/modules/resumes` | `build_resume_from_stories(...)`, `write_about_me(...)` | resume content (`SCHEMA_CURRICULO` shape); "Sobre Mim", ≤ 900 chars |
+| `api/app/modules/resumes` | `build_resume_from_stories(...)`, `write_about_me(...)` | resume content (`enrichment` `RESUME_SCHEMA` shape); "Sobre Mim", ≤ 900 chars |
 | `src/vagas/engines/resume.py` | `build_resume(...)`, `write_about_me(...)`, `skill_match(...)` | the robot's job handed to them; have/missing |
 | `src/vagas/engines/__init__.py` | `enrich_without_ai(job, perfil)` | everything together; raises `MissingBase` |
 

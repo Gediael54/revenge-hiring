@@ -1,4 +1,3 @@
 PyYAML>=6.0
-reportlab>=4.2
 # the engines' rules live in the backend (api/app/modules/rules); the robot imports them until it moves there
 -e ./api[collection]

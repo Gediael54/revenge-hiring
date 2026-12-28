@@ -35,7 +35,7 @@ def skill_match(profile, job: JobAd, catalog: Catalog | None = None) -> SkillMat
 
 
 def _wanted(job: JobAd, fields: dict) -> dict:
-    """The job as the backend's engines read it. `fields` uses the enriquecer.SCHEMA keys (from the extractor or from
+    """The job as the backend's engines read it. `fields` uses the enrichment.SCHEMA keys (from the extractor or from
     Claude)."""
     asked = {k: "" if fields.get(k) == NOT_INFORMED else fields.get(k) or "" for k in ("requisitos", "atividades")}
     if not any(asked.values()):
@@ -46,7 +46,7 @@ def _wanted(job: JobAd, fields: dict) -> dict:
 
 def build_resume(structured: dict, job: JobAd, fields: dict, catalog: Catalog | None = None,
                  written: str | None = None) -> dict:
-    """Resume dict for curriculo_pdf.gerar: the same the site builds."""
+    """Resume dict for pdf.write_pdf: the same the site builds."""
     catalog = catalog or active_catalog()
     return resumes.build_resume_from_stories(prof.normalize(structured), _wanted(job, fields), catalog.dictionary, catalog,
                                              written)

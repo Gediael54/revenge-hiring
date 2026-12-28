@@ -22,10 +22,10 @@ import yaml
 
 from app.modules.jobs import Labeler
 
-from . import curriculo_pdf
+from app.modules.resumes import pdf
 from . import engines
-from .enriquecer import RAIZ, VagaEnriquecida, enriquecer, write_parts
-from . import translations, triagem
+from . import translations
+from app.modules.enrichment import EnrichedJob, enrich, triage, write_parts
 from app.shared import claude
 from app.shared.claude import ClaudeError
 from app.modules.collection import daily, health
@@ -35,6 +35,7 @@ from app.modules.collection.sources.job_ad import JobAd
 from .perfis import Perfil, juntar_areas, juntar_termos
 
 log = logging.getLogger("vagas")
+RAIZ = Path(__file__).resolve().parents[2]
 
 TODAS_AS_FONTES = (
     "linkedin", "gupy", "solides", "greenhouse", "lever", "ashby", "smartrecruiters", "workday", "inhire",
@@ -45,7 +46,7 @@ SEM_CLAUDE = set(TODAS_AS_FONTES) - {"carreiras", "web"}
 # Where Claude is used (config/fontes.yaml, block "ai"). Missing keys keep the AI path.
 AI_DEFAULTS = {"decision": True, "triage": True, "enrichment": True, "about_me": True, "resume": True,
                "fallback": True}
-# "ai" part names -> keys of enriquecer.SCHEMA
+# "ai" part names -> keys of enrichment.SCHEMA
 _PART_KEYS = {"about_me": "sobre_mim", "resume": "curriculo"}
 
 
@@ -60,41 +61,41 @@ def match_threshold(cfg: dict) -> int:
 
 
 def enrich_job(p: Perfil, v: JobAd, ai: dict | None = None, match: engines.MatchSettings | None = None,
-               manual: bool = False) -> VagaEnriquecida:
+               manual: bool = False) -> EnrichedJob:
     """One job for one profile, with Claude or the deterministic engines per step (see docs/engines.md), plus the
     deterministic 'competencias_vaga' (asked skills, have/missing) on every path."""
     ai, match = ai or AI_DEFAULTS, match or engines.MatchSettings()
     e = _enrich_job(p, v, ai, match, manual)
     if not ai.get("decision", True):
         _engine_decides(e, p, match)
-    if e.dados.get("competencias_vaga") is None:
-        e.dados["competencias_vaga"] = engines.job_skills_for(v, p)
+    if e.data.get("competencias_vaga") is None:
+        e.data["competencias_vaga"] = engines.job_skills_for(v, p)
     return e
 
 
-def _engine_decides(e: VagaEnriquecida, p: Perfil, match: engines.MatchSettings) -> None:
+def _engine_decides(e: EnrichedJob, p: Perfil, match: engines.MatchSettings) -> None:
     """With ai.decision false the engine's verdict is final, whoever wrote the fields: Claude's opinion on the
     match is replaced by the engine's rule, reason and score. A job Claude found closed stays closed."""
-    d = engines.decide(e.vaga, p, match=match)
-    e.dados.update(aderente=d.is_match, motivo=d.reason, match_rule=d.rule, match_score=d.score)
+    d = engines.decide(e.job, p, match=match)
+    e.data.update(aderente=d.is_match, motivo=d.reason, match_rule=d.rule, match_score=d.score)
 
 
-def _enrich_job(p: Perfil, v: JobAd, ai: dict, match: engines.MatchSettings, manual: bool) -> VagaEnriquecida:
+def _enrich_job(p: Perfil, v: JobAd, ai: dict, match: engines.MatchSettings, manual: bool) -> EnrichedJob:
     """Profiles the engines cannot read (neither "Meu Perfil" nor its text) always take the full Claude path."""
     deterministic = {key for part, key in _PART_KEYS.items() if not ai[part]}
     if ai["enrichment"] and not deterministic:
-        return enriquecer(v, p.texto, p.preferencias)
+        return enrich(v, p.texto, p.preferencias)
     if p.base is None:
         log.info("[%s] nothing the engines can read in the profile: %s goes fully through Claude", p.label, v.url)
-        return enriquecer(v, p.texto, p.preferencias)
+        return enrich(v, p.texto, p.preferencias)
     if ai["enrichment"]:
-        e = enriquecer(v, p.texto, p.preferencias, skip=deterministic)
-        written = engines.write(v, p, e.dados)
-        e.dados.update({k: written[k] for k in deterministic})
+        e = enrich(v, p.texto, p.preferencias, skip=deterministic)
+        written = engines.write(v, p, e.data)
+        e.data.update({k: written[k] for k in deterministic})
         return e
     e = engines.enrich_without_ai(v, p, match=match)
     ai_parts = set(_PART_KEYS.values()) - deterministic
-    d = e.dados
+    d = e.data
     if ai.get("fallback", True) and engines.needs_claude(v, p, d):
         ai_parts = set(_PART_KEYS.values())
     # Claude only writes for jobs that will be shown (or that the person added by hand)
@@ -225,9 +226,9 @@ def selecionar(perfil: Perfil, brutas: list[JobAd], ja: tuple[set[str], set[str]
     return novas[:teto]
 
 
-def linha_banco(perfil_id: str, e: VagaEnriquecida, manual: bool = False) -> dict:
+def linha_banco(perfil_id: str, e: EnrichedJob, manual: bool = False) -> dict:
     """manual=True: vaga que a pessoa adicionou; entra como Nova e com currículo mesmo se o Claude achar fraca."""
-    d, v = e.dados, e.vaga
+    d, v = e.data, e.job
     aderente = bool(d["aderente"] and d["vaga_aberta"])
     completa = aderente or manual
     return {
@@ -266,8 +267,8 @@ def linha_banco(perfil_id: str, e: VagaEnriquecida, manual: bool = False) -> dic
 @dataclass
 class Resultado:
     perfil: Perfil
-    aceitas: list[VagaEnriquecida] = field(default_factory=list)
-    descartadas: list[VagaEnriquecida] = field(default_factory=list)
+    aceitas: list[EnrichedJob] = field(default_factory=list)
+    descartadas: list[EnrichedJob] = field(default_factory=list)
     falhas: int = 0
 
 
@@ -275,9 +276,9 @@ def resumo_markdown(r: Resultado, hoje: str) -> str:
     titulo = f"## {r.perfil.label} — {hoje}"
     if not r.aceitas:
         return f"{titulo}\n\nNenhuma vaga nova aderente ({len(r.descartadas)} descartadas, {r.falhas} com erro).\n"
-    por_tipo = Counter(e.vaga.source_type for e in r.aceitas)
-    por_fonte = Counter(e.vaga.source for e in r.aceitas)
-    por_frente = Counter(e.dados["frente"] for e in r.aceitas)
+    por_tipo = Counter(e.job.source_type for e in r.aceitas)
+    por_fonte = Counter(e.job.source for e in r.aceitas)
+    por_frente = Counter(e.data["frente"] for e in r.aceitas)
     md = [f"{titulo}: {len(r.aceitas)} vagas novas", ""]
     md.append("**Por tipo de fonte:** " + ", ".join(f"{k}: {n}" for k, n in por_tipo.most_common()))
     md.append("")
@@ -287,10 +288,10 @@ def resumo_markdown(r: Resultado, hoje: str) -> str:
     md += ["", "| Empresa | Vaga | Senioridade | Frente | Salário | Plano de saúde | Contrato | Origem |",
            "|---|---|---|---|---|---|---|---|"]
     for e in r.aceitas:
-        d = e.dados
+        d = e.data
         md.append(
-            f"| {d['empresa']} | [{d['titulo']}]({e.vaga.url}) | {d['senioridade']} | {d['frente']} | {d['salario']} "
-            f"| {d['plano_saude']} | {d['contrato']} | {e.vaga.source} |"
+            f"| {d['empresa']} | [{d['titulo']}]({e.job.url}) | {d['senioridade']} | {d['frente']} | {d['salario']} "
+            f"| {d['plano_saude']} | {d['contrato']} | {e.job.source} |"
         )
     md += ["", f"_{len(r.descartadas)} vagas lidas pelo Claude e descartadas por não serem aderentes; {r.falhas} com erro._"]
     return "\n".join(md) + "\n"
@@ -320,7 +321,7 @@ def triar_selecao(selecao: dict[str, list[JobAd]], perfis: list[Perfil], resulta
             continue
         if ai is None or (ai.get("decision", True) and ai["triage"]):
             veredito = {i: engines.MatchDecision(ok, None, "", motivo)
-                        for i, (ok, motivo) in triagem.triar(vagas, p.preferencias).items()}
+                        for i, (ok, motivo) in triage.triage_jobs(vagas, p.preferencias).items()}
         else:
             match = match or engines.MatchSettings()
             veredito = {i: engines.decide(v, p, match=match)
@@ -332,7 +333,7 @@ def triar_selecao(selecao: dict[str, list[JobAd]], perfis: list[Perfil], resulta
                 ficam.append(v)
             else:
                 dados = dados_minimos(v, d.reason or "descartada na triagem", d.rule, d.score)
-                resultados[p.id].descartadas.append(VagaEnriquecida(v, dados))
+                resultados[p.id].descartadas.append(EnrichedJob(v, dados))
         log.info("[%s] triagem: %d de %d seguem para a análise completa", p.label, len(ficam), len(vagas))
         selecao[p.id] = ficam
 
@@ -350,7 +351,7 @@ def processar(pares: list[tuple[Perfil, JobAd]], resultados: dict[str, Resultado
                 r.falhas += 1
                 log.warning("[%s] Claude falhou em %s: %s", p.label, v.url, erro)
                 continue
-            if e.dados["aderente"] and e.dados["vaga_aberta"]:
+            if e.data["aderente"] and e.data["vaga_aberta"]:
                 r.aceitas.append(e)
             else:
                 r.descartadas.append(e)
@@ -359,7 +360,7 @@ def processar(pares: list[tuple[Perfil, JobAd]], resultados: dict[str, Resultado
     # as chamadas terminam fora de ordem: volta para "mais recentes primeiro"
     ordem = {id(v): i for i, (_, v) in enumerate(pares)}
     for r in resultados.values():
-        r.aceitas.sort(key=lambda e: ordem[id(e.vaga)])
+        r.aceitas.sort(key=lambda e: ordem[id(e.job)])
 
 
 def processar_pedidos(banco, perfis_por_id: dict[str, Perfil], ai: dict | None = None,
@@ -555,8 +556,8 @@ def main(argv: list[str] | None = None) -> int:
         else:
             data_arquivo = date.today().strftime("%Y-%m-%d")
             for e in r.aceitas:
-                nome = curriculo_pdf.nome_arquivo(e.dados["empresa"] or e.vaga.company, e.dados["titulo"] or e.vaga.title, data_arquivo)
-                curriculo_pdf.gerar(e.dados["curriculo"], e.dados["idioma"], pasta / "curriculos" / nome)
+                nome = pdf.file_name(e.data["empresa"] or e.job.company, e.data["titulo"] or e.job.title, data_arquivo)
+                pdf.write_pdf(e.data["curriculo"], e.data["idioma"], pasta / "curriculos" / nome)
 
     alertas = daily.source_alerts(relatorio, historico, ajustes)
     linhas_alerta = [f"{r.label}: falhou ({r.error})" for _, r in sorted(relatorio.items()) if r.error]

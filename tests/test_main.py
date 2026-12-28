@@ -10,7 +10,7 @@ import yaml
 from app.modules.jobs import Labeler
 from falsos import bloquear_rede, label_rules, vaga  # noqa: F401
 from vagas import __main__ as m
-from vagas.enriquecer import VagaEnriquecida
+from app.modules.enrichment import EnrichedJob
 from app.shared.claude import ClaudeError
 from app.modules.collection.sources.job_ad import DIRECT, PLATFORM
 from vagas.perfis import Perfil
@@ -141,7 +141,7 @@ def test_completar_despacha_por_fonte_e_engole_erro(monkeypatch):
 
 def test_linha_banco_aderente():
     v = _v("Data Engineer", company="Acme", url="https://www.Acme.example/j/1/", source="Lever (acme)")
-    linha = m.linha_banco("p1", VagaEnriquecida(v, _dados(titulo="Engenheiro de Dados", empresa="")))
+    linha = m.linha_banco("p1", EnrichedJob(v, _dados(titulo="Engenheiro de Dados", empresa="")))
     assert linha["perfil_id"] == "p1"
     assert linha["chave_url"] == "acme.example/j/1" and linha["chave_titulo"] == "acme|data engineer"
     assert linha["titulo"] == "Engenheiro de Dados"  # o do Claude tem prioridade
@@ -156,13 +156,13 @@ def test_linha_banco_aderente():
 
 @pytest.mark.parametrize("aderente, aberta", [(False, True), (True, False)])
 def test_linha_banco_nao_aderente_ou_encerrada_sem_curriculo(aderente, aberta):
-    linha = m.linha_banco("p1", VagaEnriquecida(_v(), _dados(aderente=aderente, aberta=aberta)))
+    linha = m.linha_banco("p1", EnrichedJob(_v(), _dados(aderente=aderente, aberta=aberta)))
     assert linha["aderente"] is False and linha["status"] == "Não aderente"
     assert linha["sobre_mim"] == "" and linha["curriculo"] is None
 
 
 def test_linha_banco_manual_entra_como_nova_mesmo_nao_aderente():
-    linha = m.linha_banco("p1", VagaEnriquecida(_v(), _dados(aderente=False)), manual=True)
+    linha = m.linha_banco("p1", EnrichedJob(_v(), _dados(aderente=False)), manual=True)
     assert linha["aderente"] is False  # o selo continua verdadeiro
     assert linha["status"] == "Nova" and linha["curriculo"] == {"nome": "Ana"} and linha["sobre_mim"]
 
@@ -176,10 +176,10 @@ def test_resumo_sem_vagas():
 
 
 def test_resumo_com_vagas_conta_e_monta_tabela():
-    a = VagaEnriquecida(_v(url="https://a/1", source="Gupy", source_type=PLATFORM),
+    a = EnrichedJob(_v(url="https://a/1", source="Gupy", source_type=PLATFORM),
                         _dados(titulo="Eng A", empresa="EA", frente="Backend", salario="R$ 10k"))
-    b = VagaEnriquecida(_v(url="https://b/2", source="Gupy", source_type=PLATFORM), _dados(titulo="Eng B", empresa="EB"))
-    c = VagaEnriquecida(_v(url="https://c/3", source="Lever (c)"), _dados(titulo="Eng C", empresa="EC"))
+    b = EnrichedJob(_v(url="https://b/2", source="Gupy", source_type=PLATFORM), _dados(titulo="Eng B", empresa="EB"))
+    c = EnrichedJob(_v(url="https://c/3", source="Lever (c)"), _dados(titulo="Eng C", empresa="EC"))
     r = m.Resultado(_perfil(nome="Ana"), aceitas=[a, b, c], descartadas=[object()], falhas=2)
     md = m.resumo_markdown(r, "15/12/2026")
     linhas = md.splitlines()
@@ -205,24 +205,24 @@ def test_processar_separa_aceitas_descartadas_e_falhas_e_mantem_a_ordem(monkeypa
         recebidos.append((vaga.title, texto, pref["cargos"]))
         if vaga is v1:  # a primeira termina por último
             assert ultima_liberada.wait(5)
-            return VagaEnriquecida(vaga, _dados())
+            return EnrichedJob(vaga, _dados())
         if vaga is v2:
             raise ClaudeError("tempo esgotado")
         if vaga is v3:
-            return VagaEnriquecida(vaga, _dados(aberta=False))
+            return EnrichedJob(vaga, _dados(aberta=False))
         if vaga is v5:
             ultima_liberada.set()
-        return VagaEnriquecida(vaga, _dados())
+        return EnrichedJob(vaga, _dados())
 
-    monkeypatch.setattr(m, "enriquecer", falso_enriquecer)
+    monkeypatch.setattr(m, "enrich", falso_enriquecer)
     monkeypatch.setenv("LLM_PARALELO", "5")
     resultados = {"p1": m.Resultado(p1), "p2": m.Resultado(p2)}
     m.processar([(p1, v1), (p1, v2), (p1, v3), (p1, v4), (p2, v5)], resultados)
 
     r1, r2 = resultados["p1"], resultados["p2"]
-    assert [e.vaga for e in r1.aceitas] == [v1, v4]  # ordem de entrada, não de término
-    assert [e.vaga for e in r1.descartadas] == [v3] and r1.falhas == 1
-    assert [e.vaga for e in r2.aceitas] == [v5] and r2.falhas == 0
+    assert [e.job for e in r1.aceitas] == [v1, v4]  # ordem de entrada, não de término
+    assert [e.job for e in r1.descartadas] == [v3] and r1.falhas == 1
+    assert [e.job for e in r2.aceitas] == [v5] and r2.falhas == 0
     assert ("Engenheiro 5", "perfil de Bia", "Eng. de Dados") in recebidos
 
 
@@ -338,9 +338,9 @@ def test_processar_pedidos(monkeypatch):
         vistas.append(vaga)
         if vaga.title == "Quebra":
             raise RuntimeError("claude fora do ar")
-        return VagaEnriquecida(vaga, _dados(aderente=False))
+        return EnrichedJob(vaga, _dados(aderente=False))
 
-    monkeypatch.setattr(m, "enriquecer", falso_enriquecer)
+    monkeypatch.setattr(m, "enrich", falso_enriquecer)
     banco = BancoFalso(pedidos=[
         _pedido(1, url="https://acme.example/j/1", observacoes="indicação do João"),
         _pedido(2, perfil_id="inativo"),
@@ -510,7 +510,7 @@ def ambiente(tmp_path, monkeypatch):
     def falso_enriquecer(vaga, texto, pref):
         if vaga.company == "Erro":
             raise ClaudeError("caiu")
-        return VagaEnriquecida(vaga, _dados(aderente=vaga.company == "Boa", titulo=f"Eng {vaga.company}",
+        return EnrichedJob(vaga, _dados(aderente=vaga.company == "Boa", titulo=f"Eng {vaga.company}",
                                             empresa=vaga.company))
 
     def falso_gerar(cv, idioma, destino):
@@ -518,10 +518,10 @@ def ambiente(tmp_path, monkeypatch):
         return destino
 
     monkeypatch.setattr(m, "coletar", falso_coletar)
-    monkeypatch.setattr(m, "enriquecer", falso_enriquecer)
-    monkeypatch.setattr(m.curriculo_pdf, "gerar", falso_gerar)
+    monkeypatch.setattr(m, "enrich", falso_enriquecer)
+    monkeypatch.setattr(m.pdf, "write_pdf", falso_gerar)
     # triagem: deixa tudo passar (os testes de triagem ficam em test_triagem.py)
-    monkeypatch.setattr(m.triagem, "triar", lambda vagas, pref: {i: (True, "") for i in range(len(vagas))})
+    monkeypatch.setattr(m.triage, "triage_jobs", lambda vagas, pref: {i: (True, "") for i in range(len(vagas))})
     # --seco and --so-coletar still read the catalog from the database; the tests that use it replace this one
     import vagas.banco
     leitor = BancoFalso()
@@ -535,7 +535,7 @@ def _args(amb, *extra):
 
 
 def test_main_so_coletar_lista_sem_claude(ambiente, monkeypatch, capsys):
-    monkeypatch.setattr(m, "enriquecer", lambda *a: pytest.fail("--so-coletar não chama o Claude"))
+    monkeypatch.setattr(m, "enrich", lambda *a: pytest.fail("--so-coletar não chama o Claude"))
     assert m.main(_args(ambiente, "--so-coletar")) == 0
     (cfg, fontes, perfis), = ambiente["coletar"]
     assert fontes == m.SEM_CLAUDE and "web" not in fontes and "carreiras" not in fontes
@@ -616,7 +616,7 @@ def test_main_com_banco_so_pedidos(ambiente, monkeypatch):
     banco = BancoFalso(perfis=[{"id": "p1", "nome": "Ana", "perfil": "texto"}], pedidos=[_pedido(1, descricao="d")])
     banco.versions = {101: None}  # the job just added
     monkeypatch.setattr(vagas.banco, "Banco", lambda: banco)
-    monkeypatch.setattr(m, "enriquecer", lambda v, t, p: VagaEnriquecida(v, _dados()))
+    monkeypatch.setattr(m, "enrich", lambda v, t, p: EnrichedJob(v, _dados()))
     assert m.main(_args(ambiente, "--so-pedidos")) == 0
     assert banco.concluidos == [(1, 101, "")]
     assert ambiente["coletar"] == []
@@ -757,17 +757,17 @@ def test_triar_selecao_descartadas_viram_nao_aderente_sem_curriculo(monkeypatch)
 
     p = Perfil("p", "P", "t", {"cargos": "dados"}, JobFilter(FILTRO))
     boa, ruim = _v("Engenheiro de Dados", company="Boa"), _v("Vendas", company="Ruim", url="https://r/1")
-    monkeypatch.setattr(m.triagem, "triar", lambda vagas, pref: {0: (True, ""), 1: (False, "fora da área")})
+    monkeypatch.setattr(m.triage, "triage_jobs", lambda vagas, pref: {0: (True, ""), 1: (False, "fora da área")})
     selecao = {"p": [boa, ruim]}
     resultados = {"p": m.Resultado(p)}
     m.triar_selecao(selecao, [p], resultados)
     assert selecao["p"] == [boa]
     (d,) = resultados["p"].descartadas
-    assert d.vaga is ruim and d.dados["motivo"] == "fora da área" and d.dados["curriculo"] is None
+    assert d.job is ruim and d.data["motivo"] == "fora da área" and d.data["curriculo"] is None
     linha = m.linha_banco("p", d)
     assert linha["status"] == "Não aderente" and linha["curriculo"] is None and linha["sobre_mim"] == ""
     # perfil sem vagas não chama a triagem
-    monkeypatch.setattr(m.triagem, "triar", lambda *a: pytest.fail("não devia triar"))
+    monkeypatch.setattr(m.triage, "triage_jobs", lambda *a: pytest.fail("não devia triar"))
     m.triar_selecao({"p": []}, [p], {"p": m.Resultado(p)})
 
 

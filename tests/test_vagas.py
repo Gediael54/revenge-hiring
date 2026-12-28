@@ -3,7 +3,6 @@ from pathlib import Path
 
 import yaml
 
-from vagas import curriculo_pdf
 from app.modules.collection.base_sites import base_sites
 from app.modules.collection.job_filter import JobFilter
 from app.modules.collection.sources.job_ad import DIRECT, JobAd
@@ -36,22 +35,6 @@ def test_the_real_config_covers_the_whole_base():
     base = base_sites(CFG)
     assert len(base) > 100
     assert all(x["url"].startswith("https://") and x["empresa"] for x in base)
-
-
-def test_pdf(tmp_path):
-    cv = {
-        "nome": "Maria Exemplo", "subtitulo": "Engenheira de Dados",
-        "contatos": [{"texto": "maria@example.com", "url": "mailto:maria@example.com"}, {"texto": "Recife, PE"}],
-        "resumo": "Resumo & detalhes <com> caracteres especiais.",
-        "competencias": [{"categoria": "Linguagens", "itens": "SQL, Python"}],
-        "experiencias": [{"cargo": "Analista", "empresa": "Exemplo", "periodo": "2023 - atual", "topicos": ["Reduzi SLA", "Montei Lakehouse"]}],
-        "formacao": [{"curso": "Ciência da Computação", "instituicao": "Universidade"}],
-        "idiomas": ["Inglês intermediário"],
-    }
-    nome = curriculo_pdf.nome_arquivo("CI&T", "Data Engineer, Brazil", "2026-12-15")
-    assert nome == "Curriculo_CI_T_Data_Engineer_Brazil_2026-12-15.pdf"
-    destino = curriculo_pdf.gerar(cv, "pt", tmp_path / nome)
-    assert destino.read_bytes().startswith(b"%PDF")
 
 
 def test_filtro_perfil_backend_e_remoto():

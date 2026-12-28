@@ -58,7 +58,7 @@ api/
     main.py             ASGI entrypoint: `app = create_app()`; Vercel detects this file
     system.py           GET /health (no auth), GET /me (the caller's user id)
     shared/             settings.py (environment), auth.py (Supabase JWT dependency), jwks.py (key cache)
-    modules/            collection, content, jobs, matching, profiles, resumes, rules (filled by steps 7-10;
+    modules/            collection, content, enrichment, jobs, matching, profiles, resumes, rules (filled by steps 7-10;
                         since 2026-12-18: rules = text helpers, catalog, track rules; jobs = JobPosting and
                         its fields; profiles = structured profile, ProfileView; matching = decide())
   tests/                pytest + Starlette TestClient; test_module_boundaries.py checks the import rules
