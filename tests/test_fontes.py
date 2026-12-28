@@ -5,6 +5,7 @@ from datetime import date, datetime, timezone
 import pytest
 
 from falsos import Resposta, bloquear_rede, falso_get_json  # noqa: F401
+from vagas import http
 from vagas.fontes import ats, corporativos, gupy, inhire, linkedin, solides, web
 from vagas.llm import ErroLLM
 from vagas.modelos import PLATAFORMA, PORTAL_DIRETO
@@ -268,13 +269,18 @@ def test_amazon(monkeypatch):
     assert b.publicada_em is None and b.descricao == ""
 
 
+def _capgemini_api(monkeypatch, answer):
+    monkeypatch.setattr(http, "get_json", answer)
+    monkeypatch.setattr(corporativos, "get_json", answer)
+
+
 def test_capgemini_pagina_ate_lote_incompleto(monkeypatch):
     chamadas = []
     cheio = [{"title": f"Vaga {i}", "apply_job_url": f"https://cg/{i}", "location": "São Paulo",
               "indexed_at": "2026-12-14T10:00:00Z", "description_stripped": "texto"} for i in range(50)]
     ultimo = [{"title": "Última", "apply_job_url": "https://cg/x", "description": "<b>html</b>"}]
     paginas = {1: {"data": cheio}, 2: {"data": ultimo}}
-    monkeypatch.setattr(corporativos, "get_json", falso_get_json(lambda u, kw: paginas.get(kw["params"]["page"]), chamadas))
+    _capgemini_api(monkeypatch, falso_get_json(lambda u, kw: paginas.get(kw["params"]["page"]), chamadas))
     vagas = corporativos.capgemini()
     assert [c[1]["params"]["page"] for c in chamadas] == [1, 2]
     assert len(vagas) == 51
@@ -283,8 +289,9 @@ def test_capgemini_pagina_ate_lote_incompleto(monkeypatch):
 
 
 def test_capgemini_fora_do_ar(monkeypatch):
-    monkeypatch.setattr(corporativos, "get_json", falso_get_json({}))
-    assert corporativos.capgemini() == []
+    _capgemini_api(monkeypatch, falso_get_json({}))  # an error of the source, not "0 jobs"
+    with pytest.raises(http.SourceDown, match="sem resposta de cg-jobstream-api"):
+        corporativos.capgemini()
 
 
 def test_ibm(monkeypatch):
@@ -302,7 +309,8 @@ def test_ibm(monkeypatch):
 
 def test_ibm_fora_do_ar(monkeypatch):
     monkeypatch.setattr(corporativos, "pedir", falso_pedir(lambda *a: None))
-    assert corporativos.ibm() == []
+    with pytest.raises(http.SourceDown, match="ibm"):
+        corporativos.ibm()
 
 
 # ---------------- Busca web (Claude) ----------------
@@ -328,16 +336,23 @@ def test_paginas_carreira_em_lotes_e_lote_com_erro_nao_para_os_outros(monkeypatc
         prompts.append((prompt, ferramentas))
         if "Empresa2" in prompt:
             raise ErroLLM("tempo esgotado")
-        n = len(prompts)
-        return {"vagas": [{"url": f"https://x/{n}", "titulo": "Eng", "empresa": "E", "origem": "o", "portal_direto": True}]}
+        # of each batch only the first page is read; alone, Empresa1 answers and Empresa3 has no job
+        first = prompt.split("\n- ")[1].split(":")[0]
+        if first == "Empresa3":
+            return {"vagas": []}
+        return {"vagas": [{"url": f"https://x/{first}", "titulo": "Eng", "empresa": "E", "portal_direto": True,
+                           "origem": f"Página de Carreiras - {first}"}]}
 
     monkeypatch.setattr(web, "claude_json", falso_claude_json)
     paginas = [{"empresa": f"Empresa{i}", "url": f"https://e{i}/carreiras"} for i in range(5)]
-    vagas = web.paginas_carreira(paginas, por_chamada=2)
-    assert len(prompts) == 3
+    erros = {}
+    vagas = web.paginas_carreira(paginas, por_chamada=2, erros=erros)
+    assert len(prompts) == 6  # 3 batches, then the 3 pages without jobs, one by one
     assert "- Empresa0: https://e0/carreiras\n- Empresa1: https://e1/carreiras" in prompts[0][0]
     assert prompts[0][1] == ["WebFetch", "WebSearch"]
-    assert [v.url for v in vagas] == ["https://x/1", "https://x/3"]
+    assert [v.url for v in vagas] == ["https://x/Empresa0", "https://x/Empresa4", "https://x/Empresa1"]
+    assert list(erros) == ["https://e2/carreiras"]  # Empresa3 failed in the batch and was read alone: just no job
+    assert len(web.paginas_carreira(paginas[:1])) == 1  # without the errors' dict
 
 
 def test_paginas_carreira_vazia_nao_chama_claude(monkeypatch):
@@ -589,7 +604,7 @@ def test_solides_coletar_pagina_ate_acabar(monkeypatch):
 def test_capgemini_stops_after_five_full_pages(monkeypatch):
     calls = []
     full = [{"title": f"Job {i}", "apply_job_url": f"https://cg/{i}"} for i in range(50)]
-    monkeypatch.setattr(corporativos, "get_json", falso_get_json(lambda u, kw: {"data": full}, calls))
+    _capgemini_api(monkeypatch, falso_get_json(lambda u, kw: {"data": full}, calls))
     assert len(corporativos.capgemini()) == 250
     assert [c[1]["params"]["page"] for c in calls] == [1, 2, 3, 4, 5]
 

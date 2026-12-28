@@ -129,6 +129,7 @@ def test_the_table_is_read_by_profile_and_language_and_upserted():
     read, write = s.chamadas
     assert read["url"] == write["url"] == f"{REST}/profile_translations"
     assert write["params"] == {"on_conflict": "perfil_id,language,source_hash"} and write["json"] == [row]
+    assert write["headers"]["Prefer"].startswith("resolution=ignore-duplicates")  # never over a correction
 
 
 def test_a_run_translates_before_the_manual_requests(ambiente, monkeypatch, translator, claude):  # noqa: F811

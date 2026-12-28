@@ -14,8 +14,10 @@ from app.shared.db import UserDatabase
 
 from .about import base_language
 from .stories import build_resume_from_stories, complete, drop_empty
+from .translations import router as translations
 
 router = APIRouter(prefix="/resumes", tags=["resumes"])
+router.include_router(translations)
 
 
 class FromStories(BaseModel):

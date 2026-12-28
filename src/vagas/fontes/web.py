@@ -4,6 +4,7 @@ from __future__ import annotations
 import logging
 from datetime import date
 
+from ..collection import page_of
 from ..llm import ErroLLM, claude_json
 from ..modelos import PLATAFORMA, PORTAL_DIRETO, Vaga
 
@@ -53,28 +54,47 @@ def _para_vagas(itens: list[dict]) -> list[Vaga]:
     return vagas
 
 
-def paginas_carreira(paginas: list[dict], por_chamada: int = 5, erros: dict[str, str] | None = None) -> list[Vaga]:
-    """Lê as páginas em lotes (poucas por chamada, para o Claude abrir todas com calma).
-
-    erros: when given, receives {page url: error} for the pages of a batch Claude could not read."""
-    vagas: list[Vaga] = []
-    for i in range(0, len(paginas), por_chamada):
-        lote = paginas[i : i + por_chamada]
-        lista = "\n".join(f"- {p['empresa']}: {p['url']}" for p in lote)
-        prompt = f"""Abra cada página de carreiras abaixo com WebFetch e liste TODAS as vagas abertas que aparecem nela,
+def _read_pages(pages: list[dict]) -> list[Vaga]:
+    lista = "\n".join(f"- {p['empresa']}: {p['url']}" for p in pages)
+    prompt = f"""Abra cada página de carreiras abaixo com WebFetch e liste TODAS as vagas abertas que aparecem nela,
 com o link direto de cada vaga (se a vaga não tiver link próprio, use a URL da página com a âncora da vaga).
 Se a página tiver busca ou filtro, prefira as vagas no Brasil ou remotas. Não filtre por área: o filtro é
 feito depois. Origem = "Página de Carreiras - <Empresa>", portal_direto = true.
 
 {lista}
 """
+    return _para_vagas(claude_json(prompt, SCHEMA, ferramentas=["WebFetch", "WebSearch"]).get("vagas", []))
+
+
+def paginas_carreira(paginas: list[dict], por_chamada: int = 5, erros: dict[str, str] | None = None) -> list[Vaga]:
+    """Lê as páginas em lotes (poucas por chamada, para o Claude abrir todas com calma).
+
+    In a batch Claude sometimes skips a page without saying so: a page that gave no job is read again, alone.
+
+    erros: when given, receives {page url: error} for the pages Claude could not read."""
+    vagas: list[Vaga] = []
+    failed: dict[str, str] = {}
+
+    def read(pages: list[dict]) -> None:
         try:
-            r = claude_json(prompt, SCHEMA, ferramentas=["WebFetch", "WebSearch"])
+            vagas.extend(_read_pages(pages))
         except ErroLLM as e:
-            log.warning("páginas de carreira %s: %s", [p["empresa"] for p in lote], e)
-            continue
-        vagas += _para_vagas(r.get("vagas", []))
-    log.info("Páginas de carreira: %d vagas", len(vagas))
+            log.warning("páginas de carreira %s: %s", [p["empresa"] for p in pages], e)
+            failed.update({p["url"]: "o Claude não conseguiu ler a página" for p in pages})
+        else:
+            for p in pages:
+                failed.pop(p["url"], None)
+
+    for i in range(0, len(paginas), por_chamada):
+        read(paginas[i : i + por_chamada])
+    seen = {p["url"] for v in vagas if (p := page_of(v, paginas))}
+    empty = [p for p in paginas if p["url"] not in seen]
+    before = len(vagas)
+    for p in empty:
+        read([p])
+    log.info("Páginas de carreira: %d vagas; %d páginas relidas deram %d", len(vagas), len(empty), len(vagas) - before)
+    if erros is not None:
+        erros.update(failed)
     return vagas
 
 

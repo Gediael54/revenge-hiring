@@ -59,7 +59,8 @@ profile's lines that have no translation yet (Portuguese <-> English), one call 
 changes is translated again, the others are kept. `profiles.faithful` refuses a translation with another number or
 another technology name; a refused line is asked again once, then in the next run. `profiles.translate` gives the whole
 profile in the other language or nothing, so a resume is never half in each. Names, companies, institutions, contacts and
-technology tags are not translated. The site's "Montar currículo das minhas histórias" uses the same lines. Measured on
+technology tags are not translated. The person corrects any line in "Meu perfil" > "Ver traduções"; the robot only adds
+the missing ones. The site's "Montar currículo das minhas histórias" uses the same lines. Measured on
 2026-12-28 (production, read only): 105 lines of the 3 profiles, all accepted, about 15 s per profile; 891 of the 2,872
 matching jobs stored (31%) are in another language than the profile.
 
