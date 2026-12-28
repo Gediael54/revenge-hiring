@@ -17,7 +17,7 @@ from datetime import datetime, timedelta, timezone
 import pytest
 import requests
 
-from vagas.banco import Banco
+from app.robot.store import RobotStore
 from app.modules.collection.daily import Settings
 
 URL = os.environ.get("SUPABASE_URL", "")
@@ -51,11 +51,11 @@ def _delete(table: str, params: dict) -> None:
 
 
 def test_the_seeded_settings_are_the_code_defaults():
-    assert Settings.from_rows(Banco(URL, SERVICE).collection_settings()) == Settings()
+    assert Settings.from_rows(RobotStore(URL, SERVICE).collection_settings()) == Settings()
 
 
 def test_sightings_keep_the_first_time_a_job_was_seen():
-    banco = Banco(URL, SERVICE)
+    banco = RobotStore(URL, SERVICE)
     key = f"test.example/{uuid.uuid4()}"
     try:
         assert banco.record_sightings([{"chave_url": key, "source": "ibm", "backlog": False}]) == {key: False}
@@ -67,7 +67,7 @@ def test_sightings_keep_the_first_time_a_job_was_seen():
 
 
 def test_source_runs_and_sample_checks_are_written_and_read_back():
-    banco = Banco(URL, SERVICE)
+    banco = RobotStore(URL, SERVICE)
     source = f"test-{uuid.uuid4()}"
     started = datetime.now(timezone.utc).isoformat()
     try:

@@ -30,7 +30,7 @@ ai:
   resume: false      # false: resume assembled from the profile, by what the job asks (decided 2026-12-23)
   fallback: true     # Claude writes both when the engines cannot: a description too short to write for, or a job in
                      # another language while the profile is not fully translated. It also translates the profile's new
-                     # lines, once each (src/vagas/translations.py). false: never
+                     # lines, once each (app.modules.enrichment.translations). false: never
 engines:
   match_threshold: 25  # 0-100; below this the deterministic score marks the job as not matching (lenient on purpose)
 
@@ -40,9 +40,9 @@ filtro:
   excluir: '(est[aá]gi|internship|aprendiz|trainee|vendedor|sales representative|sales executive|account executive|executiv[oa] de contas|consultor[ae]? comercial|banco de talentos|^copy of|recepcionista|motorista|almoxarife)'
 # Para fontes que não são só do Brasil (Greenhouse, Lever, Ashby, Workday), a vaga precisa citar um destes termos na localização.
   localizacao_ok: '(brasil|brazil|\bbr\b|latam|latin america|am[eé]rica latina|south america|s[aã]o paulo|rio de janeiro|recife|pernambuco|belo horizonte|curitiba|florian[oó]polis|porto alegre|campinas|bras[ií]lia|remoto|remote - brazil)'
-  # Só nas execuções sem banco (--seco, --so-coletar): vagas publicadas há mais de N dias são ignoradas.
+  # Só nas execuções sem banco (--dry-run, --collect-only): vagas publicadas há mais de N dias são ignoradas.
   # Na busca diária vale a janela da tabela collection_settings: cada fonte traz só o que saiu desde a sua última
-  # execução boa (src/vagas/collection.py).
+  # execução boa (app.modules.collection.daily).
   dias_max: 7
 
 # Áreas do catálogo (tabela catalog_areas) cujos termos de busca (catalog_area_search_terms) entram nas buscas por palavra-chave

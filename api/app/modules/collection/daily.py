@@ -11,7 +11,7 @@
   show that some profile would search for must have arrived (collected in this run or already stored).
 
 The thresholds live in the table collection_settings; the defaults of Settings mirror its seed and only serve
-runs without the database (--seco, --so-coletar). Everything here is pure except the functions that take
+runs without the database (--dry-run, --collect-only). Everything here is pure except the functions that take
 `store` or `read`.
 """
 

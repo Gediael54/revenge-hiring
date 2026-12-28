@@ -306,6 +306,10 @@ Built on branch `feature/posts-engine` (2026-12-16), details in `docs/posts.md`;
          with the words in the table `search_words`. Level, work mode and contract are matched by the job's labels, not
          by its text; every other word is searched for. The site's unused `lib/naturalQuery.ts` deleted
 10. collection, resumes and content modules [#27]
+   - [x] The robot runs from the backend (2026-12-28), one PR per slice: sources, filter and web search
+         (`collection`), triage, reading, engines and translations (`enrichment`), post drafts
+         (`content.drafting`) and the daily run itself (`app.robot`). `src/vagas` deleted. Each slice was
+         compared with the old code on production data, writing nothing: same requests, rows and texts
 11. English everywhere: tables and columns renamed by migrations (`vagas.frente`, `perfis`, ...) [#28]
 
 ## Step 12 - Reliable collection [#19, #20, #21, #11, #13]

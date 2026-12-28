@@ -18,13 +18,12 @@ import json
 import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
-from vagas.banco import Banco  # noqa: E402
-from app.modules.enrichment.engines import use_catalog  # noqa: E402
-from app.modules.matching import MatchSettings  # noqa: E402
-from app.modules.enrichment.compare import as_markdown, as_summary, compare_stored  # noqa: E402
-from app.modules.rules import TrackRules  # noqa: E402
+from app.robot.store import RobotStore
+from app.modules.enrichment.engines import use_catalog
+from app.modules.matching import MatchSettings
+from app.modules.enrichment.compare import as_markdown, as_summary, compare_stored
+from app.modules.rules import TrackRules
 
 TRACK_TABLES = ("tracks", "track_rules", "track_neighbors", "track_promotions", "track_settings")
 
@@ -42,18 +41,18 @@ def run(args) -> str:
     """The report: the full one, or the summary."""
     if args.jobs_env:
         env = read_env(args.jobs_env)
-        jobs_db = Banco(env["SUPABASE_URL"], env["SUPABASE_SERVICE_ROLE_KEY"])
+        jobs_db = RobotStore(env["SUPABASE_URL"], env["SUPABASE_SERVICE_ROLE_KEY"])
     else:
-        jobs_db = Banco()
+        jobs_db = RobotStore()
     # the catalog lives with the rules: in the environment's database
-    use_catalog(Banco())
+    use_catalog(RobotStore())
     if args.rules_json:
         data = json.loads(Path(args.rules_json).read_text(encoding="utf-8"))
         rules = TrackRules.from_rows(*(data.get(t) or [] for t in TRACK_TABLES))
     else:
-        rules = Banco().track_rules()
+        rules = RobotStore().track_rules()
     # who may apply (affirmative groups, places) comes from the same database as the rules
-    eligibility = Banco().eligibility()
+    eligibility = RobotStore().eligibility()
     reports = compare_stored(jobs_db, MatchSettings(threshold=args.threshold, tracks=rules, eligibility=eligibility))
     return as_summary(reports) if args.summary else as_markdown(reports)
 

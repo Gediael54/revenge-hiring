@@ -9,8 +9,8 @@ from app.modules.jobs import LABEL_TABLES, Labeler
 from test_rls import DONO, OUTRO, Cliente, psql, semear  # noqa: F401  (semear: the seeded accounts and jobs)
 from test_rls import pytestmark as needs_seed
 from test_track_rules import SERVICE, URL
-from vagas.__main__ import refresh_job_labels
-from vagas.banco import Banco
+from app.robot.daily_run import refresh_job_labels
+from app.robot.store import RobotStore
 
 pytestmark = [needs_seed, pytest.mark.skipif(not SERVICE, reason="needs the robot's key")]
 
@@ -18,8 +18,8 @@ JOB = "exemplo.com/1"  # the first account's
 
 
 @pytest.fixture
-def robot(semear) -> Banco:  # noqa: F811
-    robot = Banco(URL, SERVICE)
+def robot(semear) -> RobotStore:  # noqa: F811
+    robot = RobotStore(URL, SERVICE)
     assert refresh_job_labels(robot) >= 3
     return robot
 

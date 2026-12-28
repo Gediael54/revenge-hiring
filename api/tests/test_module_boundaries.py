@@ -2,6 +2,7 @@
 
 1. A module imports another module only through its package (``app.modules.jobs``), never its internals.
 2. ``app.shared`` never imports from ``app.modules``.
+3. Only the robot imports ``app.robot``: it needs packages the deployed API does not have.
 """
 
 import ast
@@ -64,6 +65,14 @@ def test_the_app_respects_the_boundaries() -> None:
             if found:
                 broken[str(path.relative_to(APP_DIR))] = found
     assert broken == {}
+
+
+def test_only_the_robot_imports_the_robot() -> None:
+    outside = [path for path in APP_DIR.rglob("*.py") if "robot" not in path.relative_to(APP_DIR).parts]
+    assert outside
+    for path in outside:
+        names = imported_modules(path.read_text(encoding="utf-8"))
+        assert not [name for name in names if name.startswith("app.robot")], path
 
 
 @pytest.mark.parametrize(

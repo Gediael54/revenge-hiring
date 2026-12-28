@@ -6,7 +6,7 @@ saida/
 client_secret*.json
 .env
 perfil*.md
-!tests/fixtures/perfil_exemplo.md
+!api/tests/fixtures/perfil_exemplo.md
 
 # supabase local
 supabase/.temp/

@@ -39,9 +39,9 @@ NO_FILTER = {"incluir": ".", "excluir": "^$", "localizacao_ok": "."}
 
 
 class StoredJobs(Protocol):
-    def perfis_ativos(self) -> list[dict[str, Any]]: ...
+    def active_profiles(self) -> list[dict[str, Any]]: ...
 
-    def vagas_do_perfil(self, perfil_id: str, colunas: str) -> list[dict[str, Any]]: ...
+    def profile_jobs(self, profile_id: str, columns: str) -> list[dict[str, Any]]: ...
 
 
 @dataclass(frozen=True)
@@ -132,9 +132,9 @@ def compare_stored(
 ) -> list[ProfileReport]:
     """compare() for every active profile over its stored jobs; the database is only read."""
     reports = []
-    for row in db.perfis_ativos():
+    for row in db.active_profiles():
         profile = SearchProfile.from_row(row, NO_FILTER)
-        reports.append(compare(profile, db.vagas_do_perfil(profile.id, COLUMNS), match, catalog))
+        reports.append(compare(profile, db.profile_jobs(profile.id, COLUMNS), match, catalog))
     return reports
 
 

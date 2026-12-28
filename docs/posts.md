@@ -8,7 +8,7 @@ the likes, comments and views LinkedIn shows. No LinkedIn API.
 
 ```
 GitHub Actions (robo.yml, after the job search)            Site (Vercel Function, first time the post is opened)
-python -m vagas.content                                     /publicacoes/[id] -> makePostImage (server action)
+python -m app.robot.drafts                                  /publicacoes/[id] -> makePostImage (server action)
   post_settings.daily_drafts_enabled? (default off)           posts row (RLS: owner only), claim it
   topic  = pick_topic(recent matching jobs, used topics)      image_settings + image_models
   text   = Claude (llm.claude_json), person's voice           background = AI Gateway  | code drawing (fallback)

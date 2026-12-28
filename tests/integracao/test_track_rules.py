@@ -1,4 +1,4 @@
-"""The real track rules, read from the database the way the robot reads them (Banco.track_rules).
+"""The real track rules, read from the database the way the robot reads them (RobotStore.track_rules).
 
 Runs against the local Supabase (npx supabase start) or in CI. Needs SUPABASE_URL, SUPABASE_ANON_KEY,
 SUPABASE_SERVICE_ROLE_KEY and SUPABASE_JWT_SECRET; skipped without them. The title cases are the same as
@@ -16,7 +16,7 @@ import time
 import pytest
 import requests
 
-from vagas.banco import Banco
+from app.robot.store import RobotStore
 from app.modules.rules import Catalog, TrackRules, job_track, job_tracks, near, profile_tracks, serves, title_track
 
 URL = os.environ.get("SUPABASE_URL", "")
@@ -43,12 +43,12 @@ def user_token() -> str:
 
 @pytest.fixture(scope="module")
 def catalog() -> Catalog:
-    return Banco(URL, SERVICE).catalog()
+    return RobotStore(URL, SERVICE).catalog()
 
 
 @pytest.fixture(scope="module")
 def rules() -> TrackRules:
-    return Banco(URL, SERVICE).track_rules()
+    return RobotStore(URL, SERVICE).track_rules()
 
 
 @pytest.mark.parametrize("title,track", [
