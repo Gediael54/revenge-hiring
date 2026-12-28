@@ -31,6 +31,10 @@ sides with the same cases, YAML/JSON removed.
       /rules/tracks` and `POST /rules/tracks/check` (what is wrong with a draft, and which of the person's newest jobs
       it would move to another track). Administrators are the accounts with `"role": "admin"` in `app_metadata`; the
       whole set is saved in one transaction by `save_track_rules`, under RLS
+- [x] Admin screen to edit technologies and areas (2026-12-28): `/tecnologias`, over `GET`/`PUT /rules/catalog` and
+      `POST /rules/catalog/check` (which of the newest jobs would change area, or where a technology would be found or
+      missed); saved in one transaction by `save_catalog`, same administrators. The groups (`catalog_track_groups`) are
+      not edited there: their names are values stored in `vagas.frente`
 - [x] Technologies and areas as tables (`catalog_*`, `technology_*`): backend and robot read them, YAML removed
 - [x] The site reads the technology tables too (`web/lib/technologies.ts`; `tecnologias.json` and its generator removed)
 - [x] Pull request, CI green, merge, deploy

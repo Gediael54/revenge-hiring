@@ -17,6 +17,7 @@ def create_app() -> FastAPI:
     api.include_router(profiles.router)
     api.include_router(resumes.router)
     api.include_router(rules.router)
+    api.include_router(rules.catalog_router)
     return api
 
 

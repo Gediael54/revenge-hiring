@@ -2,18 +2,16 @@
 
 import { useState } from "react";
 import { checkTrackRules, saveTrackRules } from "@/app/acoes";
+import { DraftPanel, JobChanges, useCheckedDraft } from "@/components/CheckedDraft";
 import ConfirmButton from "@/components/ConfirmButton";
 import HelpTip from "@/components/HelpTip";
 import Notice from "@/components/Notice";
 import PageHeader from "@/components/PageHeader";
-import { SEND_FAILED } from "@/components/useServerForm";
 import * as edit from "@/lib/trackRules";
 import type { Track, TrackRuleSet, TrackRulesCheck, TrackRulesDraft } from "@/lib/trackRules";
 
-const FIRST = 6; // docs/ui-rules.md, rule 1: a long list shows 6 items and "Mostrar mais"
 const CLOSENESS = { none: "não liga", serves: "atende", related: "próxima" } as const;
 
-type Answer = { erro?: string; ok?: string };
 type Change = (next: TrackRulesDraft) => void;
 
 /**
@@ -21,39 +19,10 @@ type Change = (next: TrackRulesDraft) => void;
  * what is wrong and which jobs would change area, and only a checked draft can be saved.
  */
 export default function TrackRules({ version, draft: stored }: TrackRuleSet) {
-  const [saved, setSaved] = useState({ version, draft: stored });
-  const [draft, setDraft] = useState(stored);
   const [title, setTitle] = useState("");
-  const [check, setCheck] = useState<TrackRulesCheck>();
-  const [answer, setAnswer] = useState<Answer>({});
-  const [busy, setBusy] = useState(false);
+  const state = useCheckedDraft({ version, draft: stored }, (draft) => checkTrackRules(draft, title), saveTrackRules);
+  const { draft, change, check } = state;
   const label = Object.fromEntries(draft.tracks.map((t) => [t.id, t.label]));
-  const edited = draft !== saved.draft;
-
-  const change: Change = (next) => {
-    setDraft(next);
-    setCheck(undefined);
-    setAnswer({});
-  };
-
-  async function runCheck() {
-    setBusy(true);
-    const r = await checkTrackRules(draft, title).catch(() => ({ erro: SEND_FAILED, check: undefined }));
-    setBusy(false);
-    setCheck(r.check);
-    setAnswer({ erro: r.erro });
-  }
-
-  async function save() {
-    setBusy(true);
-    const r = await saveTrackRules(saved.version, draft).catch(() => ({ erro: SEND_FAILED, ok: undefined, version: undefined }));
-    setBusy(false);
-    setAnswer(r);
-    if (r.version) {
-      setSaved({ version: r.version, draft });
-      setCheck(undefined);
-    }
-  }
 
   return (
     <div className="space-y-4">
@@ -68,24 +37,18 @@ export default function TrackRules({ version, draft: stored }: TrackRuleSet) {
         }
       />
 
-      <section className="painel space-y-3 p-4" aria-label="Conferir e salvar">
-        <div className="flex flex-wrap items-end gap-3">
+      <DraftPanel
+        state={state}
+        saveLabel="Salvar regras"
+        field={
           <label className="min-w-0 flex-[1_1_16rem] text-sm">
             Testar um título (opcional)
             <input className="campo mt-1" value={title} placeholder="Engenheiro de Dados Pleno" onChange={(e) => setTitle(e.target.value)} />
           </label>
-          <button type="button" className="botao" onClick={runCheck} disabled={busy}>
-            {busy ? "Aguarde…" : "Conferir"}
-          </button>
-          <button type="button" className="botao botao-primario" onClick={save} disabled={busy || !edited || !check}>
-            Salvar regras
-          </button>
-        </div>
-        {edited && !check && !answer.erro && <p className="suave m-0 text-sm">Há alterações não salvas. Confira antes de salvar.</p>}
-        {answer.erro && <Notice tone="error">{answer.erro}</Notice>}
-        {answer.ok && <Notice tone="success">{answer.ok}</Notice>}
+        }
+      >
         {check && <CheckResult check={check} />}
-      </section>
+      </DraftPanel>
 
       <section className="space-y-3">
         <h2 className="m-0 text-xl font-semibold">Regras, na ordem em que são testadas</h2>
@@ -171,8 +134,6 @@ function Pattern({ label, value, onChange, visible = false }: { label: string; v
 }
 
 function CheckResult({ check }: { check: TrackRulesCheck }) {
-  const [all, setAll] = useState(false);
-  const shown = all ? check.changes : check.changes.slice(0, FIRST);
   return (
     <div className="space-y-2 text-sm">
       {check.title_track !== null && (
@@ -183,22 +144,13 @@ function CheckResult({ check }: { check: TrackRulesCheck }) {
       <Notice tone={check.changed ? "warning" : "success"}>
         {check.changed ? `${check.changed} das ${check.compared} vagas mais recentes mudariam de área.` : `Nenhuma das ${check.compared} vagas mais recentes muda de área.`}
       </Notice>
-      {shown.length > 0 && (
-        <ul className="m-0 list-none space-y-1 p-0">
-          {shown.map((c, i) => (
-            <li key={i} className="break-words">
-              <b>{c.title}</b>
-              {c.company && ` (${c.company})`}: {c.before} → {c.after}
-            </li>
-          ))}
-        </ul>
-      )}
-      {shown.length < check.changes.length && (
-        <button type="button" className="botao text-xs" onClick={() => setAll(true)}>
-          Mostrar mais
-        </button>
-      )}
-      {all && check.changes.length < check.changed && <p className="suave m-0">Mostrando as {check.changes.length} primeiras.</p>}
+      <JobChanges changed={check.changed} changes={check.changes}>
+        {(c) => (
+          <>
+            : {c.before} → {c.after}
+          </>
+        )}
+      </JobChanges>
     </div>
   );
 }
