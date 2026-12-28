@@ -141,8 +141,7 @@ How it works (deterministic, the same principle as the match):
   the job's first; nothing the base lacks). It returns the robot's `Curriculo` shape and is saved as the job's
   `curriculo_editado`, so the existing editor (`EditorCurriculo`) and PDF (`CurriculoPdf`) show and print it.
   Button "Montar currículo das minhas histórias" on the job page (asks before replacing an edited resume)
-- [ ] The old question list of #15 (`perguntasDaBase` / `TEXTO_PERGUNTA` in `organizar.ts`, still filling
-  `relatorio.perguntas`) is no longer shown; remove it once nothing reads it
+- [x] The old question list of #15 (`relatorio.perguntas`), no longer shown, removed (2026-12-28)
 - [x] One resume engine for the site and the robot (2026-12-22); the engines moved to the Python modules (step 8)
 - [x] The robot writes the resume and "Sobre Mim" without Claude (2026-12-23), also for text-only profiles; "Sobre Mim"
       rewritten in `app.modules.resumes.about` (first person, from the person's summary and achievements). Claude is left
@@ -216,7 +215,7 @@ Built on branch `feature/posts-engine` (2026-12-16), details in `docs/posts.md`;
 - [x] Tip carousel, robot side (branch `feature/tip-script`): Problem/Tip/Script contracts, Stack Overflow + jobs +
       profile problem sources, 11 seed tips from official docs, template script with Claude optional and template
       fallback (stored as `draft`), story coherence checks in `tip_rules`, content focus per profile
-- [ ] Tip carousel, site side: style select, renderers per `scene_id`, image re-check (`image_checks`), editable title
+- [x] Tip carousel, site side: style select, renderers per `scene_id`, image re-check (`image_checks`), editable title
 - [ ] Problems from the person's repositories (access decision open; stub in place)
 - [ ] Link the owner's profile to the `under_the_hood` focus (one update, see `docs/posts.md`)
 - [ ] Video from the same script (Shorts/Reels): **not now** (decided 2026-12-16), documented in `docs/video.md`

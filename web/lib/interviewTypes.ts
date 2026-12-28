@@ -5,7 +5,6 @@
 import type { Historia } from "./perfil";
 
 export type CampoPergunta = "metrica" | "contexto" | "tecnologias" | "resultado" | "periodo" | "cargo";
-export type Pergunta = { historia?: string; experiencia: string; campo: CampoPergunta; texto: string };
 export type Relatorio = {
   /** what a whole document filled besides the stories: "Contatos (e-mail, telefone)", "2 formações"… */
   preenchidos?: string[];
@@ -15,7 +14,6 @@ export type Relatorio = {
   skillsNovas: string[];
   repetidas: number;
   naoEntendidas: string[];
-  perguntas: Pergunta[];
 };
 
 export type GapKind =

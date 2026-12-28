@@ -30,7 +30,6 @@ from . import base as profile_base
 from .base import Profile, Story
 from .organizer import (
     JS_B,
-    Question,
     Report,
     add_skills,
     answer_mark,
@@ -486,7 +485,7 @@ def _through_organizer(
     experiences = state.base["experiencias"]
     asked = experiences[index] if isinstance(index, int) and 0 <= index < len(experiences) else None
     experience = experience_name(asked) if asked else ""
-    raw = f"{answer_mark(Question(experience, field_, '', q.get('story')))}{text}" if field_ else text
+    raw = f"{answer_mark(field_, experience, q.get('story'))}{text}" if field_ else text
     chosen = index if q["kind"] == "experience_without_stories" else None
     p, organized = organize(raw, state.base, dictionary, experience=chosen)
     if q["kind"] == "job_technology":
