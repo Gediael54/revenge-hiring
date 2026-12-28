@@ -9,7 +9,7 @@ export type Transition = { from_status: PostStatus; to_status: PostStatus; posit
 export type Metric = { id: number; post_id: number; measured_on: string; likes: number; comments: number; views: number };
 export type Stat = { label: string; share: number };
 
-/** The story beats of a carousel, in the order the script tells them (src/vagas/content/carousel.py, KINDS). */
+/** The story beats of a carousel, in the order the script tells them (api/app/modules/content/drafting/carousel.py, KINDS). */
 export type SlideKind = "cover" | "problem" | "turn" | "how" | "lesson" | "question";
 export type Slide = { kind: SlideKind; caption: string; scene: string };
 /** posts.carousel: the script Claude wrote for a carousel post. */
