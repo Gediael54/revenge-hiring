@@ -8,7 +8,7 @@ from __future__ import annotations
 import logging
 from datetime import datetime, timezone
 
-from ..http import get_json, pedir
+from ..http import SourceDown, get_json, pedir, require_json
 from ..modelos import PORTAL_DIRETO, Vaga, limpar_html
 
 log = logging.getLogger(__name__)
@@ -90,8 +90,10 @@ def amazon(termos: list[str]) -> list[Vaga]:
 def capgemini() -> list[Vaga]:
     vagas = []
     for pagina in range(1, 6):
-        dados = get_json(
-            "https://cg-job-search-microservices.azurewebsites.net/api/job-search",
+        # the API the public page calls (https://www.capgemini.com/br-pt/jobs/); the old one answers 403 (2026-12-28)
+        dados = (require_json if pagina == 1 else get_json)(
+            "https://cg-jobstream-api.azurewebsites.net/api/job-search",
+            tentativas=2,
             params={"country_code": "br-pt", "size": 50, "page": pagina},
         )
         lote = (dados or {}).get("data") or []
@@ -121,8 +123,10 @@ def ibm() -> list[Vaga]:
         "sm": {"query": "", "lang": "zz"}, "_source": ["_id", "title", "url", "field_keyword_19", "description"],
     }
     r = pedir("POST", "https://www-api.ibm.com/search/api/v2", json=corpo)
+    if r is None:
+        raise SourceDown("sem resposta de www-api.ibm.com")
     vagas = []
-    for h in ((r.json() if r is not None else {}).get("hits") or {}).get("hits", []):
+    for h in (r.json().get("hits") or {}).get("hits", []):
         j = h.get("_source", {})
         vagas.append(
             Vaga(
