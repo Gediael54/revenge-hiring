@@ -17,7 +17,7 @@ GitHub Actions ─────────────────────�
    5. grava no Supabase ────────────────────────────────────────────────┐               │
                                                                         ▼               │
 Supabase (Postgres + Auth)  ◀──────────────  Site (Next.js na Vercel)                   │
-  perfis, vagas, pedidos, sites_carreira,     login por link no e-mail                  │
+  perfis, vagas, pedidos, career_sites,       login por link no e-mail                  │
   execuções; RLS: cada usuário só vê o        vagas com filtros e status                │
   que é dele                                  editor de currículo com PDF ao vivo       │
                                               meu perfil, adicionar vaga, sites ────────┘

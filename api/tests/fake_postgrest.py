@@ -87,9 +87,9 @@ def _refused(table: str, row: Mapping[str, Any], rows: list[dict[str, Any]]) -> 
     """Postgres' code when a check or unique constraint of the migrations refuses the new row."""
     if table == "pedidos" and not row["url"] and len(row["descricao"]) < 50:
         return "23514"
-    if table == "sites_carreira" and len(row["empresa"]) > 80:
+    if table == "career_sites" and len(row["company"]) > 80:
         return "23514"
-    if table == "sites_carreira" and any(r["url"] == row["url"] for r in rows):
+    if table == "career_sites" and any(r["url"] == row["url"] for r in rows):
         return "23505"
     return None
 

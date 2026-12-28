@@ -90,11 +90,11 @@ def test_an_http_error_is_raised() -> None:
 def test_career_pages_are_only_the_ones_claude_reads() -> None:
     db, session = stored(Answer([{"empresa": "X", "url": "https://x/carreiras"}]))
     assert db.career_pages() == [{"empresa": "X", "url": "https://x/carreiras"}]
-    assert tables(session) == ["sites_carreira"]
+    assert tables(session) == ["career_sites"]
     assert session.calls[0]["params"] == {
-        "ativo": "eq.true",
-        "sistema": "eq.Página (Claude)",
-        "select": "empresa,url",
+        "active": "eq.true",
+        "system": "eq.Página (Claude)",
+        "select": "empresa:company,url",
     }
 
 
@@ -251,19 +251,17 @@ def test_finish_a_request() -> None:
 # ---------------------------------------------------------------- career sites
 def test_the_base_of_sites_goes_without_author_in_batches() -> None:
     db, session = stored()
-    db.sync_sites(
-        [{"empresa": f"E{i}", "url": f"https://x/{i}", "sistema": "Greenhouse"} for i in range(250)]
-    )
+    db.sync_sites([{"company": f"E{i}", "url": f"https://x/{i}", "system": "Greenhouse"} for i in range(250)])
     assert [len(c["json"]) for c in session.calls] == [200, 50]
     c = session.calls[0]
-    assert c["url"] == f"{REST}/sites_carreira" and c["params"] == {"on_conflict": "url"}
+    assert c["url"] == f"{REST}/career_sites" and c["params"] == {"on_conflict": "url"}
     assert c["headers"] == MERGE
     assert c["json"][0] == {
-        "empresa": "E0",
+        "company": "E0",
         "url": "https://x/0",
-        "sistema": "Greenhouse",
-        "da_base": True,
-        "criado_por": None,
+        "system": "Greenhouse",
+        "built_in": True,
+        "created_by": None,
     }
 
 

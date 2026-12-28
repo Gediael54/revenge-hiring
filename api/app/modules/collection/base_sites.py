@@ -70,7 +70,7 @@ PORTALS = (
 
 
 def base_sites(cfg: Mapping[str, Any]) -> list[dict[str, str]]:
-    """One row per company or page covered: {empresa, url, sistema}. No link twice."""
+    """One row per company or page covered: {company, url, system}. No link twice."""
     rows = [(_name(t), url.format(t), system) for key, system, url in BY_TOKEN for t in cfg.get(key, [])]
     rows += [(w["empresa"], f"https://{w['host']}/{w['site']}", "Workday") for w in cfg.get("workday", [])]
     companies = (cfg.get("gupy") or {}).get("empresas", [])
@@ -82,5 +82,5 @@ def base_sites(cfg: Mapping[str, Any]) -> list[dict[str, str]]:
     rows += [(p["empresa"], p["url"], PAGE) for p in cfg.get("paginas_carreira", [])]
     sites: dict[str, dict[str, str]] = {}
     for company, url, system in rows:
-        sites.setdefault(url, {"empresa": company[:80], "url": url, "sistema": system})
+        sites.setdefault(url, {"company": company[:80], "url": url, "system": system})
     return list(sites.values())

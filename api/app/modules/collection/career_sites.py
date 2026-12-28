@@ -52,7 +52,7 @@ def find_duplicate(sites: Sequence[Site], company: str, url: str) -> Site | None
     """The site with the same page; else the one of the same company."""
     page, name = normalize_url(url), _plain(company)
     same_page = (s for s in sites if normalize_url(s["url"]) == page)
-    same_company = (s for s in sites if name and _plain(s["empresa"]) == name)
+    same_company = (s for s in sites if name and _plain(s["company"]) == name)
     return next(same_page, None) or next(same_company, None)
 
 

@@ -94,7 +94,7 @@ def test_cada_um_ve_so_os_proprios_perfis_e_vagas():
 
 def test_anonimo_nao_le_nada():
     anon = Cliente(None)
-    for tabela in ("perfis", "vagas", "pedidos", "execucoes", "sites_carreira"):
+    for tabela in ("perfis", "vagas", "pedidos", "execucoes", "career_sites"):
         r = anon.get(tabela)
         assert r.status_code in (401, 403) or r.json() == [], tabela
 
@@ -165,12 +165,12 @@ def test_pedido_so_no_proprio_perfil():
 
 def test_site_de_carreira_compartilhado_mas_so_o_autor_apaga():
     dono, outro = Cliente(DONO), Cliente(OUTRO)
-    r = dono.post("sites_carreira", {"empresa": "Empresa Teste", "url": "https://exemplo.com/rls-carreiras"})
+    r = dono.post("career_sites", {"company": "Empresa Teste", "url": "https://exemplo.com/rls-carreiras"})
     assert r.status_code == 201
     site = r.json()[0]["id"]
-    assert any(s["id"] == site for s in outro.get("sites_carreira").json())
-    assert outro.delete("sites_carreira", {"id": f"eq.{site}"}).json() == []
-    assert dono.delete("sites_carreira", {"id": f"eq.{site}"}).json()[0]["id"] == site
+    assert any(s["id"] == site for s in outro.get("career_sites").json())
+    assert outro.delete("career_sites", {"id": f"eq.{site}"}).json() == []
+    assert dono.delete("career_sites", {"id": f"eq.{site}"}).json()[0]["id"] == site
 
 
 def test_minha_base_so_no_proprio_perfil():
@@ -200,3 +200,16 @@ def test_profile_translations_are_read_and_corrected_only_by_the_owner():
     row = {"perfil_id": PERFIL_DONO, "language": "en", "source": "x", "text": "y"}
     assert Cliente(OUTRO).post("profile_translations", row).status_code in (401, 403)
     assert Cliente(DONO).post("profile_translations", row).status_code == 201
+
+
+def test_the_old_name_of_a_renamed_table_still_answers_with_the_same_rules():
+    """Until the next migration drops it, sites_carreira is a view of career_sites (step 11)."""
+    owner, other = Cliente(DONO), Cliente(OUTRO)
+    r = owner.post("sites_carreira", {"empresa": "Empresa Teste", "url": "https://exemplo.com/old-name"})
+    assert r.status_code == 201
+    assert r.json()[0]["criado_por"] == DONO
+    site = r.json()[0]["id"]
+    assert other.get("career_sites", id=f"eq.{site}").json()[0]["company"] == "Empresa Teste"
+    assert other.delete("sites_carreira", {"id": f"eq.{site}"}).json() == []
+    assert Cliente(None).get("sites_carreira").status_code in (401, 403)
+    assert owner.delete("sites_carreira", {"id": f"eq.{site}"}).json()[0]["id"] == site

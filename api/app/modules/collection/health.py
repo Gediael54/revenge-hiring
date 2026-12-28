@@ -56,7 +56,7 @@ SYSTEM_FAMILY = {
 
 def family_of(site: Site) -> str | None:
     """The source family that collects this site in the daily run; None for pages read by Claude."""
-    system = site["sistema"]
+    system = site["system"]
     if system in SYSTEM_FAMILY:
         return SYSTEM_FAMILY[system]
     if system != "Portal próprio":
@@ -89,7 +89,7 @@ def _workday_jobs(site: Site, cfg: Config) -> list[JobAd]:
 
 def list_jobs(site: Site, cfg: Config) -> list[JobAd]:
     """The jobs the robot can read from this site right now. Raises on failure."""
-    url, system = site["url"], site["sistema"]
+    url, system = site["url"], site["system"]
     readers: dict[str, Callable[[], list[JobAd]]] = {
         "Greenhouse": lambda: ats.greenhouse([_token(url)]),
         "Lever": lambda: ats.lever([_token(url)]),
@@ -126,14 +126,14 @@ def check_all(
     cfg: Config, extra_pages: Sequence[Site] | None = None, workers: int = 6
 ) -> list[dict[str, Any]]:
     """[{url, last_checked_at, last_found_count, last_error}] for the base sites plus pages people added."""
-    sites: list[Site] = [*base_sites(cfg), *({**p, "sistema": PAGE} for p in (extra_pages or []))]
+    sites: list[Site] = [*base_sites(cfg), *({**p, "system": PAGE} for p in (extra_pages or []))]
     now = datetime.now(UTC).isoformat()
 
     def one(site: Site) -> dict[str, Any]:
         found: int | None
         error: str | None
         try:
-            if site["sistema"] == PAGE:
+            if site["system"] == PAGE:
                 found, error = check_page(site["url"])
             else:
                 found = count_jobs(site, cfg)

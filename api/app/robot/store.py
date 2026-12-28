@@ -219,24 +219,25 @@ class RobotStore:
 
     # ---------------------------------------------------------------- career sites
     def career_pages(self) -> list[Row]:
-        """Only the pages Claude reads; the sources with an API are collected directly."""
+        """Only the pages Claude reads, as in the config's paginas_carreira; the sources with an API are
+        collected directly."""
         return self._read(
-            "sites_carreira",
-            {"ativo": "eq.true", "sistema": "eq.Página (Claude)", "select": "empresa,url"},
+            "career_sites",
+            {"active": "eq.true", "system": "eq.Página (Claude)", "select": "empresa:company,url"},
         )
 
     def sync_sites(self, sites: Sequence[Mapping[str, Any]]) -> None:
-        """Writes the robot's base into the list of sites (da_base, no author). People's rows stay."""
-        rows = [{**s, "da_base": True, "criado_por": None} for s in sites]
+        """Writes the robot's base into the list of sites (built_in, no author). People's rows stay."""
+        rows = [{**s, "built_in": True, "created_by": None} for s in sites]
         for batch in _batches(rows):
-            self._post("sites_carreira", batch, f"{MERGE_DUPLICATES},{MINIMAL}", {"on_conflict": "url"})
+            self._post("career_sites", batch, f"{MERGE_DUPLICATES},{MINIMAL}", {"on_conflict": "url"})
         log.info("%d base sites synchronized", len(rows))
 
     def record_site_status(self, results: Sequence[Row]) -> None:
         """What each career site's last reading gave, on its row (matched by url)."""
         for r in results:
             self._patch(
-                "sites_carreira",
+                "career_sites",
                 {"url": f"eq.{r['url']}"},
                 {k: r[k] for k in ("last_checked_at", "last_found_count", "last_error")},
             )
