@@ -16,6 +16,7 @@ FORM_COLUMNS = (
     "id,nome,ativo,perfil,perfil_estruturado,cargos,nao_quero,modalidades,salario_minimo,beneficios_desejados,"
     "termos_busca,palavras_incluir,palavras_excluir,max_vagas_dia,cidades_aceitas,grupos_afirmativos"
 )
+ENTRIES = 30  # how many texts Minha base lists, the newest
 DEMAND_JOBS = 300  # how many collected jobs feed "technology the jobs ask for": the newest matching ones
 
 
@@ -94,3 +95,16 @@ def save_profile(
 def save_entry(db: Database, profile_id: str, text: str, report: Mapping[str, Any]) -> None:
     """The original text, kept with what it did (Minha base's "Textos enviados")."""
     db.insert("entradas_perfil", {"perfil_id": profile_id, "texto": text, "relatorio": report})
+
+
+def load_entries(db: Database) -> list[dict[str, Any]]:
+    """The newest texts sent to Minha base."""
+    return db.select(
+        "entradas_perfil",
+        {"select": "id,texto,relatorio,criado_em", "order": "criado_em.desc", "limit": str(ENTRIES)},
+    )
+
+
+def delete_entry(db: Database, entry_id: int) -> bool:
+    """False when there is no such text, or it is another person's (RLS deletes nothing)."""
+    return bool(db.delete("entradas_perfil", {"id": f"eq.{entry_id}"}))

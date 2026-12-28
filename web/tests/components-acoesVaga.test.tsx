@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Curriculo, Vaga } from "@/lib/tipos";
+import { resume } from "./support/resume";
 
 const mudarStatus = vi.fn<(id: number, s: string) => Promise<object>>(async () => ({}));
 const salvarNotas = vi.fn<(id: number, n: string) => Promise<object>>(async () => ({}));
@@ -13,9 +14,7 @@ vi.mock("@/components/CurriculoPdf", () => ({ gerarPdf: (cv: Curriculo, idioma: 
 
 import AcoesVaga, { baixar } from "@/components/AcoesVaga";
 
-const cv: Curriculo = {
-  nome: "Ana", subtitulo: "", contatos: [{ texto: "" }], resumo: "", competencias: [], experiencias: [], formacao: [],
-};
+const cv = resume({ nome: "Ana" });
 const vaga: Vaga = {
   id: 7, perfil_id: "p", coletada_em: "2026-12-15", url: "https://vaga.com/7", titulo: "Engenheira de Dados", empresa: "Itaú",
   tipo: "Remoto", localizacao: "SP", senioridade: "Pleno", atividades: "", requisitos: "", beneficios: "", salario: "",
@@ -60,8 +59,8 @@ describe("AcoesVaga", () => {
     await act(async () => fireEvent.click(screen.getByRole("button", { name: "Candidatar-me ↗" })));
     expect(open).toHaveBeenCalledWith("https://vaga.com/7", "_blank", "noopener");
     expect(writeText).toHaveBeenCalledWith("Sou engenheira de dados.");
-    // the edited resume wins, without empty contacts
-    expect(gerarPdf).toHaveBeenCalledWith(expect.objectContaining({ nome: "Ana Editada", contatos: [] }), "en");
+    // the edited resume wins
+    expect(gerarPdf).toHaveBeenCalledWith(expect.objectContaining({ nome: "Ana Editada" }), "en");
     expect(clicks).toHaveLength(1);
     expect(clicks[0].download).toMatch(/^Curriculo_Itau_Engenheira_de_Dados_\d{4}-\d{2}-\d{2}\.pdf$/);
     expect(mudarStatus).toHaveBeenCalledWith(7, "Candidatei");

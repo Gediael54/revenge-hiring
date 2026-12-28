@@ -1,63 +1,31 @@
 import { describe, expect, it } from "vitest";
-import { limpar, mover, nomeArquivo, normalizar, TITULOS } from "@/lib/curriculo";
+import { filled, mover, nomeArquivo, pdfSafe, pdfText, TITULOS } from "@/lib/curriculo";
+import type { Curriculo } from "@/lib/tipos";
+import { resume } from "./support/resume";
 
-describe("normalizar", () => {
-  it("preenche tudo que falta, inclusive dentro dos itens", () => {
-    const c = normalizar({ nome: "Ana", experiencias: [{ cargo: "Dev" } as never], contatos: [{ texto: "a@b.c" }] });
-    expect(c.subtitulo).toBe("");
-    expect(c.projetos).toEqual([]);
-    expect(c.experiencias[0]).toEqual({ cargo: "Dev", empresa: "", periodo: "", local: "", topicos: [] });
-    expect(c.contatos[0]).toEqual({ texto: "a@b.c", url: "" });
-  });
-  it("aceita null e não compartilha listas com a origem", () => {
-    expect(normalizar(null).competencias).toEqual([]);
-    const origem = { idiomas: ["Inglês"] };
-    normalizar(origem).idiomas!.push("Espanhol");
-    expect(origem.idiomas).toEqual(["Inglês"]);
-  });
-  it("normaliza competências, projetos e formação vindos incompletos", () => {
-    const c = normalizar({
-      competencias: [{ categoria: "Dados" } as never],
-      projetos: [{ nome: "Churn" } as never],
-      formacao: [{ curso: "CC" } as never],
-      certificacoes: ["AWS"],
-    });
-    expect(c.competencias[0]).toEqual({ categoria: "Dados", itens: "" });
-    expect(c.projetos![0]).toEqual({ nome: "Churn", descricao: "" });
-    expect(c.formacao[0]).toEqual({ curso: "CC", instituicao: "", periodo: "" });
-    expect(c.certificacoes).toEqual(["AWS"]);
-  });
-});
-
-describe("limpar", () => {
-  it("tira linhas em branco deixadas pelo editor", () => {
-    const c = limpar(
-      normalizar({
+describe("filled", () => {
+  it("leaves out the blank lines of the editor", () => {
+    const c = filled(
+      resume({
         nome: "Ana",
-        contatos: [{ texto: " " }, { texto: "ana@x.com" }],
+        contatos: [{ texto: " ", url: "" }, { texto: "ana@x.com", url: "" }],
         competencias: [{ categoria: "", itens: "" }, { categoria: "", itens: "Python" }],
         experiencias: [
-          { cargo: "", empresa: "", periodo: "", topicos: [] },
-          { cargo: "Dev", empresa: "X", periodo: "2024", topicos: ["Fiz algo", "  "] },
+          { cargo: "", empresa: "", periodo: "", local: "", topicos: [] },
+          { cargo: "Dev", empresa: "X", periodo: "2024", local: "", topicos: ["Fiz algo", "  "] },
         ],
         projetos: [{ nome: "", descricao: "x" }],
-        formacao: [{ curso: "", instituicao: "U" }],
+        formacao: [{ curso: "", instituicao: "U", periodo: "" }],
         certificacoes: ["", "AWS"],
         idiomas: ["  "],
       }),
     );
-    expect(c.contatos).toHaveLength(1);
-    expect(c.competencias).toHaveLength(1);
+    expect(c.contatos).toEqual([{ texto: "ana@x.com", url: "" }]);
+    expect(c.competencias).toEqual([{ categoria: "", itens: "Python" }]);
     expect(c.experiencias).toEqual([{ cargo: "Dev", empresa: "X", periodo: "2024", local: "", topicos: ["Fiz algo"] }]);
     expect(c.projetos).toEqual([]);
     expect(c.formacao).toEqual([]);
     expect(c.certificacoes).toEqual(["AWS"]);
-    expect(c.idiomas).toEqual([]);
-  });
-  it("aguenta listas opcionais ausentes", () => {
-    const base = normalizar({ nome: "A" });
-    const c = limpar({ ...base, projetos: undefined, certificacoes: undefined, idiomas: undefined });
-    expect(c.projetos).toEqual([]);
     expect(c.idiomas).toEqual([]);
   });
 });
@@ -83,13 +51,13 @@ describe("nomeArquivo e mover", () => {
 });
 
 describe("pdfSafe", () => {
-  it("maps glyphs the PDF font lacks and drops placeholders", async () => {
-    const { pdfSafe, pdfText } = await import("@/lib/curriculo");
-    expect(pdfText("MongoDB → PostgreSQL ≥ 99%")).toBe("MongoDB -> PostgreSQL >= 99%");
-    expect(pdfText("[Cargo não informado]")).toBe("");
-    expect(pdfText("Engenheiro [PREENCHER] Sênior")).toBe("Engenheiro Sênior");
-    const c = pdfSafe(normalizar({ nome: "A", experiencias: [{ cargo: "[Cargo não informado]", empresa: "X", periodo: "2024", topicos: ["a → b"] }] }));
-    expect(c.experiencias[0].cargo).toBe("");
+  it("maps the glyphs the PDF font lacks, in every text", () => {
+    expect(pdfText("MongoDB → PostgreSQL  ≥ 99%")).toBe("MongoDB -> PostgreSQL >= 99%");
+    const c = pdfSafe(resume({ experiencias: [{ cargo: "Dev", empresa: "X", periodo: "2024", local: "", topicos: ["a → b"] }] }));
     expect(c.experiencias[0].topicos).toEqual(["a -> b"]);
+  });
+  it("leaves values that are not text untouched", () => {
+    const cv = { ...resume({ nome: "Ana → Dados" }), extra: null, paginas: 1 } as unknown as Curriculo;
+    expect(pdfSafe(cv)).toMatchObject({ nome: "Ana -> Dados", extra: null, paginas: 1 });
   });
 });

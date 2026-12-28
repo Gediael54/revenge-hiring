@@ -3,7 +3,7 @@ import { strToU8, zipSync } from "fflate";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { gerarPdf } from "@/components/CurriculoPdf";
 import { textoDoArquivo, textoDocx } from "@/lib/arquivo";
-import { normalizar } from "@/lib/curriculo";
+import { resume } from "./support/resume";
 
 const docx = (body: string) => zipSync({ "word/document.xml": strToU8(`<w:document><w:body>${body}</w:body></w:document>`) });
 
@@ -29,7 +29,7 @@ describe("textoDoArquivo", () => {
     await expect(textoDoArquivo("curriculo", new Uint8Array())).rejects.toThrow("formato não suportado: curriculo");
   });
   it("reads the text of a real PDF, line by line", async () => {
-    const cv = normalizar({
+    const cv = resume({
       nome: "Maria Exemplo",
       subtitulo: "Engenheira de Dados",
       resumo: "Pipelines com Python e Airflow.",

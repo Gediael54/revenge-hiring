@@ -48,10 +48,13 @@ export async function sair() {
 }
 
 // ------------------------------------------------------------------ vagas
+/** `resume`: the edited resume as the API stored it. */
+export type ResumeSaved = Retorno & { resume?: Curriculo };
+
 /** Saves part of a job through the API (PATCH /jobs/{id}), which checks it and answers the message to show. */
-async function changeJob(id: number, change: { status?: string; notes?: string; resume?: Curriculo | null }) {
-  const r = await callApi<{ message: string }>(`/jobs/${id}`, change, "PATCH");
-  return r.erro !== undefined ? { erro: r.erro } : { ok: r.data.message };
+async function changeJob(id: number, change: { status?: string; notes?: string; resume?: Curriculo | null }): Promise<ResumeSaved> {
+  const r = await callApi<{ message: string; resume?: Curriculo }>(`/jobs/${id}`, change, "PATCH");
+  return r.erro !== undefined ? { erro: r.erro } : { ok: r.data.message, resume: r.data.resume };
 }
 
 export async function mudarStatus(id: number, status: string): Promise<Retorno> {
@@ -68,7 +71,7 @@ export async function salvarNotas(id: number, notas: string): Promise<Retorno> {
 }
 
 /** null restaura o currículo gerado pelo robô. */
-export async function salvarCurriculo(id: number, curriculo: Curriculo | null): Promise<Retorno> {
+export async function salvarCurriculo(id: number, curriculo: Curriculo | null): Promise<ResumeSaved> {
   const r = await changeJob(id, { resume: curriculo });
   if (r.ok) revalidatePath(`/vagas/${id}`);
   return r;
@@ -215,8 +218,7 @@ export async function answerInterview(prev: InterviewReturn, fd: FormData): Prom
 }
 
 export async function apagarEntrada(id: number) {
-  const supabase = await supabaseServidor();
-  await supabase.from("entradas_perfil").delete().eq("id", id);
+  await callApi(`/profiles/entries/${id}`, undefined, "DELETE");
   revalidatePath("/perfil/base");
 }
 

@@ -9,15 +9,20 @@ import { salvarCurriculo } from "@/app/acoes";
 import { baixar } from "@/components/AcoesVaga";
 import { gerarPdf } from "@/components/CurriculoPdf";
 import { BotoesItem, Campo, ListaTextos, Secao } from "@/components/PecasEditor";
-import { limpar, mover, nomeArquivo, normalizar } from "@/lib/curriculo";
+import { mover, nomeArquivo } from "@/lib/curriculo";
 import { stableJson } from "@/lib/stableJson";
-import type { CompleteResume, Vaga } from "@/lib/tipos";
+import type { Curriculo, Vaga } from "@/lib/tipos";
 
 type Props = { vaga: Pick<Vaga, "id" | "empresa" | "titulo" | "idioma" | "curriculo" | "curriculo_editado"> };
 
+const EMPTY: Curriculo = {
+  nome: "", subtitulo: "", contatos: [], resumo: "", competencias: [], experiencias: [], projetos: [], formacao: [], certificacoes: [], idiomas: [],
+};
+
 export default function EditorCurriculo({ vaga }: Props) {
-  const original = normalizar(vaga.curriculo);
-  const [cv, setCv] = useState<CompleteResume>(normalizar(vaga.curriculo_editado ?? vaga.curriculo));
+  const original = vaga.curriculo ?? EMPTY;
+  const stored = vaga.curriculo_editado ?? original;
+  const [cv, setCv] = useState<Curriculo>(stored);
   const [editado, setEditado] = useState(Boolean(vaga.curriculo_editado));
   const [sujo, setSujo] = useState(false);
   const [previa, setPrevia] = useState<string>("");
@@ -30,11 +35,14 @@ export default function EditorCurriculo({ vaga }: Props) {
   const chegou = stableJson(vaga.curriculo_editado ?? null);
   const [visto, setVisto] = useState(chegou);
   const [meu, setMeu] = useState(chegou);
+  const [saving, setSaving] = useState(false);
   if (chegou !== visto) {
     setVisto(chegou);
-    if (chegou !== meu) {
+    if (saving) {
+      setMeu(chegou); // the page can arrive before the save's answer
+    } else if (chegou !== meu) {
       setMeu(chegou);
-      setCv(normalizar(vaga.curriculo_editado ?? vaga.curriculo));
+      setCv(stored);
       setEditado(Boolean(vaga.curriculo_editado));
       setSujo(false);
       setAviso("");
@@ -45,7 +53,7 @@ export default function EditorCurriculo({ vaga }: Props) {
   useEffect(() => {
     let cancelado = false;
     const t = setTimeout(async () => {
-      const blob = await gerarPdf(limpar(cv), vaga.idioma);
+      const blob = await gerarPdf(cv, vaga.idioma);
       if (cancelado) return;
       const url = URL.createObjectURL(blob);
       if (urlAnterior.current) URL.revokeObjectURL(urlAnterior.current);
@@ -58,19 +66,20 @@ export default function EditorCurriculo({ vaga }: Props) {
     };
   }, [cv, vaga.idioma]);
 
-  function mudar(parcial: Partial<CompleteResume>) {
+  function mudar(parcial: Partial<Curriculo>) {
     setCv((c) => ({ ...c, ...parcial }));
     setSujo(true);
     setAviso("");
   }
 
   function salvar() {
-    // marked before the call: the revalidated page can arrive before the action's answer
-    setMeu(stableJson(limpar(normalizar(cv))));
+    setSaving(true);
     iniciar(async () => {
       const r = await salvarCurriculo(vaga.id, cv);
+      setSaving(false);
       setAviso(r.erro ?? r.ok ?? "");
       if (!r.erro) {
+        setMeu(stableJson(r.resume ?? null));
         setSujo(false);
         setEditado(true);
       }
@@ -91,7 +100,7 @@ export default function EditorCurriculo({ vaga }: Props) {
   }
 
   async function baixarPdf() {
-    const blob = await gerarPdf(limpar(cv), vaga.idioma);
+    const blob = await gerarPdf(cv, vaga.idioma);
     baixar(blob, nomeArquivo(vaga.empresa, vaga.titulo, new Date().toISOString()));
   }
 
@@ -224,20 +233,20 @@ export default function EditorCurriculo({ vaga }: Props) {
                   <Campo
                     rotulo="Projeto"
                     valor={p.nome}
-                    aoMudar={(nome) => mudar({ projetos: cv.projetos!.map((x, j) => (j === i ? { ...x, nome } : x)) })}
+                    aoMudar={(nome) => mudar({ projetos: cv.projetos.map((x, j) => (j === i ? { ...x, nome } : x)) })}
                   />
                   <Campo
                     rotulo="Descrição"
                     linhas={2}
                     valor={p.descricao}
-                    aoMudar={(descricao) => mudar({ projetos: cv.projetos!.map((x, j) => (j === i ? { ...x, descricao } : x)) })}
+                    aoMudar={(descricao) => mudar({ projetos: cv.projetos.map((x, j) => (j === i ? { ...x, descricao } : x)) })}
                   />
                 </div>
                 <BotoesItem
                   i={i}
-                  total={cv.projetos!.length}
-                  aoMover={(para) => mudar({ projetos: mover(cv.projetos!, i, para) })}
-                  aoRemover={() => mudar({ projetos: cv.projetos!.filter((_, j) => j !== i) })}
+                  total={cv.projetos.length}
+                  aoMover={(para) => mudar({ projetos: mover(cv.projetos, i, para) })}
+                  aoRemover={() => mudar({ projetos: cv.projetos.filter((_, j) => j !== i) })}
                 />
               </div>
             ))}

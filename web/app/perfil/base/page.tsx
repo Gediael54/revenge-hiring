@@ -1,9 +1,8 @@
 import { notFound } from "next/navigation";
-import MinhaBase from "@/components/MinhaBase";
+import MinhaBase, { type Entrada } from "@/components/MinhaBase";
 import { loadScopeQuestions } from "@/app/interviewData";
 import PageHeader from "@/components/PageHeader";
 import { callApi } from "@/lib/api";
-import { supabaseServidor } from "@/lib/supabase/server";
 import type { MyProfile } from "@/lib/tipos";
 
 /**
@@ -11,12 +10,11 @@ import type { MyProfile } from "@/lib/tipos";
  * the raw-text box. RLS shows each person just their own profile, entries and jobs.
  */
 export default async function Base() {
-  const supabase = await supabaseServidor();
-  // independent queries: all at once
-  const [r, { questions, map }, { data: entradas }] = await Promise.all([
+  // independent reads: all at once
+  const [r, { questions, map }, sent] = await Promise.all([
     callApi<MyProfile>("/profiles/me"),
     loadScopeQuestions("base"),
-    supabase.from("entradas_perfil").select("id, texto, relatorio, criado_em").order("criado_em", { ascending: false }).limit(30),
+    callApi<{ entries: Entrada[] }>("/profiles/entries"),
   ]);
   if (r.erro !== undefined) {
     if (r.status === 404) notFound();
@@ -28,7 +26,7 @@ export default async function Base() {
       base={r.data.profile.perfil_estruturado}
       questions={questions}
       map={map}
-      entradas={entradas ?? []}
+      entradas={sent.data?.entries ?? []}
     />
   );
 }

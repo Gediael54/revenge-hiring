@@ -5,7 +5,7 @@ import Notice from "@/components/Notice";
 import { useState, useTransition } from "react";
 import { mudarStatus, salvarNotas } from "@/app/acoes";
 import { gerarPdf } from "@/components/CurriculoPdf";
-import { limpar, nomeArquivo, normalizar } from "@/lib/curriculo";
+import { nomeArquivo } from "@/lib/curriculo";
 import { STATUS, type Status, type Vaga } from "@/lib/tipos";
 import { curriculoEfetivo } from "@/lib/vagas";
 
@@ -40,7 +40,7 @@ export default function AcoesVaga({ vaga }: { vaga: Vaga }) {
     if (vaga.sobre_mim) await navigator.clipboard.writeText(vaga.sobre_mim).catch(() => {});
     const cv = curriculoEfetivo(vaga);
     if (cv) {
-      const blob = await gerarPdf(limpar(normalizar(cv)), vaga.idioma);
+      const blob = await gerarPdf(cv, vaga.idioma);
       baixar(blob, nomeArquivo(vaga.empresa, vaga.titulo, new Date().toISOString()));
     }
     trocar("Candidatei");

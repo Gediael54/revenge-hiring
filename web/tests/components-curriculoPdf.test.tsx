@@ -35,17 +35,17 @@ function fakePdf(pages: number): Blob {
 const full: Curriculo = {
   nome: "Ana Souza",
   subtitulo: "Engenheira de Dados",
-  contatos: [{ texto: "Recife, PE" }, { texto: "github.com/ana", url: "https://github.com/ana" }],
+  contatos: [{ texto: "Recife, PE", url: "" }, { texto: "github.com/ana", url: "https://github.com/ana" }],
   resumo: "Engenheira de dados com Python.",
   competencias: [{ categoria: "Linguagens", itens: "Python, SQL" }],
   experiencias: [
     { cargo: "Engenheira de Dados", empresa: "Itaú", periodo: "2023 – atual", local: "Remoto", topicos: ["Reduzi custos", "Migrei o Airflow"] },
-    { cargo: "Analista", empresa: "", periodo: "", topicos: [] },
+    { cargo: "Analista", empresa: "", periodo: "", local: "", topicos: [] },
   ],
   projetos: [{ nome: "Bot", descricao: "Robô de vagas" }],
   formacao: [
     { curso: "Ciência da Computação", instituicao: "UFPE", periodo: "2018" },
-    { curso: "Técnico", instituicao: "IFPE" },
+    { curso: "Técnico", instituicao: "IFPE", periodo: "" },
   ],
   certificacoes: ["AWS SAA"],
   idiomas: ["Inglês avançado"],
@@ -87,7 +87,7 @@ describe("CurriculoPdf", () => {
   });
 
   it("uses English titles, tighter spacing and leaves out empty sections", () => {
-    const short: Curriculo = { ...full, subtitulo: "", resumo: "", competencias: [], experiencias: [], projetos: undefined, formacao: [], certificacoes: undefined, idiomas: undefined };
+    const short: Curriculo = { ...full, subtitulo: "", resumo: "", competencias: [], experiencias: [], projetos: [], formacao: [], certificacoes: [], idiomas: [] };
     render(<CurriculoPdf cv={short} idioma="en" densidade={2} />);
     expect(screen.queryByText("Engenheira de Dados")).toBeNull();
     expect(screen.queryAllByText((_, el) => el?.getAttribute("data-style")?.includes("uppercase") ?? false)).toHaveLength(0);
@@ -113,8 +113,7 @@ describe("countPages", () => {
 
 describe("shorten", () => {
   it("keeps no certifications when trimming a resume that had none", () => {
-    expect(shorten({ ...full, certificacoes: undefined }, 4).certificacoes).toEqual([]);
-    expect(shorten({ ...full, certificacoes: undefined }, 3).certificacoes).toBeUndefined();
+    expect(shorten({ ...full, certificacoes: [] }, 4).certificacoes).toEqual([]);
   });
 });
 
@@ -127,9 +126,9 @@ describe("gerarPdf", () => {
     pageCounts.length = 0;
   });
 
-  it("returns the first one-page version, with safe glyphs and no placeholders", async () => {
+  it("returns the first one-page version, with safe glyphs and no blank lines", async () => {
     pageCounts.push(1);
-    const cv: Curriculo = { ...full, resumo: "Antes → depois [PREENCHER]", contatos: [...full.contatos, { texto: "" }] };
+    const cv: Curriculo = { ...full, resumo: "Antes → depois", contatos: [...full.contatos, { texto: "", url: "" }] };
     const blob = await gerarPdf(cv, "en");
     expect(await countPages(blob)).toBe(1);
     expect(pdf).toHaveBeenCalledTimes(1);
