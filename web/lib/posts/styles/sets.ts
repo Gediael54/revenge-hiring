@@ -35,9 +35,8 @@ export type CarouselStore = {
   upload(path: string, bytes: Uint8Array, contentType?: "image/png" | "application/pdf"): Promise<void>;
   /** a stored slide, to rebuild the set's PDF after one slide is redone */
   download(path: string): Promise<Uint8Array>;
+  /** the sets, the one shown and the profile's last style (the default of the selector next time) */
   saveSets(id: number, sets: Record<string, ImageSet>, style: StyleId): Promise<void>;
-  /** the profile's last style: the default of the selector next time */
-  rememberStyle(perfilId: string, style: StyleId): Promise<void>;
 };
 
 export type SetDeps = { store: CarouselStore; token?: string; fetcher?: typeof fetch; now?: () => Date; randomId?: () => string; log?: Log };
@@ -117,7 +116,6 @@ export async function generateSet(id: number, style: StyleId, deps: SetDeps): Pr
       created_at: now.toISOString(),
     };
     await deps.store.saveSets(id, { ...setsOf(l.post), [style]: set }, style);
-    await deps.store.rememberStyle(l.post.perfil_id, style);
     return { status: "ready", passed: set.passed };
   } catch (e) {
     return { status: "error", message: message(e) };

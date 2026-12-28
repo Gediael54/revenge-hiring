@@ -229,7 +229,7 @@ function store(post: Post = POST, over: Partial<PostStore> = {}) {
 describe("ensurePostImage for a carousel", () => {
   it("makes every slide and the PDF, stores them under one name and records them", async () => {
     const t = store();
-    const out = await ensurePostImage(9, { store: t.s, randomId: () => "r9", now: () => new Date("2026-12-16T11:00:00Z") });
+    const out = await ensurePostImage(9, { store: t.s, randomId: () => "r9" });
     expect(out).toEqual({ status: "ready", path: "p1/9-r9-1.png" });
     expect(t.uploads).toEqual([...SCRIPT.slides.map((_, i): [string, undefined] => [`p1/9-r9-${i + 1}.png`, undefined]), ["p1/9-r9.pdf", "application/pdf"]]);
     expect(t.saved[0]).toMatchObject({
@@ -240,7 +240,6 @@ describe("ensurePostImage for a carousel", () => {
       image_cost_usd: 0,
       image_width: 216,
       image_height: 270,
-      image_claimed_at: null,
     });
   });
 

@@ -2,7 +2,7 @@
 // next/og (Satori + resvg) renders real PNGs here, so this file runs in Node, not jsdom.
 import { describe, expect, it, vi } from "vitest";
 import { composePostImage, loadFonts, titleSize } from "@/lib/posts/compose";
-import { CLAIM_MS, ensurePostImage, overlayOf, pickBackground, type PostImageFields, type PostStore } from "@/lib/posts/image";
+import { ensurePostImage, overlayOf, pickBackground, type PostImageFields, type PostStore } from "@/lib/posts/image";
 import { shapesSvg } from "@/lib/posts/background";
 import type { ImageModel, ImageSettings, Post } from "@/lib/posts/types";
 
@@ -49,23 +49,21 @@ const SETTINGS: ImageSettings = {
 function store(over: Partial<PostStore> = {}, settings: Partial<ImageSettings> = {}) {
   const saved: Partial<PostImageFields>[] = [];
   const uploads: string[] = [];
-  const claims: string[][] = [];
   const s: PostStore = {
     load: async () => POST,
-    claim: async (_id, now, stale) => (claims.push([now, stale]), true),
+    claim: async () => true,
     settings: async () => ({ settings: { ...SETTINGS, ...settings }, model: MODEL }),
     upload: async (path) => void uploads.push(path),
     save: async (_id, f) => void saved.push(f),
     ...over,
   };
-  return { s, saved, uploads, claims };
+  return { s, saved, uploads };
 }
 
 const gatewayPng = async () =>
   new Response(JSON.stringify({ data: [{ b64_json: Buffer.from(Uint8Array.from([...PNG_HEAD, 0, 0])).toString("base64") }] }));
 const fakeCompose = vi.fn(async () => Uint8Array.from(PNG_HEAD));
-const NOW = new Date("2026-12-16T11:00:00Z");
-const deps = (s: PostStore, more: object = {}) => ({ store: s, token: "tok", fetcher: gatewayPng as unknown as typeof fetch, now: () => NOW, randomId: () => "r1", compose: fakeCompose, ...more });
+const deps = (s: PostStore, more: object = {}) => ({ store: s, token: "tok", fetcher: gatewayPng as unknown as typeof fetch, randomId: () => "r1", compose: fakeCompose, ...more });
 
 describe("composing the post image", () => {
   it("reports a missing font folder and tries again next time", async () => {
@@ -121,7 +119,6 @@ describe("ensurePostImage", () => {
   it("makes, uploads and records the image once", async () => {
     const t = store();
     expect(await ensurePostImage(7, deps(t.s))).toEqual({ status: "ready", path: "p1/7-r1.png" });
-    expect(t.claims).toEqual([[NOW.toISOString(), new Date(NOW.getTime() - CLAIM_MS).toISOString()]]);
     expect(t.uploads).toEqual(["p1/7-r1.png"]);
     expect(t.saved).toEqual([
       {
@@ -132,8 +129,6 @@ describe("ensurePostImage", () => {
         image_error: "",
         image_width: 1080,
         image_height: 1350,
-        image_created_at: NOW.toISOString(),
-        image_claimed_at: null,
       },
     ]);
   });
@@ -149,7 +144,7 @@ describe("ensurePostImage", () => {
   it("an upload failure frees the claim and tells why", async () => {
     const t = store({ upload: async () => Promise.reject(new Error("upload: denied")) });
     expect(await ensurePostImage(7, deps(t.s))).toEqual({ status: "error", message: "upload: denied" });
-    expect(t.saved).toEqual([{ image_claimed_at: null, image_error: "upload: denied" }]);
+    expect(t.saved).toEqual([{ image_error: "upload: denied" }]);
     const u = store({ settings: async () => Promise.reject("boom") });
     expect(await ensurePostImage(7, deps(u.s))).toEqual({ status: "error", message: "boom" });
   });
