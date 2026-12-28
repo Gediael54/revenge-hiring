@@ -1,13 +1,13 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import Notice from "@/components/Notice";
 import PostChips from "@/components/PostChips";
-import { LIMITS, type TextAnswer, type TextInput } from "@/lib/posts/review";
-import { recheck, type PostRuleRow } from "@/lib/posts/rules";
-import type { Post, RuleResult } from "@/lib/posts/types";
+import type { TextAnswer, TextInput, TextLimits } from "@/lib/posts/review";
+import type { RuleResult } from "@/lib/posts/types";
 
-type Checked = Pick<Post, "format" | "tip_id" | "topic_label" | "rule_results">;
+/** How long the typing must stop before the text is checked. */
+export const CHECK_AFTER_MS = 500;
 
 function ruleChips(results: RuleResult[]) {
   return results.map((r) => ({ text: `${r.passed ? "✓" : "✗"} ${r.label}`, tone: r.passed ? ("" as const) : ("flower" as const) }));
@@ -17,28 +17,45 @@ const count = (s: string) => [...s.trim()].length;
 
 /**
  * The post's text and its best-practice results. On a draft, "Editar texto" opens the form in the flow (title,
- * subtitle, body); the rules of post_rules run while typing (the same check the robot runs, lib/posts/rules.ts) and
- * again on the server when it is saved.
+ * subtitle, body); the API checks the text (the same rules the robot runs) when the typing stops, and again when it
+ * is saved.
  */
 export default function PostText({
-  post,
   text,
-  rules,
+  results: checked,
+  limits,
   editable,
+  check,
   save,
 }: {
-  post: Checked;
   text: TextInput;
-  rules: PostRuleRow[];
+  results: RuleResult[];
+  limits: TextLimits;
   editable: boolean;
+  /** the results for a text not saved yet; null when they could not be read */
+  check: (body: string) => Promise<RuleResult[] | null>;
   save: (input: TextInput) => Promise<TextAnswer>;
 }) {
   const [saved, setSaved] = useState(text);
-  const [results, setResults] = useState(post.rule_results);
+  const [results, setResults] = useState(checked);
   const [form, setForm] = useState<TextInput | null>(null);
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<{ ok: boolean; text: string } | null>(null);
-  const preview = useMemo(() => (form ? recheck({ ...post, rule_results: results }, form.body, rules) : results), [form, post, results, rules]);
+  const [preview, setPreview] = useState(checked);
+  const typed = form?.body;
+
+  useEffect(() => {
+    if (typed === undefined) return;
+    let current = true; // an answer for an older text is dropped
+    const timer = setTimeout(async () => {
+      const found = await check(typed).catch(() => null);
+      if (current && found) setPreview(found);
+    }, CHECK_AFTER_MS);
+    return () => {
+      current = false;
+      clearTimeout(timer);
+    };
+  }, [typed, check]);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -63,18 +80,18 @@ export default function PostText({
         <form onSubmit={submit} className="painel-leve max-w-[900px] space-y-3 p-4" aria-label="Editar texto">
           <label className="block space-y-1">
             <span className="text-sm font-semibold">Título</span>
-            <input className="campo w-full" maxLength={LIMITS.title} required {...field("title")} />
+            <input className="campo w-full" maxLength={limits.title} required {...field("title")} />
           </label>
           <label className="block space-y-1">
             <span className="text-sm font-semibold">Subtítulo</span>
-            <input className="campo w-full" maxLength={LIMITS.subtitle} {...field("subtitle")} />
+            <input className="campo w-full" maxLength={limits.subtitle} {...field("subtitle")} />
           </label>
           <label className="block space-y-1">
             <span className="text-sm font-semibold">Texto da publicação</span>
             <textarea className="campo w-full text-[15px] leading-relaxed" required aria-describedby="post-text-count" {...field("body")} />
           </label>
-          <p id="post-text-count" className={`text-xs ${count(form.body) > LIMITS.body ? "erro" : "suave"}`}>
-            {count(form.body)} de {LIMITS.body} caracteres
+          <p id="post-text-count" className={`text-xs ${count(form.body) > limits.body ? "erro" : "suave"}`}>
+            {count(form.body)} de {limits.body} caracteres
           </p>
           <PostChips label="Boas práticas (prévia):" chips={ruleChips(preview)} />
           <div className="flex flex-wrap gap-2">
@@ -96,6 +113,7 @@ export default function PostText({
               className="botao"
               onClick={() => {
                 setNote(null);
+                setPreview(results);
                 setForm(saved);
               }}
             >

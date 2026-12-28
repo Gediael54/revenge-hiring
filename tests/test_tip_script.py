@@ -17,8 +17,9 @@ import requests
 from falsos import Resposta, bloquear_rede  # noqa: F401
 from test_banco import REST, _banco
 from test_content import RULE_ROWS, FakeBanco, answer, carousel_answer, CAROUSEL_ROWS, job_row
+from app.modules.content import rules
 from vagas import llm
-from vagas.content import coherence, contracts, job, problems, rules, script, tips, topics
+from vagas.content import coherence, contracts, job, problems, script, tips, topics
 from vagas.content.contracts import Problem, Script, Slide, Term, Tip
 
 pytestmark = pytest.mark.usefixtures("bloquear_rede")

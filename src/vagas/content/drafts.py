@@ -6,9 +6,10 @@ import re
 from dataclasses import dataclass
 from typing import Callable
 
+from app.modules.content import PostRule, RuleResult, rules as post_rules
+
 from .. import llm
 from . import carousel as car
-from .rules import PostRule, RuleResult, check
 from .topics import Topic
 
 SCHEMA = {
@@ -106,7 +107,7 @@ def write_draft(profile_text: str, topic: Topic, rules: list[PostRule], max_atte
     for attempt in range(1, max_attempts + 1):
         answer = call(prompt(profile_text, topic, rules, failed, carousel_rules), schema, sistema=SYSTEM)
         title, body = assemble(answer)
-        results = check(body, topic.label, rules)
+        results = post_rules.check(body, topic.label, rules)
         script = None
         if carousel_rules is not None:
             script = car.normalize(answer)

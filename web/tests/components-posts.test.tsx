@@ -28,7 +28,7 @@ afterEach(() => {
   refresh.mockClear();
 });
 
-const POST = { id: 3, created_on: "2026-12-16", title: "Carga de 12 h", body: "\nGancho forte\nresto", topic_label: "Airflow", image_path: null };
+const POST = { id: 3, created_on: "2026-12-16", title: "Carga de 12 h", body: "\nGancho forte\nresto", topic_label: "Airflow", image_path: null, status: "draft" as const, published_on: null, slides: 0, latest: null };
 
 describe("PostCard", () => {
   it("links to the post with date, topic, title and first line", () => {
@@ -43,14 +43,11 @@ describe("PostCard", () => {
   });
 
   it("a carousel shows its cover and the 'carrossel · N' chip", () => {
-    const slides = Array.from({ length: 6 }, () => ({ kind: "how" as const, caption: "c", scene: "s" }));
-    render(<PostCard post={{ ...POST, format: "carousel", slides }} />);
+    render(<PostCard post={{ ...POST, slides: 6 }} />);
     expect(screen.getByText("carrossel · 6")).toBeTruthy();
     expect(screen.getByText("Slides ao abrir")).toBeTruthy();
-    const single = render(<PostCard post={{ ...POST, format: "single", slides: null }} />);
+    const single = render(<PostCard post={{ ...POST, slides: 0 }} />);
     expect(single.container.textContent).not.toContain("carrossel");
-    const empty = render(<PostCard post={{ ...POST, format: "carousel", slides: null }} />);
-    expect(empty.container.textContent).not.toContain("carrossel");
   });
 
   it("shows the thumbnail when the image exists", () => {

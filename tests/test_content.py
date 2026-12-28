@@ -9,8 +9,8 @@ import pytest
 from falsos import Resposta, bloquear_rede, perfil_estruturado  # noqa: F401
 from test_banco import REST, _banco
 from vagas import llm
-from vagas.content import carousel, drafts, job, rules, topics
-from vagas.content.rules import PostRule
+from app.modules.content import PostRule, rules
+from vagas.content import carousel, drafts, job, topics
 from vagas.content.topics import Topic, pick_topic
 
 pytestmark = pytest.mark.usefixtures("bloquear_rede")

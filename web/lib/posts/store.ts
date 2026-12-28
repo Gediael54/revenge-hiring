@@ -76,9 +76,5 @@ export function supabaseCarouselStore(db: SupabaseClient): CarouselStore {
       const { error } = await db.from("perfis").update({ carousel_style: style }).eq("id", perfilId);
       fail("profile style", error);
     },
-    async saveTitle(id, title) {
-      const { error } = await db.from("posts").update({ publication_title: title }).eq("id", id);
-      fail("save title", error);
-    },
   };
 }

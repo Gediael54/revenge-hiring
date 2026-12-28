@@ -20,7 +20,7 @@ python -m vagas.content                                     /publicacoes/[id] ->
 | Piece | Where | Code |
 |---|---|---|
 | Topic picker (no AI) | robot | `src/vagas/content/topics.py` |
-| Post rules check | robot | `src/vagas/content/rules.py`, table `post_rules` |
+| Post rules check (drafts and edits) | API module, used by the robot too | `api/app/modules/content/rules.py`, table `post_rules` |
 | Text (Claude) | robot | `src/vagas/content/drafts.py` |
 | Daily job and switch | robot | `src/vagas/content/job.py`, table `post_settings`, step in `.github/workflows/robo.yml` |
 | Background: AI | site | `web/lib/posts/gateway.ts`, tables `image_settings`, `image_models` |
@@ -28,8 +28,7 @@ python -m vagas.content                                     /publicacoes/[id] ->
 | Title on the image | site | `web/lib/posts/compose.tsx` (Fraunces and Inter files in `web/lib/posts/fonts`, OFL) |
 | Make once, store, record | site | `web/lib/posts/image.ts`, `web/lib/posts/store.ts` |
 | Screens | site | `web/app/publicacoes`, `web/components/Post*.tsx` |
-| Post rules check on edit (port of `rules.py`) | site | `web/lib/posts/rules.ts`, cases shared in `tests/fixtures/post_rules/cases.json` |
-| Edit, approve, measure | site | `web/lib/posts/review.ts`, `web/components/Post{Text,Review,Metrics}.tsx`, tables `post_transitions`, `post_metrics` |
+| List, edit, approve, measure | API and site | `api/app/modules/content/{routes,review}.py`, `web/components/Post{Text,Review,Metrics}.tsx`, tables `post_transitions`, `post_metrics` |
 | Carousel script and its checks | robot | `src/vagas/content/carousel.py`, table `carousel_rules` |
 | Tip carousel: contracts, problems, tips, script, checks | robot | `src/vagas/content/{contracts,problems,tips,script,coherence}.py`, tables `doc_sources`, `tips`, `carousel_templates`, `tip_rules`, `problem_phrases`, `content_focus` |
 | Carousel scenes drawn by code | site | `web/lib/posts/scenes.ts` |
@@ -52,7 +51,7 @@ is stored as `rejected`, not listed (the list says how many were left out). Kind
 up to 210 characters, before "ver mais"), `mentions_topic` and `max_chars` (one idea), `paragraph_max_chars`,
 `number_or_lesson`, `ends_with_question`, `hashtag_count` (3-5), `no_links`. Labels are what the screen shows.
 Adding a rule of an existing kind, changing a limit or turning one off is a row change, no deploy. A new **kind**
-needs code on both sides (see "Edit, approve and measure").
+is one function in `api/app/modules/content/rules.py`.
 
 ## Edit, approve and measure (migration `20261217130000_posts_edit_approve.sql`)
 
@@ -62,8 +61,8 @@ needs code on both sides (see "Edit, approve and measure").
   date field in the flow, default today in Brazil's time zone, between the draft's day and today) or
   "Voltar a editar". Publicada and Descartada are final. A discarded post leaves the list; the list counts the
   robot's rejections and the person's discards apart (`status_changed_at` is set only by a person's change).
-- "Editar texto" (only on a draft): title, subtitle and body in the flow; the post rules run while typing as a
-  preview ("Boas práticas (prévia)") and again on the server on "Salvar texto", which stores the text and
+- "Editar texto" (only on a draft): title, subtitle and body in the flow; the API checks the post rules when the typing stops, as a
+  preview ("Boas práticas (prévia)"), and again on "Salvar texto", which stores the text and
   `rule_results`. The text results are replaced; the carousel's and the tip's results (`carousel_rules`,
   `tip_rules`) are kept, since the body does not change the slides. Which rules apply follows `applies_to`:
   `single` for a single image, `tip` for a carousel with `tip_id`, `story` for the other carousels. A new title or
@@ -87,21 +86,12 @@ on `posts` would keep only the last numbers. Typing the same day again corrects 
 | Published needs a day | `(status = 'published') = (published_on is not null)` | check constraint |
 | Numbers | only on a published post, measured between `published_on` and today; whole numbers from 0; the day and the post fixed once written | RLS `with check`, check constraints, column grants |
 
-`rule_results` is written by the site after its check; someone calling the API directly could store other results,
+`rule_results` is written by the API after its check; someone calling the API directly could store other results,
 but only on their own post and only for what they themselves see (the robot never reads it back).
 
-**Post rules on both sides, and why not one.** The robot checks drafts in Python while Claude retries
-(`src/vagas/content/rules.py`, unit-tested without a database); the site checks an edit in TypeScript, live while
-typing and on save (`web/lib/posts/rules.ts`). Considered and refused: one SQL function called by both (the robot's
-retry loop and its tests would need a database; Postgres regex and `unaccent` differ from both languages, so it would
-still be a third dialect) and calling the robot from the site (no Python service yet; step 5 adds one, then this check
-can move behind the API and the port be deleted). So the logic is written twice but **driven by the same rows and
-proved equal on the same cases**: `tests/fixtures/post_rules/cases.json` holds the `post_rules` rows and 33 cases
-(emoji length, Unicode `\w` and digits, accents, `.com.br`, `ASP.NET`...); `tests/test_post_rules_cases.py` and
-`web/tests/posts-rules.test.ts` run them, and `tests/integracao/test_posts_edit_approve_rls.py` checks the fixture rows
-are the table's. Changing a rule's params or label is still a row change; a new `kind` is code on both sides plus a
-case in the shared file. The port keeps Python's semantics on purpose: lengths in code points (`[...s].length`),
-Unicode `\w`/`\d`, `str.splitlines()` line breaks.
+**One check (2026-12-28).** The robot and the API run the same code (`app.modules.content.rules`); the port the site
+had was removed with step 10. `api/tests/fixtures/post_rules.json` holds the `post_rules` rows and 33 texts;
+`tests/integracao/test_posts_edit_approve_rls.py` checks that the rows are the table's.
 
 ## Where the image is made, and why the site
 

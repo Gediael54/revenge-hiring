@@ -214,7 +214,7 @@ describe("supabase store", () => {
 });
 
 describe("supabase carousel store", () => {
-  it("reads the checks in order, downloads a slide, saves the sets, the profile's style and the title", async () => {
+  it("reads the checks in order, downloads a slide, saves the sets, the profile's style", async () => {
     const { client, calls, download } = fakeClient({
       "posts.select": { data: { id: 7 } },
       "image_checks.select": { data: [{ id: "size" }] },
@@ -235,8 +235,6 @@ describe("supabase carousel store", () => {
     await store.rememberStyle("p1", "diagrama");
     expect(calls).toContainEqual(["perfis", "update", { carousel_style: "diagrama" }]);
     expect(calls).toContainEqual(["perfis", "eq", "id", "p1"]);
-    await store.saveTitle(7, "Meu título");
-    expect(calls).toContainEqual(["posts", "update", { publication_title: "Meu título" }]);
   });
 
   it("turns Supabase errors into exceptions", async () => {
@@ -248,6 +246,5 @@ describe("supabase carousel store", () => {
     await expect(store.download("x")).rejects.toThrow("download: denied");
     await expect(store.saveSets(1, {}, "sistema")).rejects.toThrow("save sets: denied");
     await expect(store.rememberStyle("p1", "sistema")).rejects.toThrow("profile style: denied");
-    await expect(store.saveTitle(1, "t")).rejects.toThrow("save title: denied");
   });
 });

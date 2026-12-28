@@ -1,7 +1,7 @@
 """Content module: the daily LinkedIn post drafts (plan step 6, docs/posts.md).
 
     topics.pick_topic   deterministic topic: demand in the profile's recent jobs x what the profile has done
-    rules.check         LinkedIn best practices (table post_rules) checked on every draft
+    (app.modules.content.rules: LinkedIn best practices, table post_rules, checked on every draft)
     drafts.write_draft  the text, by Claude in the person's voice, retried while a rule fails
     carousel.check      the slides' script of a carousel draft (table carousel_rules)
     contracts           Problem, Tip and Script (the tip carousel stored in posts.carousel), the scene vocabulary

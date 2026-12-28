@@ -116,10 +116,10 @@ def test_owner_types_in_metrics_only_on_a_published_post():
     assert len(dono.delete("post_metrics", {"post_id": f"eq.{post_id}"}).json()) == 1
 
 
-def test_the_rule_rows_are_the_ones_both_checks_are_tested_on():
-    """tests/fixtures/post_rules/cases.json holds the post_rules rows the robot (tests/test_post_rules_cases.py) and
-    the site (web/tests/posts-rules.test.ts) are tested on: they must be the table's rows."""
-    fixture = Path(__file__).resolve().parents[1] / "fixtures" / "post_rules" / "cases.json"
+def test_the_rule_rows_are_the_ones_the_check_is_tested_on():
+    """api/tests/fixtures/post_rules.json holds the post_rules rows the check (app.modules.content.rules) is tested
+    on: they must be the table's rows."""
+    fixture = Path(__file__).resolve().parents[2] / "api" / "tests" / "fixtures" / "post_rules.json"
     rows = json.loads(fixture.read_text(encoding="utf-8"))["rows"]
     db = Cliente(DONO).get("post_rules", select="id,position,kind,params,label,active,applies_to", order="position")
     assert db.json() == rows
