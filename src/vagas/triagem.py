@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import logging
 
-from .llm import MODELO_TRIAGEM, ErroLLM, claude_json
+from app.shared.claude import TRIAGE_MODEL, ClaudeError, claude_json
 from app.modules.collection.sources.job_ad import JobAd
 
 log = logging.getLogger(__name__)
@@ -65,8 +65,8 @@ def triar(vagas: list[JobAd], pref: dict) -> dict[int, tuple[bool, str]]:
     for inicio in range(0, len(vagas), LOTE):
         lote = vagas[inicio : inicio + LOTE]
         try:
-            r = claude_json(_prompt(lote, pref), SCHEMA, modelo=MODELO_TRIAGEM, sistema=SISTEMA, tempo_max=300)
-        except ErroLLM as e:
+            r = claude_json(_prompt(lote, pref), SCHEMA, model=TRIAGE_MODEL, system=SISTEMA, timeout_seconds=300)
+        except ClaudeError as e:
             log.warning("triagem falhou num lote de %d; todas seguem para a análise completa: %s", len(lote), e)
             continue
         for item in r.get("vagas", []):

@@ -25,12 +25,12 @@ from app.modules.jobs import Labeler
 from . import curriculo_pdf
 from . import engines
 from .enriquecer import RAIZ, VagaEnriquecida, enriquecer, write_parts
-from .fontes import web
-from . import llm, translations, triagem
-from .llm import ErroLLM
+from . import translations, triagem
+from app.shared import claude
+from app.shared.claude import ClaudeError
 from app.modules.collection import daily, health
 from app.modules.collection.base_sites import base_sites
-from app.modules.collection.sources import ats, companies, gupy, inhire, linkedin, solides
+from app.modules.collection.sources import ats, companies, gupy, inhire, linkedin, solides, web_search
 from app.modules.collection.sources.job_ad import JobAd
 from .perfis import Perfil, juntar_areas, juntar_termos
 
@@ -102,7 +102,7 @@ def _enrich_job(p: Perfil, v: JobAd, ai: dict, match: engines.MatchSettings, man
         try:
             escritos = write_parts(v, p.texto, p.preferencias, ai_parts, d)
             d.update({k: escritos[k] for k in ai_parts if escritos.get(k)})
-        except ErroLLM as erro:
+        except ClaudeError as erro:
             log.warning("[%s] Claude failed writing %s for %s; keeping the engines' version: %s",
                         p.label, ", ".join(sorted(ai_parts)), v.url, erro)
     return e
@@ -130,9 +130,9 @@ def coletar(cfg: dict, fontes: set[str] | None, perfis: list[Perfil],
         "amazon": lambda: companies.amazon(cfg.get("termos_portais", ["python"])) if cfg.get("amazon") else [],
         "capgemini": lambda: companies.capgemini() if cfg.get("capgemini") else [],
         "ibm": lambda: companies.ibm() if cfg.get("ibm") else [],
-        "carreiras": lambda: web.paginas_carreira(paginas, erros=erros_paginas),
+        "carreiras": lambda: web_search.career_pages(paginas, errors=erros_paginas),
         # uma busca web por perfil: cada um procura cargos diferentes
-        "web": lambda: [v for p in perfis for v in web.busca_aberta(cfg.get("busca_web", {}), p.preferencias)],
+        "web": lambda: [v for p in perfis for v in web_search.open_search(cfg.get("busca_web", {}), p.preferencias)],
     }
     escolhidas = {k: f for k, f in tarefas.items() if not fontes or k in fontes}
     vagas: list[JobAd] = []
@@ -346,7 +346,7 @@ def processar(pares: list[tuple[Perfil, JobAd]], resultados: dict[str, Resultado
             r = resultados[p.id]
             try:
                 e = fut.result()
-            except ErroLLM as erro:
+            except ClaudeError as erro:
                 r.falhas += 1
                 log.warning("[%s] Claude falhou em %s: %s", p.label, v.url, erro)
                 continue
@@ -538,7 +538,7 @@ def main(argv: list[str] | None = None) -> int:
     triar_selecao(selecao, perfis, resultados, ai, match)
     completar_descricoes([v for vs in selecao.values() for v in vs], cfg)
     processar([(p, v) for p in perfis for v in selecao[p.id]], resultados, ai, match)
-    log.info("uso do Claude: %d chamadas, %d tokens de entrada, %d de saída", llm.USO["chamadas"], llm.USO["entrada"], llm.USO["saida"])
+    log.info("uso do Claude: %d chamadas, %d tokens de entrada, %d de saída", claude.USAGE["calls"], claude.USAGE["input"], claude.USAGE["output"])
 
     md_total = []
     for p in perfis:
@@ -575,8 +575,8 @@ def main(argv: list[str] | None = None) -> int:
             log.exception("não consegui arquivar as vagas antigas")
         refresh_job_labels(banco)
     md_total.append(
-        f"\n_Claude nesta execução: {llm.USO['chamadas']} chamadas, {llm.USO['entrada']:,} tokens de entrada e "
-        f"{llm.USO['saida']:,} de saída._\n".replace(",", ".")
+        f"\n_Claude nesta execução: {claude.USAGE['calls']} chamadas, {claude.USAGE['input']:,} tokens de entrada e "
+        f"{claude.USAGE['output']:,} de saída._\n".replace(",", ".")
     )
     md = "\n".join(md_total)
     (saida / "resumo.md").write_text(md, encoding="utf-8")

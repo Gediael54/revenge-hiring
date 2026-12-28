@@ -16,7 +16,7 @@ from typing import Callable
 
 from app.modules.content import RuleResult
 
-from .. import llm
+from app.shared import claude
 from .coherence import TipRule, check
 from .contracts import SCENE_IDS, TIP_KINDS, Code, Script, Slide, Term, Tip, tip_block
 from .drafts import _hashtag
@@ -175,8 +175,8 @@ def write_script(tip: Tip, templates: Templates, rules: list[TipRule], sources: 
         failed: list[str] = []
         for attempts in range(1, max_attempts + 1):
             try:
-                answer = call(prompt(tip, rules, failed), CLAUDE_SCHEMA, sistema=SYSTEM)
-            except llm.ErroLLM as error:
+                answer = call(prompt(tip, rules, failed), CLAUDE_SCHEMA, system=SYSTEM)
+            except claude.ClaudeError as error:
                 log.warning("tip script: Claude failed (%s); using the template", error)
                 break
             script = from_answer(answer, tip).as_dict()

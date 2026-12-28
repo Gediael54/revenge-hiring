@@ -1,6 +1,6 @@
 """Daily job: one LinkedIn post draft per active profile.
 
-    python -m vagas.content          # needs SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY and Claude (see llm.py)
+    python -m vagas.content          # needs SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY and Claude (see app/shared/claude.py)
 
 Does nothing while post_settings.daily_drafts_enabled is false (the default). On the weekdays listed in
 post_settings.carousel_weekdays (none by default) the draft is a carousel:
@@ -22,7 +22,7 @@ from typing import Callable
 from app.modules.content import rules as post_rules
 
 from ..perfis import profile_label
-from .. import llm
+from app.shared import claude
 from . import carousel, coherence, problems, script, tips
 from .drafts import write_draft
 from .topics import Topic, pick_topic
@@ -118,7 +118,7 @@ class TipContext:
         }
 
 
-def run(banco, today: date | None = None, call: Callable[..., dict] = llm.claude_json,
+def run(banco, today: date | None = None, call: Callable[..., dict] = claude.claude_json,
         stackoverflow: problems.StackOverflow | None = None) -> int:
     """Creates today's drafts; returns how many were stored."""
     today = today or date.today()
@@ -160,7 +160,7 @@ def run(banco, today: date | None = None, call: Callable[..., dict] = llm.claude
             log.info("[%s] posts: no tip for %s in the catalogue; story carousel instead", name, topic.label)
         try:
             draft = write_draft(profile.get("perfil") or "", topic, rules, int(settings["max_attempts"]), call, slides)
-        except llm.ErroLLM as error:
+        except claude.ClaudeError as error:
             log.warning("[%s] posts: Claude failed writing the draft: %s", name, error)
             continue
         banco.insert_post(post_row(pid, today, topic, draft, window, no_repeat))

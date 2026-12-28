@@ -18,7 +18,7 @@ from falsos import Resposta, bloquear_rede  # noqa: F401
 from test_banco import REST, _banco
 from test_content import RULE_ROWS, FakeBanco, answer, carousel_answer, CAROUSEL_ROWS, job_row
 from app.modules.content import rules
-from vagas import llm
+from app.shared import claude
 from vagas.content import coherence, contracts, job, problems, script, tips, topics
 from vagas.content.contracts import Problem, Script, Slide, Term, Tip
 
@@ -383,7 +383,7 @@ def test_propose_tip_with_claude():
     assert got.id == "claude-python-@retry" and got.doc_url == url and got.problem == problem
     assert got.terms == TIP_PY.terms and got.feature == TIP_PY.feature
     assert "How to retry" in calls[0][0] and "page text" in calls[0][0] and calls[0][1] is tips.TIP_SCHEMA
-    assert calls[0][2] == {"sistema": tips.TIP_SYSTEM}
+    assert calls[0][2] == {"system": tips.TIP_SYSTEM}
 
 
 def test_propose_tip_refuses_pages_outside_the_allow_list_and_bad_answers():
@@ -397,7 +397,7 @@ def test_propose_tip_refuses_pages_outside_the_allow_list_and_bad_answers():
     assert tips.propose_tip(problem, "cobol", "https://docs.python.org/3/", "", SOURCES, never) is None
 
     def fail(*a, **k):
-        raise llm.ErroLLM("down")
+        raise claude.ClaudeError("down")
 
     url = "https://docs.python.org/3/"
     assert tips.propose_tip(problem, "python", url, "", SOURCES, fail) is None
@@ -532,13 +532,13 @@ def test_claude_script_checked_and_kept():
     # the code and the subject come from the Tip, not from Claude
     assert d.script["slides"][4]["code"] == good()["slides"][4]["code"] and d.script["tip"] == good()["tip"]
     prompt, schema, kw = calls[0]
-    assert schema is script.CLAUDE_SCHEMA and kw == {"sistema": script.SYSTEM}
+    assert schema is script.CLAUDE_SCHEMA and kw == {"system": script.SYSTEM}
     assert "@retry do tenacity" in prompt and "- Legendas de até 95 caracteres" in prompt and "fix them" not in prompt
 
 
 def test_claude_raising_falls_back_to_the_template():
     def fail(*a, **k):
-        raise llm.ErroLLM("fora do ar")
+        raise claude.ClaudeError("fora do ar")
 
     d = script.write_script(TIP_PY, TEMPLATES, RULES, SOURCES, 3, fail)
     assert d.source == "template" and d.attempts == 1 and d.passed and d.script == good()
@@ -639,7 +639,7 @@ def test_job_tip_carousel_when_claude_fails_is_the_template_stored_as_draft():
     b.settings["tip_script_claude"] = True
 
     def fail(*a, **k):
-        raise llm.ErroLLM("fora do ar")
+        raise claude.ClaudeError("fora do ar")
 
     assert job.run(b, TODAY, call=fail, stackoverflow=airflow_so()) == 1
     assert b.inserted[0]["status"] == "draft" and b.inserted[0]["carousel"] == fixture("script-airflow-pools.json")

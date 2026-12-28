@@ -12,7 +12,7 @@ from test_engines_pipeline import EN_JOB, ENGINES, TEXT_PROFILE, claude  # noqa:
 from test_main import BancoFalso, _args, _pedido, ambiente  # noqa: F401
 from vagas import __main__ as m
 from vagas import engines, translations
-from vagas.llm import ErroLLM
+from app.shared.claude import ClaudeError
 
 pytestmark = pytest.mark.usefixtures("bloquear_rede")
 
@@ -47,10 +47,10 @@ def translator(monkeypatch):
     """Claude's answers, from ENGLISH; `wrong` lines come with another number the first `times` times."""
     state = {"asked": [], "wrong": set(), "times": 1}
 
-    def answer(prompt, schema, *, sistema):
+    def answer(prompt, schema, *, system):
         import json
 
-        assert "Translate each line below to English" in prompt and "resume" in sistema
+        assert "Translate each line below to English" in prompt and "resume" in system
         lines = [json.loads(x) for x in prompt.split("Lines:\n")[1].splitlines()]
         state["asked"].append([x["text"] for x in lines])
         bad = state["wrong"] if len(state["asked"]) <= state["times"] else set()
@@ -97,11 +97,11 @@ def test_a_failure_leaves_the_jobs_to_claude_and_logs_nothing_personal(translato
     assert p.translations == {"en": {}} and "[p1] could not translate the profile: HTTPError" in caplog.text
 
     def down(*a, **kw):
-        raise ErroLLM("the person's line")
+        raise ClaudeError("the person's line")
 
     monkeypatch.setattr(translations, "claude_json", down)
     translations.refresh(Store(), [p], CATALOG)
-    assert "ErroLLM" in caplog.text and "person's line" not in caplog.text
+    assert "ClaudeError" in caplog.text and "person's line" not in caplog.text
 
 
 def test_a_job_in_the_other_language_is_written_without_claude(claude):  # noqa: F811

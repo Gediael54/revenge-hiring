@@ -1,7 +1,7 @@
 import pytest
 
 from vagas import triagem
-from vagas.llm import ErroLLM
+from app.shared.claude import ClaudeError
 from app.modules.collection.sources.job_ad import JobAd, PLATFORM
 
 
@@ -20,7 +20,7 @@ def test_lotes_de_15_com_haiku_e_indices_globais(monkeypatch):
     monkeypatch.setattr(triagem, "claude_json", falso)
     r = triagem.triar(_vagas(20), {"cargos": "dados", "modalidades": ["Remoto"], "salario_minimo": 3000})
     assert len(chamadas) == 2  # 15 + 5
-    assert chamadas[0][1]["modelo"] == triagem.MODELO_TRIAGEM and chamadas[0][1]["sistema"] == triagem.SISTEMA
+    assert chamadas[0][1]["model"] == triagem.TRIAGE_MODEL and chamadas[0][1]["system"] == triagem.SISTEMA
     assert "[14] Vaga 14" in chamadas[0][0] and "[0] Vaga 15" in chamadas[1][0]
     assert "Modalidade aceita: Remoto" in chamadas[0][0] and "R$ 3000" in chamadas[0][0]
     assert len(chamadas[0][0].split("[0] ")[1].split(" — ")[-1]) <= triagem.TRECHO + 1  # descrição cortada
@@ -30,7 +30,7 @@ def test_lotes_de_15_com_haiku_e_indices_globais(monkeypatch):
 
 
 def test_falha_ou_indice_invalido_nunca_descarta(monkeypatch):
-    respostas = iter([ErroLLM("caiu"), {"vagas": [{"i": 99, "aderente": False, "motivo": "x"}, {"i": "a", "aderente": False}]}])
+    respostas = iter([ClaudeError("caiu"), {"vagas": [{"i": 99, "aderente": False, "motivo": "x"}, {"i": "a", "aderente": False}]}])
 
     def falso(prompt, schema, **kw):
         item = next(respostas)
