@@ -217,6 +217,12 @@ export async function answerInterview(prev: InterviewReturn, fd: FormData): Prom
   };
 }
 
+/** The person's own translation of a line of the profile (PUT /resumes/translations), which the API checks. */
+export async function saveTranslation(source: string, text: string): Promise<Retorno> {
+  const r = await callApi<{ message: string; warning: boolean }>("/resumes/translations", { source, text }, "PUT");
+  return r.erro !== undefined ? { erro: r.erro } : { ok: r.data.message, warning: r.data.warning };
+}
+
 export async function apagarEntrada(id: number) {
   await callApi(`/profiles/entries/${id}`, undefined, "DELETE");
   revalidatePath("/perfil/base");

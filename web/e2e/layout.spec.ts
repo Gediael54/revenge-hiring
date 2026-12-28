@@ -336,6 +336,7 @@ for (const [width, height] of SIZES) {
       "/",
       "/perfil",
       "/perfil/base",
+      "/perfil/traducoes",
       "/adicionar",
       "/sites",
       "/publicacoes",

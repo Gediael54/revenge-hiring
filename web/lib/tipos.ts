@@ -38,6 +38,10 @@ export type Curriculo = {
   idiomas: string[];
 };
 
+/** A line of the profile and its translation (GET /resumes/translations). `text`: null until the robot translates it. */
+export type TranslatedLine = { source: string; field: string; text: string | null; edited: boolean };
+export type Translations = { language: "pt" | "en"; lines: TranslatedLine[] };
+
 export type Vaga = {
   id: number;
   perfil_id: string;
