@@ -3,6 +3,7 @@ from __future__ import annotations
 import logging
 import random
 import time
+from urllib.parse import urlsplit
 
 import requests
 
@@ -44,3 +45,15 @@ def pedir(metodo: str, url: str, *, tentativas: int = 4, espera_base: float = 3.
 def get_json(url: str, **kw):
     r = pedir("GET", url, **kw)
     return r.json() if r is not None else None
+
+
+class SourceDown(RuntimeError):
+    """A source did not answer: reported as an error of the source, not as "0 jobs"."""
+
+
+def require_json(url: str, **kw):
+    """get_json for a source that is one single API: no answer raises SourceDown."""
+    data = get_json(url, **kw)
+    if data is None:
+        raise SourceDown(f"sem resposta de {urlsplit(url).netloc}")
+    return data
