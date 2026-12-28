@@ -219,11 +219,13 @@ class OneJob(BaseModel):
 
 @router.get("/{job_id}")
 def get_job(job_id: int, db: UserDatabase, labeler: CurrentLabeler) -> OneJob:
-    """One job with all its columns and its labels (the job page)."""
+    """One job with all its columns and its labels (the job page); its resumes with every field filled."""
     rows = db.select("vagas", {"select": "*", "id": f"eq.{job_id}", "limit": "1"})
     if not rows:
         raise HTTPException(status.HTTP_404_NOT_FOUND, NOT_FOUND)
-    return OneJob(job={**rows[0], **labeler.labels(rows[0])})
+    job = rows[0]
+    resumes = {c: complete(job[c]) if job.get(c) else None for c in ("curriculo", "curriculo_editado")}
+    return OneJob(job={**job, **resumes, **labeler.labels(job)})
 
 
 class JobChanges(BaseModel):
@@ -235,7 +237,10 @@ class JobChanges(BaseModel):
 
 
 class Saved(BaseModel):
+    """``resume``: the edited resume as it was stored, when one was sent."""
+
     message: str
+    resume: dict[str, Any] | None = None
 
 
 NOT_FOUND = "Vaga não encontrada."
@@ -246,7 +251,7 @@ def _notes_limit(db: Database) -> int:
     return int(rows[0]["value"])
 
 
-@router.patch("/{job_id}")
+@router.patch("/{job_id}", response_model_exclude_none=True)
 def change_job(job_id: int, body: JobChanges, db: UserDatabase) -> Saved:
     """Saves the status (the database's check says which are valid), the notes (cut at ``max_notes_chars``)
     or the edited resume (every field present, empty items dropped)."""
@@ -272,4 +277,4 @@ def change_job(job_id: int, body: JobChanges, db: UserDatabase) -> Saved:
         raise
     if not rows:
         raise HTTPException(status.HTTP_404_NOT_FOUND, NOT_FOUND)
-    return Saved(message=" ".join(messages))
+    return Saved(message=" ".join(messages), resume=values.get("curriculo_editado"))

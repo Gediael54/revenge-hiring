@@ -12,18 +12,19 @@ export const STATUS = [
 ] as const;
 export type Status = (typeof STATUS)[number];
 
-export type Contato = { texto: string; url?: string };
+export type Contato = { texto: string; url: string };
 export type Competencia = { categoria: string; itens: string };
 export type Experiencia = {
   cargo: string;
   empresa: string;
   periodo: string;
-  local?: string;
+  local: string;
   topicos: string[];
 };
 export type Projeto = { nome: string; descricao: string };
-export type Formacao = { curso: string; instituicao: string; periodo?: string };
+export type Formacao = { curso: string; instituicao: string; periodo: string };
 
+/** A resume as the API answers it: every field filled (api/app/modules/resumes, `complete`). */
 export type Curriculo = {
   nome: string;
   subtitulo: string;
@@ -31,17 +32,10 @@ export type Curriculo = {
   resumo: string;
   competencias: Competencia[];
   experiencias: Experiencia[];
-  projetos?: Projeto[];
+  projetos: Projeto[];
   formacao: Formacao[];
-  certificacoes?: string[];
-  idiomas?: string[];
-};
-
-/** A resume after `normalizar`: every optional field filled in, so editors never need a fallback. */
-export type CompleteResume = Required<Omit<Curriculo, "contatos" | "experiencias" | "formacao">> & {
-  contatos: Required<Contato>[];
-  experiencias: Required<Experiencia>[];
-  formacao: Required<Formacao>[];
+  certificacoes: string[];
+  idiomas: string[];
 };
 
 export type Vaga = {

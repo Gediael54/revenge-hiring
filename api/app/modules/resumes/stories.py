@@ -327,8 +327,23 @@ def build_resume_from_stories(
     }
 
 
-def complete(c: Mapping[str, Any]) -> dict[str, Any]:
-    """Every field of the ``Curriculo`` shape filled (the site's normalizar in lib/curriculo.ts)."""
+# "[PREENCHER]", "[Cargo não informado]": what a profile marks as missing never reaches a resume
+PLACEHOLDER = re.compile(r"\s*\[[^\]]*(?:preencher|n[ãa]o informad)[^\]]*\]", re.IGNORECASE)
+
+
+def _without_placeholders(value: Any) -> Any:  # noqa: ANN401 - any part of a resume
+    if isinstance(value, str):
+        return PLACEHOLDER.sub("", value).strip() if PLACEHOLDER.search(value) else value
+    if isinstance(value, Mapping):
+        return {k: _without_placeholders(v) for k, v in value.items()}
+    if isinstance(value, list):
+        return [_without_placeholders(v) for v in value]
+    return value
+
+
+def complete(resume: Mapping[str, Any]) -> dict[str, Any]:
+    """A stored or edited resume as the site shows it: every field filled, no placeholder."""
+    c = _without_placeholders(resume)
     return {
         "nome": c.get("nome") or "",
         "subtitulo": c.get("subtitulo") or "",
@@ -368,7 +383,7 @@ def complete(c: Mapping[str, Any]) -> dict[str, Any]:
 
 
 def drop_empty(c: dict[str, Any]) -> dict[str, Any]:
-    """Without empty items (the site's limpar in lib/curriculo.ts), as a resume is saved."""
+    """Without empty items, as a resume is saved."""
 
     def full(s: str | None) -> bool:
         return bool(s and s.strip())

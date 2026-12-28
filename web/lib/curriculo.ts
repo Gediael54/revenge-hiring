@@ -1,4 +1,4 @@
-import type { CompleteResume, Curriculo } from "./tipos";
+import type { Curriculo } from "./tipos";
 
 export const TITULOS = {
   pt: {
@@ -21,32 +21,6 @@ export const TITULOS = {
   },
 } as const;
 
-/** Garante todas as listas presentes: o JSON do robô pode vir sem campos opcionais. */
-export function normalizar(c: Partial<Curriculo> | null | undefined): CompleteResume {
-  return {
-    nome: c?.nome ?? "",
-    subtitulo: c?.subtitulo ?? "",
-    contatos: (c?.contatos ?? []).map((x) => ({ texto: x.texto ?? "", url: x.url ?? "" })),
-    resumo: c?.resumo ?? "",
-    competencias: (c?.competencias ?? []).map((x) => ({ categoria: x.categoria ?? "", itens: x.itens ?? "" })),
-    experiencias: (c?.experiencias ?? []).map((x) => ({
-      cargo: x.cargo ?? "",
-      empresa: x.empresa ?? "",
-      periodo: x.periodo ?? "",
-      local: x.local ?? "",
-      topicos: [...(x.topicos ?? [])],
-    })),
-    projetos: (c?.projetos ?? []).map((x) => ({ nome: x.nome ?? "", descricao: x.descricao ?? "" })),
-    formacao: (c?.formacao ?? []).map((x) => ({
-      curso: x.curso ?? "",
-      instituicao: x.instituicao ?? "",
-      periodo: x.periodo ?? "",
-    })),
-    certificacoes: [...(c?.certificacoes ?? [])],
-    idiomas: [...(c?.idiomas ?? [])],
-  };
-}
-
 /** Characters the standard PDF font (Helvetica, WinAnsi) lacks, mapped to ones it has. */
 const PDF_SAFE: [RegExp, string][] = [
   [/[→⇒➜➔]/g, "->"],
@@ -57,11 +31,8 @@ const PDF_SAFE: [RegExp, string][] = [
   [/[\u2009\u202f]/g, " "],
 ];
 
-/** Placeholders that must never reach the resume (e.g. "[Cargo não informado]", "[PREENCHER]"). */
-const PLACEHOLDER = /\[[^\]]*(preencher|não informad|nao informad)[^\]]*\]/gi;
-
 export function pdfText(text: string): string {
-  let out = text.replace(PLACEHOLDER, "").replace(/\s{2,}/g, " ").trim();
+  let out = text.replace(/\s{2,}/g, " ").trim();
   for (const [re, to] of PDF_SAFE) out = out.replace(re, to);
   return out;
 }
@@ -73,9 +44,9 @@ export function pdfSafe(c: Curriculo): Curriculo {
   return walk(c) as Curriculo;
 }
 
-/** Remove itens vazios antes de gerar o PDF ou salvar (o editor deixa linhas em branco). */
-export function limpar(c: Curriculo): Curriculo {
-  const cheio = (s?: string) => Boolean(s && s.trim());
+/** What the PDF draws: the editor has blank lines while the person types. What is saved is the API's to clean. */
+export function filled(c: Curriculo): Curriculo {
+  const cheio = (s: string) => Boolean(s.trim());
   return {
     ...c,
     contatos: c.contatos.filter((x) => cheio(x.texto)),
@@ -83,10 +54,10 @@ export function limpar(c: Curriculo): Curriculo {
     experiencias: c.experiencias
       .filter((x) => cheio(x.cargo) || cheio(x.empresa))
       .map((x) => ({ ...x, topicos: x.topicos.filter(cheio) })),
-    projetos: (c.projetos ?? []).filter((x) => cheio(x.nome)),
+    projetos: c.projetos.filter((x) => cheio(x.nome)),
     formacao: c.formacao.filter((x) => cheio(x.curso)),
-    certificacoes: (c.certificacoes ?? []).filter(cheio),
-    idiomas: (c.idiomas ?? []).filter(cheio),
+    certificacoes: c.certificacoes.filter(cheio),
+    idiomas: c.idiomas.filter(cheio),
   };
 }
 

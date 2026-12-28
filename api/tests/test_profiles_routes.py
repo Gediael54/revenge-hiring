@@ -222,3 +222,19 @@ def test_the_database_runs_as_the_signed_in_user(api: TestClient, wire: FakePost
         api.get("/profiles/interview", params={"scope": "base"}, headers={"Authorization": ""}).status_code
         == 401
     )
+
+
+def test_the_texts_sent_are_listed_newest_first_and_deleted_one_by_one(
+    api: TestClient, db_tables: dict[str, Any]
+) -> None:
+    db_tables["entradas_perfil"] = [
+        {"id": i, "perfil_id": "p1", "texto": f"t{i}", "relatorio": {}, "criado_em": f"2026-12-{i:02}"}
+        for i in range(1, 32)
+    ]
+    entries = api.get("/profiles/entries").json()["entries"]
+    assert [e["id"] for e in entries] == list(range(31, 1, -1))
+    r = api.delete("/profiles/entries/31")
+    assert (r.status_code, r.json()) == (200, {"message": "Texto apagado."})
+    assert len(db_tables["entradas_perfil"]) == 30
+    r = api.delete("/profiles/entries/31")  # gone, or another person's (RLS deletes nothing)
+    assert (r.status_code, r.json()) == (404, {"detail": "Texto não encontrado."})

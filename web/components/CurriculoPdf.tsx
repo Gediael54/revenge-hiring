@@ -1,5 +1,5 @@
 import { Document, Link, Page, StyleSheet, Text, View } from "@react-pdf/renderer";
-import { limpar, pdfSafe, TITULOS } from "@/lib/curriculo";
+import { filled, pdfSafe, TITULOS } from "@/lib/curriculo";
 import type { Curriculo } from "@/lib/tipos";
 
 // Coluna única, Helvetica, corpo 10.5pt: legível e compatível com ATS (texto selecionável, sem tabela nem imagem).
@@ -102,10 +102,10 @@ export default function CurriculoPdf({ cv, idioma, densidade = 0 }: { cv: Curric
           </View>
         )}
 
-        {(cv.projetos ?? []).length > 0 && (
+        {cv.projetos.length > 0 && (
           <View>
             <Text style={[s.secao, { marginTop: d.sectionTop }]}>{t.projetos}</Text>
-            {cv.projetos!.map((p, i) => (
+            {cv.projetos.map((p, i) => (
               <Text key={i}>
                 <Text style={s.negrito}>{p.nome}: </Text>
                 {p.descricao}
@@ -126,17 +126,17 @@ export default function CurriculoPdf({ cv, idioma, densidade = 0 }: { cv: Curric
           </View>
         )}
 
-        {(cv.certificacoes ?? []).length > 0 && (
+        {cv.certificacoes.length > 0 && (
           <View wrap={false}>
             <Text style={[s.secao, { marginTop: d.sectionTop }]}>{t.certificacoes}</Text>
-            <Topicos itens={cv.certificacoes!} />
+            <Topicos itens={cv.certificacoes} />
           </View>
         )}
 
-        {(cv.idiomas ?? []).length > 0 && (
+        {cv.idiomas.length > 0 && (
           <View wrap={false}>
             <Text style={[s.secao, { marginTop: d.sectionTop }]}>{t.idiomas}</Text>
-            <Topicos itens={cv.idiomas!} />
+            <Topicos itens={cv.idiomas} />
           </View>
         )}
       </Page>
@@ -157,7 +157,7 @@ export function shorten(cv: Curriculo, step: number): Curriculo {
     ...cv,
     experiencias: cv.experiencias.map((e) => ({ ...e, topicos: e.topicos.slice(0, maxBullets) })),
     projetos: step >= 3 ? [] : cv.projetos,
-    certificacoes: step >= 4 ? (cv.certificacoes ?? []).slice(0, 2) : cv.certificacoes,
+    certificacoes: step >= 4 ? cv.certificacoes.slice(0, 2) : cv.certificacoes,
   };
 }
 
@@ -171,7 +171,7 @@ async function render(cv: Curriculo, idioma: "pt" | "en", densidade: 0 | 1 | 2):
  * the least relevant content (bullets are already ordered by relevance to the job) until it fits.
  */
 export async function gerarPdf(cv: Curriculo, idioma: "pt" | "en"): Promise<Blob> {
-  const base = limpar(pdfSafe(cv)); // safe glyphs, no placeholders, no empty items
+  const base = filled(pdfSafe(cv)); // safe glyphs, no empty items
   let last: Blob | null = null;
   for (const densidade of [0, 1, 2] as const) {
     last = await render(base, idioma, densidade);

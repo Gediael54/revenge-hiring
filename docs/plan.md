@@ -286,8 +286,10 @@ Built on branch `feature/posts-engine` (2026-12-16), details in `docs/posts.md`;
          (`collection`), GET, POST and DELETE; both screens read and write through them. The words that say a page
          lists jobs are the table `career_page_signs`; the guard against internal addresses now also checks what
          the host resolves to and every redirect. `lib/careerSites.ts`, `formulario.ts`, `github.ts` deleted
-   - [ ] Still in the site: the resume editor's cleanup (`lib/curriculo.ts`); deleting an entry of Minha base
-         (`apagarEntrada`)
+   - [x] The resume and Minha base's texts (2026-12-28): `GET /jobs/{id}` answers the resumes with every field filled
+         and no placeholder ("[PREENCHER]"), `PATCH /jobs/{id}` answers the resume as it was stored;
+         `GET /profiles/entries` and `DELETE /profiles/entries/{id}`. `normalizar` and the placeholder rule deleted from
+         `lib/curriculo.ts`, which keeps how the PDF is drawn (titles, glyphs, blank lines left out while typing)
    - [x] Filtering, sorting, counting and paging the list in the API (2026-12-23): `GET /jobs` takes the search, the
          filters, the order and `limit`, and answers the first 50 jobs, the total, the jobs of each status and every
          filter's options with their counts (`jobs/filters.py`, `jobs/search.py`; same answers as the site's old

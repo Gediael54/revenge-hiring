@@ -1,10 +1,10 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import type { Retorno } from "@/app/acoes";
-import { limpar, normalizar } from "@/lib/curriculo";
+import type { ResumeSaved } from "@/app/acoes";
+import { filled } from "@/lib/curriculo";
 import type { Curriculo } from "@/lib/tipos";
 
-const salvarCurriculo = vi.fn<(id: number, cv: Curriculo | null) => Promise<Retorno>>(async () => ({ ok: "Currículo salvo." }));
+const salvarCurriculo = vi.fn<(id: number, cv: Curriculo | null) => Promise<ResumeSaved>>(async (_, cv) => ({ ok: "Currículo salvo.", resume: cv ? filled(cv) : undefined }));
 const gerarPdf = vi.fn<(cv: Curriculo, idioma: string) => Promise<Blob>>(async () => new Blob(["pdf"]));
 vi.mock("@/app/acoes", () => ({ salvarCurriculo: (id: number, cv: Curriculo | null) => salvarCurriculo(id, cv) }));
 vi.mock("@/components/CurriculoPdf", () => ({ gerarPdf: (cv: Curriculo, idioma: string) => gerarPdf(cv, idioma) }));
@@ -97,7 +97,7 @@ describe("EditorCurriculo", () => {
     expect(screen.getByText("alterações não salvas")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Restaurar original" })).toBeTruthy();
 
-    let finish!: (r: Retorno) => void;
+    let finish!: (r: ResumeSaved) => void;
     salvarCurriculo.mockImplementationOnce(() => new Promise((r) => (finish = r)));
     fireEvent.click(saveButton());
     await settle();
@@ -259,7 +259,7 @@ describe("EditorCurriculo", () => {
     fireEvent.click(saveButton());
     await settle();
     // what the database gives back: the saved resume, cleaned, with keys in another order (jsonb)
-    const saved = limpar(normalizar(salvarCurriculo.mock.lastCall![1]!));
+    const saved = filled(salvarCurriculo.mock.lastCall![1]!);
     const reordered = Object.fromEntries(Object.entries(saved).reverse()) as Curriculo;
     rerender(<EditorCurriculo vaga={{ ...vaga, curriculo_editado: reordered }} />);
     expect(screen.getByRole("status").textContent).toContain("Currículo salvo.");
@@ -277,5 +277,21 @@ describe("EditorCurriculo", () => {
     rerender(<EditorCurriculo vaga={vaga} />);
     expect((screen.getByLabelText("Resumo profissional") as HTMLTextAreaElement).value).toBe("Resumo do robô");
     expect(screen.queryByText("editado por você")).toBeNull();
+  });
+
+  it("keeps what is on screen when the page arrives before the save's answer", async () => {
+    let finish!: (r: ResumeSaved) => void;
+    salvarCurriculo.mockImplementationOnce(() => new Promise((r) => (finish = r)));
+    const { rerender } = render(<EditorCurriculo vaga={vaga} />);
+    fireEvent.click(within(section("Projetos")).getByRole("button", { name: "+ Adicionar" }));
+    type(screen.getByLabelText("Resumo profissional"), "Resumo meu");
+    fireEvent.click(saveButton());
+    await settle();
+    const stored = filled(salvarCurriculo.mock.lastCall![1]!); // without the blank project
+    rerender(<EditorCurriculo vaga={{ ...vaga, curriculo_editado: stored }} />);
+    await act(async () => finish({ ok: "Currículo salvo.", resume: stored }));
+    expect(screen.getByRole("status").textContent).toContain("Currículo salvo.");
+    expect((screen.getByLabelText("Resumo profissional") as HTMLTextAreaElement).value).toBe("Resumo meu");
+    expect(within(section("Projetos")).getAllByLabelText("Projeto")).toHaveLength(3); // still there to be filled
   });
 });

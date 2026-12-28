@@ -147,6 +147,24 @@ def organize_raw_text(body: RawText, user: CurrentUser, db: UserDatabase) -> Raw
     return RawTextResult(report=stored)
 
 
+class Entries(BaseModel):
+    entries: list[dict[str, Any]]
+
+
+@router.get("/entries")
+def list_entries(user: CurrentUser, db: UserDatabase) -> Entries:
+    """The texts already sent to Minha base, newest first."""
+    return Entries(entries=store.load_entries(db))
+
+
+@router.delete("/entries/{entry_id}")
+def delete_entry(entry_id: int, user: CurrentUser, db: UserDatabase) -> Saved:
+    """Deletes the kept text; what it added to the profile stays."""
+    if not store.delete_entry(db, entry_id):
+        raise _say("Texto não encontrado.", status.HTTP_404_NOT_FOUND)
+    return Saved(message="Texto apagado.")
+
+
 class Questions(BaseModel):
     questions: list[dict[str, Any]]
     map: list[dict[str, Any]] | None = None

@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
 import { countPages, gerarPdf, shorten } from "@/components/CurriculoPdf";
-import { normalizar } from "@/lib/curriculo";
+import { resume } from "./support/resume";
 
 async function textOf(blob: Blob): Promise<{ pages: number; text: string }> {
   const pdfjs = await import("pdfjs-dist/legacy/build/pdf.mjs");
@@ -18,30 +18,30 @@ async function textOf(blob: Blob): Promise<{ pages: number; text: string }> {
 
 const bullet = (i: number) => `Reduzi o tempo do processo ${i} de 12 h para 11 min com Python, Airflow e PostgreSQL → resultado`;
 const cv = (bullets: number, jobs: number) =>
-  normalizar({
+  resume({
     nome: "Gediael Kallebe",
     subtitulo: "Engenheiro de Software | Backend Python",
-    contatos: [{ texto: "Caruaru, PE" }, { texto: "github.com/Gediael54", url: "https://github.com/Gediael54" }],
+    contatos: [{ texto: "Caruaru, PE", url: "" }, { texto: "github.com/Gediael54", url: "https://github.com/Gediael54" }],
     resumo: "Engenheiro de software backend e de dados com Python, SQL e Linux.",
     competencias: [{ categoria: "Linguagens", itens: "Python, SQL, Go" }],
     experiencias: Array.from({ length: jobs }, (_, j) => ({
-      cargo: j === 0 ? "[Cargo não informado]" : "Desenvolvedor",
+      cargo: "Desenvolvedor",
       empresa: `Empresa ${j}`,
       periodo: "2024 – atual",
+      local: "",
       topicos: Array.from({ length: bullets }, (_, i) => bullet(i)),
     })),
     projetos: [{ nome: "Bot", descricao: "Robô de vagas" }],
-    formacao: [{ curso: "Ciência da Computação", instituicao: "Universidade" }],
+    formacao: [{ curso: "Ciência da Computação", instituicao: "Universidade", periodo: "" }],
     idiomas: ["Português nativo"],
   });
 
 describe("resume PDF", () => {
-  it("is one page, keeps name and subtitle apart, has no placeholder nor unsupported glyph", async () => {
+  it("is one page, keeps name and subtitle apart, has no unsupported glyph", async () => {
     const { pages, text } = await textOf(await gerarPdf(cv(4, 2), "pt"));
     expect(pages).toBe(1);
     expect(text).not.toMatch(/KallebeEngenheiro/);
     expect(text).toMatch(/Gediael Kallebe\s+Engenheiro de Software/);
-    expect(text).not.toContain("[Cargo não informado]");
     expect(text).not.toContain("→");
     expect(text).toContain("->");
   }, 60_000);

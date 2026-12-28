@@ -12,7 +12,7 @@ import type { InterviewReport, MapItem, Pergunta, Question, Relatorio } from "@/
 import { useServerForm } from "@/components/useServerForm";
 import { ehHistoria, linhaXYZ, type PerfilEstruturado } from "@/lib/perfil";
 
-type Entrada = { id: number; texto: string; relatorio: Partial<InterviewReport>; criado_em: string };
+export type Entrada = { id: number; texto: string; relatorio: Partial<InterviewReport>; criado_em: string };
 
 /** "1 história", "2 histórias". */
 const n = (q: number, um: string, varios: string) => `${q} ${q === 1 ? um : varios}`;

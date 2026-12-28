@@ -183,6 +183,27 @@ def test_one_job_with_its_labels(api: TestClient) -> None:
     assert (r.status_code, r.json()) == (404, {"detail": "Vaga não encontrada."})
 
 
+def test_the_resumes_come_complete_and_without_placeholders(
+    api: TestClient, db_tables: dict[str, Any]
+) -> None:
+    job = db_tables["vagas"][0]
+    job["curriculo"] = {
+        "nome": "Ana",
+        "contatos": [{"texto": "Recife"}],
+        "experiencias": [{"cargo": "[Cargo não informado]", "topicos": ["Dev [PREENCHER] Sênior", "[a] b"]}],
+        "certificacoes": None,
+    }
+    job["curriculo_editado"] = None
+    got = api.get("/jobs/7").json()["job"]
+    assert got["curriculo_editado"] is None
+    resume = got["curriculo"]
+    assert resume["contatos"] == [{"texto": "Recife", "url": ""}]
+    assert resume["experiencias"] == [
+        {"cargo": "", "empresa": "", "periodo": "", "local": "", "topicos": ["Dev Sênior", "[a] b"]}
+    ]
+    assert (resume["resumo"], resume["certificacoes"], resume["idiomas"]) == ("", [], [])
+
+
 def test_track_options_without_a_fallback() -> None:
     tracks: list[dict[str, Any]] = [
         {"id": "a", "label": "A", "is_fallback": False},
@@ -212,8 +233,9 @@ def test_the_edited_resume_is_saved_complete_without_empty_items(
     api: TestClient, db_tables: dict[str, Any]
 ) -> None:
     resume = {"nome": "Ana", "contatos": [{"texto": "ana@x"}, {"texto": " "}], "certificacoes": ["AWS", ""]}
-    assert api.patch("/jobs/7", json={"resume": resume}).json() == {"message": "Currículo salvo."}
+    answer = api.patch("/jobs/7", json={"resume": resume}).json()
     saved = db_tables["vagas"][0]["curriculo_editado"]
+    assert answer == {"message": "Currículo salvo.", "resume": saved}
     assert (saved["nome"], saved["contatos"], saved["certificacoes"]) == (
         "Ana",
         [{"texto": "ana@x", "url": ""}],
