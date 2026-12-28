@@ -12,7 +12,7 @@ from dataclasses import dataclass, field
 
 import requests
 
-from ..modelos import PORTAL_DIRETO, Vaga
+from app.modules.collection.sources.job_ad import DIRECT, JobAd
 from ..perfis import Perfil
 from app.modules.rules import Catalog, active_catalog
 from app.modules.matching import MatchDecision, MatchSettings
@@ -60,15 +60,15 @@ class ProfileReport:
         return round(100 * self.agree / self.total) if self.total else 100
 
 
-def job_from_row(row: dict) -> Vaga:
+def job_from_row(row: dict) -> JobAd:
     """A stored job (table vagas) as the engine reads a job from a source."""
     lines = [f"{c}: {row[c]}" for c in _TEXT_COLUMNS if row.get(c)]
     modality = row.get("tipo") or ""
     if modality:
         lines.insert(0, f"Modelo de trabalho: {modality}")
-    return Vaga(row.get("origem") or "", row.get("tipo_fonte") or PORTAL_DIRETO, row.get("titulo") or "",
-                row.get("empresa") or "", row.get("url") or "", localizacao=row.get("localizacao") or "",
-                modalidade=modality, descricao="\n".join(lines))
+    return JobAd(row.get("origem") or "", row.get("tipo_fonte") or DIRECT, row.get("titulo") or "",
+                row.get("empresa") or "", row.get("url") or "", location=row.get("localizacao") or "",
+                work_mode=modality, description="\n".join(lines))
 
 
 def claude_decided(row: dict) -> bool:

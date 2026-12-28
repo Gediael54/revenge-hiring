@@ -125,7 +125,7 @@ PREF = {"cargos": "Engenheiro de Dados", "nao_quero": "Vendas", "modalidades": [
 
 
 def test_montar_prompt_descricao_curta_pede_webfetch():
-    v = vaga(descricao="  curta  ", extra={"prazo": "20/12", "senioridade": "Pleno", "linkedin_id": "9", "contrato": ""})
+    v = vaga(description="  curta  ", extra={"prazo": "20/12", "senioridade": "Pleno", "linkedin_id": "9", "contrato": ""})
     p = enr.montar_prompt(v, "MEU PERFIL", PREF)
     assert "MEU PERFIL" in p
     assert f"abra {v.url} com WebFetch" in p
@@ -141,7 +141,7 @@ def test_montar_prompt_descricao_curta_pede_webfetch():
 
 
 def test_montar_prompt_descricao_longa_e_sem_preferencias():
-    v = vaga(descricao="a" * 600)
+    v = vaga(description="a" * 600)
     p = enr.montar_prompt(v, "perfil", {})
     assert "WebFetch" not in p.split("# O que fazer")[0]
     assert "Modalidade aceita (eliminatório): qualquer" in p
@@ -149,7 +149,7 @@ def test_montar_prompt_descricao_longa_e_sem_preferencias():
 
 
 def test_montar_prompt_sem_descricao():
-    assert "(sem descrição)" in enr.montar_prompt(vaga(descricao=""), "perfil", {})
+    assert "(sem descrição)" in enr.montar_prompt(vaga(description=""), "perfil", {})
 
 
 @pytest.mark.parametrize("descricao, ferramentas", [("curta", ["WebFetch"]), ("x" * 600, None)])
@@ -161,7 +161,7 @@ def test_enriquecer_libera_webfetch_so_quando_a_descricao_e_curta(monkeypatch, d
         return {"aderente": True}
 
     monkeypatch.setattr(enr, "claude_json", falso_claude_json)
-    v = vaga(descricao=descricao)
+    v = vaga(description=descricao)
     e = enr.enriquecer(v, "perfil")
     assert e.vaga is v and e.dados == {"aderente": True}
     assert recebido["ferramentas"] == ferramentas

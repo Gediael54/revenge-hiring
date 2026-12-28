@@ -21,7 +21,7 @@ from dataclasses import dataclass, field, fields, replace
 from datetime import date, datetime, time, timedelta, timezone
 from typing import Callable, Iterable, Mapping
 
-from .modelos import Vaga, data_iso
+from app.modules.collection.sources.job_ad import JobAd, iso_date
 
 log = logging.getLogger(__name__)
 
@@ -73,9 +73,9 @@ def page_key(page: dict) -> str:
     return PAGE_PREFIX + page["url"]
 
 
-def page_of(v: Vaga, pages: list[dict]) -> dict | None:
+def page_of(v: JobAd, pages: list[dict]) -> dict | None:
     """The configured career page a job read by Claude came from: by the company in "Página de Carreiras - X"."""
-    name = v.fonte.rsplit(" - ", 1)[-1].casefold().strip()
+    name = v.source.rsplit(" - ", 1)[-1].casefold().strip()
     if not name:
         return None
     for p in pages:
@@ -85,7 +85,7 @@ def page_of(v: Vaga, pages: list[dict]) -> dict | None:
     return None
 
 
-def page_results(pages: list[dict], jobs: list[Vaga], errors: Mapping[str, str]) -> dict[str, SourceResult]:
+def page_results(pages: list[dict], jobs: list[JobAd], errors: Mapping[str, str]) -> dict[str, SourceResult]:
     """One result per career page; tags each job with its page (jobs of no known page keep the family)."""
     results = {page_key(p): SourceResult(f"Página de carreira {p.get('empresa') or p['url']}",
                                          error=errors.get(p["url"])) for p in pages}
@@ -97,7 +97,7 @@ def page_results(pages: list[dict], jobs: list[Vaga], errors: Mapping[str, str])
     return results
 
 
-def source_of(v: Vaga) -> str:
+def source_of(v: JobAd) -> str:
     return v.extra.get(SOURCE, "")
 
 
@@ -118,7 +118,7 @@ def _published(d: datetime) -> datetime:
 
 
 def _history_time(row: dict) -> datetime:
-    return _aware(data_iso(row["run_started_at"]))
+    return _aware(iso_date(row["run_started_at"]))
 
 
 def last_success(history: list[dict]) -> dict[str, datetime]:
@@ -149,13 +149,13 @@ class Window:
     since_by_source: Mapping[str, datetime] = field(default_factory=dict)
     undated_keep: frozenset[str] | None = None  # None: jobs without a date pass (no sightings to compare with)
 
-    def since(self, v: Vaga) -> datetime:
+    def since(self, v: JobAd) -> datetime:
         return self.since_by_source.get(source_of(v), self.default_since)
 
-    def allows(self, v: Vaga) -> bool:
-        if v.publicada_em:
-            return _published(v.publicada_em) >= self.since(v)
-        return self.undated_keep is None or v.chave_url in self.undated_keep
+    def allows(self, v: JobAd) -> bool:
+        if v.published_at:
+            return _published(v.published_at) >= self.since(v)
+        return self.undated_keep is None or v.url_key in self.undated_keep
 
     @property
     def earliest(self) -> datetime:
@@ -168,18 +168,18 @@ def plan_window(now: datetime, history: list[dict], sources: Iterable[str], s: S
                   since_by_source={k: source_since(now, last.get(k), s) for k in sources})
 
 
-def sighting_rows(jobs: list[Vaga], known: set[str]) -> list[dict]:
+def sighting_rows(jobs: list[JobAd], known: set[str]) -> list[dict]:
     """job_sightings rows for the jobs without a date; backlog = the source was never read before."""
     rows: dict[str, dict] = {}
     for v in jobs:
-        if v.publicada_em or not v.url:
+        if v.published_at or not v.url:
             continue
         src = source_of(v)
-        rows.setdefault(v.chave_url, {"chave_url": v.chave_url, "source": src, "backlog": src not in known})
+        rows.setdefault(v.url_key, {"chave_url": v.url_key, "source": src, "backlog": src not in known})
     return list(rows.values())
 
 
-def undated_keep(window: Window, jobs: list[Vaga], recent: Mapping[str, datetime],
+def undated_keep(window: Window, jobs: list[JobAd], recent: Mapping[str, datetime],
                  inserted: Mapping[str, bool]) -> frozenset[str]:
     """Jobs without a date that are new: first seen now (not backlog) or first seen inside the source's window.
 
@@ -187,9 +187,9 @@ def undated_keep(window: Window, jobs: list[Vaga], recent: Mapping[str, datetime
     inserted: {chave_url: backlog} of the sightings this run recorded for the first time."""
     keep = set()
     for v in jobs:
-        if v.publicada_em or not v.url:
+        if v.published_at or not v.url:
             continue
-        k = v.chave_url
+        k = v.url_key
         if k in inserted:
             if not inserted[k]:
                 keep.add(k)
@@ -198,7 +198,7 @@ def undated_keep(window: Window, jobs: list[Vaga], recent: Mapping[str, datetime
     return frozenset(keep)
 
 
-def daily_window(banco, jobs: list[Vaga], sources: Iterable[str], now: datetime,
+def daily_window(banco, jobs: list[JobAd], sources: Iterable[str], now: datetime,
                  s: Settings) -> tuple[Window, list[dict]]:
     """The run's window from the sources' history, with the undated jobs resolved against job_sightings."""
     history = banco.source_history(now - timedelta(days=s.history_days))
@@ -299,22 +299,22 @@ def pick_sites(sites: list[dict], n: int, day: date) -> list[dict]:
     return [ordered[(start + i) % len(ordered)] for i in range(min(n, len(ordered)))]
 
 
-def pick_jobs(shown: list[Vaga], n: int, eligible: Callable[[Vaga], bool]) -> list[Vaga]:
+def pick_jobs(shown: list[JobAd], n: int, eligible: Callable[[JobAd], bool]) -> list[JobAd]:
     """n jobs the robot should have: eligible ones, in a fixed order given by a hash of their link."""
-    by_key = {v.chave_url: v for v in shown if v.url and eligible(v)}
+    by_key = {v.url_key: v for v in shown if v.url and eligible(v)}
     return [by_key[k] for k in sorted(by_key, key=_rank)[:n]]
 
 
-def compare(site: dict, shown: list[Vaga], arrived: tuple[set[str], set[str]], n: int,
-            eligible: Callable[[Vaga], bool]) -> SampleResult:
+def compare(site: dict, shown: list[JobAd], arrived: tuple[set[str], set[str]], n: int,
+            eligible: Callable[[JobAd], bool]) -> SampleResult:
     """arrived = (link keys, company|title keys) of the jobs collected in this run or already stored."""
     sample = pick_jobs(shown, n, eligible)
-    missing = tuple(v.url for v in sample if v.chave_url not in arrived[0] and v.chave_titulo not in arrived[1])
+    missing = tuple(v.url for v in sample if v.url_key not in arrived[0] and v.title_key not in arrived[1])
     return SampleResult(site["url"], site.get("empresa", ""), tuple(v.url for v in sample), missing)
 
 
-def sample_check(sites: list[dict], read: Callable[[dict], list[Vaga]], arrived: tuple[set[str], set[str]],
-                 eligible: Callable[[Vaga], bool], s: Settings, day: date) -> list[SampleResult]:
+def sample_check(sites: list[dict], read: Callable[[dict], list[JobAd]], arrived: tuple[set[str], set[str]],
+                 eligible: Callable[[JobAd], bool], s: Settings, day: date) -> list[SampleResult]:
     """Reads the day's sites again (network in the real run: `read` is health.list_jobs) and compares."""
     out = []
     for site in pick_sites(sites, s.sample_sites_per_run, day):

@@ -16,7 +16,7 @@ TODAY = date(2026, 12, 15)
 
 
 def _job(title, description, empresa="Acme"):
-    return vaga(title, empresa=empresa, descricao=description)
+    return vaga(title, company=empresa, description=description)
 
 
 def _fields(job):
@@ -213,11 +213,11 @@ def test_generic_term_keeps_its_version_and_relevant_categories_fill_up():
 def test_competencies_never_add_a_version_the_profile_lacks():
     from vagas.engines import resume as r
     from vagas.engines.resume import build_resume
-    from vagas.modelos import PLATAFORMA, Vaga
+    from app.modules.collection.sources.job_ad import JobAd, PLATFORM
 
     profile = {"contatos": {"nome": "A"}, "resumo": "", "skills": [{"categoria": "Linguagens", "itens": "Java, Python"}],
                "experiencias": [], "formacao": [], "certificacoes": [], "idiomas": [], "projetos": []}
-    job = Vaga("Gupy", PLATAFORMA, "Desenvolvedor Java", "X", "https://x", descricao="Requisitos: Java 17, Python, Spring Boot.")
+    job = JobAd("Gupy", PLATFORM, "Desenvolvedor Java", "X", "https://x", description="Requisitos: Java 17, Python, Spring Boot.")
     cv = build_resume(profile, job, {"idioma": "pt", "titulo": "Desenvolvedor Java"})
     items = " ".join(c["itens"] for c in cv["competencias"])
     assert "Java 17" not in items and "Java" in items and "Spring" not in items

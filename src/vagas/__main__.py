@@ -25,10 +25,11 @@ from app.modules.jobs import Labeler
 from . import catalogo_sites, collection, curriculo_pdf, health
 from . import engines
 from .enriquecer import RAIZ, VagaEnriquecida, enriquecer, write_parts
-from .fontes import ats, corporativos, gupy, inhire, linkedin, solides, web
+from .fontes import web
 from . import llm, translations, triagem
 from .llm import ErroLLM
-from .modelos import Vaga
+from app.modules.collection.sources import ats, companies, gupy, inhire, linkedin, solides
+from app.modules.collection.sources.job_ad import JobAd
 from .perfis import Perfil, juntar_areas, juntar_termos
 
 log = logging.getLogger("vagas")
@@ -56,7 +57,7 @@ def match_threshold(cfg: dict) -> int:
     return int((cfg.get("engines") or {}).get("match_threshold", engines.DEFAULT_THRESHOLD))
 
 
-def enrich_job(p: Perfil, v: Vaga, ai: dict | None = None, match: engines.MatchSettings | None = None,
+def enrich_job(p: Perfil, v: JobAd, ai: dict | None = None, match: engines.MatchSettings | None = None,
                manual: bool = False) -> VagaEnriquecida:
     """One job for one profile, with Claude or the deterministic engines per step (see docs/engines.md), plus the
     deterministic 'competencias_vaga' (asked skills, have/missing) on every path."""
@@ -76,7 +77,7 @@ def _engine_decides(e: VagaEnriquecida, p: Perfil, match: engines.MatchSettings)
     e.dados.update(aderente=d.is_match, motivo=d.reason, match_rule=d.rule, match_score=d.score)
 
 
-def _enrich_job(p: Perfil, v: Vaga, ai: dict, match: engines.MatchSettings, manual: bool) -> VagaEnriquecida:
+def _enrich_job(p: Perfil, v: JobAd, ai: dict, match: engines.MatchSettings, manual: bool) -> VagaEnriquecida:
     """Profiles the engines cannot read (neither "Meu Perfil" nor its text) always take the full Claude path."""
     deterministic = {key for part, key in _PART_KEYS.items() if not ai[part]}
     if ai["enrichment"] and not deterministic:
@@ -106,33 +107,33 @@ def _enrich_job(p: Perfil, v: Vaga, ai: dict, match: engines.MatchSettings, manu
 
 
 def coletar(cfg: dict, fontes: set[str] | None, perfis: list[Perfil],
-            report: dict[str, collection.SourceResult] | None = None) -> list[Vaga]:
-    """Runs the chosen sources in parallel. Each job is tagged with its source (Vaga.extra["_source"]); `report`
+            report: dict[str, collection.SourceResult] | None = None) -> list[JobAd]:
+    """Runs the chosen sources in parallel. Each job is tagged with its source (JobAd.extra["_source"]); `report`
     receives one result per configured source (and per career page): how many jobs came back, or the error."""
     paginas = cfg.get("paginas_carreira", [])
     erros_paginas: dict[str, str] = {}
     tarefas = {
-        "linkedin": lambda: linkedin.coletar(cfg.get("linkedin", {})),
-        "gupy": lambda: gupy.coletar(cfg.get("gupy", {})) + gupy.coletar_empresas(cfg.get("gupy", {}).get("empresas", [])),
+        "linkedin": lambda: linkedin.collect(cfg.get("linkedin", {})),
+        "gupy": lambda: gupy.collect(cfg.get("gupy", {})) + gupy.collect_companies(cfg.get("gupy", {}).get("empresas", [])),
         "greenhouse": lambda: ats.greenhouse(cfg.get("greenhouse", [])),
         "lever": lambda: ats.lever(cfg.get("lever", [])),
         "ashby": lambda: ats.ashby(cfg.get("ashby", [])),
         "smartrecruiters": lambda: ats.smartrecruiters(cfg.get("smartrecruiters", [])),
-        "inhire": lambda: inhire.coletar(cfg.get("inhire", [])),
-        "solides": lambda: solides.coletar(cfg.get("solides", {})),
+        "inhire": lambda: inhire.collect(cfg.get("inhire", [])),
+        "solides": lambda: solides.collect(cfg.get("solides", {})),
         "workable": lambda: ats.workable(cfg.get("workable", [])),
         "recruitee": lambda: ats.recruitee(cfg.get("recruitee", [])),
         "workday": lambda: ats.workday(cfg.get("workday", []), cfg.get("workday_termos", ["data"])),
-        "eightfold": lambda: corporativos.eightfold(cfg.get("eightfold", []), cfg.get("termos_portais", ["python"])),
-        "amazon": lambda: corporativos.amazon(cfg.get("termos_portais", ["python"])) if cfg.get("amazon") else [],
-        "capgemini": lambda: corporativos.capgemini() if cfg.get("capgemini") else [],
-        "ibm": lambda: corporativos.ibm() if cfg.get("ibm") else [],
+        "eightfold": lambda: companies.eightfold(cfg.get("eightfold", []), cfg.get("termos_portais", ["python"])),
+        "amazon": lambda: companies.amazon(cfg.get("termos_portais", ["python"])) if cfg.get("amazon") else [],
+        "capgemini": lambda: companies.capgemini() if cfg.get("capgemini") else [],
+        "ibm": lambda: companies.ibm() if cfg.get("ibm") else [],
         "carreiras": lambda: web.paginas_carreira(paginas, erros=erros_paginas),
         # uma busca web por perfil: cada um procura cargos diferentes
         "web": lambda: [v for p in perfis for v in web.busca_aberta(cfg.get("busca_web", {}), p.preferencias)],
     }
     escolhidas = {k: f for k, f in tarefas.items() if not fontes or k in fontes}
-    vagas: list[Vaga] = []
+    vagas: list[JobAd] = []
     if not escolhidas:
         return vagas
     resultados: dict[str, collection.SourceResult] = {}
@@ -161,37 +162,37 @@ def coletar(cfg: dict, fontes: set[str] | None, perfis: list[Perfil],
     return vagas
 
 
-def _completar(v: Vaga, cfg: dict) -> None:
+def _completar(v: JobAd, cfg: dict) -> None:
     try:
-        if v.fonte.startswith("LinkedIn") and not v.descricao:
-            linkedin.completar(v, cfg.get("linkedin", {}))
-        elif v.fonte.startswith("SmartRecruiters"):
-            ats.smartrecruiters_completar(v)
-        elif v.fonte.startswith("Workday"):
-            ats.workday_completar(v)
-        elif v.fonte.startswith("InHire"):
-            inhire.completar(v)
+        if v.source.startswith("LinkedIn") and not v.description:
+            linkedin.complete(v, cfg.get("linkedin", {}))
+        elif v.source.startswith("SmartRecruiters"):
+            ats.complete_smartrecruiters(v)
+        elif v.source.startswith("Workday"):
+            ats.complete_workday(v)
+        elif v.source.startswith("InHire"):
+            inhire.complete(v)
         elif "eightfold" in v.extra:
-            corporativos.eightfold_completar(v)
+            companies.complete_eightfold(v)
     except Exception:
         log.exception("não consegui a descrição de %s", v.url)
 
 
-def completar_descricoes(vagas: list[Vaga], cfg: dict) -> None:
+def completar_descricoes(vagas: list[JobAd], cfg: dict) -> None:
     """Busca o detalhe das vagas. LinkedIn vai em fila (pausas contra bloqueio); o resto em paralelo."""
     vagas = [v for v in vagas if not v.extra.get("_completada")]
     for v in vagas:
         v.extra["_completada"] = True
-    fila = [v for v in vagas if v.fonte.startswith("LinkedIn")]
-    outras = [v for v in vagas if not v.fonte.startswith("LinkedIn")]
+    fila = [v for v in vagas if v.source.startswith("LinkedIn")]
+    outras = [v for v in vagas if not v.source.startswith("LinkedIn")]
     with ThreadPoolExecutor(max_workers=8) as pool:
         list(pool.map(lambda v: _completar(v, cfg), outras))
     for v in fila:
         _completar(v, cfg)
 
 
-def selecionar(perfil: Perfil, brutas: list[Vaga], ja: tuple[set[str], set[str]], cfg: dict, limite: int | None,
-               janela: collection.Window | None = None) -> list[Vaga]:
+def selecionar(perfil: Perfil, brutas: list[JobAd], ja: tuple[set[str], set[str]], cfg: dict, limite: int | None,
+               janela: collection.Window | None = None) -> list[JobAd]:
     """Vagas novas do perfil: passam no filtro, não estão no banco, mais recentes primeiro, até o limite.
 
     janela: the run's collection window (docs/plan.md step 12); without it (runs without the database) the profile
@@ -201,19 +202,19 @@ def selecionar(perfil: Perfil, brutas: list[Vaga], ja: tuple[set[str], set[str]]
     excluir = re.compile(cfg["empresas_excluir"], re.I) if cfg.get("empresas_excluir") else None
     novas = []
     for v in brutas:
-        if not v.url or not perfil.filtro.passa(v) or (v.publicada_em and not recente(v)):
+        if not v.url or not perfil.filtro.passa(v) or (v.published_at and not recente(v)):
             continue
-        if excluir and excluir.search(v.empresa):
+        if excluir and excluir.search(v.company):
             continue
-        if v.chave_url in links or v.chave_titulo in chaves:
+        if v.url_key in links or v.title_key in chaves:
             continue
-        links.add(v.chave_url)
-        chaves.add(v.chave_titulo)
+        links.add(v.url_key)
+        chaves.add(v.title_key)
         novas.append(v)
     # Fontes que só dão a data no detalhe: busca antes de ordenar, para não caírem no fim da fila.
-    completar_descricoes([v for v in novas if v.publicada_em is None and v.fonte.startswith(("InHire", "Workday"))], cfg)
+    completar_descricoes([v for v in novas if v.published_at is None and v.source.startswith(("InHire", "Workday"))], cfg)
     novas = [v for v in novas if recente(v)]
-    novas.sort(key=lambda v: v.publicada_em.timestamp() if v.publicada_em else 0, reverse=True)
+    novas.sort(key=lambda v: v.published_at.timestamp() if v.published_at else 0, reverse=True)
     teto = limite if limite is not None else perfil.max_vagas
     if teto <= 0:  # 0 = sem limite
         log.info("[%s] %d vagas novas passaram no filtro; processando todas", perfil.label, len(novas))
@@ -229,11 +230,11 @@ def linha_banco(perfil_id: str, e: VagaEnriquecida, manual: bool = False) -> dic
     completa = aderente or manual
     return {
         "perfil_id": perfil_id,
-        "chave_url": v.chave_url,
-        "chave_titulo": v.chave_titulo,
+        "chave_url": v.url_key,
+        "chave_titulo": v.title_key,
         "url": v.url,
-        "titulo": d["titulo"] or v.titulo,
-        "empresa": d["empresa"] or v.empresa,
+        "titulo": d["titulo"] or v.title,
+        "empresa": d["empresa"] or v.company,
         "tipo": d["tipo"],
         "localizacao": d["localizacao"],
         "senioridade": d["senioridade"],
@@ -244,8 +245,8 @@ def linha_banco(perfil_id: str, e: VagaEnriquecida, manual: bool = False) -> dic
         "plano_saude": d["plano_saude"],
         "contrato": d["contrato"],
         "frente": d["frente"],
-        "origem": v.fonte,
-        "tipo_fonte": v.tipo_fonte,
+        "origem": v.source,
+        "tipo_fonte": v.source_type,
         "idioma": d["idioma"],
         "aderente": aderente,
         "motivo": d["motivo"],
@@ -272,8 +273,8 @@ def resumo_markdown(r: Resultado, hoje: str) -> str:
     titulo = f"## {r.perfil.label} — {hoje}"
     if not r.aceitas:
         return f"{titulo}\n\nNenhuma vaga nova aderente ({len(r.descartadas)} descartadas, {r.falhas} com erro).\n"
-    por_tipo = Counter(e.vaga.tipo_fonte for e in r.aceitas)
-    por_fonte = Counter(e.vaga.fonte for e in r.aceitas)
+    por_tipo = Counter(e.vaga.source_type for e in r.aceitas)
+    por_fonte = Counter(e.vaga.source for e in r.aceitas)
     por_frente = Counter(e.dados["frente"] for e in r.aceitas)
     md = [f"{titulo}: {len(r.aceitas)} vagas novas", ""]
     md.append("**Por tipo de fonte:** " + ", ".join(f"{k}: {n}" for k, n in por_tipo.most_common()))
@@ -287,26 +288,26 @@ def resumo_markdown(r: Resultado, hoje: str) -> str:
         d = e.dados
         md.append(
             f"| {d['empresa']} | [{d['titulo']}]({e.vaga.url}) | {d['senioridade']} | {d['frente']} | {d['salario']} "
-            f"| {d['plano_saude']} | {d['contrato']} | {e.vaga.fonte} |"
+            f"| {d['plano_saude']} | {d['contrato']} | {e.vaga.source} |"
         )
     md += ["", f"_{len(r.descartadas)} vagas lidas pelo Claude e descartadas por não serem aderentes; {r.falhas} com erro._"]
     return "\n".join(md) + "\n"
 
 
-def dados_minimos(v: Vaga, motivo: str, rule: str = "", score: int | None = None) -> dict:
+def dados_minimos(v: JobAd, motivo: str, rule: str = "", score: int | None = None) -> dict:
     """Vaga descartada na triagem: só o necessário para gravar como "Não aderente" (sem currículo)."""
     from .filtros import modalidade_normalizada
 
     return {
         "aderente": False, "vaga_aberta": True, "motivo": motivo, "idioma": "pt", "frente": "", "salario": "",
-        "plano_saude": "Não informado", "contrato": "", "titulo": v.titulo, "empresa": v.empresa,
-        "tipo": modalidade_normalizada(v.modalidade), "localizacao": v.localizacao, "senioridade": "",
+        "plano_saude": "Não informado", "contrato": "", "titulo": v.title, "empresa": v.company,
+        "tipo": modalidade_normalizada(v.work_mode), "localizacao": v.location, "senioridade": "",
         "atividades": "", "requisitos": "", "beneficios": "", "sobre_mim": "", "curriculo": None,
         "match_rule": rule, "match_score": score,
     }
 
 
-def triar_selecao(selecao: dict[str, list[Vaga]], perfis: list[Perfil], resultados: dict[str, Resultado],
+def triar_selecao(selecao: dict[str, list[JobAd]], perfis: list[Perfil], resultados: dict[str, Resultado],
                   ai: dict | None = None, match: engines.MatchSettings | None = None) -> None:
     """Triagem barata (Haiku, em lote) antes da análise completa; o que cai aqui vira "Não aderente".
 
@@ -334,7 +335,7 @@ def triar_selecao(selecao: dict[str, list[Vaga]], perfis: list[Perfil], resultad
         selecao[p.id] = ficam
 
 
-def processar(pares: list[tuple[Perfil, Vaga]], resultados: dict[str, Resultado], ai: dict | None = None,
+def processar(pares: list[tuple[Perfil, JobAd]], resultados: dict[str, Resultado], ai: dict | None = None,
               match: engines.MatchSettings | None = None) -> None:
     with ThreadPoolExecutor(max_workers=int(os.environ.get("LLM_PARALELO", "3"))) as pool:
         futuros = {pool.submit(enrich_job, p, v, ai, match): (p, v) for p, v in pares}
@@ -352,7 +353,7 @@ def processar(pares: list[tuple[Perfil, Vaga]], resultados: dict[str, Resultado]
             else:
                 r.descartadas.append(e)
                 # the reason stays in the database: it can tell what the person declared, and run logs are public
-                log.info("[%s] descartada: %s | %s", p.label, v.empresa, v.titulo)
+                log.info("[%s] descartada: %s | %s", p.label, v.company, v.title)
     # as chamadas terminam fora de ordem: volta para "mais recentes primeiro"
     ordem = {id(v): i for i, (_, v) in enumerate(pares)}
     for r in resultados.values():
@@ -362,7 +363,7 @@ def processar(pares: list[tuple[Perfil, Vaga]], resultados: dict[str, Resultado]
 def processar_pedidos(banco, perfis_por_id: dict[str, Perfil], ai: dict | None = None,
                       match: engines.MatchSettings | None = None) -> int:
     """Vagas adicionadas à mão na página: uma chamada ao Claude por pedido, gravada como Nova."""
-    from .modelos import PLATAFORMA
+    from app.modules.collection.sources.job_ad import PLATFORM
 
     feitos = 0
     for p in banco.pedidos_pendentes():
@@ -370,13 +371,13 @@ def processar_pedidos(banco, perfis_por_id: dict[str, Perfil], ai: dict | None =
         if perfil is None:
             banco.concluir_pedido(p["id"], erro="perfil inativo ou sem Meu Perfil preenchido")
             continue
-        vaga = Vaga(
-            fonte="Adicionada manualmente",
-            tipo_fonte=PLATAFORMA,
-            titulo=p["titulo"],
-            empresa=p["empresa"],
+        vaga = JobAd(
+            source="Adicionada manualmente",
+            source_type=PLATFORM,
+            title=p["titulo"],
+            company=p["empresa"],
             url=p["url"] or f"manual:{p['id']}",
-            descricao="\n".join(x for x in (p["descricao"], p["observacoes"] and f"Observações: {p['observacoes']}") if x),
+            description="\n".join(x for x in (p["descricao"], p["observacoes"] and f"Observações: {p['observacoes']}") if x),
         )
         try:
             e = enrich_job(perfil, vaga, ai, match, manual=True)
@@ -390,19 +391,19 @@ def processar_pedidos(banco, perfis_por_id: dict[str, Perfil], ai: dict | None =
     return feitos
 
 
-def conferir_amostra(cfg: dict, perfis: list[Perfil], brutas: list[Vaga], ja: dict[str, tuple[set[str], set[str]]],
+def conferir_amostra(cfg: dict, perfis: list[Perfil], brutas: list[JobAd], ja: dict[str, tuple[set[str], set[str]]],
                      relatorio: dict[str, collection.SourceResult], ajustes: collection.Settings,
                      agora: datetime) -> list[collection.SampleResult]:
     """Sample check (#21): the day's sites of the sources read in this run, read again on their own. A sampled job
     that some profile would search for must have arrived: collected now or already stored for some profile."""
     familias = {collection.family_of_key(k) for k in relatorio}
     sites = [s for s in catalogo_sites.sites_da_base(cfg) if health.family_of(s) in familias]
-    links = {v.chave_url for v in brutas}.union(*(j[0] for j in ja.values()))
-    chaves = {v.chave_titulo for v in brutas}.union(*(j[1] for j in ja.values()))
+    links = {v.url_key for v in brutas}.union(*(j[0] for j in ja.values()))
+    chaves = {v.title_key for v in brutas}.union(*(j[1] for j in ja.values()))
     excluir = re.compile(cfg["empresas_excluir"], re.I) if cfg.get("empresas_excluir") else None
 
-    def elegivel(v: Vaga) -> bool:
-        return not (excluir and excluir.search(v.empresa)) and any(p.filtro.passa(v) for p in perfis)
+    def elegivel(v: JobAd) -> bool:
+        return not (excluir and excluir.search(v.company)) and any(p.filtro.passa(v) for p in perfis)
 
     return collection.sample_check(sites, lambda site: health.list_jobs(site, cfg), (links, chaves), elegivel,
                                    ajustes, agora.date())
@@ -527,7 +528,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.so_coletar:
         for p in perfis:
             for v in selecao[p.id]:
-                print(f"{p.label:10.10} | {v.fonte:30.30} | {v.empresa:25.25} | {v.titulo:60.60} | {v.url}")
+                print(f"{p.label:10.10} | {v.source:30.30} | {v.company:25.25} | {v.title:60.60} | {v.url}")
         return 0
 
     resultados = {p.id: Resultado(p) for p in perfis}
@@ -552,7 +553,7 @@ def main(argv: list[str] | None = None) -> int:
         else:
             data_arquivo = date.today().strftime("%Y-%m-%d")
             for e in r.aceitas:
-                nome = curriculo_pdf.nome_arquivo(e.dados["empresa"] or e.vaga.empresa, e.dados["titulo"] or e.vaga.titulo, data_arquivo)
+                nome = curriculo_pdf.nome_arquivo(e.dados["empresa"] or e.vaga.company, e.dados["titulo"] or e.vaga.title, data_arquivo)
                 curriculo_pdf.gerar(e.dados["curriculo"], e.dados["idioma"], pasta / "curriculos" / nome)
 
     alertas = collection.source_alerts(relatorio, historico, ajustes)

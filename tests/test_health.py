@@ -22,10 +22,10 @@ def collectors(monkeypatch):
 
     for name in ("greenhouse", "lever", "ashby", "smartrecruiters", "workable", "recruitee", "workday"):
         monkeypatch.setattr(health.ats, name, fake(name))
-    monkeypatch.setattr(health.inhire, "coletar", fake("inhire"))
-    monkeypatch.setattr(health.gupy, "coletar_empresas", fake("gupy"))
+    monkeypatch.setattr(health.inhire, "collect", fake("inhire"))
+    monkeypatch.setattr(health.gupy, "collect_companies", fake("gupy"))
     for name in ("eightfold", "amazon", "capgemini", "ibm"):
-        monkeypatch.setattr(health.corporativos, name, fake(name))
+        monkeypatch.setattr(health.companies, name, fake(name))
     return calls
 
 
@@ -90,9 +90,9 @@ def test_unknown_own_portal_counts_zero_and_unknown_system_raises(collectors):
 ])
 def test_check_page_only_opens_the_page_and_looks_for_job_signs(monkeypatch, response, expected):
     seen = []
-    monkeypatch.setattr(health, "pedir", lambda method, url, **kw: seen.append((method, url, kw)) or response)
+    monkeypatch.setattr(health, "fetch", lambda method, url, **kw: seen.append((method, url, kw)) or response)
     assert health.check_page("https://acme.com/carreiras") == expected
-    assert seen == [("GET", "https://acme.com/carreiras", {"tentativas": 2, "espera_base": 2})]
+    assert seen == [("GET", "https://acme.com/carreiras", {"attempts": 2, "first_wait": 2})]
 
 
 def test_check_all_records_count_empty_error_and_pages(monkeypatch):

@@ -24,7 +24,7 @@ import yaml
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
-from vagas.modelos import chave_empresa_titulo, normalizar_url  # noqa: E402
+from app.modules.collection.sources.job_ad import company_title_key, normalize_url# noqa: E402
 
 RAIZ = Path(__file__).resolve().parents[1]
 STATUS_VALIDOS = {"Nova", "Candidatei", "Entrevista", "Proposta", "Encerrada", "Descartada", "Não aderente"}
@@ -127,7 +127,7 @@ def ler_planilha(caminho: str) -> tuple[str, list[dict]]:
         empresa = str(linha[idx["Empresa"]] or "").strip()
         vagas.append({
             "coletada_em": (data or date.today()).isoformat(),
-            "chave_url": normalizar_url(url), "chave_titulo": chave_empresa_titulo(empresa, titulo),
+            "chave_url": normalize_url(url), "chave_titulo": company_title_key(empresa, titulo),
             "url": url, "titulo": titulo, "empresa": empresa,
             "tipo": str(linha[idx["Tipo"]] or ""), "localizacao": str(linha[idx["Localiza"]] or ""),
             "senioridade": str(linha[idx["Nível"]] or ""), "atividades": str(linha[idx["Atividades"]] or ""),

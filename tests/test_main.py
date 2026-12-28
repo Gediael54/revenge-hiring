@@ -12,7 +12,7 @@ from falsos import bloquear_rede, label_rules, vaga  # noqa: F401
 from vagas import __main__ as m
 from vagas.enriquecer import VagaEnriquecida
 from vagas.llm import ErroLLM
-from vagas.modelos import PLATAFORMA, PORTAL_DIRETO
+from app.modules.collection.sources.job_ad import DIRECT, PLATFORM
 from vagas.perfis import Perfil
 
 pytestmark = pytest.mark.usefixtures("bloquear_rede")
@@ -38,11 +38,11 @@ def _dados(aderente=True, aberta=True, **kw):
     return d
 
 
-def _v(titulo="Engenheiro de Dados", empresa="Acme", url=None, dias=1, fonte="Greenhouse (Acme)", **kw):
+def _v(title="Engenheiro de Dados", company="Acme", url=None, dias=1, source="Greenhouse (Acme)", **kw):
     if url is None:
-        url = f"https://acme.example/{abs(hash((titulo, empresa, dias))) % 10**8}"
+        url = f"https://acme.example/{abs(hash((title, company, dias))) % 10**8}"
     publicada = AGORA - timedelta(days=dias) if dias is not None else None
-    return vaga(titulo, empresa=empresa, url=url, fonte=fonte, publicada_em=publicada, **kw)
+    return vaga(title, company=company, url=url, source=source, published_at=publicada, **kw)
 
 
 # ---------------- selecionar ----------------
@@ -50,18 +50,18 @@ def _v(titulo="Engenheiro de Dados", empresa="Acme", url=None, dias=1, fonte="Gr
 def test_selecionar_filtra_deduplica_e_ordena(monkeypatch):
     monkeypatch.setattr(m, "completar_descricoes", lambda vagas, cfg: None)
     p = _perfil()
-    antiga = _v("Engenheiro de Dados", empresa="A", dias=5)
-    nova = _v("Engenheiro de Dados", empresa="B", dias=0)
-    sem_data = _v("Engenheiro de Dados", empresa="C", dias=None)
+    antiga = _v("Engenheiro de Dados", company="A", dias=5)
+    nova = _v("Engenheiro de Dados", company="B", dias=0)
+    sem_data = _v("Engenheiro de Dados", company="C", dias=None)
     brutas = [
         antiga,
-        _v("Engenheiro de Dados", empresa="SemLink", url=""),           # sem link
-        _v("Vendedor", empresa="D"),                                     # título fora do filtro
-        _v("Engenheiro de Dados", empresa="Velha", dias=30),             # antiga demais
-        _v("Engenheiro de Dados", empresa="NoBanco", url="https://ja.example/1/"),  # link já gravado
-        _v("Engenheiro de Dados", empresa="Título Já"),                  # empresa+título já gravados
+        _v("Engenheiro de Dados", company="SemLink", url=""),           # sem link
+        _v("Vendedor", company="D"),                                     # título fora do filtro
+        _v("Engenheiro de Dados", company="Velha", dias=30),             # antiga demais
+        _v("Engenheiro de Dados", company="NoBanco", url="https://ja.example/1/"),  # link já gravado
+        _v("Engenheiro de Dados", company="Título Já"),                  # empresa+título já gravados
         nova,
-        _v("Engenheiro de Dados", empresa="B", url="https://outra.example/2"),  # repetida na mesma coleta
+        _v("Engenheiro de Dados", company="B", url="https://outra.example/2"),  # repetida na mesma coleta
         sem_data,
     ]
     ja = ({"ja.example/1"}, {"titulo ja|engenheiro de dados"})
@@ -75,7 +75,7 @@ def test_selecionar_filtra_deduplica_e_ordena(monkeypatch):
 
 def test_selecionar_respeita_limite_e_max_do_perfil(monkeypatch):
     monkeypatch.setattr(m, "completar_descricoes", lambda vagas, cfg: None)
-    brutas = [_v("Engenheiro de Dados", empresa=f"E{i}", dias=i % 5) for i in range(10)]
+    brutas = [_v("Engenheiro de Dados", company=f"E{i}", dias=i % 5) for i in range(10)]
     assert len(m.selecionar(_perfil(max_vagas=4), brutas, (set(), set()), {}, None)) == 4
     assert len(m.selecionar(_perfil(max_vagas=4), brutas, (set(), set()), {}, 7)) == 7
     assert len(m.selecionar(_perfil(max_vagas=4), brutas, (set(), set()), {}, 0)) == len(brutas)  # 0 = sem limite
@@ -86,20 +86,20 @@ def test_selecionar_busca_data_de_inhire_e_workday_antes_de_ordenar(monkeypatch)
     completadas = []
 
     def falso_inhire(v):
-        completadas.append(v.titulo)
-        v.publicada_em = AGORA - timedelta(days=20 if "Velha" in v.titulo else 0)
+        completadas.append(v.title)
+        v.published_at = AGORA - timedelta(days=20 if "Velha" in v.title else 0)
 
-    monkeypatch.setattr(m.inhire, "completar", falso_inhire)
-    monkeypatch.setattr(m.ats, "workday_completar", lambda v: completadas.append(v.titulo))
+    monkeypatch.setattr(m.inhire, "complete", falso_inhire)
+    monkeypatch.setattr(m.ats, "complete_workday", lambda v: completadas.append(v.title))
     gh = _v("Engenheiro de Dados GH", dias=2)
-    inh = _v("Engenheiro de Dados InHire", dias=None, fonte="InHire (Acme)", extra={"inhire": ("a", "1")})
-    velha = _v("Engenheiro de Dados Velha", dias=None, fonte="InHire (Acme)", extra={"inhire": ("a", "2")})
-    wd = _v("Engenheiro de Dados WD", dias=None, fonte="Workday (Acme)", extra={"detalhe": "x"})
+    inh = _v("Engenheiro de Dados InHire", dias=None, source="InHire (Acme)", extra={"inhire": ("a", "1")})
+    velha = _v("Engenheiro de Dados Velha", dias=None, source="InHire (Acme)", extra={"inhire": ("a", "2")})
+    wd = _v("Engenheiro de Dados WD", dias=None, source="Workday (Acme)", extra={"detalhe": "x"})
     sem_data_gh = _v("Engenheiro de Dados GH2", dias=None)
 
     escolhidas = m.selecionar(_perfil(), [gh, inh, velha, wd, sem_data_gh], (set(), set()), {}, None)
 
-    assert sorted(completadas) == sorted([inh.titulo, velha.titulo, wd.titulo])  # Greenhouse não
+    assert sorted(completadas) == sorted([inh.title, velha.title, wd.title])  # Greenhouse não
     assert escolhidas[0] is inh and escolhidas[1] is gh
     assert velha not in escolhidas
     assert inh.extra["_completada"] is True
@@ -109,24 +109,24 @@ def test_selecionar_busca_data_de_inhire_e_workday_antes_de_ordenar(monkeypatch)
 
 def test_completar_despacha_por_fonte_e_engole_erro(monkeypatch):
     feitos = []
-    monkeypatch.setattr(m.linkedin, "completar", lambda v, cfg: feitos.append(("linkedin", cfg)))
-    monkeypatch.setattr(m.ats, "smartrecruiters_completar", lambda v: feitos.append("sr"))
-    monkeypatch.setattr(m.ats, "workday_completar", lambda v: feitos.append("wd"))
-    monkeypatch.setattr(m.inhire, "completar", lambda v: feitos.append("inhire"))
+    monkeypatch.setattr(m.linkedin, "complete", lambda v, cfg: feitos.append(("linkedin", cfg)))
+    monkeypatch.setattr(m.ats, "complete_smartrecruiters", lambda v: feitos.append("sr"))
+    monkeypatch.setattr(m.ats, "complete_workday", lambda v: feitos.append("wd"))
+    monkeypatch.setattr(m.inhire, "complete", lambda v: feitos.append("inhire"))
 
     def eightfold_quebrado(v):
         raise ValueError("portal mudou")
 
-    monkeypatch.setattr(m.corporativos, "eightfold_completar", eightfold_quebrado)
+    monkeypatch.setattr(m.companies, "complete_eightfold", eightfold_quebrado)
     cfg = {"linkedin": {"pausa_segundos": [0, 0]}}
     vagas = [
-        _v(fonte="LinkedIn Vagas"),
-        _v(fonte="LinkedIn Vagas", descricao="já tem"),  # LinkedIn com descrição não busca de novo
-        _v(fonte="SmartRecruiters (x)"),
-        _v(fonte="Workday (x)"),
-        _v(fonte="InHire (x)"),
-        _v(fonte="Portal Microsoft", extra={"eightfold": ("h", "d", 1)}),
-        _v(fonte="Gupy"),
+        _v(source="LinkedIn Vagas"),
+        _v(source="LinkedIn Vagas", description="já tem"),  # LinkedIn com descrição não busca de novo
+        _v(source="SmartRecruiters (x)"),
+        _v(source="Workday (x)"),
+        _v(source="InHire (x)"),
+        _v(source="Portal Microsoft", extra={"eightfold": ("h", "d", 1)}),
+        _v(source="Gupy"),
     ]
     m.completar_descricoes(vagas, cfg)
     assert sorted(map(str, feitos)) == sorted(map(str, [("linkedin", cfg["linkedin"]), "sr", "wd", "inhire"]))
@@ -140,13 +140,13 @@ def test_completar_despacha_por_fonte_e_engole_erro(monkeypatch):
 # ---------------- linha_banco ----------------
 
 def test_linha_banco_aderente():
-    v = _v("Data Engineer", empresa="Acme", url="https://www.Acme.example/j/1/", fonte="Lever (acme)")
+    v = _v("Data Engineer", company="Acme", url="https://www.Acme.example/j/1/", source="Lever (acme)")
     linha = m.linha_banco("p1", VagaEnriquecida(v, _dados(titulo="Engenheiro de Dados", empresa="")))
     assert linha["perfil_id"] == "p1"
     assert linha["chave_url"] == "acme.example/j/1" and linha["chave_titulo"] == "acme|data engineer"
     assert linha["titulo"] == "Engenheiro de Dados"  # o do Claude tem prioridade
     assert linha["empresa"] == "Acme"  # vazio no Claude: usa o da fonte
-    assert linha["origem"] == "Lever (acme)" and linha["tipo_fonte"] == PORTAL_DIRETO
+    assert linha["origem"] == "Lever (acme)" and linha["tipo_fonte"] == DIRECT
     assert linha["aderente"] is True and linha["status"] == "Nova"
     assert linha["sobre_mim"] == "Sou engenheira." and linha["curriculo"] == {"nome": "Ana"}
     campos = {"tipo", "localizacao", "senioridade", "atividades", "requisitos", "beneficios", "salario",
@@ -176,10 +176,10 @@ def test_resumo_sem_vagas():
 
 
 def test_resumo_com_vagas_conta_e_monta_tabela():
-    a = VagaEnriquecida(_v(url="https://a/1", fonte="Gupy", tipo_fonte=PLATAFORMA),
+    a = VagaEnriquecida(_v(url="https://a/1", source="Gupy", source_type=PLATFORM),
                         _dados(titulo="Eng A", empresa="EA", frente="Backend", salario="R$ 10k"))
-    b = VagaEnriquecida(_v(url="https://b/2", fonte="Gupy", tipo_fonte=PLATAFORMA), _dados(titulo="Eng B", empresa="EB"))
-    c = VagaEnriquecida(_v(url="https://c/3", fonte="Lever (c)"), _dados(titulo="Eng C", empresa="EC"))
+    b = VagaEnriquecida(_v(url="https://b/2", source="Gupy", source_type=PLATFORM), _dados(titulo="Eng B", empresa="EB"))
+    c = VagaEnriquecida(_v(url="https://c/3", source="Lever (c)"), _dados(titulo="Eng C", empresa="EC"))
     r = m.Resultado(_perfil(nome="Ana"), aceitas=[a, b, c], descartadas=[object()], falhas=2)
     md = m.resumo_markdown(r, "15/12/2026")
     linhas = md.splitlines()
@@ -202,7 +202,7 @@ def test_processar_separa_aceitas_descartadas_e_falhas_e_mantem_a_ordem(monkeypa
     recebidos = []
 
     def falso_enriquecer(vaga, texto, pref):
-        recebidos.append((vaga.titulo, texto, pref["cargos"]))
+        recebidos.append((vaga.title, texto, pref["cargos"]))
         if vaga is v1:  # a primeira termina por último
             assert ultima_liberada.wait(5)
             return VagaEnriquecida(vaga, _dados())
@@ -336,7 +336,7 @@ def test_processar_pedidos(monkeypatch):
 
     def falso_enriquecer(vaga, texto, pref):
         vistas.append(vaga)
-        if vaga.titulo == "Quebra":
+        if vaga.title == "Quebra":
             raise RuntimeError("claude fora do ar")
         return VagaEnriquecida(vaga, _dados(aderente=False))
 
@@ -357,10 +357,10 @@ def test_processar_pedidos(monkeypatch):
         (4, 102, ""),
     ]
     v1, v3, v4 = vistas
-    assert v1.fonte == "Adicionada manualmente" and v1.tipo_fonte == PLATAFORMA
+    assert v1.source == "Adicionada manualmente" and v1.source_type == PLATFORM
     assert v1.url == "https://acme.example/j/1"
-    assert v1.descricao == "Vaga boa\nObservações: indicação do João"
-    assert v4.url == "manual:4" and v4.descricao == ""
+    assert v1.description == "Vaga boa\nObservações: indicação do João"
+    assert v4.url == "manual:4" and v4.description == ""
     # manual: entra como Nova mesmo com o Claude achando não aderente
     assert [l["status"] for l in banco.inseridas] == ["Nova", "Nova"]
     # normalizar_url("manual:4") perde o prefixo: a chave fica só o id do pedido (único, então não colide)
@@ -384,14 +384,14 @@ def fontes_falsas(monkeypatch):
             return [_v(f"{nome} {i}", url=f"https://{nome}/{i}") for i in range(n)]
         return f
 
-    for mod, nome in [(m.linkedin, "coletar"), (m.inhire, "coletar"), (m.solides, "coletar")]:
+    for mod, nome in [(m.linkedin, "collect"), (m.inhire, "collect"), (m.solides, "collect")]:
         monkeypatch.setattr(mod, nome, fonte(mod.__name__.split(".")[-1]))
-    monkeypatch.setattr(m.gupy, "coletar", fonte("gupy"))
-    monkeypatch.setattr(m.gupy, "coletar_empresas", fonte("gupy_empresas"))
+    monkeypatch.setattr(m.gupy, "collect", fonte("gupy"))
+    monkeypatch.setattr(m.gupy, "collect_companies", fonte("gupy_empresas"))
     for nome in ("greenhouse", "lever", "ashby", "smartrecruiters", "workable", "recruitee", "workday"):
         monkeypatch.setattr(m.ats, nome, fonte(nome))
     for nome in ("eightfold", "amazon", "capgemini", "ibm"):
-        monkeypatch.setattr(m.corporativos, nome, fonte(nome))
+        monkeypatch.setattr(m.companies, nome, fonte(nome))
     monkeypatch.setattr(m.web, "paginas_carreira", fonte("carreiras"))
     monkeypatch.setattr(m.web, "busca_aberta", fonte("web"))
     return args
@@ -403,11 +403,11 @@ def test_coletar_todas_as_fontes(fontes_falsas):
            "amazon": True, "capgemini": True, "ibm": True, "paginas_carreira": [{"url": "u"}], "busca_web": {"sites": []}}
     perfis = [_perfil("p1", "Ana"), _perfil("p2", "Bia", cargos="Backend")]
     vagas = m.coletar(cfg, None, perfis)
-    titulos = {v.titulo.rsplit(" ", 1)[0] for v in vagas}
+    titulos = {v.title.rsplit(" ", 1)[0] for v in vagas}
     assert titulos == {"linkedin", "gupy", "gupy_empresas", "greenhouse", "lever", "ashby", "smartrecruiters",
                        "inhire", "solides", "workable", "recruitee", "workday", "eightfold", "amazon", "capgemini",
                        "ibm", "carreiras", "web"}
-    assert sum(v.titulo.startswith("web") for v in vagas) == 2  # uma busca web por perfil
+    assert sum(v.title.startswith("web") for v in vagas) == 2  # uma busca web por perfil
     a = fontes_falsas
     assert a["linkedin"] == ({"termos": ["a"]},)
     assert a["gupy_empresas"] == (["acme"],)
@@ -420,7 +420,7 @@ def test_coletar_todas_as_fontes(fontes_falsas):
 
 def test_coletar_so_as_fontes_pedidas_e_portais_desligados(fontes_falsas):
     vagas = m.coletar({}, {"gupy", "amazon", "capgemini", "ibm", "eightfold"}, [])
-    assert {v.titulo for v in vagas} == {"gupy 0", "gupy_empresas 0", "eightfold 0"}
+    assert {v.title for v in vagas} == {"gupy 0", "gupy_empresas 0", "eightfold 0"}
     assert set(fontes_falsas) == {"gupy", "gupy_empresas", "eightfold"}
     assert fontes_falsas["eightfold"] == ([], ["python"])
 
@@ -431,7 +431,7 @@ def test_coletar_fonte_que_falha_nao_derruba_as_outras(fontes_falsas, monkeypatc
 
     monkeypatch.setattr(m.ats, "lever", quebrada)
     vagas = m.coletar({}, {"lever", "greenhouse"}, [])
-    assert [v.titulo for v in vagas] == ["greenhouse 0"]
+    assert [v.title for v in vagas] == ["greenhouse 0"]
     assert "fonte lever falhou" in caplog.text
 
 
@@ -447,8 +447,8 @@ def test_coletar_reports_each_configured_source_and_career_page(fontes_falsas, m
 
     def pages(paginas, erros=None):
         erros["https://sap"] = "tempo esgotado"
-        return [_v("Eng EY", url="https://ey/1", fonte="Página de Carreiras - EY"),
-                _v("Eng ?", url="https://x/1", fonte="Página de Carreiras - Outra")]
+        return [_v("Eng EY", url="https://ey/1", source="Página de Carreiras - EY"),
+                _v("Eng ?", url="https://x/1", source="Página de Carreiras - Outra")]
 
     def broken(*a):
         raise ConnectionError()
@@ -495,10 +495,10 @@ def ambiente(tmp_path, monkeypatch):
     monkeypatch.delenv("GITHUB_STEP_SUMMARY", raising=False)
 
     estado = {"coletar": [], "pdfs": [], "relatorio": {}, "brutas": [
-        _v("Engenheiro de Dados", empresa="Boa", url="https://boa/1", dias=0),
-        _v("Engenheiro de Dados", empresa="Fraca", url="https://fraca/1", dias=1),
-        _v("Engenheiro de Dados", empresa="Erro", url="https://erro/1", dias=2),
-        _v("Vendedor", empresa="Fora", url="https://fora/1"),
+        _v("Engenheiro de Dados", company="Boa", url="https://boa/1", dias=0),
+        _v("Engenheiro de Dados", company="Fraca", url="https://fraca/1", dias=1),
+        _v("Engenheiro de Dados", company="Erro", url="https://erro/1", dias=2),
+        _v("Vendedor", company="Fora", url="https://fora/1"),
     ]}
 
     def falso_coletar(cfg, fontes, perfis, report=None):
@@ -508,10 +508,10 @@ def ambiente(tmp_path, monkeypatch):
         return estado["brutas"]
 
     def falso_enriquecer(vaga, texto, pref):
-        if vaga.empresa == "Erro":
+        if vaga.company == "Erro":
             raise ErroLLM("caiu")
-        return VagaEnriquecida(vaga, _dados(aderente=vaga.empresa == "Boa", titulo=f"Eng {vaga.empresa}",
-                                            empresa=vaga.empresa))
+        return VagaEnriquecida(vaga, _dados(aderente=vaga.company == "Boa", titulo=f"Eng {vaga.company}",
+                                            empresa=vaga.company))
 
     def falso_gerar(cv, idioma, destino):
         estado["pdfs"].append((cv, idioma, destino))
@@ -661,7 +661,7 @@ def test_main_daily_window_alerts_and_sample_check(ambiente, monkeypatch, capsys
     agora = datetime.now(timezone.utc)
     for v in ambiente["brutas"]:
         v.extra[collection.SOURCE] = "greenhouse"
-    sem_data = _v("Engenheiro de Dados IBM", empresa="IBM", url="https://ibm/1", dias=None, fonte="Portal IBM")
+    sem_data = _v("Engenheiro de Dados IBM", company="IBM", url="https://ibm/1", dias=None, source="Portal IBM")
     sem_data.extra[collection.SOURCE] = "ibm"
     ambiente["brutas"].append(sem_data)
     ambiente["relatorio"].update(greenhouse=collection.SourceResult("greenhouse", 4),
@@ -683,10 +683,10 @@ def test_main_daily_window_alerts_and_sample_check(ambiente, monkeypatch, capsys
 
     def list_jobs(site, cfg_):
         lidos.append(site["url"])
-        return [_v("Engenheiro de Dados", empresa="Boa", url="https://boa/1"),
-                _v("Engenheiro de Dados", empresa="Sumiu", url="https://sumiu/1"),
-                _v("Engenheiro de Dados", empresa="Unimed Caruaru", url="https://unimed/1"),
-                _v("Vendedor", empresa="Fora", url="https://fora/2")]
+        return [_v("Engenheiro de Dados", company="Boa", url="https://boa/1"),
+                _v("Engenheiro de Dados", company="Sumiu", url="https://sumiu/1"),
+                _v("Engenheiro de Dados", company="Unimed Caruaru", url="https://unimed/1"),
+                _v("Vendedor", company="Fora", url="https://fora/2")]
 
     monkeypatch.setattr(m.health, "list_jobs", list_jobs)
     salvos = []
@@ -725,26 +725,26 @@ def test_main_daily_window_alerts_and_sample_check(ambiente, monkeypatch, capsys
 
 def test_selecionar_ignora_empresas_excluidas():
     from vagas.filtros import Filtro
-    from vagas.modelos import PORTAL_DIRETO, Vaga
+    from app.modules.collection.sources.job_ad import DIRECT, JobAd
     from vagas.perfis import Perfil
 
     cfg = {"filtro": {"incluir": "dados", "excluir": "estagio", "localizacao_ok": "brasil"}, "empresas_excluir": r"unimed\s*caruaru"}
     perfil = Perfil("p", "P", "texto", {}, Filtro(cfg["filtro"]))
     vagas = [
-        Vaga("Gupy", PORTAL_DIRETO, "Engenheiro de Dados", "Unimed Caruaru", "https://a/1"),
-        Vaga("Gupy", PORTAL_DIRETO, "Analista de Dados", "UNIMED  CARUARU", "https://a/3"),
-        Vaga("Gupy", PORTAL_DIRETO, "Engenheiro de Dados", "Unimed Recife", "https://a/2"),
+        JobAd("Gupy", DIRECT, "Engenheiro de Dados", "Unimed Caruaru", "https://a/1"),
+        JobAd("Gupy", DIRECT, "Analista de Dados", "UNIMED  CARUARU", "https://a/3"),
+        JobAd("Gupy", DIRECT, "Engenheiro de Dados", "Unimed Recife", "https://a/2"),
     ]
-    assert [v.empresa for v in m.selecionar(perfil, vagas, (set(), set()), cfg, None)] == ["Unimed Recife"]
+    assert [v.company for v in m.selecionar(perfil, vagas, (set(), set()), cfg, None)] == ["Unimed Recife"]
 
 
 def test_selecionar_zero_e_sem_limite():
     from vagas.filtros import Filtro
-    from vagas.modelos import PORTAL_DIRETO, Vaga
+    from app.modules.collection.sources.job_ad import DIRECT, JobAd
     from vagas.perfis import Perfil
 
     cfg = {"filtro": {"incluir": "dados", "excluir": "estagio", "localizacao_ok": "brasil"}}
-    vagas = [Vaga("Gupy", PORTAL_DIRETO, f"Engenheiro de Dados {i}", f"E{i}", f"https://a/{i}") for i in range(5)]
+    vagas = [JobAd("Gupy", DIRECT, f"Engenheiro de Dados {i}", f"E{i}", f"https://a/{i}") for i in range(5)]
     sem_limite = Perfil("p", "P", "t", {}, Filtro(cfg["filtro"]), max_vagas=0)
     assert len(m.selecionar(sem_limite, vagas, (set(), set()), cfg, None)) == 5
     assert len(m.selecionar(sem_limite, vagas, (set(), set()), cfg, 2)) == 2
@@ -756,7 +756,7 @@ def test_triar_selecao_descartadas_viram_nao_aderente_sem_curriculo(monkeypatch)
     from vagas.perfis import Perfil
 
     p = Perfil("p", "P", "t", {"cargos": "dados"}, Filtro(FILTRO))
-    boa, ruim = _v("Engenheiro de Dados", empresa="Boa"), _v("Vendas", empresa="Ruim", url="https://r/1")
+    boa, ruim = _v("Engenheiro de Dados", company="Boa"), _v("Vendas", company="Ruim", url="https://r/1")
     monkeypatch.setattr(m.triagem, "triar", lambda vagas, pref: {0: (True, ""), 1: (False, "fora da área")})
     selecao = {"p": [boa, ruim]}
     resultados = {"p": m.Resultado(p)}

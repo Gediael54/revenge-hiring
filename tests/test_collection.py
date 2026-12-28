@@ -9,7 +9,7 @@ import pytest
 
 from falsos import bloquear_rede, falso_get_json, vaga  # noqa: F401
 from vagas import collection as c
-from vagas.fontes import ats
+from app.modules.collection.sources import ats
 from vagas.perfis import Perfil
 
 pytestmark = pytest.mark.usefixtures("bloquear_rede")
@@ -21,7 +21,7 @@ FIXTURES = Path(__file__).parent / "fixtures" / "sample_check"
 
 
 def _job(url="https://a.example/1", source="greenhouse", published=None, fonte="Greenhouse (Acme)", **kw):
-    v = vaga(kw.pop("titulo", "Engenheiro de Dados"), url=url, fonte=fonte, publicada_em=published, **kw)
+    v = vaga(kw.pop("titulo", "Engenheiro de Dados"), url=url, source=fonte, published_at=published, **kw)
     if source is not None:
         v.extra[c.SOURCE] = source
     return v
@@ -282,8 +282,8 @@ def test_pick_jobs_is_a_fixed_sample_of_eligible_jobs(monkeypatch):
 def test_compare_finds_what_arrived_by_link_or_company_and_title(monkeypatch):
     shown = _fixture_board(monkeypatch)
     by_url = {v.url: v for v in shown}
-    arrived = ({by_url["https://job-boards.greenhouse.io/acme/jobs/101"].chave_url},
-               {by_url["https://job-boards.greenhouse.io/acme/jobs/102"].chave_titulo})
+    arrived = ({by_url["https://job-boards.greenhouse.io/acme/jobs/101"].url_key},
+               {by_url["https://job-boards.greenhouse.io/acme/jobs/102"].title_key})
     r = c.compare({"url": "https://job-boards.greenhouse.io/acme", "empresa": "Acme"}, shown, arrived, 10,
                   _profile().filtro.passa)
     assert sorted(r.sampled) == [f"https://job-boards.greenhouse.io/acme/jobs/{i}" for i in (101, 102, 103, 104)]
@@ -303,7 +303,7 @@ def test_sample_check_reads_each_site_and_survives_a_broken_one(monkeypatch):
             raise RuntimeError("HTTP 503")
         return shown
 
-    arrived = ({v.chave_url for v in shown}, set())
+    arrived = ({v.url_key for v in shown}, set())
     results = c.sample_check(sites, read, arrived, _profile().filtro.passa, c.Settings(sample_jobs_per_site=2),
                              date(2026, 12, 17))
     by_url = {r.site_url: r for r in results}

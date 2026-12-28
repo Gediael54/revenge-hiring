@@ -12,9 +12,9 @@ from datetime import datetime, timezone
 from urllib.parse import urlsplit
 
 from .catalogo_sites import PAGINA, sites_da_base
-from .fontes import ats, corporativos, gupy, inhire
-from .http import pedir
-from .modelos import Vaga
+from app.modules.collection.sources import ats, companies, gupy, inhire
+from app.modules.collection.sources.http import fetch
+from app.modules.collection.sources.job_ad import JobAd
 
 log = logging.getLogger(__name__)
 
@@ -52,7 +52,7 @@ def family_of(site: dict) -> str | None:
     return next((name for name in ("amazon", "capgemini", "ibm") if name in host), None)
 
 
-def list_jobs(site: dict, cfg: dict) -> list[Vaga]:
+def list_jobs(site: dict, cfg: dict) -> list[JobAd]:
     """The jobs the robot can read from this site right now. Raises on failure."""
     url, system = site["url"], site["sistema"]
     if system == "Greenhouse":
@@ -68,9 +68,9 @@ def list_jobs(site: dict, cfg: dict) -> list[Vaga]:
     if system == "Recruitee":
         return ats.recruitee([_subdomain(url)])
     if system == "InHire":
-        return inhire.coletar([_subdomain(url)])
+        return inhire.collect([_subdomain(url)])
     if system == "Gupy":
-        return gupy.coletar_empresas([_subdomain(url)])
+        return gupy.collect_companies([_subdomain(url)])
     if system == "Workday":
         match = [w for w in cfg.get("workday", []) if w["host"] in url]
         return ats.workday(match, cfg.get("workday_termos", ["data"])[:1]) if match else []
@@ -78,13 +78,13 @@ def list_jobs(site: dict, cfg: dict) -> list[Vaga]:
         family = family_of(site)
         if family == "eightfold":
             host = urlsplit(url).netloc
-            return corporativos.eightfold([e for e in cfg.get("eightfold", []) if e["host"] == host], ["python"])
+            return companies.eightfold([e for e in cfg.get("eightfold", []) if e["host"] == host], ["python"])
         if family == "amazon":
-            return corporativos.amazon(["software"])
+            return companies.amazon(["software"])
         if family == "capgemini":
-            return corporativos.capgemini()
+            return companies.capgemini()
         if family == "ibm":
-            return corporativos.ibm()
+            return companies.ibm()
         return []
     raise ValueError(f"unknown system {system}")
 
@@ -96,7 +96,7 @@ def count_jobs(site: dict, cfg: dict) -> int:
 
 def check_page(url: str) -> tuple[int | None, str | None]:
     """Career page read by Claude: (None, None) when it opens and mentions jobs, else (None, reason)."""
-    r = pedir("GET", url, tentativas=2, espera_base=2)
+    r = fetch("GET", url, attempts=2, first_wait=2)
     if r is None:
         return None, "a página não abriu"
     if not JOB_SIGNS.search(re.sub(r"<[^>]+>", " ", r.text)):

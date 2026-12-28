@@ -6,7 +6,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import date
 
-from ..modelos import Vaga
+from app.modules.collection.sources.job_ad import JobAd
 from app.modules import profiles as prof
 from app.modules import resumes
 from app.modules.jobs import NOT_INFORMED
@@ -27,24 +27,24 @@ class SkillMatch:
         return [{"nome": s, "tem": s in self.have} for s in self.asked]
 
 
-def skill_match(profile, job: Vaga, catalog: Catalog | None = None) -> SkillMatch:
+def skill_match(profile, job: JobAd, catalog: Catalog | None = None) -> SkillMatch:
     """`profile`: structured dict, or the free text of a text-only profile."""
     asked = extract_job_skills(job, catalog)
     have, missing = prof.match_skills(asked, profile)
     return SkillMatch(asked, have, missing)
 
 
-def _wanted(job: Vaga, fields: dict) -> dict:
+def _wanted(job: JobAd, fields: dict) -> dict:
     """The job as the backend's engines read it. `fields` uses the enriquecer.SCHEMA keys (from the extractor or from
     Claude)."""
     asked = {k: "" if fields.get(k) == NOT_INFORMED else fields.get(k) or "" for k in ("requisitos", "atividades")}
     if not any(asked.values()):
-        asked["requisitos"] = job.descricao or ""  # no sections found: the whole description counts
-    return {"titulo": fields.get("titulo") or job.titulo, "empresa": fields.get("empresa") or job.empresa,
+        asked["requisitos"] = job.description or ""  # no sections found: the whole description counts
+    return {"titulo": fields.get("titulo") or job.title, "empresa": fields.get("empresa") or job.company,
             "frente": fields.get("frente", ""), "idioma": fields.get("idioma"), **asked}
 
 
-def build_resume(structured: dict, job: Vaga, fields: dict, catalog: Catalog | None = None,
+def build_resume(structured: dict, job: JobAd, fields: dict, catalog: Catalog | None = None,
                  written: str | None = None) -> dict:
     """Resume dict for curriculo_pdf.gerar: the same the site builds."""
     catalog = catalog or active_catalog()
@@ -52,7 +52,7 @@ def build_resume(structured: dict, job: Vaga, fields: dict, catalog: Catalog | N
                                              written)
 
 
-def write_about_me(structured: dict, job: Vaga, fields: dict, today: date | None = None,
+def write_about_me(structured: dict, job: JobAd, fields: dict, today: date | None = None,
                    catalog: Catalog | None = None, written: str | None = None) -> str:
     catalog = catalog or active_catalog()
     return resumes.write_about_me(prof.normalize(structured), _wanted(job, fields), catalog.dictionary, catalog, today,
