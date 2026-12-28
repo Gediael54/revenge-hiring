@@ -6,7 +6,7 @@ insert into auth.users (instance_id, id, aud, role, email, email_confirmed_at, r
                         created_at, updated_at, confirmation_token, recovery_token, email_change, email_change_token_new)
 values
   ('00000000-0000-0000-0000-000000000000', '11111111-1111-1111-1111-111111111111', 'authenticated', 'authenticated',
-   'e2e@teste.local', now(), '{"provider":"email","providers":["email"]}', '{}', now(), now(), '', '', '', ''),
+   'e2e@teste.local', now(), '{"provider":"email","providers":["email"],"role":"admin"}', '{}', now(), now(), '', '', '', ''),
   ('00000000-0000-0000-0000-000000000000', '22222222-2222-2222-2222-222222222222', 'authenticated', 'authenticated',
    'outro@teste.local', now(), '{"provider":"email","providers":["email"]}', '{}', now(), now(), '', '', '', '');
 

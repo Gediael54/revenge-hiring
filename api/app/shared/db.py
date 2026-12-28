@@ -2,8 +2,8 @@
 and the user's own access token, so Row Level Security decides what each call may read and write, exactly as
 for the site. Nothing here holds a privileged key.
 
-Only the calls the modules need: ``select`` (a query in PostgREST's syntax), ``update``, ``insert``
-and ``delete``."""
+Only the calls the modules need: ``select`` (a query in PostgREST's syntax), ``update``, ``insert``,
+``delete`` and ``run`` (a function)."""
 
 from __future__ import annotations
 
@@ -112,6 +112,10 @@ class Database:
 
     def insert(self, table: str, row: Mapping[str, Any]) -> None:
         self._call("POST", table, {}, row, "return=minimal")
+
+    def run(self, function: str, arguments: Mapping[str, Any]) -> None:
+        """Calls a function of the database (one transaction), as this user."""
+        self._call("POST", f"rpc/{function}", {}, arguments)
 
     def delete(self, table: str, filters: Mapping[str, str]) -> list[dict[str, Any]]:
         """Deletes the rows ``filters`` match (and RLS lets this user delete); returns them."""

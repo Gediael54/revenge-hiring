@@ -26,14 +26,14 @@ const texto = localFont({
 export default async function Layout({ children }: { children: React.ReactNode }) {
   const supabase = await supabaseServidor();
   const { data } = await supabase.auth.getClaims();
-  const user = data?.claims ? { email: String(data.claims.email ?? "") } : null;
+  const user = data?.claims ? { email: String(data.claims.email ?? ""), admin: data.claims.app_metadata?.role === "admin" } : null;
   return (
     <html lang="pt-BR" className={`${titulo.variable} ${texto.variable}`} data-commit={process.env.NEXT_PUBLIC_COMMIT}>
       <body>
         {user ? (
           // the menu square floats at the top-left corner; the page's header flows beside it, the rest under it
           <div className="casca">
-            <CornerMenu email={user.email} />
+            <CornerMenu email={user.email} admin={user.admin} />
             <main className="pagina">{children}</main>
           </div>
         ) : (

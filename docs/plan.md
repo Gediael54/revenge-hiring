@@ -27,7 +27,10 @@ Branch `phase-1-track-rules`. Done: tables and seed, robot engine and site readi
 sides with the same cases, YAML/JSON removed.
 
 - [x] Web coverage at 100% (lines, branches, functions; `web/vitest.config.ts` thresholds, checked by CI)
-- [ ] Admin screen to edit tracks, rules, neighbors and promotions (admins only; RLS write policy)
+- [x] Admin screen to edit tracks, rules, neighbors and promotions (2026-12-28): `/regras`, over `GET`/`PUT
+      /rules/tracks` and `POST /rules/tracks/check` (what is wrong with a draft, and which of the person's newest jobs
+      it would move to another track). Administrators are the accounts with `"role": "admin"` in `app_metadata`; the
+      whole set is saved in one transaction by `save_track_rules`, under RLS
 - [x] Technologies and areas as tables (`catalog_*`, `technology_*`): backend and robot read them, YAML removed
 - [x] The site reads the technology tables too (`web/lib/technologies.ts`; `tecnologias.json` and its generator removed)
 - [x] Pull request, CI green, merge, deploy

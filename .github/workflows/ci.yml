@@ -10,7 +10,8 @@ on:
 
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  # a newer push replaces a pull request's run; on main the run also migrates and deploys, so it always finishes
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   robo:
