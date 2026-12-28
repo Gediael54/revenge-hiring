@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 from typing import Any
 
 import pytest
@@ -74,3 +75,42 @@ def test_a_job_in_english_gets_the_translated_lines(api: TestClient, db_tables: 
         {"perfil_id": "p1", "language": "en", "source": s, "text": f"EN {s}"} for s in lines
     ] + [{"perfil_id": "p1", "language": "pt", "source": s, "text": "x"} for s in lines]
     assert first_line().startswith("EN Reduzi o fechamento")
+
+
+def test_the_person_sees_and_corrects_the_translations(api: TestClient, db_tables: dict[str, Any]) -> None:
+    url = "/resumes/translations"
+    api.post("/profiles/raw-text", json={"text": f"{HEADING}\n{STORY}"})
+    source = next(s for s in source_lines(profile(db_tables)["perfil_estruturado"]) if "12 h" in s)
+    digest = hashlib.md5(source.encode(), usedforsecurity=False).hexdigest()
+    db_tables["profile_translations"] = []
+
+    def line() -> dict[str, Any]:
+        found = api.get(url).json()
+        assert found["language"] == "en"
+        shown: dict[str, Any] = next(x for x in found["lines"] if x["source"] == source)
+        return shown
+
+    assert (line()["text"], line()["edited"]) == (None, False)
+
+    # the robot has not translated it yet: the person's own is added
+    r = api.put(url, json={"source": source, "text": f" {source} "})
+    assert r.json() == {"message": "Tradução salva.", "warning": False}
+    (row,) = db_tables["profile_translations"]
+    assert row == {"perfil_id": "p1", "language": "en", "source": source, "text": source, "edited": True}
+    row["source_hash"] = digest  # the database's generated column
+    assert (line()["text"], line()["edited"]) == (source, True)
+
+    # another number: saved, with a warning
+    r = api.put(url, json={"source": source, "text": "Cut it to 99 min"})
+    assert r.json()["warning"] is True and "Confira" in r.json()["message"]
+    assert len(db_tables["profile_translations"]) == 1 and line()["text"] == "Cut it to 99 min"
+
+    for body, message in (
+        ({"source": source, "text": " "}, "Escreva a tradução."),
+        ({"source": source, "text": "x" * 2001}, "Texto grande demais: até 2000 caracteres."),
+        ({"source": "Outra", "text": "Other"}, "Esta linha mudou no seu perfil: recarregue a página."),
+    ):
+        r = api.put(url, json=body)
+        assert (r.status_code, r.json()) == (422, {"detail": message})
+    db_tables["perfis"].clear()
+    assert api.get(url).status_code == 404

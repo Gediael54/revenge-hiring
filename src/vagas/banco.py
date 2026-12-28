@@ -103,7 +103,8 @@ class Banco:
             return
         r = self.http.post(f"{self.url}/profile_translations",
                            params={"on_conflict": "perfil_id,language,source_hash"}, json=rows,
-                           headers={"Prefer": "resolution=merge-duplicates,return=minimal"}, timeout=60)
+                           # a line the person translated in the meantime stays as they wrote it
+                           headers={"Prefer": "resolution=ignore-duplicates,return=minimal"}, timeout=60)
         r.raise_for_status()
 
     def chaves(self, perfil_id: str) -> tuple[set[str], set[str]]:

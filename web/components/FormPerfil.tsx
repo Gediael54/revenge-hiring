@@ -103,9 +103,14 @@ export default function FormPerfil({ perfil: p, workModes, groups = [] }: Props)
       <div id="meu-perfil" className="painel space-y-3 p-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="m-0 text-xl font-semibold">Meu Perfil</h2>
-          <Link href="/perfil/base" className="botao botao-primario text-sm">
-            Colar texto bruto na Minha base →
-          </Link>
+          <div className="flex flex-wrap gap-2">
+            <Link href="/perfil/traducoes" className="botao text-sm">
+              Ver traduções
+            </Link>
+            <Link href="/perfil/base" className="botao botao-primario text-sm">
+              Colar texto bruto na Minha base →
+            </Link>
+          </div>
         </div>
         <p className="suave text-sm">
           Contatos, resumo, skills, experiências com resultados, formação, idiomas e projetos. É daqui que saem o currículo

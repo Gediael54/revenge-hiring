@@ -150,7 +150,9 @@ How it works (deterministic, the same principle as the match):
 - [x] An English version of the profile's lines, so jobs in English need no Claude either (2026-12-28): each line is
       translated once and stored (`profile_translations`), with rules that refuse a changed number or technology
       (docs/engines.md)
-- [ ] The person sees and corrects the translated lines in "Meu perfil"
+- [x] The person sees and corrects the translated lines (2026-12-28): "Meu perfil" > "Ver traduções"
+      (`/perfil/traducoes`, `GET` and `PUT /resumes/translations`). The robot only adds missing lines, so a correction
+      is never replaced; one with other numbers or technologies is saved with a warning
 
 ## Step 5 - Backend skeleton [#23]
 
