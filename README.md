@@ -122,12 +122,12 @@ permissão **Actions: Read and write**).
 | `SUPABASE_ACCESS_TOKEN`, `SUPABASE_PROJECT_REF`, `SUPABASE_DB_PASSWORD` | CI/CD: aplica as migrações |
 | `VERCEL_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID` | CI/CD: publica o site (`web/.vercel/project.json` tem os ids) |
 
-Variáveis opcionais: `CLAUDE_MODEL` (padrão `sonnet`), `LLM_PARALELO` (padrão 4).
+Variáveis opcionais: `CLAUDE_MODEL` (padrão `sonnet`), `LLM_PARALELO` (padrão 4; o robô a lê como `CLAUDE_PARALLEL`).
 
 ## CI/CD
 
 `.github/workflows/ci.yml`, em todo push e pull request:
-1. **Robô**: testes unitários, cobertura mínima de 90%.
+1. **API e robô**: ruff, mypy strict e testes com 100% de cobertura.
 2. **Site**: lint, TypeScript, testes (Vitest) com limites de cobertura, build.
 3. **Integração**: sobe o Supabase no próprio runner, testa as permissões do banco (RLS) e roda o site de ponta a
    ponta no navegador (Playwright: login pelo link do e-mail, editar currículo, baixar PDF, status, perfil, pedido,
@@ -140,15 +140,16 @@ Variáveis opcionais: `CLAUDE_MODEL` (padrão `sonnet`), `LLM_PARALELO` (padrão
 
 ```bash
 npx supabase start            # Postgres, Auth, e-mails de teste em http://127.0.0.1:54324
-python -m venv .venv && .venv/bin/pip install -r requirements-dev.txt
+python -m venv .venv && .venv/bin/pip install -e "./api[collection,dev]"
 cd web && npm ci && cp .env.exemplo .env.local && npm run dev
 ```
 
 | Comando | O quê |
 |---|---|
-| `pytest --cov=vagas` | testes do robô (os de `tests/integracao` precisam do Supabase local) |
-| `PYTHONPATH=src python -m vagas --so-coletar` | só coleta e filtra, sem Claude nem banco |
-| `PYTHONPATH=src python -m vagas --seco --perfil perfil.md --max 3` | usa o Claude e grava PDFs em `./saida`, sem banco |
+| `cd api && pytest` | testes da API e do robô, com 100% de cobertura |
+| `pytest` | permissões do banco (`tests/integracao`; precisam do Supabase local) |
+| `python -m app.robot --collect-only` | só coleta e filtra, sem Claude; do banco só lê o catálogo |
+| `python -m app.robot --dry-run --profile perfil.md --max 3` | grava os PDFs em `./saida` e nada no banco (exemplo de perfil: `api/tests/fixtures/perfil_exemplo.md`) |
 | `cd web && npm run test:cobertura` | testes do site |
 | `cd web && npm run e2e` | navegador de ponta a ponta (semeie antes com `web/e2e/semear.sql`) |
 

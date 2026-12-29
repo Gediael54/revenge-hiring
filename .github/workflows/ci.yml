@@ -14,21 +14,8 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  robo:
-    name: Robô (Python) — testes e cobertura
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-          cache: pip
-      - run: pip install -r requirements-dev.txt
-      - name: Testes unitários com cobertura mínima de 90%
-        run: pytest -q --ignore=tests/integracao --cov=vagas --cov-branch --cov-report=term-missing --cov-fail-under=100
-
   api:
-    name: API (FastAPI) — ruff, mypy strict, tests at 100% coverage
+    name: API and robot (Python) — ruff, mypy strict, tests at 100% coverage
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -103,7 +90,8 @@ jobs:
         with:
           python-version: "3.12"
           cache: pip
-      - run: pip install -r requirements-dev.txt
+          cache-dependency-path: api/pyproject.toml
+      - run: pip install -e "./api[collection,dev]"
       - name: Permissões do banco (RLS)
         run: pytest -q tests/integracao
       - uses: actions/setup-node@v4
@@ -160,7 +148,7 @@ jobs:
   deploy:
     name: Deploy (Supabase + Vercel)
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    needs: [robo, site, integracao, api]
+    needs: [site, integracao, api]
     runs-on: ubuntu-latest
     environment: producao
     env:

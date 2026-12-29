@@ -105,7 +105,7 @@ def test_text_only_profile_uses_catalog_keywords_of_the_text() -> None:
 # ---------------- text helpers ----------------
 
 
-# ---------------- track rules (synthetic rules from tests/falsos.py) ----------------
+# ---------------- track rules (synthetic) ----------------
 
 
 def test_with_track_rules_the_job_track_must_be_wanted_or_a_neighbor() -> None:

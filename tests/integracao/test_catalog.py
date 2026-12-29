@@ -1,5 +1,5 @@
 """The catalog tables (areas, track groups, technology vocabulary), read the way the robot reads them
-(Banco.catalog). The seed must equal the snapshot the unit tests install (api/tests/fixtures/catalog_rows.json),
+(RobotStore.catalog). The seed must equal the snapshot the unit tests install (api/tests/fixtures/catalog_rows.json),
 so what they check is what runs.
 
 Runs against the local Supabase (npx supabase start) or in CI; skipped without it (see test_track_rules.py).
@@ -14,7 +14,7 @@ import requests
 from app.modules.rules import CATALOG_TABLES
 from conftest import CATALOG_ROWS
 from test_track_rules import ANON, SECRET, SERVICE, URL, user_token
-from vagas.banco import Banco
+from app.robot.store import RobotStore
 
 pytestmark = pytest.mark.skipif(not (URL and ANON and SERVICE and SECRET), reason="needs the local Supabase")
 
@@ -38,7 +38,7 @@ def test_the_seed_is_the_snapshot_the_unit_tests_use(table):
 
 
 def test_every_area_has_titles_keywords_and_a_short_list_of_search_terms():
-    catalog = Banco(URL, SERVICE).catalog()
+    catalog = RobotStore(URL, SERVICE).catalog()
     assert len(catalog.areas) == 8 and catalog.fallback_group == "Misto"
     for area in catalog.areas.values():
         assert area.titles and area.keywords, area.id

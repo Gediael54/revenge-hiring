@@ -11,8 +11,8 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-# the daily collection, run by GitHub Actions (requirements.txt); the API itself does not need it
-collection = ["reportlab==5.1.3", "requests==2.34.2"]
+# the daily collection, run by GitHub Actions (app/robot); the API itself does not need it
+collection = ["pyyaml==6.0.5", "reportlab==5.1.3", "requests==2.34.2"]
 # a local server: the site's browser tests run against it in CI (docs/plan.md, step 8)
 serve = ["uvicorn==0.58.0"]
 dev = [
@@ -20,9 +20,11 @@ dev = [
     "mypy==2.5.0",
     "pytest==9.2.0",
     "pytest-cov==7.1.0",
+    "pyyaml==6.0.5",
     "reportlab==5.1.3",
     "requests==2.34.2",
     "ruff==0.17.7",
+    "types-pyyaml==6.0.12.20261217",
     "types-requests==2.33.0.20261030",
 ]
 

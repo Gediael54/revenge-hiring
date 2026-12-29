@@ -22,7 +22,7 @@ No credential is ever committed. `.env`, `.env.producao` and `web/.env*` (except
 | `VERCEL_API_PROJECT_ID` | Which Vercel project receives the API | GitHub secret (**to create**) | CI deploy job (step 5 of `docs/plan.md`) |
 | `CLAUDE_CODE_OAUTH_TOKEN` | Claude subscription token for the robot's AI steps | GitHub secret | robot only. Never in the site |
 | `ROBOT_GITHUB_TOKEN` | Lets the API start the robot for a job added by hand (with `ROBOT_REPOSITORY`; unset, the job waits for the daily run) | Vercel env of `revenge-hiring-api` | API (`app/modules/jobs/robot.py`) |
-| `CLAUDE_MODEL`, `LLM_PARALELO` | Model name and parallel calls (not secret) | GitHub variables | robot |
+| `CLAUDE_MODEL`, `LLM_PARALELO` | Model name and parallel calls, read as `CLAUDE_PARALLEL` (not secret) | GitHub variables | robot |
 
 Local development uses the local Supabase (`npx supabase start`); its keys come from
 `npx supabase status -o env` and are throwaway. Copy `web/.env.exemplo` to `web/.env.local` and fill it with

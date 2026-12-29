@@ -776,7 +776,7 @@ class TipStore(FakeStore):
                 r["applies_to"] = ["single", "story", "tip"]
         return rows
 
-    def used_tips(self, _perfil_id: str) -> set[str]:
+    def used_tips(self, _profile_id: str) -> set[str]:
         return self.used
 
 

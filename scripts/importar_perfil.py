@@ -22,9 +22,8 @@ from pathlib import Path
 import requests
 import yaml
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
-from app.modules.collection.sources.job_ad import company_title_key, normalize_url# noqa: E402
+from app.modules.collection.sources.job_ad import company_title_key, normalize_url
 
 RAIZ = Path(__file__).resolve().parents[1]
 STATUS_VALIDOS = {"Nova", "Candidatei", "Entrevista", "Proposta", "Encerrada", "Descartada", "Não aderente"}

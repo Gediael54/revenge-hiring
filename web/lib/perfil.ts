@@ -16,7 +16,7 @@ export type Contatos = {
 export type GrupoSkills = { categoria: string; itens: string };
 /**
  * An achievement written as a story (what "Minha base" builds from raw text): the situation, what was done, the
- * result and its number, and the tools. The resume engine (src/vagas/engines/resume.py) turns it into one XYZ
+ * result and its number, and the tools. The resume engine (api/app/modules/resumes) turns it into one XYZ
  * line in the job's wording. `novo` marks what the organizer added and nobody reviewed yet.
  */
 export type Historia = {

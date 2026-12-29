@@ -40,7 +40,7 @@ def _subdomain(url: str) -> str:
     return urlsplit(url).netloc.split(".")[0]
 
 
-# system shown on the "Sites de carreira" screen -> the robot's source family (python -m vagas --fontes)
+# system shown on the "Sites de carreira" screen -> the robot's source family (python -m app.robot --sources)
 SYSTEM_FAMILY = {
     "Greenhouse": "greenhouse",
     "Lever": "lever",

@@ -32,6 +32,7 @@ jobs:
         with:
           python-version: "3.12"
           cache: pip
+          cache-dependency-path: api/pyproject.toml
 
       - uses: actions/setup-node@v4
         with:
@@ -39,7 +40,7 @@ jobs:
 
       - name: Instalar dependências
         run: |
-          pip install -r requirements.txt
+          pip install -e "./api[collection]"
           npm install -g @anthropic-ai/claude-code
 
       - name: Rodar o robô
@@ -48,17 +49,16 @@ jobs:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
           CLAUDE_MODEL: ${{ vars.CLAUDE_MODEL || 'sonnet' }}
-          LLM_PARALELO: ${{ vars.LLM_PARALELO || '4' }}
-          PYTHONPATH: src
+          CLAUDE_PARALLEL: ${{ vars.LLM_PARALELO || '4' }}
           SO_PEDIDOS: ${{ inputs.so_pedidos }}
           FONTES: ${{ inputs.fontes }}
           MAX: ${{ inputs.max }}
         run: |
           ARGS=()
-          [ "$SO_PEDIDOS" = "true" ] && ARGS+=(--so-pedidos)
-          [ -n "$FONTES" ] && ARGS+=(--fontes "$FONTES")
+          [ "$SO_PEDIDOS" = "true" ] && ARGS+=(--requests-only)
+          [ -n "$FONTES" ] && ARGS+=(--sources "$FONTES")
           [ -n "$MAX" ] && ARGS+=(--max "$MAX")
-          python -m vagas "${ARGS[@]}"
+          python -m app.robot "${ARGS[@]}"
 
       - name: Rascunhos de publicação do LinkedIn
         # one draft per active profile; does nothing while post_settings.daily_drafts_enabled is false (default)
@@ -69,8 +69,7 @@ jobs:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
           CLAUDE_MODEL: ${{ vars.CLAUDE_MODEL || 'sonnet' }}
-          PYTHONPATH: src
-        run: python -m vagas.content
+        run: python -m app.robot.drafts
 
       - name: Comparar o motor com o Claude (relatório)
         # step 2 of docs/plan.md: agreement per profile, written to the run summary (profile codes and counts only);
@@ -81,5 +80,4 @@ jobs:
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
-          PYTHONPATH: src
         run: python scripts/compare_with_claude.py --summary "$GITHUB_STEP_SUMMARY" || true

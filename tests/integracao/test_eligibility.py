@@ -1,12 +1,12 @@
 """Who may apply (affirmative groups, places), read from the database the way the robot reads them
-(Banco.eligibility). Runs against the local Supabase or in CI; skipped without its keys."""
+(RobotStore.eligibility). Runs against the local Supabase or in CI; skipped without its keys."""
 from __future__ import annotations
 
 import pytest
 import requests
 
 from test_track_rules import ANON, SECRET, SERVICE, URL, user_token
-from vagas.banco import Banco
+from app.robot.store import RobotStore
 
 pytestmark = pytest.mark.skipif(not (URL and ANON and SERVICE and SECRET), reason="needs the local Supabase")
 TABLES = ("affirmative_groups", "match_settings")
@@ -14,7 +14,7 @@ TABLES = ("affirmative_groups", "match_settings")
 
 @pytest.fixture(scope="module")
 def rules():
-    return Banco(URL, SERVICE).eligibility()
+    return RobotStore(URL, SERVICE).eligibility()
 
 
 @pytest.mark.parametrize("title,groups", [

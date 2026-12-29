@@ -2,7 +2,7 @@
 
 The engines do, without any LLM, what the Claude calls do today: extract the job fields, decide whether the job
 matches the profile, assemble a job-tailored resume and write the "Sobre Mim" text. They return the same dict as
-the Claude path (`app.modules.enrichment.SCHEMA`), so `linha_banco`, `resumo_markdown` and `app.modules.resumes.pdf` work unchanged.
+the Claude path (`app.modules.enrichment.SCHEMA`), so the robot (`app.robot`) and `app.modules.resumes.pdf` work unchanged.
 AI becomes optional per step through `config/fontes.yaml`.
 
 Since 2026-12-18 the rules and the match decision live in the backend's modules (`api/app/modules`, see
@@ -16,7 +16,7 @@ Since 2026-12-18 the rules and the match decision live in the backend's modules 
 | `api/app/modules/profiles` | `normalize`, `terms`, `match_skills(job_skills, profile)` | structured profile helpers, have/missing |
 | `api/app/modules/rules` | `Catalog.from_rows`, `install`, `active_catalog`, `TrackRules`, `Doc`, `Vocabulary` | catalog and vocabulary (tables `catalog_*`, `technology_*`), tracks, accent-free term matching |
 | `api/app/modules/enrichment/engines.py` | `posting(job)`, `decide(job, profile)` | `JobAd` and `SearchProfile` to the modules' types |
-| `src/vagas/banco.py` | `Banco.catalog()` | the catalog tables, read once per run and installed (`rules.install`) |
+| `api/app/robot/store.py` | `RobotStore.catalog()` | the catalog tables, read once per run and installed (`rules.install`) |
 | `api/app/modules/resumes` | `build_resume_from_stories(...)`, `write_about_me(...)` | resume content (`enrichment` `RESUME_SCHEMA` shape); "Sobre Mim", ≤ 900 chars |
 | `api/app/modules/enrichment/engines.py` | `build_resume(...)`, `write_about_me(...)`, `skill_match(...)` | the robot's job handed to them; have/missing |
 | `api/app/modules/enrichment/engines.py` | `enrich_without_ai(job, profile)` | everything together; raises `MissingBase` |
@@ -69,7 +69,7 @@ structured profile, or the profile's text read by rules (`profiles.from_text`). 
 full Claude path. The match decision still tells the two apart: skill overlap rules a job out only with a structured
 profile. Triage with `triage: false` works for every profile.
 
-`python -m vagas --seco --perfil perfil.json` reads a structured profile from a `.json` file (same shape as
+`python -m app.robot --dry-run --profile perfil.json` reads a structured profile from a `.json` file (same shape as
 `perfis.perfil_estruturado`), so the engines can be tried without the database.
 
 ## Extractor rules
@@ -185,7 +185,7 @@ The profile summary (`resumo`) is not used as evidence.
 
 Every enriched job (Claude or engines) carries `competencias_vaga`: `[{"nome": str, "tem": bool}]`, the full list
 of job skills in the job's wording and order. It is computed deterministically on every path (no LLM), from the
-structured profile when there is one, else from the profile's free text. `linha_banco` sends it as the
+structured profile when there is one, else from the profile's free text. `app.robot.processing.job_row` sends it as the
 `competencias_vaga` column (jsonb).
 
 ## "Sobre Mim" rules

@@ -35,7 +35,7 @@ web/  (TypeScript, Next.js)          api/app/  (Python 3.12, FastAPI)
 - **web** renders and validates input; every read and write goes through the API (BFF style). The browser
   never talks to the API directly.
 - **api** checks the Supabase JWT and queries as that user, so Row Level Security keeps applying.
-- **collection** runs from GitHub Actions on a schedule (`python -m app.modules.collection run` from `api/`); the same
+- **collection** runs from GitHub Actions on a schedule (`python -m app.robot`); the same
   code is reachable from the API for "add this job" requests.
 - **Deploy:** both on Vercel. Next.js as today; FastAPI as a second Vercel project (decided in phase 2, see
   "Backend skeleton" below). Database migrations through the Supabase CLI in CI, as today.
@@ -58,6 +58,7 @@ api/
     main.py             ASGI entrypoint: `app = create_app()`; Vercel detects this file
     system.py           GET /health (no auth), GET /me (the caller's user id)
     shared/             settings.py (environment), auth.py (Supabase JWT dependency), jwks.py (key cache)
+    robot/              the daily run and the post drafts, run by GitHub Actions
     modules/            collection, content, enrichment, jobs, matching, profiles, resumes, rules (filled by steps 7-10;
                         since 2026-12-18: rules = text helpers, catalog, track rules; jobs = JobPosting and
                         its fields; profiles = structured profile, ProfileView; matching = decide())
@@ -68,8 +69,11 @@ The import package is `app` (FastAPI's convention and one of the entrypoints Ver
 deployable. Module boundary, enforced by a test: a module imports another only as `app.modules.<name>` (its
 public interface in `__init__`), never `app.modules.<name>.<internal>`; `app.shared` never imports a module.
 
-Until the robot moves into the backend (phase 6), `src/vagas` imports the engines from `app.modules.*`: the root
-`requirements.txt` installs `api/` in editable mode, so there is one copy of each rule.
+The robot is `app.robot` (since 2026-12-28), next to the modules and not one of them: like `app.main`, it composes
+them (collection, enrichment, matching, resumes, content), so it may use their internals, and nothing imports it (a
+test checks). `store` is its database access with the service_role key; `gathering` reads the sources, `selection`
+picks each profile's new jobs, `processing` analyses them, `report` writes the summary and `daily_run` puts the
+steps in order. It needs the `collection` extra of `api/pyproject.toml`, which the deployed API does not install.
 
 ### Auth
 

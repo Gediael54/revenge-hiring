@@ -73,14 +73,14 @@ class _JobsDb:
         self.jobs = jobs
         self.calls: list[tuple[str, str]] = []
 
-    def perfis_ativos(self) -> list[dict[str, Any]]:
+    def active_profiles(self) -> list[dict[str, Any]]:
         return [
             {"id": "p1", "nome": "Maria Silva", "cargos": "Data Engineer"},
             {"id": "p2", "nome": "Ana", "cargos": "Data Engineer"},
         ]
 
-    def vagas_do_perfil(self, perfil_id: str, colunas: str) -> list[dict[str, Any]]:
-        self.calls.append((perfil_id, colunas))
+    def profile_jobs(self, profile_id: str, columns: str) -> list[dict[str, Any]]:
+        self.calls.append((profile_id, columns))
         return self.jobs
 
 

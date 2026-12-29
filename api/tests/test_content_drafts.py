@@ -292,24 +292,24 @@ class FakeStore:
     def post_rules(self) -> list[dict[str, Any]]:
         return RULE_ROWS
 
-    def perfis_ativos(self) -> list[dict[str, Any]]:
+    def active_profiles(self) -> list[dict[str, Any]]:
         return self.profiles
 
-    def has_post(self, perfil_id: str, _day: date) -> bool:
-        return perfil_id in self.existing
+    def has_post(self, profile_id: str, _day: date) -> bool:
+        return profile_id in self.existing
 
-    def recent_matching_jobs(self, perfil_id: str, since: date) -> list[dict[str, Any]]:
-        self.asked.append(("jobs", perfil_id, since))
-        return self.jobs.get(perfil_id, [])
+    def recent_matching_jobs(self, profile_id: str, since: date) -> list[dict[str, Any]]:
+        self.asked.append(("jobs", profile_id, since))
+        return self.jobs.get(profile_id, [])
 
-    def recent_topics(self, perfil_id: str, since: date) -> set[str]:
-        self.asked.append(("topics", perfil_id, since))
+    def recent_topics(self, profile_id: str, since: date) -> set[str]:
+        self.asked.append(("topics", profile_id, since))
         return set()
 
     def insert_post(self, row: dict[str, Any]) -> None:
         self.inserted.append(row)
 
-    def used_tips(self, _perfil_id: str) -> set[str]:
+    def used_tips(self, _profile_id: str) -> set[str]:
         return set()
 
     def carousel_rules(self) -> list[dict[str, Any]]:
