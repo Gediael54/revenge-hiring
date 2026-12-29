@@ -120,8 +120,8 @@ def test_usuario_nao_cria_vaga():
 
 
 def test_perfil_nao_pode_ser_passado_para_outro_dono():
-    r = Cliente(DONO).patch("profiles", {"id": f"eq.{PERFIL_DONO}"}, {"nome": "Novo nome"})
-    assert r.status_code == 200 and r.json()[0]["nome"] == "Novo nome"
+    r = Cliente(DONO).patch("profiles", {"id": f"eq.{PERFIL_DONO}"}, {"name": "Novo nome"})
+    assert r.status_code == 200 and r.json()[0]["name"] == "Novo nome"
     r = Cliente(DONO).patch("profiles", {"id": f"eq.{PERFIL_DONO}"}, {"owner_id": OUTRO})
     assert r.status_code in (400, 401, 403)
 
@@ -135,7 +135,7 @@ def test_signed_in_person_neither_creates_nor_deletes_a_profile():
 
 def test_the_database_refuses_a_second_profile_for_an_account():
     r = psql(f"insert into public.profiles (owner_id, name) values ('{DONO}', 'Segundo');".encode(), check=False)
-    assert r.returncode != 0 and b"perfis_dono_key" in r.stderr
+    assert r.returncode != 0 and b"profiles_owner_id_key" in r.stderr
 
 
 NOVA = "33333333-3333-3333-3333-333333333333"
@@ -147,9 +147,9 @@ def test_a_new_account_gets_its_only_profile_paused(meta, nome):
         psql(f"""insert into auth.users (instance_id, id, aud, role, email, raw_user_meta_data)
                  values ('00000000-0000-0000-0000-000000000000', '{NOVA}', 'authenticated', 'authenticated',
                          'nova.conta@teste.local', '{meta}');""".encode())
-        perfis = psql(f"select count(*), min(name), bool_or(active) from public.profiles where owner_id = '{NOVA}';".encode())
+        profiles = psql(f"select count(*), min(name), bool_or(active) from public.profiles where owner_id = '{NOVA}';".encode())
         assert profiles.stdout.decode().strip() == f"1|{nome}|f"
-        assert [p["nome"] for p in Cliente(NOVA).get("profiles", select="nome").json()] == [nome]
+        assert [p["name"] for p in Cliente(NOVA).get("profiles", select="name").json()] == [nome]
     finally:
         psql(f"delete from auth.users where id = '{NOVA}';".encode())
 
