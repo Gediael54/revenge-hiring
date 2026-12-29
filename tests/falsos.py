@@ -75,11 +75,11 @@ def perfil_estruturado() -> dict:
 
 def perfil_engines(structured="padrao", texto="perfil em texto", **pref):
     """Perfil with the structured profile and lenient filters, for the engine tests."""
-    from vagas.filtros import Filtro
+    from app.modules.collection.job_filter import JobFilter
     from vagas.perfis import Perfil
 
     return Perfil("p1", "Maria", texto, {**PREF_ENGINES, **pref},
-                  Filtro({"incluir": ".", "excluir": "^$", "localizacao_ok": "."}),
+                  JobFilter({"incluir": ".", "excluir": "^$", "localizacao_ok": "."}),
                   structured=perfil_estruturado() if structured == "padrao" else structured)
 
 

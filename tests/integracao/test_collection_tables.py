@@ -1,4 +1,4 @@
-"""The reliable collection tables (migration 20261217110000), used the way the robot uses them (vagas.collection).
+"""The reliable collection tables (migration 20261217110000), used the way the robot uses them (app.modules.collection.daily).
 
 Runs against the local Supabase or in CI; skipped without SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY
 and SUPABASE_JWT_SECRET.
@@ -18,7 +18,7 @@ import pytest
 import requests
 
 from vagas.banco import Banco
-from vagas.collection import Settings
+from app.modules.collection.daily import Settings
 
 URL = os.environ.get("SUPABASE_URL", "")
 ANON = os.environ.get("SUPABASE_ANON_KEY", "")

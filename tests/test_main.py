@@ -300,7 +300,7 @@ class BancoFalso:
     def save_job_labels(self, rows):
         self.label_batches = [*getattr(self, "label_batches", []), rows]
 
-    # reliable collection (vagas.collection): no history, sightings in memory
+    # reliable collection (app.modules.collection.daily): no history, sightings in memory
     historico = ()
     ajustes = ()
 
@@ -443,7 +443,7 @@ def test_coletar_fonte_desconhecida_devolve_vazio(fontes_falsas):
 
 
 def test_coletar_reports_each_configured_source_and_career_page(fontes_falsas, monkeypatch):
-    from vagas import collection
+    from app.modules.collection import daily
 
     def pages(paginas, erros=None):
         erros["https://sap"] = "tempo esgotado"
@@ -466,7 +466,7 @@ def test_coletar_reports_each_configured_source_and_career_page(fontes_falsas, m
         "carreiras:https://ey": (1, None, True),
         "carreiras:https://sap": (0, "tempo esgotado", True),
     }  # ashby has nothing configured: no row, no alert
-    assert sorted(collection.source_of(v) for v in vagas) == ["ashby", "carreiras", "carreiras:https://ey", "greenhouse"]
+    assert sorted(daily.source_of(v) for v in vagas) == ["ashby", "carreiras", "carreiras:https://ey", "greenhouse"]
 
 
 def test_coletar_whole_career_page_task_crash_has_no_page_rows(fontes_falsas, monkeypatch):
@@ -656,18 +656,18 @@ def test_main_com_banco_completo(ambiente, monkeypatch, caplog, capsys):
 
 def test_main_daily_window_alerts_and_sample_check(ambiente, monkeypatch, capsys, caplog):
     import vagas.banco
-    from vagas import collection
+    from app.modules.collection import daily
 
     agora = datetime.now(timezone.utc)
     for v in ambiente["brutas"]:
-        v.extra[collection.SOURCE] = "greenhouse"
+        v.extra[daily.SOURCE] = "greenhouse"
     sem_data = _v("Engenheiro de Dados IBM", company="IBM", url="https://ibm/1", dias=None, source="Portal IBM")
-    sem_data.extra[collection.SOURCE] = "ibm"
+    sem_data.extra[daily.SOURCE] = "ibm"
     ambiente["brutas"].append(sem_data)
-    ambiente["relatorio"].update(greenhouse=collection.SourceResult("greenhouse", 4),
-                                 ibm=collection.SourceResult("ibm", 1),
-                                 eightfold=collection.SourceResult("eightfold", 0),
-                                 lever=collection.SourceResult("lever", error="HTTP 500"))
+    ambiente["relatorio"].update(greenhouse=daily.SourceResult("greenhouse", 4),
+                                 ibm=daily.SourceResult("ibm", 1),
+                                 eightfold=daily.SourceResult("eightfold", 0),
+                                 lever=daily.SourceResult("lever", error="HTTP 500"))
     cfg = yaml.safe_load(ambiente["config"].read_text(encoding="utf-8"))
     cfg.update(greenhouse=["acme"], lever=["lev"], empresas_excluir="unimed caruaru")
     ambiente["config"].write_text(yaml.safe_dump(cfg, allow_unicode=True), encoding="utf-8")
@@ -690,7 +690,7 @@ def test_main_daily_window_alerts_and_sample_check(ambiente, monkeypatch, capsys
 
     monkeypatch.setattr(m.health, "list_jobs", list_jobs)
     salvos = []
-    monkeypatch.setattr(m.health, "save", lambda b, rows: salvos.append(rows))
+    banco.record_site_status = salvos.append
     monkeypatch.setenv("GITHUB_ACTIONS", "true")
 
     assert m.main(_args(ambiente)) == 0
@@ -724,12 +724,12 @@ def test_main_daily_window_alerts_and_sample_check(ambiente, monkeypatch, capsys
 
 
 def test_selecionar_ignora_empresas_excluidas():
-    from vagas.filtros import Filtro
+    from app.modules.collection.job_filter import JobFilter
     from app.modules.collection.sources.job_ad import DIRECT, JobAd
     from vagas.perfis import Perfil
 
     cfg = {"filtro": {"incluir": "dados", "excluir": "estagio", "localizacao_ok": "brasil"}, "empresas_excluir": r"unimed\s*caruaru"}
-    perfil = Perfil("p", "P", "texto", {}, Filtro(cfg["filtro"]))
+    perfil = Perfil("p", "P", "texto", {}, JobFilter(cfg["filtro"]))
     vagas = [
         JobAd("Gupy", DIRECT, "Engenheiro de Dados", "Unimed Caruaru", "https://a/1"),
         JobAd("Gupy", DIRECT, "Analista de Dados", "UNIMED  CARUARU", "https://a/3"),
@@ -739,23 +739,23 @@ def test_selecionar_ignora_empresas_excluidas():
 
 
 def test_selecionar_zero_e_sem_limite():
-    from vagas.filtros import Filtro
+    from app.modules.collection.job_filter import JobFilter
     from app.modules.collection.sources.job_ad import DIRECT, JobAd
     from vagas.perfis import Perfil
 
     cfg = {"filtro": {"incluir": "dados", "excluir": "estagio", "localizacao_ok": "brasil"}}
     vagas = [JobAd("Gupy", DIRECT, f"Engenheiro de Dados {i}", f"E{i}", f"https://a/{i}") for i in range(5)]
-    sem_limite = Perfil("p", "P", "t", {}, Filtro(cfg["filtro"]), max_vagas=0)
+    sem_limite = Perfil("p", "P", "t", {}, JobFilter(cfg["filtro"]), max_vagas=0)
     assert len(m.selecionar(sem_limite, vagas, (set(), set()), cfg, None)) == 5
     assert len(m.selecionar(sem_limite, vagas, (set(), set()), cfg, 2)) == 2
     assert len(m.selecionar(sem_limite, vagas, (set(), set()), cfg, 0)) == 5
 
 
 def test_triar_selecao_descartadas_viram_nao_aderente_sem_curriculo(monkeypatch):
-    from vagas.filtros import Filtro
+    from app.modules.collection.job_filter import JobFilter
     from vagas.perfis import Perfil
 
-    p = Perfil("p", "P", "t", {"cargos": "dados"}, Filtro(FILTRO))
+    p = Perfil("p", "P", "t", {"cargos": "dados"}, JobFilter(FILTRO))
     boa, ruim = _v("Engenheiro de Dados", company="Boa"), _v("Vendas", company="Ruim", url="https://r/1")
     monkeypatch.setattr(m.triagem, "triar", lambda vagas, pref: {0: (True, ""), 1: (False, "fora da área")})
     selecao = {"p": [boa, ruim]}

@@ -334,3 +334,23 @@ def test_save_job_labels_replaces_the_stored_ones():
     (c,) = s.chamadas
     assert (c["metodo"], c["url"], c["params"], c["json"]) == ("POST", f"{REST}/job_labels", {"on_conflict": "job_id"}, rows)
     assert c["headers"] == {"Prefer": "resolution=merge-duplicates,return=minimal"}
+
+
+def test_record_site_status_patches_each_row_by_url():
+    sent = []
+
+    class Response:
+        def raise_for_status(self):
+            sent.append("checked")
+
+    class Http:
+        def patch(self, url, **kw):
+            sent.append((url, kw))
+            return Response()
+
+    banco = banco_mod.Banco("https://db", "key")
+    banco.http = Http()
+    status = {"last_checked_at": "2026-12-16T00:00:00+00:00", "last_found_count": 3, "last_error": None}
+    banco.record_site_status([{"url": "https://ok", "extra": 1, **status}])
+    assert sent == [(f"{banco.url}/sites_carreira", {"params": {"url": "eq.https://ok"}, "json": status,
+                                                     "headers": {"Prefer": "return=minimal"}, "timeout": 60}), "checked"]

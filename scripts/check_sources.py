@@ -15,7 +15,8 @@ import yaml
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
-from vagas import health  # noqa: E402
+from app.modules.collection import health  # noqa: E402
+from app.modules.collection.base_sites import base_sites  # noqa: E402
 
 
 def main() -> int:
@@ -31,7 +32,7 @@ def main() -> int:
         from vagas.banco import Banco
 
         banco = Banco()
-        base_urls = {s["url"] for s in health.sites_da_base(cfg)}
+        base_urls = {s["url"] for s in base_sites(cfg)}
         extra = [s for s in banco.sites_carreira() if s["url"] not in base_urls]
 
     results = health.check_all(cfg, extra)
@@ -41,7 +42,7 @@ def main() -> int:
     ok = sum(1 for r in results if not r["last_error"])
     print(f"\n{ok} de {len(results)} fontes OK")
     if banco:
-        health.save(banco, results)
+        banco.record_site_status(results)
         print("resultado gravado na tela Sites de carreira")
     return 0
 

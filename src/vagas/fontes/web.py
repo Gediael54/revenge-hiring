@@ -4,7 +4,7 @@ from __future__ import annotations
 import logging
 from datetime import date
 
-from ..collection import page_of
+from app.modules.collection.daily import page_of
 from ..llm import ErroLLM, claude_json
 from app.modules.collection.sources.job_ad import DIRECT, JobAd, PLATFORM
 

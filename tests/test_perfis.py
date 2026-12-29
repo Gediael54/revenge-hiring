@@ -42,16 +42,16 @@ def test_do_banco_sem_palavras_usa_o_filtro_padrao():
                               "salario_minimo": 8000, "beneficios_desejados": "VR", "cidades_aceitas": [],
                               "grupos_afirmativos": []}
     assert p.termos_busca == ["dbt"] and p.max_vagas == 12
-    assert p.filtro.incluir.pattern == "(dados)" and p.filtro.excluir.pattern == "(estagio)"
-    assert p.filtro.modalidades == {"Remoto"}
+    assert p.filtro.include.pattern == "(dados)" and p.filtro.exclude.pattern == "(estagio)"
+    assert p.filtro.work_modes == {"Remoto"}
 
 
 def test_do_banco_palavras_do_perfil_substituem_o_padrao_sem_mexer_no_config():
     cfg = dict(CFG_FILTRO)
     p = Perfil.do_banco(_linha(palavras_incluir=["golang"], palavras_excluir=["júnior"]), cfg)
-    assert p.filtro.titulo_ok(vaga("Dev Golang"))
-    assert not p.filtro.titulo_ok(vaga("Engenheiro de Dados"))  # "dados" deixou de valer
-    assert not p.filtro.titulo_ok(vaga("Dev Golang Júnior"))
+    assert p.filtro.title_ok(vaga("Dev Golang"))
+    assert not p.filtro.title_ok(vaga("Engenheiro de Dados"))  # "dados" deixou de valer
+    assert not p.filtro.title_ok(vaga("Dev Golang Júnior"))
     assert cfg == CFG_FILTRO
 
 
@@ -59,7 +59,7 @@ def test_do_banco_campos_ausentes_tem_padrao():
     p = Perfil.do_banco({"id": "p2", "nome": "Bia"}, CFG_FILTRO)
     assert p.texto == "" and p.termos_busca == [] and p.max_vagas == 30
     assert p.preferencias["modalidades"] == [] and p.preferencias["salario_minimo"] == 0
-    assert p.filtro.modalidades == set()
+    assert p.filtro.work_modes == set()
 
 
 def test_local_usa_preferencias_do_config():
@@ -67,12 +67,12 @@ def test_local_usa_preferencias_do_config():
     p = Perfil.local("texto", cfg)
     assert (p.id, p.nome, p.texto, p.max_vagas) == ("local", "local", "texto", 5)
     assert p.preferencias is cfg["preferencias"]
-    assert p.filtro.modalidades == {"Híbrido"}
+    assert p.filtro.work_modes == {"Híbrido"}
 
 
 def test_local_sem_preferencias():
     p = Perfil.local("", {"filtro": CFG_FILTRO})
-    assert p.preferencias == {} and p.max_vagas == 60 and p.filtro.modalidades == set()
+    assert p.preferencias == {} and p.max_vagas == 60 and p.filtro.work_modes == set()
 
 
 def _perfil(termos):

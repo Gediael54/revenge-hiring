@@ -317,7 +317,7 @@ Built on branch `feature/posts-engine` (2026-12-16), details in `docs/posts.md`;
 Only the previous day's jobs; sources returning 0 without an error raise an alert; sample check of what the source
 shows against what arrived; slow layout sweep; React key warning.
 
-Built on branch `feature/reliable-collection` (2026-12-17), code in `src/vagas/collection.py`, thresholds in the
+Built on branch `feature/reliable-collection` (2026-12-17), code in `api/app/modules/collection/daily.py`, thresholds in the
 table `collection_settings` (migration `20261217110000_reliable_collection.sql`):
 
 - Window [#20]: each source keeps the jobs published since its last good run (`source_runs`) minus
