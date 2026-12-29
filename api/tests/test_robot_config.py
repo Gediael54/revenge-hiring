@@ -51,7 +51,7 @@ def test_the_filter_with_the_configured_work_modes() -> None:
 def test_the_base_of_sites_is_covered() -> None:
     base = base_sites(CFG)
     assert len(base) > 100
-    assert all(site["url"].startswith("https://") and site["empresa"] for site in base)
+    assert all(site["url"].startswith("https://") and site["company"] for site in base)
 
 
 def test_the_default_areas_are_in_the_catalog() -> None:

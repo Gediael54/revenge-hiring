@@ -381,7 +381,7 @@ def test_compare_finds_what_arrived_by_link_or_company_and_title(monkeypatch: py
         {by_url["https://job-boards.greenhouse.io/acme/jobs/102"].title_key},
     )
     r = c.compare(
-        {"url": "https://job-boards.greenhouse.io/acme", "empresa": "Acme"},
+        {"url": "https://job-boards.greenhouse.io/acme", "company": "Acme"},
         shown,
         arrived,
         10,
@@ -409,7 +409,7 @@ def test_compare_finds_what_arrived_by_link_or_company_and_title(monkeypatch: py
 
 def test_sample_check_reads_each_site_and_survives_a_broken_one(monkeypatch: pytest.MonkeyPatch) -> None:
     shown = _fixture_board(monkeypatch)
-    sites = [{"url": "https://ok", "empresa": "Acme"}, {"url": "https://broken"}]
+    sites = [{"url": "https://ok", "company": "Acme"}, {"url": "https://broken"}]
 
     def read(site: c.Row) -> list[JobAd]:
         if site["url"] == "https://broken":

@@ -367,7 +367,7 @@ def compare(
     """arrived = (link keys, company|title keys) of the jobs collected in this run or already stored."""
     sample = pick_jobs(shown, n, eligible)
     missing = tuple(v.url for v in sample if v.url_key not in arrived[0] and v.title_key not in arrived[1])
-    return SampleResult(site["url"], site.get("empresa", ""), tuple(v.url for v in sample), missing)
+    return SampleResult(site["url"], site.get("company", ""), tuple(v.url for v in sample), missing)
 
 
 def sample_check(  # noqa: PLR0913, PLR0917 - what to read, what arrived, what counts, and the day
@@ -385,7 +385,7 @@ def sample_check(  # noqa: PLR0913, PLR0917 - what to read, what arrived, what c
             shown = read(site)
         except Exception as e:  # one broken site must not stop the check of the others
             log.exception("sample check of %s failed", site["url"])
-            out.append(SampleResult(site["url"], site.get("empresa", ""), error=str(e)[:300]))
+            out.append(SampleResult(site["url"], site.get("company", ""), error=str(e)[:300]))
             continue
         out.append(compare(site, shown, arrived, s.sample_jobs_per_site, eligible))
     return out

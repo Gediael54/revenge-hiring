@@ -19,24 +19,24 @@ export default async function Sites() {
           context={`${sites.length} empresas e páginas visitadas todo dia pelo robô.`}
           help={<HelpTip label="Sites de carreira">Falta alguma empresa? Cadastre a página de vagas dela aqui embaixo. O robô passa a visitá-la todo dia.</HelpTip>}
         >
-          <FormSite empresas={[...new Set(sites.map((s) => s.empresa))].sort()} />
+          <FormSite empresas={[...new Set(sites.map((s) => s.company))].sort()} />
         </PageHeader>
         {grupos.map((g) => (
-          <details key={g.sistema} className="painel-leve p-3" open={g.sistema === "Página (Claude)"}>
+          <details key={g.system} className="painel-leve p-3" open={g.system === "Página (Claude)"}>
             <summary className="flex cursor-pointer items-baseline gap-2 text-lg font-semibold" style={{ fontFamily: "var(--fonte-titulo)" }}>
-              {g.sistema} <span className="etiqueta">{g.sites.length}</span>
+              {g.system} <span className="etiqueta">{g.sites.length}</span>
             </summary>
             <ul className="grade mt-3 list-none p-0">
               {g.sites.map((s) => (
                 <li key={s.id} className="painel-leve flex items-center gap-3 p-3 text-sm">
                   <div className="min-w-0 flex-1">
-                    <div className="font-semibold">{s.empresa}</div>
+                    <div className="font-semibold">{s.company}</div>
                     <a href={s.url} target="_blank" rel="noreferrer" className="suave block truncate hover:underline">
                       {s.url.replace(/^https?:\/\//, "")}
                     </a>
                     <SiteStatus site={s} />
                   </div>
-                  {s.da_base ? (
+                  {s.built_in ? (
                     <span className="etiqueta etiqueta-verde">base</span>
                   ) : s.mine ? (
                     <form action={apagarSite.bind(null, s.id)}>

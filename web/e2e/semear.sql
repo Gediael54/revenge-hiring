@@ -1,6 +1,6 @@
 -- Dados de teste para o e2e e para os testes de RLS. Rodar com: psql "$DB_URL" -f web/e2e/semear.sql
 delete from auth.users where email in ('e2e@teste.local', 'outro@teste.local');
-delete from public.sites_carreira where url in ('https://exemplo.com/carreiras', 'http://127.0.0.1:3000/login');
+delete from public.career_sites where url in ('https://exemplo.com/carreiras', 'http://127.0.0.1:3000/login');
 
 insert into auth.users (instance_id, id, aud, role, email, email_confirmed_at, raw_app_meta_data, raw_user_meta_data,
                         created_at, updated_at, confirmation_token, recovery_token, email_change, email_change_token_new)
@@ -37,7 +37,7 @@ values
   ('bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb', 'exemplo.com/3', 'https://exemplo.com/3', 'Vaga do Outro',
    'Segredo', 'Remoto', 'Backend', '', '', 'pt', null, 'Nova', true, '', '');
 
-insert into public.sites_carreira (empresa, url, criado_por) values ('Empresa Teste', 'https://exemplo.com/carreiras', '11111111-1111-1111-1111-111111111111');
+insert into public.career_sites (company, url, created_by) values ('Empresa Teste', 'https://exemplo.com/carreiras', '11111111-1111-1111-1111-111111111111');
 
 -- LinkedIn posts (step 6): a draft and a rejected one for E2E, one for Outro
 insert into public.posts (perfil_id, created_on, topic_key, topic_label, reasons, stats, title, subtitle, body, rule_results, status)

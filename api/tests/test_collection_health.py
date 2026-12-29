@@ -53,12 +53,12 @@ def collectors(monkeypatch: pytest.MonkeyPatch) -> list[Any]:
 def test_count_jobs_reads_each_system_through_its_collector(
     collectors: list[Any], system: str, url: str, call: object
 ) -> None:
-    assert health.count_jobs({"url": url, "sistema": system}, {}) == 1
+    assert health.count_jobs({"url": url, "system": system}, {}) == 1
     assert collectors == [call]
 
 
 def test_count_jobs_token_missing_from_the_path_is_empty(collectors: list[Any]) -> None:
-    health.count_jobs({"url": "https://boards.greenhouse.io", "sistema": "Greenhouse"}, {})
+    health.count_jobs({"url": "https://boards.greenhouse.io", "system": "Greenhouse"}, {})
     assert collectors == [("greenhouse", [""])]
 
 
@@ -67,15 +67,15 @@ def test_workday_uses_the_configured_host_and_first_term(collectors: list[Any]) 
         "workday": [{"host": "acme.wd1.myworkdayjobs.com"}, {"host": "other"}],
         "workday_termos": ["dados", "x"],
     }
-    site = {"url": "https://acme.wd1.myworkdayjobs.com/careers", "sistema": "Workday"}
+    site = {"url": "https://acme.wd1.myworkdayjobs.com/careers", "system": "Workday"}
     assert health.count_jobs(site, cfg) == 1
     assert collectors == [("workday", [{"host": "acme.wd1.myworkdayjobs.com"}], ["dados"])]
-    assert health.count_jobs({"url": "https://unknown.myworkdayjobs.com", "sistema": "Workday"}, cfg) == 0
+    assert health.count_jobs({"url": "https://unknown.myworkdayjobs.com", "system": "Workday"}, cfg) == 0
     assert len(collectors) == 1
 
 
 def test_workday_default_term_is_data(collectors: list[Any]) -> None:
-    site = {"url": "https://acme.wd1.myworkdayjobs.com/careers", "sistema": "Workday"}
+    site = {"url": "https://acme.wd1.myworkdayjobs.com/careers", "system": "Workday"}
     health.count_jobs(site, {"workday": [{"host": "acme.wd1"}]})
     assert collectors[0][2] == ["data"]
 
@@ -83,17 +83,17 @@ def test_workday_default_term_is_data(collectors: list[Any]) -> None:
 def test_eightfold_portals_match_the_configured_host(collectors: list[Any]) -> None:
     cfg = {"eightfold": [{"host": "careers.microsoft.com"}, {"host": "x.eightfold.ai"}]}
     assert (
-        health.count_jobs({"url": "https://careers.microsoft.com/v2", "sistema": "Portal próprio"}, cfg) == 1
+        health.count_jobs({"url": "https://careers.microsoft.com/v2", "system": "Portal próprio"}, cfg) == 1
     )
     assert collectors == [("eightfold", [{"host": "careers.microsoft.com"}], ["python"])]
-    health.count_jobs({"url": "https://y.eightfold.ai/careers", "sistema": "Portal próprio"}, {})
+    health.count_jobs({"url": "https://y.eightfold.ai/careers", "system": "Portal próprio"}, {})
     assert collectors[-1] == ("eightfold", [], ["python"])
 
 
 def test_unknown_own_portal_counts_zero_and_unknown_system_raises(collectors: list[Any]) -> None:
-    assert health.count_jobs({"url": "https://acme.com/careers", "sistema": "Portal próprio"}, {}) == 0
+    assert health.count_jobs({"url": "https://acme.com/careers", "system": "Portal próprio"}, {}) == 0
     with pytest.raises(ValueError, match="unknown system Taleo"):
-        health.count_jobs({"url": "https://x", "sistema": "Taleo"}, {})
+        health.count_jobs({"url": "https://x", "system": "Taleo"}, {})
     assert collectors == []
 
 
@@ -125,9 +125,9 @@ def test_check_page_only_opens_the_page_and_looks_for_job_signs(
 
 def test_check_all_records_count_empty_error_and_pages(monkeypatch: pytest.MonkeyPatch) -> None:
     base: list[dict[str, Any]] = [
-        {"url": "https://ok", "sistema": "Lever"},
-        {"url": "https://empty", "sistema": "Lever"},
-        {"url": "https://broken", "sistema": "Lever"},
+        {"url": "https://ok", "system": "Lever"},
+        {"url": "https://empty", "system": "Lever"},
+        {"url": "https://broken", "system": "Lever"},
     ]
     monkeypatch.setattr(health, "base_sites", lambda _cfg: base)
 
@@ -167,7 +167,7 @@ def test_check_all_records_count_empty_error_and_pages(monkeypatch: pytest.Monke
 
 
 def test_check_all_without_extra_pages(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(health, "base_sites", lambda _cfg: [{"url": "https://ok", "sistema": PAGE}])
+    monkeypatch.setattr(health, "base_sites", lambda _cfg: [{"url": "https://ok", "system": PAGE}])
     monkeypatch.setattr(health, "check_page", lambda _url: (None, None))
     assert [r["url"] for r in health.check_all({})] == ["https://ok"]
 
@@ -175,13 +175,13 @@ def test_check_all_without_extra_pages(monkeypatch: pytest.MonkeyPatch) -> None:
 @pytest.mark.parametrize(
     "site,family",
     [
-        ({"url": "https://jobs.lever.co/acme", "sistema": "Lever"}, "lever"),
-        ({"url": "https://acme.gupy.io/", "sistema": "Gupy"}, "gupy"),
-        ({"url": "https://careers.microsoft.com/v2", "sistema": "Portal próprio"}, "eightfold"),
-        ({"url": "https://www.amazon.jobs/en", "sistema": "Portal próprio"}, "amazon"),
-        ({"url": "https://www.ibm.com/careers", "sistema": "Portal próprio"}, "ibm"),
-        ({"url": "https://acme.com/careers", "sistema": "Portal próprio"}, None),
-        ({"url": "https://ey.com/careers", "sistema": PAGE}, None),
+        ({"url": "https://jobs.lever.co/acme", "system": "Lever"}, "lever"),
+        ({"url": "https://acme.gupy.io/", "system": "Gupy"}, "gupy"),
+        ({"url": "https://careers.microsoft.com/v2", "system": "Portal próprio"}, "eightfold"),
+        ({"url": "https://www.amazon.jobs/en", "system": "Portal próprio"}, "amazon"),
+        ({"url": "https://www.ibm.com/careers", "system": "Portal próprio"}, "ibm"),
+        ({"url": "https://acme.com/careers", "system": "Portal próprio"}, None),
+        ({"url": "https://ey.com/careers", "system": PAGE}, None),
     ],
 )
 def test_family_of_maps_a_site_to_the_daily_run_source(site: dict[str, Any], family: object) -> None:
@@ -189,5 +189,5 @@ def test_family_of_maps_a_site_to_the_daily_run_source(site: dict[str, Any], fam
 
 
 def test_list_jobs_returns_the_jobs_themselves(collectors: list[Any]) -> None:
-    lever = {"url": "https://jobs.lever.co/acme", "sistema": "Lever"}
+    lever = {"url": "https://jobs.lever.co/acme", "system": "Lever"}
     assert health.list_jobs(lever, {}) == ["job"]  # type: ignore[comparison-overlap]

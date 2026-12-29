@@ -33,17 +33,17 @@ from tests.test_profiles_routes import tables
 
 ITAU = {
     "id": 1,
-    "empresa": "Itaú",
+    "company": "Itaú",
     "url": "https://vemproitau.gupy.io/",
-    "sistema": "Gupy",
-    "criado_por": None,
+    "system": "Gupy",
+    "created_by": None,
 }
 ONETOPIA = {
     "id": 2,
-    "empresa": "Onetopia",
+    "company": "Onetopia",
     "url": "https://onetopia.com.br/carreiras/#vagas",
-    "sistema": "Página (Claude)",
-    "criado_por": USER_ID,
+    "system": "Página (Claude)",
+    "created_by": USER_ID,
 }
 
 
@@ -55,7 +55,7 @@ def seeded_signs() -> list[str]:
 @pytest.fixture
 def db_tables() -> dict[str, list[dict[str, Any]]]:
     return tables(
-        sites_carreira=[dict(ONETOPIA), dict(ITAU)],
+        career_sites=[dict(ONETOPIA), dict(ITAU)],
         career_page_signs=[{"pattern": p} for p in seeded_signs()],
     )
 
@@ -77,8 +77,8 @@ def add(api: TestClient, company: str, url: str) -> tuple[int, Any]:
 
 def test_the_list_says_which_ones_are_mine(api: TestClient) -> None:
     sites = api.get("/career-sites").json()["sites"]
-    assert [(s["empresa"], s["mine"]) for s in sites] == [("Itaú", False), ("Onetopia", True)]
-    assert "criado_por" not in sites[0]
+    assert [(s["company"], s["mine"]) for s in sites] == [("Itaú", False), ("Onetopia", True)]
+    assert "created_by" not in sites[0]
 
 
 def test_a_jobs_page_is_added(
@@ -87,7 +87,7 @@ def test_a_jobs_page_is_added(
     page("<h1>Trabalhe conosco</h1>")
     code, body = add(api, " Nova ", " https://nova.com/jobs ")
     assert (code, body["warning"]) == (200, False)
-    assert db_tables["sites_carreira"][-1] == {"empresa": "Nova", "url": "https://nova.com/jobs"}
+    assert db_tables["career_sites"][-1] == {"company": "Nova", "url": "https://nova.com/jobs"}
 
 
 def test_a_page_without_signs_of_jobs_is_added_with_a_warning(
@@ -105,7 +105,7 @@ def test_what_is_refused(api: TestClient, page: Callable[[str], None], db_tables
     assert add(api, "Nova", "nova.com")[1]["detail"].startswith("O link precisa começar")
     assert add(api, "itau", "https://itau.com.br/x")[1]["detail"].startswith("Já monitorada: Itaú (Gupy).")
     assert "até 80 caracteres" in add(api, "N" * 81, "https://nova.com")[1]["detail"]
-    assert len(db_tables["sites_carreira"]) == 2
+    assert len(db_tables["career_sites"]) == 2
 
 
 def test_a_page_that_does_not_open_is_refused(api: TestClient) -> None:
