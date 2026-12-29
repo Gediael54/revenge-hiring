@@ -315,6 +315,10 @@ Built on branch `feature/posts-engine` (2026-12-16), details in `docs/posts.md`;
          (`content.drafting`) and the daily run itself (`app.robot`). `src/vagas` deleted. Each slice was
          compared with the old code on production data, writing nothing: same requests, rows and texts
 11. English everywhere: tables and columns renamed by migrations (`vagas.frente`, `perfis`, ...) [#28]
+   - [x] `career_sites`, `robot_runs`, `job_requests` and `profile_entries` (2026-12-28)
+   - [x] `profiles` (was `perfis`), with its columns (2026-12-29); the keys inside `structured` are stored data and stay
+   - [ ] `jobs` (was `vagas`), and `perfil_id` in `posts` and `profile_translations`
+   - [ ] Last migration: drop the views with the old names, once the API, the site and the robot are live
 
 ## Step 12 - Reliable collection [#19, #20, #21, #11, #13]
 

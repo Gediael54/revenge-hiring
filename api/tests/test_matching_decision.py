@@ -19,7 +19,7 @@ def test_pt_data_job_matches_with_high_score() -> None:
 
 
 def test_en_ai_job_matches() -> None:
-    ok, score, _ = score_job(job("Senior AI Engineer", EN_JOB), profile({"salario_minimo": 0}))
+    ok, score, _ = score_job(job("Senior AI Engineer", EN_JOB), profile({"min_salary": 0}))
     assert ok and score >= 50
 
 
@@ -52,7 +52,7 @@ def test_unknown_title_gets_neutral_family_points_without_track_rules() -> None:
 
 def test_neighbor_and_unrelated_title_families() -> None:
     backend_only = profile(
-        {"cargos": "Desenvolvedor Backend"},
+        {"roles": "Desenvolvedor Backend"},
         structured={
             "experiencias": [{"cargo": "Desenvolvedor Backend", "conquistas": ["APIs em Java"]}],
             "skills": [{"categoria": "", "itens": "Java"}],
@@ -78,13 +78,13 @@ def test_work_mode_outside_accepted_is_eliminatory_only_when_stated() -> None:
 
 def test_salary_ceiling_below_minimum_is_eliminatory() -> None:
     low = job("Engenheiro de Dados", "Requisitos:\n- Python\nSalário: R$ 3.000 a R$ 4.500 por mês")
-    ok, _, reason = score_job(low, profile({"salario_minimo": 8000}))
+    ok, _, reason = score_job(low, profile({"min_salary": 8000}))
     assert (
         not ok and reason == "Salário informado (R$ 3.000 a R$ 4.500 por mês) abaixo do mínimo de R$ 8.000."
     )
     # the ceiling counts: a range that reaches the minimum stays
-    assert score_job(low, profile({"salario_minimo": 4500}))[0] is True
-    assert score_job(low, profile({"salario_minimo": 0}))[0] is True
+    assert score_job(low, profile({"min_salary": 4500}))[0] is True
+    assert score_job(low, profile({"min_salary": 0}))[0] is True
 
 
 def test_abroad_only_and_closed_jobs_are_eliminatory() -> None:
@@ -110,22 +110,22 @@ def test_text_only_profile_uses_catalog_keywords_of_the_text() -> None:
 
 def test_with_track_rules_the_job_track_must_be_wanted_or_a_neighbor() -> None:
     rules = track_rules()
-    back = profile({"cargos": "Backend Developer", "nao_quero": ""})
+    back = profile({"roles": "Backend Developer", "unwanted": ""})
     ok, _, reason = score_job(job("Nurse", ""), back, tracks=rules)
     assert not ok and reason == "Frente Other, fora das que o perfil procura (Back)."
     assert score_job(job("Full-stack Engineer", "Requisitos:\n- Python"), back, tracks=rules)[0]  # neighbor
     assert score_job(
-        job("Data Engineer", "Requisitos:\n- Python"), profile({"cargos": "", "nao_quero": ""}), tracks=rules
+        job("Data Engineer", "Requisitos:\n- Python"), profile({"roles": "", "unwanted": ""}), tracks=rules
     )[0]
 
 
 def test_what_the_profile_does_not_want_blocks_by_the_main_track() -> None:
     rules = track_rules()
-    no_front = profile({"cargos": "Backend Developer", "nao_quero": "front-end, AI"})
+    no_front = profile({"roles": "Backend Developer", "unwanted": "front-end, AI"})
     ok, _, reason = score_job(job("React Developer", "Requisitos:\n- React"), no_front, tracks=rules)
     assert not ok and reason == "Frente Front, que o perfil não quer."
     # a note in the title names the specialty: "(Analytics)" makes it BI work for someone who does not want BI
-    no_bi = profile({"cargos": "Backend Developer", "nao_quero": "BI"})
+    no_bi = profile({"roles": "Backend Developer", "unwanted": "BI"})
     assert not score_job(job("Backend Developer (Analytics)", "Requisitos:\n- Python"), no_bi, tracks=rules)[
         0
     ]
@@ -167,7 +167,7 @@ def test_the_first_rule_the_job_fails_is_the_reason() -> None:
 
 def test_a_job_only_near_the_wanted_tracks_matches_with_fewer_points() -> None:
     rules = track_rules()
-    data = profile({"cargos": "Data Engineer", "nao_quero": ""})
+    data = profile({"roles": "Data Engineer", "unwanted": ""})
     ai_job = job("Senior AI Specialist", "Requisitos:\n- Python\n- SQL")
     with_rules = decide(ai_job, data, tracks=rules)
     no_penalty = decide(ai_job, data, tracks=dataclasses.replace(rules, related_penalty=0))
@@ -182,7 +182,7 @@ def test_a_job_only_near_the_wanted_tracks_matches_with_fewer_points() -> None:
 def test_only_the_main_track_makes_a_job_near() -> None:
     """A track the title names on the side ("(AI)") does not make a full stack job near a data profile."""
     rules = track_rules()
-    data = profile({"cargos": "Data Engineer", "nao_quero": ""})
+    data = profile({"roles": "Data Engineer", "unwanted": ""})
     side = decide(job("Full Stack Engineer (AI)", "Requisitos:\n- Python\n- SQL"), data, tracks=rules)
     assert not side.is_match and side.rule == "track"
     # the same AI work as the main track is still near

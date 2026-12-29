@@ -20,11 +20,11 @@ def _job(description: str, extra: dict[str, Any] | None = None) -> JobAd:
 
 
 PREF = {
-    "cargos": "Engenheiro de Dados",
-    "nao_quero": "Vendas",
-    "modalidades": ["Remoto"],
-    "salario_minimo": 9000,
-    "beneficios_desejados": "plano de saúde",
+    "roles": "Engenheiro de Dados",
+    "unwanted": "Vendas",
+    "work_modes": ["Remoto"],
+    "min_salary": 9000,
+    "desired_benefits": "plano de saúde",
 }
 
 

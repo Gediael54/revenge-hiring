@@ -178,18 +178,18 @@ def build_prompt(job: JobAd, profile: str, pref: Mapping[str, Any]) -> str:
         else ""
     )
     extras = "\n".join(f"{k}: {v}" for k, v in job.extra.items() if k in EXTRAS and v)
-    work_modes = ", ".join(pref.get("modalidades") or ["qualquer"])
+    work_modes = ", ".join(pref.get("work_modes") or ["qualquer"])
     return f"""Hoje é {date.today():%d/%m/%Y}.
 
 # Perfil real do candidato (aba "Meu Perfil")
 {profile}
 
 # O que o candidato procura
-- Cargos: {pref.get("cargos", "")}
-- Não quer: {pref.get("nao_quero", "")}
+- Cargos: {pref.get("roles", "")}
+- Não quer: {pref.get("unwanted", "")}
 - Modalidade aceita (eliminatório): {work_modes}
-- Salário mínimo (eliminatório só se a vaga informar valor menor): R$ {pref.get("salario_minimo", 0)}/mês
-- Benefícios desejados (não eliminatório, só registre): {pref.get("beneficios_desejados", "")}
+- Salário mínimo (eliminatório só se a vaga informar valor menor): R$ {pref.get("min_salary", 0)}/mês
+- Benefícios desejados (não eliminatório, só registre): {pref.get("desired_benefits", "")}
 
 # Vaga
 Título: {job.title}

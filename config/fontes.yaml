@@ -5,17 +5,17 @@ empresas_excluir: 'unimed\s*caruaru'
 
 # O que você procura. Vai para o Claude, que decide se cada vaga é aderente.
 preferencias:
-  cargos: >-
+  roles: >-
     Desenvolvedor/Engenheiro de Software backend (Python, Go ou Java/Spring), Engenheiro de Dados com
     perfil de software (pipelines e ETL em Python, Airflow, SQL a fundo, processamento em lote),
     AI Engineer / Engenheiro de IA (agentes, MCP, tool calling, LLM em produção) e Platform/DevOps
     com foco em backend. Pleno ou sênior.
-  nao_quero: >-
+  unwanted: >-
     Analista de Dados/BI focado em dashboards e Power BI, cientista de dados de modelagem estatística,
     front-end, mobile, QA, suporte, vendas, gestão.
-  modalidades: [Remoto]          # só home office; híbrido/presencial são descartados
-  salario_minimo: 3000           # R$/mês; só descarta se a vaga informar valor abaixo disso
-  beneficios_desejados: plano de saúde (de preferência), VR/VA e similares
+  work_modes: [Remoto]          # só home office; híbrido/presencial são descartados
+  min_salary: 3000           # R$/mês; só descarta se a vaga informar valor abaixo disso
+  desired_benefits: plano de saúde (de preferência), VR/VA e similares
 
 # Where Claude is used, per step. true = Claude (current behavior); false = deterministic engines
 # (docs/engines.md), no LLM cost. They write from "Meu Perfil", or from the profile's text read by rules; a profile

@@ -37,7 +37,7 @@ def test_compare_counts_agreement_and_splits_the_disagreements() -> None:
         _row("Engenheiro de Dados", True, match_rule="match"),  # the engine's own: skipped
     ]
     r = cmp.compare(
-        search_profile(cargos="Data Engineer", nao_quero="front-end"),
+        search_profile(roles="Data Engineer", unwanted="front-end"),
         rows,
         MatchSettings(tracks=track_rules()),
     )
@@ -56,7 +56,7 @@ def test_markdown_has_the_table_and_the_cases_by_rule() -> None:
         _row(f"React Developer {i}", True) for i in range(3)
     ]
     r = cmp.compare(
-        search_profile(cargos="Data Engineer", nao_quero="front-end"),
+        search_profile(roles="Data Engineer", unwanted="front-end"),
         rows,
         MatchSettings(tracks=track_rules()),
     )
@@ -75,8 +75,8 @@ class _JobsDb:
 
     def active_profiles(self) -> list[dict[str, Any]]:
         return [
-            {"id": "p1", "nome": "Maria Silva", "cargos": "Data Engineer"},
-            {"id": "p2", "nome": "Ana", "cargos": "Data Engineer"},
+            {"id": "p1", "name": "Maria Silva", "roles": "Data Engineer"},
+            {"id": "p2", "name": "Ana", "roles": "Data Engineer"},
         ]
 
     def profile_jobs(self, profile_id: str, columns: str) -> list[dict[str, Any]]:
@@ -97,7 +97,7 @@ def test_rule_groups_largest_first_with_a_few_examples() -> None:
         _row("Marketing", True),
     ]
     r = cmp.compare(
-        search_profile(cargos="Data Engineer", nao_quero="front-end"),
+        search_profile(roles="Data Engineer", unwanted="front-end"),
         rows,
         MatchSettings(tracks=track_rules()),
     )
@@ -110,7 +110,7 @@ def test_rule_groups_largest_first_with_a_few_examples() -> None:
 def test_summary_has_profile_codes_and_counts_but_no_job_titles() -> None:
     rows = [_row("Data Engineer", False, requisitos="Python"), _row("React Developer", True)]
     r = cmp.compare(
-        search_profile(cargos="Data Engineer", nao_quero="front-end"),
+        search_profile(roles="Data Engineer", unwanted="front-end"),
         rows,
         MatchSettings(tracks=track_rules()),
     )

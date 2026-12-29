@@ -82,7 +82,7 @@ def db_tables() -> dict[str, list[dict[str, Any]]]:
         "post_rules": [dict(r) for r in RULES],
         "post_transitions": [dict(t) for t in TRANSITIONS],
         "image_settings": [{"width": 1080, "height": 1350}],
-        "perfis": [{"id": "p", "carousel_style": "diagrama"}],
+        "profiles": [{"id": "p", "carousel_style": "diagrama"}],
     }
 
 
@@ -116,7 +116,7 @@ def test_one_post_with_all_its_screen_shows(api: TestClient) -> None:
 
 def test_missing_settings_are_null(api: TestClient, wire: FakePostgrest) -> None:
     wire.tables["image_settings"] = []
-    wire.tables["perfis"] = []
+    wire.tables["profiles"] = []
     page = api.get("/posts/1").json()
     assert (page["image_size"], page["carousel_style"]) == (None, None)
 

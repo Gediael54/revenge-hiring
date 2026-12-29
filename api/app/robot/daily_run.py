@@ -95,7 +95,7 @@ class Collected:
 # ---------------------------------------------------------------- who the run is for
 def local_profile(path: str | None, cfg: Config) -> SearchProfile:
     """The profile of a run without the database: a text, or a .json with the structured "Meu Perfil"
-    (same shape as perfis.perfil_estruturado)."""
+    (same shape as profiles.structured)."""
     text = Path(path).read_text(encoding="utf-8") if path else ""
     structured = json.loads(text) if path and path.endswith(".json") else None
     return SearchProfile.from_config(text, cfg, structured)

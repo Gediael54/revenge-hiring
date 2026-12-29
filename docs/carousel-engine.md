@@ -133,7 +133,7 @@ Built in `api/app/modules/content/drafting/` with migration `20261216210000_tip_
 | Stack Overflow source | `problems.StackOverflow` | `doc_sources.stackoverflow_tag`, `post_settings.stackoverflow_*` |
 | Jobs and profile sources | `problems.job_problems`, `problems.profile_problems` | `problem_phrases` |
 | Repositories | `problems.RepoSource` (stub, logs only) | `post_settings.repo_problems_enabled` (off) |
-| Content focus | `problems.Focus`, `topics.pick_topic(focus=...)`, `tips.select_tip` | `content_focus`, `perfis.content_focus_id` |
+| Content focus | `problems.Focus`, `topics.pick_topic(focus=...)`, `tips.select_tip` | `content_focus`, `profiles.content_focus_id` |
 | Tip (deterministic) | `tips.load_tips`, `tips.select_tip` | `tips` (11 seed tips), `doc_sources` (allow-list) |
 | Tip (Claude, optional) | `tips.propose_tip` (not wired into the job yet) | allow-list checked before Claude is called |
 | Script (template / Claude) | `script.template_script`, `script.write_script` | `carousel_templates`, `post_settings.tip_script_claude` (off) |

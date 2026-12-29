@@ -75,7 +75,7 @@ def db_tables() -> dict[str, list[dict[str, Any]]]:
 
 
 def test_the_list_has_each_job_with_its_labels(api: TestClient, db_tables: dict[str, Any]) -> None:
-    db_tables["perfis"][0]["ativo"] = True
+    db_tables["profiles"][0]["active"] = True
     body = api.get("/jobs").json()
     assert body["active"] is True
     assert body["last_run"] == {"started_at": "2026-12-21T08:00", "new_jobs": 5, "ruled_out": 2, "failed": 1}
@@ -181,7 +181,7 @@ def test_the_rules_are_read_once_for_several_requests(api: TestClient, wire: Fak
 
 
 def test_without_a_profile_the_list_says_so(api: TestClient, db_tables: dict[str, Any]) -> None:
-    db_tables["perfis"].clear()
+    db_tables["profiles"].clear()
     db_tables["robot_runs"].clear()
     r = api.get("/jobs")
     assert r.status_code == 404
@@ -192,7 +192,7 @@ def test_one_job_with_its_labels(api: TestClient, db_tables: dict[str, Any]) -> 
     page = api.get("/jobs/7").json()
     job = page["job"]
     assert page["has_profile"] is True
-    db_tables["perfis"].clear()
+    db_tables["profiles"].clear()
     assert api.get("/jobs/7").json()["has_profile"] is False
     assert (job["id"], job["track"], job["work_mode"]) == (7, "Data", "Híbrido")
     r = api.get("/jobs/99")

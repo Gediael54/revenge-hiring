@@ -30,7 +30,7 @@ from tests.test_enrichment_translations import ENGLISH, TEXT_PROFILE, translator
 __all__ = ["translator"]  # a fixture
 
 ENGINES = {"decision": False, "triage": False, "enrichment": False, "about_me": False, "resume": False}
-ANA = {"id": "p1", "nome": "Ana", "perfil": "texto"}
+ANA = {"id": "p1", "name": "Ana", "text": "texto"}
 
 
 # ---------------------------------------------------------------- the summary
@@ -103,7 +103,7 @@ def world(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> World:
     w = World(tmp_path)
     w.configure(
         filtro=FILTER,
-        preferencias={"cargos": "Eng. de Dados", "modalidades": []},
+        preferencias={"roles": "Eng. de Dados", "work_modes": []},
         max_vagas_por_execucao=10,
         paginas_carreira=[{"empresa": "Cfg", "url": "https://cfg/carreiras"}],
     )
@@ -199,7 +199,7 @@ def test_a_dry_run_with_a_structured_profile_and_only_the_engines(
 ) -> None:
     monkeypatch.setattr(processing, "enrich", lambda *_: pytest.fail("Claude must not be called"))
     monkeypatch.setattr(selection, "triage_jobs", lambda *_: pytest.fail("Haiku must not be called"))
-    preferences = {"cargos": "Engenheiro de Dados", "modalidades": ["Remoto"], "salario_minimo": 3000}
+    preferences = {"roles": "Engenheiro de Dados", "work_modes": ["Remoto"], "min_salary": 3000}
     world.configure(ai=ENGINES, preferencias=preferences)
     world.jobs = [ad("Engenheiro(a) de Dados Pleno", description=PT_JOB)]
     structured = json.dumps(structured_profile(), ensure_ascii=False)
@@ -210,7 +210,7 @@ def test_a_dry_run_with_a_structured_profile_and_only_the_engines(
 
 
 def test_without_an_active_profile_the_run_stops(world: World) -> None:
-    world.store = FakeStore(profiles=[{**ANA, "perfil": "   "}])
+    world.store = FakeStore(profiles=[{**ANA, "text": "   "}])
     assert world.run() == 2
     assert world.collections == []
 
@@ -232,7 +232,7 @@ def test_a_complete_run(
         {"empresa": "Nova", "url": "https://nova/carreiras"},
     ]
     world.store = FakeStore(
-        profiles=[{**ANA, "termos_busca": ["dbt"]}, {"id": "p2", "nome": "Bia", "perfil": ""}],
+        profiles=[{**ANA, "search_terms": ["dbt"]}, {"id": "p2", "name": "Bia", "text": ""}],
         known={"p1": ({"fraca/1"}, set())},  # "Fraca" is already stored
         pages=pages,
     )
@@ -338,7 +338,7 @@ def test_the_profile_is_translated_before_the_requests(
     monkeypatch.setattr(processing, "write_parts", lambda *_: pytest.fail("Claude must not write"))
     world.configure(ai=ENGINES)
     store = world.store = FakeStore(
-        profiles=[{**ANA, "perfil": TEXT_PROFILE}],
+        profiles=[{**ANA, "text": TEXT_PROFILE}],
         requests=[request(1, title="Senior AI Engineer", description=EN_JOB)],
     )
     store.translations = {"p1": {"en": {"Dados": "Data"}}}

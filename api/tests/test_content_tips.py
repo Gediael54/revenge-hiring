@@ -845,7 +845,7 @@ def test_job_uses_focus_jobs_profile_and_skips_stackoverflow_when_off(
     }
     b = TipStore(jobs=jobs, focus_id="under_the_hood")
     b.settings.update(stackoverflow_enabled=False, repo_problems_enabled=True)
-    b.profiles[0]["perfil_estruturado"] = {"trabalho_manual": ["Confiro na mão se o cron rodou duas vezes"]}
+    b.profiles[0]["structured"] = {"trabalho_manual": ["Confiro na mão se o cron rodou duas vezes"]}
     assert job.run(b, TODAY) == 1
     row = b.inserted[0]
     # Linux and Python tie on demand and both are in the focus: the name decides; the profile's manual-work

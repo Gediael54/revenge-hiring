@@ -221,10 +221,10 @@ def request(request_id: int, profile_id: str = "p1", **values: object) -> Row:
 def profile(profile_id: str = "p1", name: str = "Ana", max_jobs: int = 30, **row: object) -> SearchProfile:
     base = {
         "id": profile_id,
-        "nome": name,
-        "perfil": f"perfil de {name}",
-        "max_vagas_dia": max_jobs,
-        "cargos": "Eng. de Dados",
+        "name": name,
+        "text": f"perfil de {name}",
+        "max_jobs_per_day": max_jobs,
+        "roles": "Eng. de Dados",
     }
     return SearchProfile.from_row({**base, **row}, FILTER)
 

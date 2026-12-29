@@ -36,7 +36,7 @@ def test_without_stories_or_job_nothing_is_built(api: TestClient, db_tables: dic
     r = api.post("/resumes/from-stories", json={"job_id": 99})
     assert (r.status_code, r.json()["detail"]) == (404, "Vaga ou perfil não encontrado.")
     assert "curriculo_editado" not in db_tables["vagas"][0]
-    assert profile(db_tables)["perfil_estruturado"] is None
+    assert profile(db_tables)["structured"] is None
 
 
 def test_a_resume_is_completed_and_its_empty_items_dropped() -> None:
@@ -70,7 +70,7 @@ def test_a_job_in_english_gets_the_translated_lines(api: TestClient, db_tables: 
         return line
 
     assert first_line().startswith("Reduzi o fechamento")  # no translation yet: as the person wrote it
-    lines = source_lines(profile(db_tables)["perfil_estruturado"])
+    lines = source_lines(profile(db_tables)["structured"])
     db_tables["profile_translations"] = [
         {"perfil_id": "p1", "language": "en", "source": s, "text": f"EN {s}"} for s in lines
     ] + [{"perfil_id": "p1", "language": "pt", "source": s, "text": "x"} for s in lines]
@@ -80,7 +80,7 @@ def test_a_job_in_english_gets_the_translated_lines(api: TestClient, db_tables: 
 def test_the_person_sees_and_corrects_the_translations(api: TestClient, db_tables: dict[str, Any]) -> None:
     url = "/resumes/translations"
     api.post("/profiles/raw-text", json={"text": f"{HEADING}\n{STORY}"})
-    source = next(s for s in source_lines(profile(db_tables)["perfil_estruturado"]) if "12 h" in s)
+    source = next(s for s in source_lines(profile(db_tables)["structured"]) if "12 h" in s)
     digest = hashlib.md5(source.encode(), usedforsecurity=False).hexdigest()
     db_tables["profile_translations"] = []
 
@@ -112,5 +112,5 @@ def test_the_person_sees_and_corrects_the_translations(api: TestClient, db_table
     ):
         r = api.put(url, json=body)
         assert (r.status_code, r.json()) == (422, {"detail": message})
-    db_tables["perfis"].clear()
+    db_tables["profiles"].clear()
     assert api.get(url).status_code == 404

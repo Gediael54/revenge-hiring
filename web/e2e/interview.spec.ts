@@ -18,7 +18,7 @@ async function rest(path: string, method: string, body?: object) {
 /** The seeded profile with nothing mapped yet: no roles, no structured base, no entries. */
 async function emptyProfile(roles = "") {
   await rest(`profile_entries?profile_id=eq.${PROFILE}`, "DELETE");
-  await rest(`perfis?id=eq.${PROFILE}`, "PATCH", { cargos: roles, perfil: "Nome | Pessoa Teste", perfil_estruturado: null, salario_minimo: 0, modalidades: ["Remoto"] });
+  await rest(`profiles?id=eq.${PROFILE}`, "PATCH", { roles, text: "Nome | Pessoa Teste", structured: null, min_salary: 0, work_modes: ["Remoto"] });
 }
 
 async function loggedIn(page: Page) {
@@ -138,8 +138,8 @@ test("the job page asks about the job's missing technologies and builds the resu
   await emptyProfile("Engenheiro de Dados");
   await rest("vagas?chave_url=eq.exemplo.com/1", "PATCH", { curriculo_editado: null });
   // a base with one story that uses Python; the seeded job asks Python, SQL and Airflow
-  await rest(`perfis?id=eq.${PROFILE}`, "PATCH", {
-    perfil_estruturado: {
+  await rest(`profiles?id=eq.${PROFILE}`, "PATCH", {
+    structured: {
       contatos: { nome: "Pessoa Teste", cidade: "Recife" },
       experiencias: [
         {

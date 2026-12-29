@@ -129,7 +129,7 @@ class RobotStore:
 
     # ---------------------------------------------------------------- profiles
     def active_profiles(self) -> list[Row]:
-        return self._read("perfis", {"ativo": "eq.true", "select": "*", "order": "criado_em"})
+        return self._read("profiles", {"active": "eq.true", "select": "*", "order": "created_at"})
 
     def profile_translations(self) -> dict[str, dict[str, dict[str, str]]]:
         """{profile id: {language: {line of the profile: the line in that language}}}."""

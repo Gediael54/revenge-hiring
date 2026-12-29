@@ -131,20 +131,20 @@ const WORK_MODES = ["Remoto", "Híbrido", "Presencial"];
 describe("FormPerfil", () => {
   const saved: Perfil = {
     id: "p1",
-    nome: "Dados",
-    ativo: false,
-    perfil_estruturado: vazio(),
-    cargos: "Engenheiro de Dados",
-    nao_quero: "Vendas",
-    modalidades: ["Remoto"],
-    salario_minimo: 9000,
-    beneficios_desejados: "Plano de saúde",
-    termos_busca: ["airflow", "dbt"],
-    palavras_incluir: ["dados"],
-    palavras_excluir: ["estágio"],
-    max_vagas_dia: 30,
-    cidades_aceitas: [],
-    grupos_afirmativos: [],
+    name: "Dados",
+    active: false,
+    structured: vazio(),
+    roles: "Engenheiro de Dados",
+    unwanted: "Vendas",
+    work_modes: ["Remoto"],
+    min_salary: 9000,
+    desired_benefits: "Plano de saúde",
+    search_terms: ["airflow", "dbt"],
+    include_words: ["dados"],
+    exclude_words: ["estágio"],
+    max_jobs_per_day: 30,
+    accepted_cities: [],
+    affirmative_groups: [],
   };
   const value = (label: string) => (screen.getByLabelText(label, { exact: false, selector: "input, textarea" }) as HTMLInputElement).value;
 
@@ -154,14 +154,14 @@ describe("FormPerfil", () => {
       { id: "women", label: "Mulheres" },
       { id: "disability", label: "Pessoas com deficiência (PcD)" },
     ];
-    render(<FormPerfil workModes={WORK_MODES} perfil={{ ...saved, cidades_aceitas: ["Recife", "Caruaru"], grupos_afirmativos: ["disability"] }} groups={groups} />);
+    render(<FormPerfil workModes={WORK_MODES} perfil={{ ...saved, accepted_cities: ["Recife", "Caruaru"], affirmative_groups: ["disability"] }} groups={groups} />);
     expect(value("Cidades para presencial ou híbrido")).toBe("Recife, Caruaru");
     expect((screen.getByRole("checkbox", { name: "Mulheres" }) as HTMLInputElement).checked).toBe(false);
     expect((screen.getByRole("checkbox", { name: "Pessoas com deficiência (PcD)" }) as HTMLInputElement).checked).toBe(true);
     await submit(screen.getAllByRole("button", { name: "Salvar" })[0]);
     const fd = lastForm(salvarPerfil);
-    expect(fd.get("cidades_aceitas")).toBe("Recife, Caruaru");
-    expect(fd.getAll("grupos_afirmativos")).toEqual(["disability"]);
+    expect(fd.get("accepted_cities")).toBe("Recife, Caruaru");
+    expect(fd.getAll("affirmative_groups")).toEqual(["disability"]);
   });
 
   it("hides the affirmative groups when the table gives none", () => {
@@ -173,7 +173,7 @@ describe("FormPerfil", () => {
     const withJob = { ...vazio(), experiencias: [{ empresa: "Acme", cargo: "Dev", periodo: "", local: "", conquistas: [] }] };
     const pending = deferred();
     salvarPerfil.mockReturnValueOnce(pending.promise).mockResolvedValueOnce({ ok: "Perfil salvo." });
-    render(<FormPerfil workModes={WORK_MODES} perfil={{ ...saved, perfil_estruturado: withJob }} />);
+    render(<FormPerfil workModes={WORK_MODES} perfil={{ ...saved, structured: withJob }} />);
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Dados");
     expect(screen.queryByRole("status")).toBeNull();
     expect(screen.getByRole("link", { name: "Colar texto bruto na Minha base →" }).getAttribute("href")).toBe("/perfil/base");
@@ -192,8 +192,8 @@ describe("FormPerfil", () => {
     await submit(top);
     expect(screen.getAllByRole("button", { name: "Salvando…" })).toHaveLength(2);
     const fd = lastForm(salvarPerfil);
-    expect(fd.get("nome")).toBe("Dados");
-    expect(fd.getAll("modalidades")).toEqual(["Remoto"]);
+    expect(fd.get("name")).toBe("Dados");
+    expect(fd.getAll("work_modes")).toEqual(["Remoto"]);
 
     await act(async () => pending.finish({ erro: "Nome obrigatório." }));
     expect(screen.getAllByRole("alert").map((a) => a.textContent)).toEqual(["!Atenção: Nome obrigatório.", "!Atenção: Nome obrigatório."]);
@@ -201,7 +201,7 @@ describe("FormPerfil", () => {
     expect(screen.queryByText("As mudanças só valem depois de salvar.")).toBeNull();
 
     // saved: the message in the bar that stays on screen, and the fields keep what was saved
-    fireEvent.change(document.querySelector("textarea[name=cargos]")!, { target: { value: "Engenheiro de Dados, Backend" } });
+    fireEvent.change(document.querySelector("textarea[name=roles]")!, { target: { value: "Engenheiro de Dados, Backend" } });
     await submit(bottom);
     expect(within(screen.getByRole("region", { name: "Salvar perfil" })).getByRole("status").textContent).toContain("Perfil salvo.");
     expect(screen.queryByRole("alert")).toBeNull();
@@ -209,14 +209,14 @@ describe("FormPerfil", () => {
   });
 
   it("opens the structured sections and has nothing to create or delete", () => {
-    render(<FormPerfil workModes={WORK_MODES} perfil={{ ...saved, perfil_estruturado: { ...vazio(), resumo: "Engenheira" } }} />);
+    render(<FormPerfil workModes={WORK_MODES} perfil={{ ...saved, structured: { ...vazio(), resumo: "Engenheira" } }} />);
     expect((screen.getByLabelText("Resumo", { exact: false }) as HTMLTextAreaElement).value).toBe("Engenheira");
     expect(screen.queryByRole("button", { name: "Apagar" })).toBeNull();
     expect(screen.queryByText("Novo perfil")).toBeNull();
   });
 
   it("opens the profile created with the account, still without text", () => {
-    render(<FormPerfil workModes={WORK_MODES} perfil={{ ...saved, nome: "ana" }} />);
+    render(<FormPerfil workModes={WORK_MODES} perfil={{ ...saved, name: "ana" }} />);
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("ana");
     expect(screen.queryByRole("status")).toBeNull();
     expect(screen.getByText("As mudanças só valem depois de salvar.")).toBeTruthy();

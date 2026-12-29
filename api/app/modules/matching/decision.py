@@ -93,7 +93,7 @@ def profile_areas(
 ) -> set[str]:
     """Areas the person works in or wants: catalog titles in the wanted roles and past job titles, plus the
     areas whose specific keywords the profile mentions the most."""
-    texts = [str(profile.preferences.get("cargos", ""))]
+    texts = [str(profile.preferences.get("roles", ""))]
     if structured:
         texts += [e["cargo"] for e in structured["experiencias"]]
     areas = {a for t in texts for a in catalog.title_areas(t)}
@@ -106,11 +106,11 @@ def profile_areas(
     return areas
 
 
-def unwanted_hit(title: str, nao_quero: str, catalog: Catalog) -> str:
+def unwanted_hit(title: str, unwanted: str, catalog: Catalog) -> str:
     """The piece of "Não quero" the job title matches: short pieces ('front-end', 'QA') by words, long ones
     through the catalog titles they mention ('Analista de Dados/BI focado em dashboards')."""
     norm_title = f" {normalize_title(title)} "
-    for raw in re.split(r"[,;\n]|\s+e\s+(?=[a-z])", nao_quero or "", flags=re.I):
+    for raw in re.split(r"[,;\n]|\s+e\s+(?=[a-z])", unwanted or "", flags=re.I):
         piece = raw.strip(" .")
         if not piece:
             continue
@@ -184,11 +184,11 @@ def _abroad(j: _Job) -> str:
 
 
 def _affirmative(j: _Job) -> str:
-    """A job reserved for groups the profile did not declare (perfis.grupos_afirmativos)."""
+    """A job reserved for groups the profile did not declare (profiles.affirmative_groups)."""
     if j.eligibility is None:
         return ""
     groups = j.eligibility.reserved_for(j.job.title)
-    declared = set(j.pref.get("grupos_afirmativos") or [])
+    declared = set(j.pref.get("affirmative_groups") or [])
     if not groups or any(g.id in declared for g in groups):
         return ""
     return f"Vaga reservada para {' ou '.join(g.label for g in groups)}, grupo que o perfil não declarou."
@@ -196,8 +196,8 @@ def _affirmative(j: _Job) -> str:
 
 def _city(j: _Job) -> str:
     """An on-site or hybrid job in a place the job names, none of the profile's accepted cities among it
-    (perfis.cidades_aceitas; empty = no rule)."""
-    cities = [str(c).strip() for c in (j.pref.get("cidades_aceitas") or []) if str(c).strip()]
+    (profiles.accepted_cities; empty = no rule)."""
+    cities = [str(c).strip() for c in (j.pref.get("accepted_cities") or []) if str(c).strip()]
     mode = j.fields.work_mode
     if j.eligibility is None or not cities or not j.fields.work_mode_stated or mode not in (HYBRID, ONSITE):
         return ""
@@ -210,14 +210,14 @@ def _city(j: _Job) -> str:
 
 
 def _work_mode(j: _Job) -> str:
-    accepted = list(j.pref.get("modalidades") or [])
+    accepted = list(j.pref.get("work_modes") or [])
     if _is_rejected_work_mode(j.fields, accepted):
         return f"Modalidade {j.fields.work_mode} fora das aceitas ({', '.join(accepted)})."
     return ""
 
 
 def _salary(j: _Job) -> str:
-    minimum = float(j.pref.get("salario_minimo") or 0)
+    minimum = float(j.pref.get("min_salary") or 0)
     ceiling = j.fields.salary.monthly_brl_high()
     if minimum and ceiling is not None and ceiling < minimum:
         return f"Salário informado ({j.fields.salary.text}) abaixo do mínimo de R$ {minimum:,.0f}.".replace(
@@ -239,7 +239,7 @@ def _unwanted_track(j: _Job) -> str:
     for analytics."""
     if j.tracks is None:
         return ""
-    unwanted = profile_tracks(str(j.pref.get("nao_quero", "")), None, j.tracks) - {j.tracks.fallback}
+    unwanted = profile_tracks(str(j.pref.get("unwanted", "")), None, j.tracks) - {j.tracks.fallback}
     main = job_track(j.job.title, j.job.description or "", j.catalog, j.tracks)
     notes = [a or b for a, b in re.findall(r"\(([^)]*)\)|\[([^\]]*)\]", j.job.title)]
     note_tracks = sorted({t for n in notes if (t := title_track(n, j.tracks))})
@@ -249,7 +249,7 @@ def _unwanted_track(j: _Job) -> str:
 
 def _wanted(pref: Mapping[str, Any], profile: ProfileView, tracks: TrackRules | None) -> set[str]:
     terms = list(profile.search_terms)
-    return profile_tracks(str(pref.get("cargos", "")), terms, tracks) if tracks else set()
+    return profile_tracks(str(pref.get("roles", "")), terms, tracks) if tracks else set()
 
 
 def _near_main(job: JobPosting, catalog: Catalog, wanted: set[str], tracks: TrackRules) -> set[str]:
@@ -336,7 +336,7 @@ def decide(
     family, family_reason = _family(catalog, catalog.title_area(job.title), areas, near_tracks)
     score = overlap + FAMILY_POINTS[family]
 
-    unwanted = unwanted_hit(job.title, str(pref.get("nao_quero", "")), catalog)
+    unwanted = unwanted_hit(job.title, str(pref.get("unwanted", "")), catalog)
     if unwanted:
         score -= UNWANTED_PENALTY
     # the threshold looks at the score before the related penalty: the penalty only puts the job lower in the

@@ -16,7 +16,7 @@ function montar(inicial: PerfilEstruturado = vazio()) {
   );
   const escondido = (nome: string) => container.querySelector<HTMLInputElement>(`input[type=hidden][name=${nome}]`)!.value;
   return {
-    json: () => JSON.parse(escondido("perfil_estruturado")) as PerfilEstruturado,
+    json: () => JSON.parse(escondido("structured")) as PerfilEstruturado,
   };
 }
 

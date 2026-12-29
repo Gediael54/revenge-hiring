@@ -99,7 +99,7 @@ def test_the_open_search_asks_for_what_the_profile_wants(monkeypatch: pytest.Mon
 
     monkeypatch.setattr(web, "claude_json", fake_claude)
     cfg = {"empresas_prioritarias": ["Itaú", "Nubank"], "sites": ["Remotar", "Nerdin"]}
-    pref = {"cargos": "Engenheiro de Dados", "nao_quero": "BI", "modalidades": ["Remoto", "Híbrido"]}
+    pref = {"roles": "Engenheiro de Dados", "unwanted": "BI", "work_modes": ["Remoto", "Híbrido"]}
     (v,) = web.open_search(cfg, pref)
     p = seen["prompt"]
     assert f"Hoje é {date.today():%d/%m/%Y}" in p
@@ -123,7 +123,7 @@ def test_the_open_search_without_preferences_takes_any_work_mode(monkeypatch: py
 
 def test_the_open_search_turned_off_makes_no_call(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(web, "claude_json", lambda *a, **k: pytest.fail("não devia chamar"))
-    assert web.open_search({"habilitada": False}, {"cargos": "x"}) == []
+    assert web.open_search({"habilitada": False}, {"roles": "x"}) == []
 
 
 def test_an_error_of_claude_gives_no_job(monkeypatch: pytest.MonkeyPatch) -> None:

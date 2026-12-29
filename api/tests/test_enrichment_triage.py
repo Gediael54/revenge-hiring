@@ -28,7 +28,7 @@ def test_batches_of_15_to_the_small_model_with_global_indexes(monkeypatch: pytes
         }
 
     monkeypatch.setattr(triage, "claude_json", fake_claude)
-    r = triage.triage_jobs(_jobs(20), {"cargos": "dados", "modalidades": ["Remoto"], "salario_minimo": 3000})
+    r = triage.triage_jobs(_jobs(20), {"roles": "dados", "work_modes": ["Remoto"], "min_salary": 3000})
     assert len(calls) == 2  # 15 + 5
     assert calls[0][1]["model"] == TRIAGE_MODEL and calls[0][1]["system"] == triage.SYSTEM
     assert "[14] Vaga 14" in calls[0][0] and "[0] Vaga 15" in calls[1][0]

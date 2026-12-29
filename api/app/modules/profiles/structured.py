@@ -1,4 +1,4 @@
-"""Structured profile (perfis.perfil_estruturado): normalization, skill terms and years of experience.
+"""Structured profile (profiles.structured): normalization, skill terms and years of experience.
 
 The shape mirrors web/lib/perfil.ts (PerfilEstruturado). Keys stay in Portuguese because they are the stored
 data.

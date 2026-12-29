@@ -9,9 +9,9 @@ from typing import Any
 
 @dataclass(frozen=True)
 class ProfileView:
-    """preferences: the stored preferences (keys in Portuguese, as the "perfis" table stores them: cargos,
-    nao_quero, modalidades, salario_minimo); structured: perfis.perfil_estruturado, None for a text-only
-    profile; text: the free text; search_terms: the profile's search terms."""
+    """preferences: the stored preferences, named as the columns of the table "profiles" (roles, unwanted,
+    work_modes, min_salary...); structured: profiles.structured, None for a text-only profile; text: the free
+    text; search_terms: the profile's search terms."""
 
     preferences: Mapping[str, Any] = field(default_factory=dict)
     structured: Mapping[str, Any] | None = None

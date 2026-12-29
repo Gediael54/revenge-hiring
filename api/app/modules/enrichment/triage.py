@@ -46,13 +46,13 @@ SYSTEM = (
 
 
 def _prompt(jobs: Sequence[JobAd], pref: Mapping[str, Any]) -> str:
-    work_modes = ", ".join(pref.get("modalidades") or ["qualquer"])
+    work_modes = ", ".join(pref.get("work_modes") or ["qualquer"])
     lines = [
         "# O que o candidato procura",
-        f"Cargos: {pref.get('cargos', '')}",
-        f"Não quer: {pref.get('nao_quero', '')}",
+        f"Cargos: {pref.get('roles', '')}",
+        f"Não quer: {pref.get('unwanted', '')}",
         f"Modalidade aceita: {work_modes}",
-        f"Salário mínimo (só se a vaga informar): R$ {pref.get('salario_minimo', 0)}/mês",
+        f"Salário mínimo (só se a vaga informar): R$ {pref.get('min_salary', 0)}/mês",
         "",
         "# Vagas",
     ]

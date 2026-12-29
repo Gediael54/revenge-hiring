@@ -88,7 +88,7 @@ test("fluxo completo: vagas, currículo editado, PDF, status, perfil, pedido e s
   await expect(page.getByRole("heading", { name: "E2E" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Apagar" })).toHaveCount(0);
   await expect(page.getByRole("link", { name: "Publicações do LinkedIn" })).toBeVisible();
-  await page.locator("textarea[name=cargos]").fill("Engenheiro de Dados, Backend Python");
+  await page.locator("textarea[name=roles]").fill("Engenheiro de Dados, Backend Python");
   // Meu Perfil em seções: o perfil antigo ("Nome | Pessoa Teste") abre já lido
   await expect(page.getByLabel("Nome", { exact: true })).toHaveValue("Pessoa Teste");
   await page.getByLabel("Resumo profissional").fill("Engenheiro de dados com Airflow.");
@@ -98,7 +98,7 @@ test("fluxo completo: vagas, currículo editado, PDF, status, perfil, pedido e s
   // a barra de salvar de baixo acompanha a rolagem
   await page.getByRole("region", { name: "Salvar perfil" }).getByRole("button", { name: "Salvar" }).click();
   await expect(page.getByText("Perfil salvo.")).toBeVisible();
-  await expect(page.locator("textarea[name=cargos]")).toHaveValue("Engenheiro de Dados, Backend Python");
+  await expect(page.locator("textarea[name=roles]")).toHaveValue("Engenheiro de Dados, Backend Python");
   await page.reload();
   await expect(page.getByLabel("Resumo profissional")).toHaveValue("Engenheiro de dados com Airflow.");
   await expect(page.getByLabel("Conquista 1", { exact: true })).toHaveValue("Reduzi o SLA de 12h para 11 min");

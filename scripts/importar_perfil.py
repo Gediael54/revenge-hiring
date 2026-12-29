@@ -32,14 +32,14 @@ STATUS_ANTIGOS = {"aplicado": "Candidatei", "finalizado": "Encerrada", "candidat
                   "entrevista": "Entrevista", "descartada": "Descartada", "encerrada": "Descartada", "proposta": "Proposta"}
 
 PREFERENCIAS_DADOS = {
-    "cargos": "Analista de Dados, Analytics Engineer, Engenheiro de Dados, Cientista de Dados, Analista de BI / "
+    "roles": "Analista de Dados, Analytics Engineer, Engenheiro de Dados, Cientista de Dados, Analista de BI / "
               "Power BI, Arquiteto de Dados e funções correlatas; AI Engineer, desenvolvimento e orquestração de "
               "agentes de IA, MCP, Skills e automação com LLMs.",
-    "nao_quero": "",
-    "modalidades": ["Remoto", "Híbrido", "Presencial"],
-    "salario_minimo": 0,
-    "beneficios_desejados": "",
-    "termos_busca": ["analista de dados", "analytics engineer", "cientista de dados", "power bi", "business intelligence"],
+    "unwanted": "",
+    "work_modes": ["Remoto", "Híbrido", "Presencial"],
+    "min_salary": 0,
+    "desired_benefits": "",
+    "search_terms": ["analista de dados", "analytics engineer", "cientista de dados", "power bi", "business intelligence"],
 }
 
 
@@ -67,8 +67,8 @@ class Supabase:
 
     def preencher_perfil(self, dono: str, dados: dict) -> dict:
         """Fills the account's only profile (created by the database with the account) and switches it on."""
-        r = requests.patch(f"{self.base}/rest/v1/perfis", headers={**self.h, "Prefer": "return=representation"},
-                           params={"dono": f"eq.{dono}"}, json={**dados, "ativo": True}, timeout=60)
+        r = requests.patch(f"{self.base}/rest/v1/profiles", headers={**self.h, "Prefer": "return=representation"},
+                           params={"owner_id": f"eq.{dono}"}, json={**dados, "active": True}, timeout=60)
         if not r.ok or not r.json():
             raise SystemExit(f"erro ao gravar o perfil: {r.status_code} {r.text[:500]}")
         return r.json()[0]
@@ -154,9 +154,9 @@ def main() -> None:
     else:
         texto, vagas = Path(args.perfil).read_text(encoding="utf-8"), []
         cfg = yaml.safe_load((RAIZ / "config" / "fontes.yaml").read_text(encoding="utf-8"))
-        pref = {**cfg["preferencias"], "termos_busca": []}
+        pref = {**cfg["preferencias"], "search_terms": []}
 
-    perfil = sb.preencher_perfil(dono, {"nome": args.nome, "perfil": texto, **pref})
+    perfil = sb.preencher_perfil(dono, {"name": args.nome, "text": texto, **pref})
     for v in vagas:
         v["perfil_id"] = perfil["id"]
     # links repetidos dentro da própria planilha: fica a primeira ocorrência (a mais recente)

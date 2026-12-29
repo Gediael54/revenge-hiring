@@ -72,7 +72,7 @@ CurrentLabeler = Annotated[Labeler, Depends(get_labeler)]
 
 
 def _profile(db: Database, user_id: str) -> dict[str, Any]:
-    rows = db.select("perfis", {"select": "id,ativo", "dono": f"eq.{user_id}", "limit": "1"})
+    rows = db.select("profiles", {"select": "id,active", "owner_id": f"eq.{user_id}", "limit": "1"})
     if not rows:
         raise HTTPException(status.HTTP_404_NOT_FOUND, NO_PROFILE)
     return rows[0]
@@ -203,7 +203,7 @@ def list_jobs(
     shown = sort_jobs(found.jobs, query.sort, labeler.listing)[: query.limit or page_size]
     hidden = {"job_labels", "requisitos", "beneficios", "plano_saude"}
     return JobList(
-        active=bool(profile.get("ativo")),
+        active=bool(profile.get("active")),
         last_run=last_run,
         jobs=[{k: v for k, v in j.items() if k not in hidden} for j in shown],
         total=len(found.jobs),
@@ -224,14 +224,14 @@ def get_job(job_id: int, user: CurrentUser, db: UserDatabase, labeler: CurrentLa
     found = db.select_many(
         {
             "vagas": {"select": "*", "id": f"eq.{job_id}", "limit": "1"},
-            "perfis": {"select": "id", "dono": f"eq.{user.id}", "limit": "1"},
+            "profiles": {"select": "id", "owner_id": f"eq.{user.id}", "limit": "1"},
         }
     )
     if not found["vagas"]:
         raise HTTPException(status.HTTP_404_NOT_FOUND, NOT_FOUND)
     job = found["vagas"][0]
     resumes = {c: complete(job[c]) if job.get(c) else None for c in ("curriculo", "curriculo_editado")}
-    return OneJob(job={**job, **resumes, **labeler.labels(job)}, has_profile=bool(found["perfis"]))
+    return OneJob(job={**job, **resumes, **labeler.labels(job)}, has_profile=bool(found["profiles"]))
 
 
 class JobChanges(BaseModel):

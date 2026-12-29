@@ -36,11 +36,11 @@ class Wire:
 def test_select_sends_the_public_key_and_the_users_token() -> None:
     wire = Wire(body=b'[{"id": 1}]')
     rows = Database(SUPABASE_URL + "/", "anon", "user-token", wire).select(
-        "perfis", {"select": "id", "id": "eq.1"}
+        "profiles", {"select": "id", "id": "eq.1"}
     )
     assert rows == [{"id": 1}]
     method, url, headers, body = wire.calls[0]
-    assert (method, url, body) == ("GET", f"{SUPABASE_URL}/rest/v1/perfis?select=id&id=eq.1", None)
+    assert (method, url, body) == ("GET", f"{SUPABASE_URL}/rest/v1/profiles?select=id&id=eq.1", None)
     assert headers["apikey"] == "anon" and headers["Authorization"] == "Bearer user-token"
     assert "Prefer" not in headers
 
@@ -48,15 +48,15 @@ def test_select_sends_the_public_key_and_the_users_token() -> None:
 def test_update_and_insert_send_json_and_say_what_to_return() -> None:
     wire = Wire(body=b'[{"id": "p1"}]')
     database = Database(SUPABASE_URL, "anon", "t", wire)
-    assert database.update("perfis", {"cargos": "Dados"}, {"id": "eq.p1"}) == [{"id": "p1"}]
+    assert database.update("profiles", {"roles": "Dados"}, {"id": "eq.p1"}) == [{"id": "p1"}]
     wire.body = b""
     database.insert("profile_entries", {"text": "ação"})
     (m1, u1, h1, b1), (m2, u2, h2, b2) = wire.calls
     assert (m1, u1, h1["Prefer"], b1) == (
         "PATCH",
-        f"{SUPABASE_URL}/rest/v1/perfis?id=eq.p1",
+        f"{SUPABASE_URL}/rest/v1/profiles?id=eq.p1",
         "return=representation",
-        {"cargos": "Dados"},
+        {"roles": "Dados"},
     )
     assert (m2, u2, h2["Prefer"], b2) == (
         "POST",
@@ -67,8 +67,8 @@ def test_update_and_insert_send_json_and_say_what_to_return() -> None:
 
 
 def test_an_error_answer_raises() -> None:
-    with pytest.raises(DatabaseError, match="GET perfis: 401 denied"):
-        Database(SUPABASE_URL, "anon", "t", Wire(401, b"denied")).select("perfis", {})
+    with pytest.raises(DatabaseError, match="GET profiles: 401 denied"):
+        Database(SUPABASE_URL, "anon", "t", Wire(401, b"denied")).select("profiles", {})
 
 
 @pytest.mark.parametrize(
@@ -138,10 +138,10 @@ def test_the_dependency_needs_the_public_key() -> None:
 def test_several_reads_go_out_together_and_come_back_by_name() -> None:
     wire = Wire(body=b'[{"id": 1}]')
     database = Database(SUPABASE_URL, "anon", "t", wire)
-    got = database.select_many({"perfis": {"select": "id"}, "vagas#last": {"limit": "1"}})
-    assert got == {"perfis": [{"id": 1}], "vagas#last": [{"id": 1}]}
+    got = database.select_many({"profiles": {"select": "id"}, "vagas#last": {"limit": "1"}})
+    assert got == {"profiles": [{"id": 1}], "vagas#last": [{"id": 1}]}
     assert sorted(url for _, url, _, _ in wire.calls) == [
-        f"{SUPABASE_URL}/rest/v1/perfis?select=id",
+        f"{SUPABASE_URL}/rest/v1/profiles?select=id",
         f"{SUPABASE_URL}/rest/v1/vagas?limit=1",
     ]
 

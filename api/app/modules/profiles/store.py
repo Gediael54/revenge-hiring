@@ -11,10 +11,10 @@ from app.shared.db import Database
 
 from .base import Profile, to_text
 
-PROFILE_COLUMNS = "id,nome,perfil,perfil_estruturado,cargos,modalidades,salario_minimo,cidades_aceitas"
+PROFILE_COLUMNS = "id,name,text,structured,roles,work_modes,min_salary,accepted_cities"
 FORM_COLUMNS = (
-    "id,nome,ativo,perfil,perfil_estruturado,cargos,nao_quero,modalidades,salario_minimo,beneficios_desejados,"
-    "termos_busca,palavras_incluir,palavras_excluir,max_vagas_dia,cidades_aceitas,grupos_afirmativos"
+    "id,name,active,text,structured,roles,unwanted,work_modes,min_salary,desired_benefits,"
+    "search_terms,include_words,exclude_words,max_jobs_per_day,accepted_cities,affirmative_groups"
 )
 ENTRIES = 30  # how many texts Minha base lists, the newest
 DEMAND_JOBS = 300  # how many collected jobs feed "technology the jobs ask for": the newest matching ones
@@ -22,7 +22,7 @@ DEMAND_JOBS = 300  # how many collected jobs feed "technology the jobs ask for":
 
 def load_profile(db: Database, user_id: str) -> dict[str, Any] | None:
     """The account's profile row (each account has exactly one)."""
-    rows = db.select("perfis", {"select": PROFILE_COLUMNS, "dono": f"eq.{user_id}", "limit": "1"})
+    rows = db.select("profiles", {"select": PROFILE_COLUMNS, "owner_id": f"eq.{user_id}", "limit": "1"})
     return rows[0] if rows else None
 
 
@@ -30,16 +30,16 @@ def load_form(db: Database, user_id: str) -> tuple[dict[str, Any] | None, list[d
     """The profile with every field "Meu perfil" edits, and the affirmative groups it offers."""
     found = db.select_many(
         {
-            "perfis": {"select": FORM_COLUMNS, "dono": f"eq.{user_id}", "limit": "1"},
+            "profiles": {"select": FORM_COLUMNS, "owner_id": f"eq.{user_id}", "limit": "1"},
             "affirmative_groups": {"select": "id,label", "order": "position"},
         }
     )
-    return (found["perfis"][0] if found["perfis"] else None), found["affirmative_groups"]
+    return (found["profiles"][0] if found["profiles"] else None), found["affirmative_groups"]
 
 
 def save_form(db: Database, user_id: str, columns: Mapping[str, Any]) -> bool:
     """False when the account has no profile."""
-    return bool(db.update("perfis", columns, {"dono": f"eq.{user_id}", "select": "id"}))
+    return bool(db.update("profiles", columns, {"owner_id": f"eq.{user_id}", "select": "id"}))
 
 
 def load_dictionary(db: Database) -> TechDictionary:
@@ -88,8 +88,8 @@ def save_profile(
     db: Database, profile_id: str, base: Profile, columns: Mapping[str, Any] | None = None
 ) -> None:
     """The structure, the text the robot reads, and the search columns an answer changed."""
-    values = {"perfil_estruturado": base, "perfil": to_text(base), **(columns or {})}
-    db.update("perfis", values, {"id": f"eq.{profile_id}"})
+    values = {"structured": base, "text": to_text(base), **(columns or {})}
+    db.update("profiles", values, {"id": f"eq.{profile_id}"})
 
 
 def save_entry(db: Database, profile_id: str, text: str, report: Mapping[str, Any]) -> None:
