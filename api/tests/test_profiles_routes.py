@@ -30,17 +30,17 @@ HEADING = "Acme — Engenheira de Dados (2022 \u2013 atual)"
 def tables(**extra: list[dict[str, Any]]) -> dict[str, list[dict[str, Any]]]:
     base: dict[str, list[dict[str, Any]]] = {
         **json.loads(CATALOG_ROWS.read_text(encoding="utf-8")),
-        "perfis": [
+        "profiles": [
             {
                 "id": "p1",
-                "dono": USER_ID,
-                "nome": "Ana",
-                "perfil": "",
-                "perfil_estruturado": None,
-                "cargos": "",
-                "modalidades": [],
-                "salario_minimo": 0,
-                "cidades_aceitas": [],
+                "owner_id": USER_ID,
+                "name": "Ana",
+                "text": "",
+                "structured": None,
+                "roles": "",
+                "work_modes": [],
+                "min_salary": 0,
+                "accepted_cities": [],
             }
         ],
         "interview_questions": seeded_question_rows(),
@@ -67,7 +67,7 @@ def db_tables() -> dict[str, list[dict[str, Any]]]:
 
 
 def profile(db_tables: dict[str, list[dict[str, Any]]]) -> dict[str, Any]:
-    row: dict[str, Any] = db_tables["perfis"][0]
+    row: dict[str, Any] = db_tables["profiles"][0]
     return row
 
 
@@ -78,8 +78,8 @@ def test_loose_text_becomes_stories_and_is_kept(api: TestClient, db_tables: dict
     assert [h["experiencia"] for h in report["historias"]] == ["Acme — Engenheira de Dados"]
     assert "preenchidos" not in report
     saved = profile(db_tables)
-    assert saved["perfil_estruturado"]["experiencias"][0]["empresa"] == "Acme"
-    assert "Experiência | Empresa: Acme" in saved["perfil"]
+    assert saved["structured"]["experiencias"][0]["empresa"] == "Acme"
+    assert "Experiência | Empresa: Acme" in saved["text"]
     (entry,) = db_tables["profile_entries"]
     assert entry["profile_id"] == "p1" and entry["report"] == report and entry["text"].startswith("Acme")
 
@@ -87,7 +87,7 @@ def test_loose_text_becomes_stories_and_is_kept(api: TestClient, db_tables: dict
 def test_a_whole_resume_goes_through_the_document_reader(api: TestClient, db_tables: dict[str, Any]) -> None:
     report = api.post("/profiles/raw-text", json={"text": RESUME}).json()["report"]
     assert "1 formação" in report["preenchidos"]
-    assert profile(db_tables)["perfil_estruturado"]["formacao"][0]["curso"] == "Sistemas de Informação - UFPE"
+    assert profile(db_tables)["structured"]["formacao"][0]["curso"] == "Sistemas de Informação - UFPE"
 
 
 def test_the_text_goes_to_the_chosen_experience(api: TestClient, db_tables: dict[str, Any]) -> None:
@@ -97,7 +97,7 @@ def test_the_text_goes_to_the_chosen_experience(api: TestClient, db_tables: dict
         "/profiles/raw-text",
         json={"text": "Automatizei o faturamento com SQL em 2 semanas.", "target": "exp:0"},
     )
-    (beta,) = profile(db_tables)["perfil_estruturado"]["experiencias"]
+    (beta,) = profile(db_tables)["structured"]["experiencias"]
     assert (beta["empresa"], beta["periodo"], len(beta["conquistas"])) == ("Beta", "2020 - 2021", 2)
 
 
@@ -122,7 +122,7 @@ def test_raw_text_messages(api: TestClient, body: dict[str, str], message: str) 
 
 
 def test_without_a_profile_nothing_is_read(api: TestClient, db_tables: dict[str, Any]) -> None:
-    db_tables["perfis"].clear()
+    db_tables["profiles"].clear()
     r = api.post("/profiles/raw-text", json={"text": STORY})
     assert (r.status_code, r.json()) == (404, {"detail": "Perfil não encontrado."})
     assert api.get("/profiles/interview", params={"scope": "base"}).status_code == 404
@@ -162,7 +162,7 @@ def test_an_answer_is_saved_with_its_question(api: TestClient, db_tables: dict[s
     assert body["summary"] == "Salário mínimo: R$ 9.500"
     assert body["answer"] == "R$ 9.500" and body["question"].startswith("Qual")
     assert all(q["kind"] != "salary" for q in body["questions"]) and body["map"]
-    assert profile(db_tables)["salario_minimo"] == 9500
+    assert profile(db_tables)["min_salary"] == 9500
     assert db_tables["profile_entries"][0]["report"]["key"] == "salary:"
 
 
@@ -175,7 +175,7 @@ def test_a_negative_answer_changes_nothing_and_is_not_asked_again(
     )
     assert r.json()["summary"] == "Anotado: essa pergunta não volta."
     assert r.json()["questions"] is None
-    assert profile(db_tables)["salario_minimo"] == 0
+    assert profile(db_tables)["min_salary"] == 0
     assert len(db_tables["profile_entries"]) == wire_calls_before + 1
     assert all(
         q["kind"] != "salary"
@@ -192,7 +192,7 @@ def test_an_answer_about_a_story_goes_through_the_organizer(
         json={"question": question(api, "story_context"), "text": "Era tudo manual."},
     )
     assert r.json()["summary"] == "1 história completada"
-    story = profile(db_tables)["perfil_estruturado"]["experiencias"][0]["conquistas"][0]
+    story = profile(db_tables)["structured"]["experiencias"][0]["conquistas"][0]
     assert story["contexto"] == "Era tudo manual."
 
 
@@ -217,7 +217,7 @@ def test_answer_messages(api: TestClient, body: dict[str, str], message: str) ->
 
 def test_the_database_runs_as_the_signed_in_user(api: TestClient, wire: FakePostgrest) -> None:
     api.get("/profiles/interview", params={"scope": "job:7"})
-    assert ("GET", "perfis") in wire.calls
+    assert ("GET", "profiles") in wire.calls
     assert (
         api.get("/profiles/interview", params={"scope": "base"}, headers={"Authorization": ""}).status_code
         == 401

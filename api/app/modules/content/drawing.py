@@ -100,5 +100,5 @@ def save_sets(post_id: int, body: ImageSets, user: CurrentUser, db: UserDatabase
     paths = body.sets.get(body.style, {}).get("slide_paths") or [None]
     values = {"image_sets": body.sets, "image_style": body.style, "image_path": paths[0]}
     post = save_post(db, post_id, values)
-    db.update("perfis", {"carousel_style": body.style}, {"id": f"eq.{post['perfil_id']}"})
+    db.update("profiles", {"carousel_style": body.style}, {"id": f"eq.{post['perfil_id']}"})
     return Done()

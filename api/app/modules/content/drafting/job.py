@@ -195,7 +195,7 @@ def run(
         if carousel_day and settings.get("carousel_script", "story") == "tip"
         else None
     )
-    # the profile's content focus (perfis.content_focus_id -> content_focus) ranks topics and tips
+    # the profile's content focus (profiles.content_focus_id -> content_focus) ranks topics and tips
     focuses = {r["id"]: problems.load_focus(r) for r in store.content_focus()}
     created = 0
     for profile in store.active_profiles():
@@ -208,16 +208,14 @@ def run(
         topic = pick_topic(
             jobs,
             store.recent_topics(pid, today - timedelta(days=no_repeat)),
-            profile.get("perfil_estruturado"),
+            profile.get("structured"),
             focus.terms,
         )
         if topic is None or topic.total < int(settings["min_jobs"]):
             log.info("[%s] posts: no topic today (%d recent matching jobs)", name, len(jobs))
             continue
         if tip_ctx is not None:
-            tip = tip_ctx.find_tip(
-                topic, jobs, profile.get("perfil_estruturado"), store.used_tips(pid), focus, today
-            )
+            tip = tip_ctx.find_tip(topic, jobs, profile.get("structured"), store.used_tips(pid), focus, today)
             if tip is not None:
                 row = tip_ctx.post(pid, today, topic, tip, window, no_repeat)
                 store.insert_post(row)
@@ -229,7 +227,7 @@ def run(
             log.info("[%s] posts: no tip for %s in the catalogue; story carousel instead", name, topic.label)
         try:
             draft = write_draft(
-                profile.get("perfil") or "", topic, rules, int(settings["max_attempts"]), call, slides
+                profile.get("text") or "", topic, rules, int(settings["max_attempts"]), call, slides
             )
         except claude.ClaudeError as error:
             log.warning("[%s] posts: Claude failed writing the draft: %s", name, error)

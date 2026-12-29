@@ -1,4 +1,4 @@
-"""The structured profile as the site edits and stores it (perfis.perfil_estruturado): its full shape, a story
+"""The structured profile as the site edits and stores it (profiles.structured): its full shape, a story
 as one resume line, the text the robot reads, and the reading of an old profile that has only text.
 
 A faithful port of web/lib/perfil.ts (docs/plan.md, step 8): the same input gives the same output, checked by

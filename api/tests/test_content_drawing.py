@@ -25,7 +25,7 @@ def db_tables() -> dict[str, list[dict[str, Any]]]:
         "image_settings": [{"source": "code", "model_id": "b"}],
         "image_models": [{"id": "a"}, {"id": "b", "price_usd": 0.04}],
         "image_checks": [{"id": "second", "position": 2}, {"id": "first", "position": 1}],
-        "perfis": [{"id": "p", "carousel_style": None}, {"id": "other", "carousel_style": None}],
+        "profiles": [{"id": "p", "carousel_style": None}, {"id": "other", "carousel_style": None}],
     }
 
 
@@ -70,7 +70,7 @@ def test_the_sets_the_cover_and_the_profiles_style(api: TestClient, wire: FakePo
     assert api.put("/posts/1/image-sets", json={"sets": sets, "style": "rabisco"}).json() == {"ok": True}
     post = wire.tables["posts"][0]
     assert (post["image_sets"], post["image_style"], post["image_path"]) == (sets, "rabisco", "p/1.png")
-    assert [p["carousel_style"] for p in wire.tables["perfis"]] == ["rabisco", None]
+    assert [p["carousel_style"] for p in wire.tables["profiles"]] == ["rabisco", None]
     api.put("/posts/1/image-sets", json={"sets": {}, "style": "diagrama"})
     assert post["image_path"] is None
 

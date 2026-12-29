@@ -85,8 +85,8 @@ def semear():
 
 def test_cada_um_ve_so_os_proprios_perfis_e_vagas():
     dono, outro = Cliente(DONO), Cliente(OUTRO)
-    assert [p["id"] for p in dono.get("perfis", select="id").json()] == [PERFIL_DONO]
-    assert [p["id"] for p in outro.get("perfis", select="id").json()] == [PERFIL_OUTRO]
+    assert [p["id"] for p in dono.get("profiles", select="id").json()] == [PERFIL_DONO]
+    assert [p["id"] for p in outro.get("profiles", select="id").json()] == [PERFIL_OUTRO]
     titulos_dono = {v["titulo"] for v in dono.get("vagas", select="titulo").json()}
     assert "Vaga do Outro" not in titulos_dono and "Engenheiro de Dados Pleno" in titulos_dono
     assert outro.get("vagas", select="titulo", perfil_id=f"eq.{PERFIL_DONO}").json() == []
@@ -94,7 +94,7 @@ def test_cada_um_ve_so_os_proprios_perfis_e_vagas():
 
 def test_anonimo_nao_le_nada():
     anon = Cliente(None)
-    for tabela in ("perfis", "vagas", "job_requests", "robot_runs", "career_sites"):
+    for tabela in ("profiles", "vagas", "job_requests", "robot_runs", "career_sites"):
         r = anon.get(tabela)
         assert r.status_code in (401, 403) or r.json() == [], tabela
 
@@ -120,22 +120,22 @@ def test_usuario_nao_cria_vaga():
 
 
 def test_perfil_nao_pode_ser_passado_para_outro_dono():
-    r = Cliente(DONO).patch("perfis", {"id": f"eq.{PERFIL_DONO}"}, {"nome": "Novo nome"})
-    assert r.status_code == 200 and r.json()[0]["nome"] == "Novo nome"
-    r = Cliente(DONO).patch("perfis", {"id": f"eq.{PERFIL_DONO}"}, {"dono": OUTRO})
+    r = Cliente(DONO).patch("profiles", {"id": f"eq.{PERFIL_DONO}"}, {"name": "Novo nome"})
+    assert r.status_code == 200 and r.json()[0]["name"] == "Novo nome"
+    r = Cliente(DONO).patch("profiles", {"id": f"eq.{PERFIL_DONO}"}, {"owner_id": OUTRO})
     assert r.status_code in (400, 401, 403)
 
 
 def test_signed_in_person_neither_creates_nor_deletes_a_profile():
     dono = Cliente(DONO)
-    assert dono.post("perfis", {"dono": DONO, "nome": "Segundo"}).status_code in (401, 403)
-    assert dono.delete("perfis", {"id": f"eq.{PERFIL_DONO}"}).status_code in (401, 403)
-    assert [p["id"] for p in dono.get("perfis", select="id").json()] == [PERFIL_DONO]
+    assert dono.post("profiles", {"owner_id": DONO, "name": "Segundo"}).status_code in (401, 403)
+    assert dono.delete("profiles", {"id": f"eq.{PERFIL_DONO}"}).status_code in (401, 403)
+    assert [p["id"] for p in dono.get("profiles", select="id").json()] == [PERFIL_DONO]
 
 
 def test_the_database_refuses_a_second_profile_for_an_account():
-    r = psql(f"insert into public.perfis (dono, nome) values ('{DONO}', 'Segundo');".encode(), check=False)
-    assert r.returncode != 0 and b"perfis_dono_key" in r.stderr
+    r = psql(f"insert into public.profiles (owner_id, name) values ('{DONO}', 'Segundo');".encode(), check=False)
+    assert r.returncode != 0 and b"profiles_owner_id_key" in r.stderr
 
 
 NOVA = "33333333-3333-3333-3333-333333333333"
@@ -147,9 +147,9 @@ def test_a_new_account_gets_its_only_profile_paused(meta, nome):
         psql(f"""insert into auth.users (instance_id, id, aud, role, email, raw_user_meta_data)
                  values ('00000000-0000-0000-0000-000000000000', '{NOVA}', 'authenticated', 'authenticated',
                          'nova.conta@teste.local', '{meta}');""".encode())
-        perfis = psql(f"select count(*), min(nome), bool_or(ativo) from public.perfis where dono = '{NOVA}';".encode())
-        assert perfis.stdout.decode().strip() == f"1|{nome}|f"
-        assert [p["nome"] for p in Cliente(NOVA).get("perfis", select="nome").json()] == [nome]
+        profiles = psql(f"select count(*), min(name), bool_or(active) from public.profiles where owner_id = '{NOVA}';".encode())
+        assert profiles.stdout.decode().strip() == f"1|{nome}|f"
+        assert [p["name"] for p in Cliente(NOVA).get("profiles", select="name").json()] == [nome]
     finally:
         psql(f"delete from auth.users where id = '{NOVA}';".encode())
 

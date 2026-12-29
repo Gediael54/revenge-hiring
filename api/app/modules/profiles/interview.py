@@ -67,13 +67,13 @@ QuestionRow = Mapping[
 
 @dataclass
 class ProfileState:
-    """What the interview reads and writes: the structured profile plus the search columns of perfis."""
+    """What the interview reads and writes: the structured profile plus the search columns of profiles."""
 
     base: Profile
     roles: str = ""
     work_modes: list[str] = field(default_factory=list)
     minimum_salary: float = 0
-    accepted_cities: list[str] = field(default_factory=list)  # perfis.cidades_aceitas
+    accepted_cities: list[str] = field(default_factory=list)  # profiles.accepted_cities
 
 
 @dataclass
@@ -98,7 +98,7 @@ class InterviewReport(Report):
 class Answer:
     state: ProfileState
     report: InterviewReport
-    columns: dict[str, Any]  # perfis columns the answer changes besides the structured profile
+    columns: dict[str, Any]  # profiles columns the answer changes besides the structured profile
 
 
 # ------------------------------------------------------------------ technologies of the base and of the jobs
@@ -295,18 +295,18 @@ def job_questions(
 
 # ------------------------------------------------------------------ reading what the site stores
 def profile_state(row: Mapping[str, Any]) -> ProfileState:
-    """The perfis row as the interview sees it (an old profile with only text is read by from_text)."""
-    structured = row.get("perfil_estruturado")
+    """The profiles row as the interview sees it (an old profile with only text is read by from_text)."""
+    structured = row.get("structured")
     # JavaScript truthiness, as the site reads it: an empty object is a structured profile
     has_structure = structured not in (None, False, 0, "")
     return ProfileState(
         base=profile_base.normalize(structured)
         if has_structure
-        else profile_base.from_text(row.get("perfil") or ""),
-        roles=row.get("cargos") or "",
-        work_modes=list(row.get("modalidades") or []),
-        minimum_salary=row.get("salario_minimo") or 0,
-        accepted_cities=list(row.get("cidades_aceitas") or []),
+        else profile_base.from_text(row.get("text") or ""),
+        roles=row.get("roles") or "",
+        work_modes=list(row.get("work_modes") or []),
+        minimum_salary=row.get("min_salary") or 0,
+        accepted_cities=list(row.get("accepted_cities") or []),
     )
 
 
@@ -424,7 +424,7 @@ def _roles(text: str, state: ProfileState, report: InterviewReport) -> Answer:
     # added to what is there, never in place of it
     roles = ", ".join(x for x in (state.roles.strip(), added) if x)
     report.filled = [f"Cargos: {added}"]
-    return Answer(replace(state, roles=roles), report, {"cargos": roles})
+    return Answer(replace(state, roles=roles), report, {"roles": roles})
 
 
 def _work_mode(text: str, state: ProfileState, report: InterviewReport) -> Answer:
@@ -432,7 +432,7 @@ def _work_mode(text: str, state: ProfileState, report: InterviewReport) -> Answe
     if not modes:
         return _not_understood(state, report, text)
     report.filled = [f"Modalidade: {', '.join(modes)}"]
-    return Answer(replace(state, work_modes=modes), report, {"modalidades": modes})
+    return Answer(replace(state, work_modes=modes), report, {"work_modes": modes})
 
 
 def _salary(text: str, state: ProfileState, report: InterviewReport) -> Answer:
@@ -440,7 +440,7 @@ def _salary(text: str, state: ProfileState, report: InterviewReport) -> Answer:
     if not salary:
         return _not_understood(state, report, text)
     report.filled = [f"Salário mínimo: R$ {_reais(salary)}"]
-    return Answer(replace(state, minimum_salary=salary), report, {"salario_minimo": salary})
+    return Answer(replace(state, minimum_salary=salary), report, {"min_salary": salary})
 
 
 def _accepted_cities(text: str, state: ProfileState, report: InterviewReport) -> Answer:
@@ -449,7 +449,7 @@ def _accepted_cities(text: str, state: ProfileState, report: InterviewReport) ->
         return _not_understood(state, report, text)
     accepted = _unique([*state.accepted_cities, *cities])
     report.filled = [f"Cidades para presencial ou híbrido: {', '.join(cities)}"]
-    return Answer(replace(state, accepted_cities=accepted), report, {"cidades_aceitas": accepted})
+    return Answer(replace(state, accepted_cities=accepted), report, {"accepted_cities": accepted})
 
 
 def _city(text: str, state: ProfileState, report: InterviewReport) -> Answer:

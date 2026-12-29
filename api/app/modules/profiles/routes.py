@@ -65,7 +65,7 @@ def my_profile(user: CurrentUser, db: UserDatabase) -> MyProfile:
     if row is None:
         raise _say(NO_PROFILE, status.HTTP_404_NOT_FOUND)
     return MyProfile(
-        profile={**row, "perfil_estruturado": profile_state(row).base},
+        profile={**row, "structured": profile_state(row).base},
         work_modes=list(WORK_MODES),
         affirmative_groups=groups,
     )

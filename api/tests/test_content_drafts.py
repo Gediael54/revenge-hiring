@@ -277,7 +277,7 @@ class FakeStore:
         self.profiles: list[dict[str, Any]] = (
             profiles
             if profiles is not None
-            else [{"id": "p1", "nome": "Ana", "perfil": "texto", "perfil_estruturado": None}]
+            else [{"id": "p1", "name": "Ana", "text": "texto", "structured": None}]
         )
         self.existing = set(existing)
         self.jobs = jobs if jobs is not None else {"p1": [job_row("Airflow"), job_row("Airflow")]}
@@ -342,10 +342,10 @@ def test_job_off_by_default_does_nothing() -> None:
 
 def test_job_creates_one_draft_per_profile() -> None:
     profiles: list[dict[str, Any]] = [
-        {"id": "p1", "nome": "Ana", "perfil": None, "perfil_estruturado": None},
-        {"id": "p2", "nome": "Bia", "perfil": "x"},
-        {"id": "p3", "nome": "Caio", "perfil": "x"},
-        {"id": "p4", "nome": "Duda", "perfil": "x"},
+        {"id": "p1", "name": "Ana", "text": None, "structured": None},
+        {"id": "p2", "name": "Bia", "text": "x"},
+        {"id": "p3", "name": "Caio", "text": "x"},
+        {"id": "p4", "name": "Duda", "text": "x"},
     ]
     jobs = {
         "p1": [job_row("Airflow"), job_row("Airflow")],

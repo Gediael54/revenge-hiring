@@ -48,8 +48,8 @@ def test_one_page() -> None:
     assert session.calls == [
         {
             "method": "GET",
-            "url": f"{REST}/perfis",
-            "params": {"ativo": "eq.true", "select": "*", "order": "criado_em"},
+            "url": f"{REST}/profiles",
+            "params": {"active": "eq.true", "select": "*", "order": "created_at"},
             "headers": {"Range-Unit": "items", "Range": "0-999"},
             "timeout": 60,
         }

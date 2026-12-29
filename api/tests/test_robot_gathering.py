@@ -55,7 +55,7 @@ def test_every_source_with_its_configuration(sources: Arguments) -> None:
         "paginas_carreira": [{"url": "u"}],
         "busca_web": {"sites": []},
     }
-    jobs = collect(cfg, None, [profile("p1", "Ana"), profile("p2", "Bia", cargos="Backend")])
+    jobs = collect(cfg, None, [profile("p1", "Ana"), profile("p2", "Bia", roles="Backend")])
     assert {job.title for job in jobs} == {*SOURCES, "gupy_companies"}
     assert sum(job.title == "web" for job in jobs) == 2  # one web search per profile
     assert sources["linkedin"] == ({"termos": ["a"]},)
@@ -64,7 +64,7 @@ def test_every_source_with_its_configuration(sources: Arguments) -> None:
     assert sources["workday"] == ([{"empresa": "x"}], ["data"])  # Workday's default terms
     assert sources["eightfold"] == ([{"empresa": "ml"}], ["dados"]) and sources["amazon"] == (["dados"],)
     assert sources["carreiras"] == ([{"url": "u"}],)
-    assert sources["web"][0] == {"sites": []} and sources["web"][1]["cargos"] == "Backend"
+    assert sources["web"][0] == {"sites": []} and sources["web"][1]["roles"] == "Backend"
 
 
 def test_only_the_chosen_sources_and_the_portals_turned_on(sources: Arguments) -> None:

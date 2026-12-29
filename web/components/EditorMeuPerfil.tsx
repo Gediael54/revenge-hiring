@@ -36,7 +36,7 @@ const Contagem = ({ n }: { n: number }) => (n ? <span className="suave font-norm
 
 /**
  * Editor do "Meu Perfil" em seções. Fica dentro do formulário do perfil e entrega um campo escondido,
- * perfil_estruturado (JSON das seções). O texto que o robô lê é escrito pela API.
+ * structured (JSON das seções). O texto que o robô lê é escrito pela API.
  */
 export default function EditorMeuPerfil({ inicial }: { inicial: PerfilEstruturado }) {
   const [p, setP] = useState<PerfilEstruturado>(inicial);
@@ -72,7 +72,7 @@ export default function EditorMeuPerfil({ inicial }: { inicial: PerfilEstruturad
 
   return (
     <div className="space-y-3">
-      <input type="hidden" name="perfil_estruturado" value={sections} />
+      <input type="hidden" name="structured" value={sections} />
 
       <Secao titulo="Contatos">
         <div className="grid gap-3 sm:grid-cols-2">

@@ -39,21 +39,21 @@ FORM: dict[str, Any] = {
 
 def test_reads_every_field() -> None:
     assert read_form(ProfileForm(**FORM)) == {
-        "nome": "Ana",
-        "ativo": True,
-        "perfil": TEXT,
-        "perfil_estruturado": SECTIONS,
-        "cargos": "Backend",
-        "nao_quero": "BI",
-        "modalidades": ["Remoto"],
-        "cidades_aceitas": ["Recife", "Caruaru"],
-        "grupos_afirmativos": ["women"],
-        "salario_minimo": 3000,
-        "beneficios_desejados": "plano",
-        "termos_busca": ["python", "go"],
-        "palavras_incluir": [],
-        "palavras_excluir": ["vendas"],
-        "max_vagas_dia": 200,
+        "name": "Ana",
+        "active": True,
+        "text": TEXT,
+        "structured": SECTIONS,
+        "roles": "Backend",
+        "unwanted": "BI",
+        "work_modes": ["Remoto"],
+        "accepted_cities": ["Recife", "Caruaru"],
+        "affirmative_groups": ["women"],
+        "min_salary": 3000,
+        "desired_benefits": "plano",
+        "search_terms": ["python", "go"],
+        "include_words": [],
+        "exclude_words": ["vendas"],
+        "max_jobs_per_day": 200,
     }
 
 
@@ -61,7 +61,7 @@ def test_reads_every_field() -> None:
     ("typed", "saved"), [("", 0), ("abc", 0), ("-5", 0), (" 12,5", 12), ("2000000", 1_000_000)]
 )
 def test_the_salary_stays_within_limits(typed: str, saved: int) -> None:
-    assert read_form(ProfileForm(**{**FORM, "min_salary": typed}))["salario_minimo"] == saved
+    assert read_form(ProfileForm(**{**FORM, "min_salary": typed}))["min_salary"] == saved
 
 
 @pytest.mark.parametrize(
@@ -90,9 +90,9 @@ def test_sections_come_out_complete() -> None:
 @pytest.fixture
 def db_tables() -> dict[str, list[dict[str, Any]]]:
     return {
-        "perfis": [
-            {"id": "p0", "dono": "someone-else", "nome": "Bia", "perfil": "", "perfil_estruturado": None},
-            {"id": "p1", "dono": USER_ID, "nome": "Ana", "perfil": "Resumo | Oi", "perfil_estruturado": None},
+        "profiles": [
+            {"id": "p0", "owner_id": "someone-else", "name": "Bia", "text": "", "structured": None},
+            {"id": "p1", "owner_id": USER_ID, "name": "Ana", "text": "Resumo | Oi", "structured": None},
         ],
         "affirmative_groups": [
             {"id": "disability", "label": "PcD", "position": 30, "pattern": "x"},
@@ -103,8 +103,8 @@ def db_tables() -> dict[str, list[dict[str, Any]]]:
 
 def test_opens_the_form_with_an_old_profile_read_into_sections(api: TestClient) -> None:
     answer = api.get("/profiles/me").json()
-    assert (answer["profile"]["id"], answer["profile"]["nome"]) == ("p1", "Ana")
-    assert answer["profile"]["perfil_estruturado"] == {**empty(), "resumo": "Oi"}
+    assert (answer["profile"]["id"], answer["profile"]["name"]) == ("p1", "Ana")
+    assert answer["profile"]["structured"] == {**empty(), "resumo": "Oi"}
     assert answer["work_modes"] == ["Remoto", "Híbrido", "Presencial"]
     assert answer["affirmative_groups"] == [
         {"id": "women", "label": "Mulheres"},
@@ -115,9 +115,9 @@ def test_opens_the_form_with_an_old_profile_read_into_sections(api: TestClient) 
 def test_saves_only_the_persons_own_profile(api: TestClient, db_tables: dict[str, Any]) -> None:
     r = api.put("/profiles/me", json=FORM)
     assert (r.status_code, r.json()) == (200, {"message": "Perfil salvo."})
-    other, mine = db_tables["perfis"]
-    assert (mine["nome"], mine["perfil"], mine["perfil_estruturado"]) == ("Ana", TEXT, SECTIONS)
-    assert other["nome"] == "Bia" and other["perfil"] == ""
+    other, mine = db_tables["profiles"]
+    assert (mine["name"], mine["text"], mine["structured"]) == ("Ana", TEXT, SECTIONS)
+    assert other["name"] == "Bia" and other["text"] == ""
 
 
 def test_a_wrong_form_saves_nothing(api: TestClient, wire: FakePostgrest) -> None:
@@ -127,7 +127,7 @@ def test_a_wrong_form_saves_nothing(api: TestClient, wire: FakePostgrest) -> Non
 
 
 def test_an_account_without_a_profile(api: TestClient, db_tables: dict[str, Any]) -> None:
-    db_tables["perfis"].pop()
+    db_tables["profiles"].pop()
     for r in (api.get("/profiles/me"), api.put("/profiles/me", json=FORM)):
         assert (r.status_code, r.json()["detail"]) == (404, "Perfil não encontrado.")
 

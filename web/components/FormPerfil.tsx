@@ -19,7 +19,7 @@ export default function FormPerfil({ perfil: p, workModes, groups = [] }: Props)
     <div>
     <form onSubmit={acao} className="formulario space-y-5">
       <div className="page-head flex-row flex-wrap items-center gap-3">
-        <h1 className="titulo-pagina">{p.nome}</h1>
+        <h1 className="titulo-pagina">{p.name}</h1>
         <div className="ml-auto flex gap-2">
           <button className="botao botao-primario" disabled={pendente}>
             {pendente ? "Salvando…" : "Salvar"}
@@ -31,10 +31,10 @@ export default function FormPerfil({ perfil: p, workModes, groups = [] }: Props)
       <div className="painel grid gap-3 p-4 sm:grid-cols-2">
         <label className="text-sm">
           Nome do perfil
-          <input name="nome" defaultValue={p.nome} required maxLength={80} className="campo mt-1" />
+          <input name="name" defaultValue={p.name} required maxLength={80} className="campo mt-1" />
         </label>
         <label className="flex items-center gap-2 self-end text-sm">
-          <input type="checkbox" name="ativo" defaultChecked={p.ativo} /> Ativo (o robô busca vagas para você)
+          <input type="checkbox" name="active" defaultChecked={p.active} /> Ativo (o robô busca vagas para você)
         </label>
       </div>
 
@@ -43,11 +43,11 @@ export default function FormPerfil({ perfil: p, workModes, groups = [] }: Props)
         <div className="grid gap-4 lg:grid-cols-2">
 <label className="block text-sm">
           <span className="flex flex-wrap items-center gap-1.5">Cargos <HelpTip label="Cargos">Ex.: Desenvolvedor backend Python, Engenheiro de Dados, AI Engineer. Pleno ou sênior.</HelpTip></span>
-          <textarea name="cargos" defaultValue={p.cargos} className="campo mt-1" />
+          <textarea name="roles" defaultValue={p.roles} className="campo mt-1" />
         </label>
         <label className="block text-sm">
           <span className="flex flex-wrap items-center gap-1.5">Não quero <HelpTip label="Não quero">O Claude evita estas vagas, mas sem rigidez: na dúvida, a vaga entra.</HelpTip></span>
-          <textarea name="nao_quero" defaultValue={p.nao_quero} className="campo mt-1" />
+          <textarea name="unwanted" defaultValue={p.unwanted} className="campo mt-1" />
         </label>
         </div>
         <fieldset className="text-sm">
@@ -55,7 +55,7 @@ export default function FormPerfil({ perfil: p, workModes, groups = [] }: Props)
           <div className="mt-1 flex flex-wrap gap-4">
             {workModes.map((m) => (
               <label key={m} className="flex items-center gap-1.5">
-                <input type="checkbox" name="modalidades" value={m} defaultChecked={p.modalidades.includes(m)} /> {m}
+                <input type="checkbox" name="work_modes" value={m} defaultChecked={p.work_modes.includes(m)} /> {m}
               </label>
             ))}
           </div>
@@ -67,7 +67,7 @@ export default function FormPerfil({ perfil: p, workModes, groups = [] }: Props)
               Separe por vírgula. Vaga presencial ou híbrida em outra cidade é descartada. Vazio = qualquer cidade.
             </HelpTip>
           </span>
-          <input name="cidades_aceitas" defaultValue={p.cidades_aceitas.join(", ")} placeholder="Ex.: Recife, Caruaru" className="campo mt-1" />
+          <input name="accepted_cities" defaultValue={p.accepted_cities.join(", ")} placeholder="Ex.: Recife, Caruaru" className="campo mt-1" />
         </label>
         {groups.length > 0 && (
           <fieldset className="text-sm">
@@ -81,7 +81,7 @@ export default function FormPerfil({ perfil: p, workModes, groups = [] }: Props)
             <div className="mt-1 flex flex-wrap gap-4">
               {groups.map((g) => (
                 <label key={g.id} className="flex items-center gap-1.5">
-                  <input type="checkbox" name="grupos_afirmativos" value={g.id} defaultChecked={p.grupos_afirmativos.includes(g.id)} />{" "}
+                  <input type="checkbox" name="affirmative_groups" value={g.id} defaultChecked={p.affirmative_groups.includes(g.id)} />{" "}
                   {g.label}
                 </label>
               ))}
@@ -91,11 +91,11 @@ export default function FormPerfil({ perfil: p, workModes, groups = [] }: Props)
         <div className="grid gap-4 sm:grid-cols-3">
           <label className="text-sm">
             <span className="flex flex-wrap items-center gap-1.5">Salário mínimo (R$/mês) <HelpTip label="Salário mínimo (R$/mês)">Só descarta se a vaga informar valor menor. 0 = sem mínimo.</HelpTip></span>
-            <input name="salario_minimo" type="number" min={0} defaultValue={p.salario_minimo} className="campo mt-1" />
+            <input name="min_salary" type="number" min={0} defaultValue={p.min_salary} className="campo mt-1" />
           </label>
           <label className="text-sm sm:col-span-2">
             <span className="flex flex-wrap items-center gap-1.5">Benefícios desejados <HelpTip label="Benefícios desejados">Não elimina vaga: fica registrado e aparece no filtro.</HelpTip></span>
-            <input name="beneficios_desejados" defaultValue={p.beneficios_desejados} className="campo mt-1" />
+            <input name="desired_benefits" defaultValue={p.desired_benefits} className="campo mt-1" />
           </label>
         </div>
       </div>
@@ -116,7 +116,7 @@ export default function FormPerfil({ perfil: p, workModes, groups = [] }: Props)
           Contatos, resumo, skills, experiências com resultados, formação, idiomas e projetos. É daqui que saem o currículo
           e o Sobre Mim de cada vaga: o robô nunca inventa nada além do que estiver aqui.
         </p>
-        <EditorMeuPerfil inicial={p.perfil_estruturado} />
+        <EditorMeuPerfil inicial={p.structured} />
       </div>
 
       <details className="painel-leve p-5">
@@ -124,19 +124,19 @@ export default function FormPerfil({ perfil: p, workModes, groups = [] }: Props)
         <div className="mt-3 grid gap-4 sm:grid-cols-2">
           <label className="text-sm">
             <span className="flex flex-wrap items-center gap-1.5">Termos de busca extras <HelpTip label="Termos de busca extras">Um por linha. Entram nas buscas do LinkedIn, Gupy, Solides, Workday e portais.</HelpTip></span>
-            <textarea name="termos_busca" defaultValue={p.termos_busca.join("\n")} className="campo mt-1" />
+            <textarea name="search_terms" defaultValue={p.search_terms.join("\n")} className="campo mt-1" />
           </label>
           <label className="text-sm">
             <span className="flex flex-wrap items-center gap-1.5">Vagas por dia (0 = sem limite) <HelpTip label="Vagas por dia (0 = sem limite)">Cada vaga é uma chamada ao Claude, na cota da assinatura. 0 traz todas; as mais recentes vêm primeiro.</HelpTip></span>
-            <input name="max_vagas_dia" type="number" min={0} max={200} defaultValue={p.max_vagas_dia} className="campo mt-1" />
+            <input name="max_jobs_per_day" type="number" min={0} max={200} defaultValue={p.max_jobs_per_day} className="campo mt-1" />
           </label>
           <label className="text-sm">
             <span className="flex flex-wrap items-center gap-1.5">Palavras que o título precisa ter <HelpTip label="Palavras que o título precisa ter">Vazio = lista padrão (toda a área de tecnologia).</HelpTip></span>
-            <textarea name="palavras_incluir" defaultValue={p.palavras_incluir.join("\n")} className="campo mt-1" />
+            <textarea name="include_words" defaultValue={p.include_words.join("\n")} className="campo mt-1" />
           </label>
           <label className="text-sm">
             <span className="flex flex-wrap items-center gap-1.5">Palavras que descartam pelo título <HelpTip label="Palavras que descartam pelo título">Vazio = lista padrão (estágio, vendas, banco de talentos…).</HelpTip></span>
-            <textarea name="palavras_excluir" defaultValue={p.palavras_excluir.join("\n")} className="campo mt-1" />
+            <textarea name="exclude_words" defaultValue={p.exclude_words.join("\n")} className="campo mt-1" />
           </label>
         </div>
       </details>

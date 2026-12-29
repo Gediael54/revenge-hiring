@@ -12,15 +12,15 @@ from app.modules.collection import JobFilter
 from app.modules.profiles import ProfileData, ProfileView, from_text, is_usable, normalize, translate
 from app.modules.resumes import base_language
 
-# the preferences, as the table "perfis" stores them, and what an empty one is
+# the preferences, as the table "profiles" stores them, and what an empty one is
 PREFERENCES: dict[str, Any] = {
-    "cargos": "",
-    "nao_quero": "",
-    "modalidades": [],
-    "salario_minimo": 0,
-    "beneficios_desejados": "",
-    "cidades_aceitas": [],
-    "grupos_afirmativos": [],
+    "roles": "",
+    "unwanted": "",
+    "work_modes": [],
+    "min_salary": 0,
+    "desired_benefits": "",
+    "accepted_cities": [],
+    "affirmative_groups": [],
 }
 
 
@@ -44,7 +44,7 @@ class SearchProfile:
     job_filter: JobFilter
     search_terms: list[str] = field(default_factory=list)
     max_jobs: int = 30
-    structured: dict[str, Any] | None = None  # perfis.perfil_estruturado; None for text-only profiles
+    structured: dict[str, Any] | None = None  # profiles.structured; None for text-only profiles
     translations: dict[str, dict[str, str]] = field(default_factory=dict)  # {language: {line: translation}}
 
     @property
@@ -76,21 +76,21 @@ class SearchProfile:
 
     @classmethod
     def from_row(cls, row: Mapping[str, Any], filter_cfg: Mapping[str, Any]) -> SearchProfile:
-        """A row of the table "perfis". The profile's own words replace the default lists of the config."""
+        """A row of the table "profiles". The profile's own words replace the default lists of the config."""
         cfg = dict(filter_cfg)
-        for column, key in (("palavras_incluir", "incluir"), ("palavras_excluir", "excluir")):
+        for column, key in (("include_words", "incluir"), ("exclude_words", "excluir")):
             if row.get(column):
                 cfg[key] = words_pattern(row[column])
         preferences = {k: row.get(k, empty) or empty for k, empty in PREFERENCES.items()}
         return cls(
             id=row["id"],
-            name=row["nome"],
-            text=row.get("perfil") or "",
+            name=row["name"],
+            text=row.get("text") or "",
             preferences=preferences,
-            job_filter=JobFilter(cfg, preferences["modalidades"]),
-            search_terms=list(row.get("termos_busca") or []),
-            max_jobs=int(row.get("max_vagas_dia", 30)),
-            structured=row.get("perfil_estruturado") or None,
+            job_filter=JobFilter(cfg, preferences["work_modes"]),
+            search_terms=list(row.get("search_terms") or []),
+            max_jobs=int(row.get("max_jobs_per_day", 30)),
+            structured=row.get("structured") or None,
         )
 
     @classmethod
@@ -104,7 +104,7 @@ class SearchProfile:
             name="local",
             text=text,
             preferences=preferences,
-            job_filter=JobFilter(cfg["filtro"], preferences.get("modalidades")),
+            job_filter=JobFilter(cfg["filtro"], preferences.get("work_modes")),
             max_jobs=cfg.get("max_vagas_por_execucao", 60),
             structured=structured,
         )

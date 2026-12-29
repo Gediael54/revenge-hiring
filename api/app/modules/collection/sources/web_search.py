@@ -114,13 +114,13 @@ def career_pages(
 def open_search(cfg: Mapping[str, Any], pref: Mapping[str, Any] | None = None) -> list[JobAd]:
     """The jobs Claude finds on the web for what the profile wants."""
     pref = pref or {}
-    work_modes = ", ".join(pref.get("modalidades") or ["remoto, híbrido ou presencial"])
+    work_modes = ", ".join(pref.get("work_modes") or ["remoto, híbrido ou presencial"])
     if not cfg.get("habilitada", True):
         return []
     today = date.today().strftime("%d/%m/%Y")
     prompt = f"""Hoje é {today}. Pesquise na web vagas ABERTAS para quem mora no Brasil, modalidade: {work_modes},
-publicadas nos últimos 3 dias, priorizando as das últimas 24 horas, para estes cargos: {pref.get("cargos", "")}
-Não inclua: {pref.get("nao_quero", "")}
+publicadas nos últimos 3 dias, priorizando as das últimas 24 horas, para estes cargos: {pref.get("roles", "")}
+Não inclua: {pref.get("unwanted", "")}
 
 Cubra duas frentes:
 1. Portais de carreira das empresas (inclusive Workday, SuccessFactors, SmartRecruiters, Ashby, Breezy, Greenhouse, Lever):

@@ -242,7 +242,7 @@ def test_process_separates_the_jobs_and_keeps_their_order(monkeypatch: pytest.Mo
     received = []
 
     def enrich(job: JobAd, text: str, preferences: dict[str, Any]) -> EnrichedJob:
-        received.append((job.title, text, preferences["cargos"]))
+        received.append((job.title, text, preferences["roles"]))
         if job is v1:  # the first one ends last
             assert last_started.wait(5)
         if job is v2:

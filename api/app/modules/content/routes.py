@@ -145,7 +145,7 @@ def get_post(post_id: int, user: CurrentUser, db: UserDatabase) -> PostPage:
             "image_settings": {"select": "width,height"},
             "post_transitions": {"select": "from_status,to_status,position,label"},
             "post_metrics": {"select": "*", "post_id": f"eq.{post_id}", "order": "measured_on.desc"},
-            "perfis": {"select": "carousel_style", "id": f"eq.{post['perfil_id']}"},
+            "profiles": {"select": "carousel_style", "id": f"eq.{post['perfil_id']}"},
         }
     )
     return PostPage(
@@ -155,7 +155,7 @@ def get_post(post_id: int, user: CurrentUser, db: UserDatabase) -> PostPage:
         metrics=found["post_metrics"],
         today=review.today(),
         limits=review.LIMITS,
-        carousel_style=next((p["carousel_style"] for p in found["perfis"]), None),
+        carousel_style=next((p["carousel_style"] for p in found["profiles"]), None),
     )
 
 

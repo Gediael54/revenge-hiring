@@ -33,7 +33,7 @@ def test_the_requests_newest_first(api: TestClient, db_tables: dict[str, Any]) -
     body = api.get("/job-requests").json()
     assert body["has_profile"] is True
     assert [r["title"] for r in body["requests"]] == ["New", "Old"]
-    db_tables["perfis"].clear()
+    db_tables["profiles"].clear()
     assert api.get("/job-requests").json()["has_profile"] is False
 
 
@@ -68,7 +68,7 @@ def test_the_link_must_be_http(api: TestClient, url: str) -> None:
 
 
 def test_without_a_profile_nothing_is_saved(api: TestClient, db_tables: dict[str, Any]) -> None:
-    db_tables["perfis"].clear()
+    db_tables["profiles"].clear()
     r = api.post("/job-requests", json={"url": "https://x.com/v"})
     assert (r.status_code, r.json()["detail"]) == (404, "Sua conta ainda não tem perfil.")
 

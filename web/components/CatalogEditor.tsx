@@ -27,7 +27,7 @@ export default function CatalogEditor({ version, draft: stored, groups }: Catalo
     <div className="space-y-4">
       <PageHeader
         title="Tecnologias e áreas"
-        context="O que o site reconhece no texto das vagas e dos perfis."
+        context="O que o site reconhece no texto das vagas e dos profiles."
         help={
           <HelpTip label="Como editar as listas">
             Cada linha é um item. Linhas vazias e repetidas saem sozinhas ao salvar. Confira antes: a tela mostra em quais vagas uma tecnologia passaria a ser encontrada, ou deixaria de ser.

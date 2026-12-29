@@ -36,7 +36,7 @@ def test_the_filter() -> None:
 
 
 def test_the_filter_with_the_configured_work_modes() -> None:
-    f = JobFilter(CFG["filtro"], CFG["preferencias"]["modalidades"])
+    f = JobFilter(CFG["filtro"], CFG["preferencias"]["work_modes"])
     assert f.accepts(_ad("Desenvolvedor Python Pleno", source="Gupy"))
     assert f.accepts(_ad("Senior Applied AI Engineer - Sales Agents"))
     # the quick filter only stops what is clearly outside: BI and front-end are decided later

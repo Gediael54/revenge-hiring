@@ -11,7 +11,7 @@ from pydantic import BaseModel
 
 from .base import Profile, normalize, to_text
 
-WORK_MODES = ("Remoto", "Híbrido", "Presencial")  # the values perfis.modalidades accepts (a database check)
+WORK_MODES = ("Remoto", "Híbrido", "Presencial")  # the values profiles.work_modes accepts (a database check)
 MAX_NAME = 80
 MAX_SECTIONS = 200_000  # characters of the sections' JSON
 MAX_SALARY = 1_000_000
@@ -67,7 +67,7 @@ def read_sections(text: str) -> Profile:
 
 
 def read_form(form: ProfileForm) -> dict[str, Any]:
-    """The columns of ``perfis`` to save. The text the robot reads is written from the sections, so the two
+    """The columns of ``profiles`` to save. The text the robot reads is written from the sections, so the two
     never disagree."""
     name = form.name.strip()
     if not name or len(name) > MAX_NAME:
@@ -77,19 +77,19 @@ def read_form(form: ProfileForm) -> dict[str, Any]:
         raise FormError("Escolha pelo menos uma modalidade.")
     sections = read_sections(form.sections)
     return {
-        "nome": name,
-        "ativo": form.active,
-        "perfil": to_text(sections),
-        "perfil_estruturado": sections,
-        "cargos": form.roles,
-        "nao_quero": form.unwanted,
-        "modalidades": modes,
-        "cidades_aceitas": _items(form.cities),
-        "grupos_afirmativos": list(dict.fromkeys(g for g in form.affirmative_groups if g)),
-        "salario_minimo": _number(form.min_salary, MAX_SALARY),
-        "beneficios_desejados": form.benefits,
-        "termos_busca": _items(form.search_terms),
-        "palavras_incluir": _items(form.include_words),
-        "palavras_excluir": _items(form.exclude_words),
-        "max_vagas_dia": _number(form.max_jobs_per_day, MAX_JOBS_PER_DAY),
+        "name": name,
+        "active": form.active,
+        "text": to_text(sections),
+        "structured": sections,
+        "roles": form.roles,
+        "unwanted": form.unwanted,
+        "work_modes": modes,
+        "accepted_cities": _items(form.cities),
+        "affirmative_groups": list(dict.fromkeys(g for g in form.affirmative_groups if g)),
+        "min_salary": _number(form.min_salary, MAX_SALARY),
+        "desired_benefits": form.benefits,
+        "search_terms": _items(form.search_terms),
+        "include_words": _items(form.include_words),
+        "exclude_words": _items(form.exclude_words),
+        "max_jobs_per_day": _number(form.max_jobs_per_day, MAX_JOBS_PER_DAY),
     }

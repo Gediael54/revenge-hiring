@@ -80,7 +80,7 @@ on `posts` would keep only the last numbers. Typing the same day again corrects 
 
 | What | Rule | Where |
 |---|---|---|
-| Whose rows | the owner of the post's profile (`perfis.dono = auth.uid()`), for every read and write | RLS on `posts` ("owner of the profile updates") and on `post_metrics` (select, insert, update, delete) |
+| Whose rows | the owner of the post's profile (`profiles.owner_id = auth.uid()`), for every read and write | RLS on `posts` ("owner of the profile updates") and on `post_metrics` (select, insert, update, delete) |
 | Which post columns | image columns (as before), `title`, `subtitle`, `body`, `rule_results`, `status`, `published_on`; never the robot's columns (`topic_*`, `reasons`, `carousel`, `perfil_id`, `created_on`...) nor `edited_at`/`status_changed_at` | column grants |
 | When | the text only while `draft`; `status` only along `post_transitions`; `published_on` not in the future nor before `created_on`; `edited_at` and `status_changed_at` stamped | trigger `posts_person_update` (skipped for the service role: the robot is not affected) |
 | Published needs a day | `(status = 'published') = (published_on is not null)` | check constraint |
@@ -232,11 +232,11 @@ drafts each rule checks; the tip post uses `hook`, `one_idea_length`, `hashtags`
 or lesson in the text, the image says it).
 
 Content focus per profile: `content_focus` holds presets (seed: `under_the_hood`, low level + AI + some programming);
-a profile points at one with `perfis.content_focus_id`. Topics in the focus win over other topics; tips with more focus
+a profile points at one with `profiles.content_focus_id`. Topics in the focus win over other topics; tips with more focus
 terms win ties. The owner's profile is not set by the migration (it would need personal data); run once:
-`update public.perfis set content_focus_id = 'under_the_hood' where id = '<owner profile id>';`
+`update public.profiles set content_focus_id = 'under_the_hood' where id = '<owner profile id>';`
 
-Optional profile field read by the robot: `perfil_estruturado.trabalho_manual` (list of strings, what the person
+Optional profile field read by the robot: `structured.trabalho_manual` (list of strings, what the person
 still does by hand). The site's editor does not have it yet; without it, only the achievements are scanned.
 
 Adding a tip, a documentation source, a phrase or changing wording or a limit is a row change, no deploy.

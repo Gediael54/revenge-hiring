@@ -22,8 +22,8 @@ export default async function Base() {
   }
   return (
     <MinhaBase
-      nome={r.data.profile.nome}
-      base={r.data.profile.perfil_estruturado}
+      nome={r.data.profile.name}
+      base={r.data.profile.structured}
       questions={questions}
       map={map}
       entradas={sent.data?.entries ?? []}

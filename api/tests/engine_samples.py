@@ -18,19 +18,19 @@ EN_JOB = (FIXTURES / "vaga_en_ai.txt").read_text(encoding="utf-8")
 
 CATALOG = active_catalog()
 
-# the stored preferences of the sample profile (keys as the "perfis" table stores them)
+# the stored preferences of the sample profile (keys as the "profiles" table stores them)
 PREFERENCES: dict[str, Any] = {
-    "cargos": "Engenheiro de Dados, AI Engineer, Desenvolvedor Python backend",
-    "nao_quero": "front-end, mobile, QA, Analista de Dados/BI focado em dashboards e Power BI",
-    "modalidades": ["Remoto"],
-    "salario_minimo": 8000,
+    "roles": "Engenheiro de Dados, AI Engineer, Desenvolvedor Python backend",
+    "unwanted": "front-end, mobile, QA, Analista de Dados/BI focado em dashboards e Power BI",
+    "work_modes": ["Remoto"],
+    "min_salary": 8000,
 }
 DEFAULT = "default"
 
 
 def structured_profile() -> dict[str, Any]:
     """The sample structured profile (a fresh copy each time)."""
-    data: dict[str, Any] = json.loads((FIXTURES / "perfil_estruturado.json").read_text(encoding="utf-8"))
+    data: dict[str, Any] = json.loads((FIXTURES / "structured.json").read_text(encoding="utf-8"))
     return data
 
 

@@ -70,7 +70,7 @@ full Claude path. The match decision still tells the two apart: skill overlap ru
 profile. Triage with `triage: false` works for every profile.
 
 `python -m app.robot --dry-run --profile perfil.json` reads a structured profile from a `.json` file (same shape as
-`perfis.perfil_estruturado`), so the engines can be tried without the database.
+`profiles.structured`), so the engines can be tried without the database.
 
 ## Extractor rules
 
@@ -145,7 +145,7 @@ One engine for the site and the robot: `build_resume_from_stories` (`api/app/mod
 
 ### Achievements: strings or stories
 
-`perfil_estruturado.experiencias[].conquistas[]` accepts either a plain string or a story object:
+`structured.experiencias[].conquistas[]` accepts either a plain string or a story object:
 
 ```json
 {

@@ -96,23 +96,23 @@ export type Vaga = {
 
 export type Perfil = {
   id: string;
-  nome: string;
-  ativo: boolean;
+  name: string;
+  active: boolean;
   /** The sections, always complete: the API reads an old text-only profile into them. */
-  perfil_estruturado: PerfilEstruturado;
-  cargos: string;
-  nao_quero: string;
-  modalidades: string[];
-  salario_minimo: number;
-  beneficios_desejados: string;
-  termos_busca: string[];
-  palavras_incluir: string[];
-  palavras_excluir: string[];
-  max_vagas_dia: number;
+  structured: PerfilEstruturado;
+  roles: string;
+  unwanted: string;
+  work_modes: string[];
+  min_salary: number;
+  desired_benefits: string;
+  search_terms: string[];
+  include_words: string[];
+  exclude_words: string[];
+  max_jobs_per_day: number;
   /** cities accepted for on-site or hybrid work; empty = any city (the match engine's "city" rule) */
-  cidades_aceitas: string[];
+  accepted_cities: string[];
   /** affirmative groups the person declared (affirmative_groups.id); optional, sensitive, read only by the owner */
-  grupos_afirmativos: string[];
+  affirmative_groups: string[];
 };
 
 /** A row of affirmative_groups, for the profile screen. */

@@ -35,7 +35,7 @@ def list_requests(user: CurrentUser, db: UserDatabase) -> JobRequests:
     """The newest requests of the account, and whether it can add one."""
     rows = db.select_many(
         {
-            "perfis": {"select": "id", "dono": f"eq.{user.id}", "limit": "1"},
+            "profiles": {"select": "id", "owner_id": f"eq.{user.id}", "limit": "1"},
             "job_requests": {
                 "select": "id,url,title,company,status,error,job_id,created_at",
                 "order": "created_at.desc",
@@ -43,7 +43,7 @@ def list_requests(user: CurrentUser, db: UserDatabase) -> JobRequests:
             },
         }
     )
-    return JobRequests(has_profile=bool(rows["perfis"]), requests=rows["job_requests"])
+    return JobRequests(has_profile=bool(rows["profiles"]), requests=rows["job_requests"])
 
 
 class NewRequest(BaseModel):
@@ -65,7 +65,7 @@ def add_request(body: NewRequest, user: CurrentUser, db: UserDatabase, robot: Ro
     url = body.url.strip()
     if url and not is_http_url(url):
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, NOT_HTTP)
-    profiles = db.select("perfis", {"select": "id", "dono": f"eq.{user.id}", "limit": "1"})
+    profiles = db.select("profiles", {"select": "id", "owner_id": f"eq.{user.id}", "limit": "1"})
     if not profiles:
         raise HTTPException(status.HTTP_404_NOT_FOUND, NO_PROFILE)
     row = {

@@ -53,7 +53,7 @@ def test_a_job_reserved_for_a_group_the_profile_did_not_declare_is_out() -> None
 
 
 def test_a_declared_group_passes_and_one_of_several_is_enough() -> None:
-    pcd = profile({"grupos_afirmativos": ["disability"]})
+    pcd = profile({"affirmative_groups": ["disability"]})
     only = job("Engenheiro de Dados - Vaga exclusiva para PcD")
     assert decide(only, pcd, eligibility=RULES).rule != "affirmative"
     either = job("Engenheiro de Dados | Afirmativa para mulheres e PcD")
@@ -62,14 +62,14 @@ def test_a_declared_group_passes_and_one_of_several_is_enough() -> None:
 
 def test_without_eligibility_rules_affirmative_and_city_are_skipped() -> None:
     reserved = job("Engenheiro de Dados - Vaga para mulheres", location="Recife, PE", work_mode="Presencial")
-    p = profile({"modalidades": ["Presencial"], "cidades_aceitas": ["Caruaru"]})
+    p = profile({"work_modes": ["Presencial"], "accepted_cities": ["Caruaru"]})
     assert decide(reserved, p).rule not in {"affirmative", "city"}
 
 
 # ---------------- the city rule ----------------
 
 ON_SITE = profile(
-    {"modalidades": ["Remoto", "Híbrido", "Presencial"], "cidades_aceitas": ["Recife", " ", "Caruaru"]}
+    {"work_modes": ["Remoto", "Híbrido", "Presencial"], "accepted_cities": ["Recife", " ", "Caruaru"]}
 )
 
 
@@ -96,5 +96,5 @@ def test_the_city_rule_needs_a_place_an_on_site_mode_and_a_city_list() -> None:
     assert rule("Brasil (Remoto)", "Híbrido") != "city"  # no place named
     assert rule("São Paulo, SP", "Remoto") != "city"  # remote work
     assert rule("São Paulo, SP", "") != "city"  # mode not stated
-    open_list = profile({"modalidades": ["Presencial"], "cidades_aceitas": []})
+    open_list = profile({"work_modes": ["Presencial"], "accepted_cities": []})
     assert rule("São Paulo, SP", "Presencial", open_list) != "city"  # the profile accepts any city
