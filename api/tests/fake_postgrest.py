@@ -85,7 +85,7 @@ def _sort_key(column: str, row: Mapping[str, Any]) -> tuple[bool, Any]:
 
 def _refused(table: str, row: Mapping[str, Any], rows: list[dict[str, Any]]) -> str | None:
     """Postgres' code when a check or unique constraint of the migrations refuses the new row."""
-    if table == "pedidos" and not row["url"] and len(row["descricao"]) < 50:
+    if table == "job_requests" and not row["url"] and len(row["description"]) < 50:
         return "23514"
     if table == "career_sites" and len(row["company"]) > 80:
         return "23514"

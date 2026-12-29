@@ -52,7 +52,7 @@ def load_question_rows(db: Database) -> list[dict[str, Any]]:
 
 def load_dismissed(db: Database) -> list[dict[str, Any]]:
     """The entries answered "não tenho" (their reports carry the gap's key)."""
-    return db.select("entradas_perfil", {"select": "relatorio", "relatorio->>dismissed": "eq.true"})
+    return db.select("profile_entries", {"select": "report", "report->>dismissed": "eq.true"})
 
 
 def load_demand_jobs(db: Database) -> list[dict[str, Any]]:
@@ -94,17 +94,17 @@ def save_profile(
 
 def save_entry(db: Database, profile_id: str, text: str, report: Mapping[str, Any]) -> None:
     """The original text, kept with what it did (Minha base's "Textos enviados")."""
-    db.insert("entradas_perfil", {"perfil_id": profile_id, "texto": text, "relatorio": report})
+    db.insert("profile_entries", {"profile_id": profile_id, "text": text, "report": report})
 
 
 def load_entries(db: Database) -> list[dict[str, Any]]:
     """The newest texts sent to Minha base."""
     return db.select(
-        "entradas_perfil",
-        {"select": "id,texto,relatorio,criado_em", "order": "criado_em.desc", "limit": str(ENTRIES)},
+        "profile_entries",
+        {"select": "id,text,report,created_at", "order": "created_at.desc", "limit": str(ENTRIES)},
     )
 
 
 def delete_entry(db: Database, entry_id: int) -> bool:
     """False when there is no such text, or it is another person's (RLS deletes nothing)."""
-    return bool(db.delete("entradas_perfil", {"id": f"eq.{entry_id}"}))
+    return bool(db.delete("profile_entries", {"id": f"eq.{entry_id}"}))

@@ -339,7 +339,7 @@ def test_the_profile_is_translated_before_the_requests(
     world.configure(ai=ENGINES)
     store = world.store = FakeStore(
         profiles=[{**ANA, "perfil": TEXT_PROFILE}],
-        requests=[request(1, titulo="Senior AI Engineer", descricao=EN_JOB)],
+        requests=[request(1, title="Senior AI Engineer", description=EN_JOB)],
     )
     store.translations = {"p1": {"en": {"Dados": "Data"}}}
     assert world.run("--requests-only") == 0

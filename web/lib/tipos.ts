@@ -137,7 +137,7 @@ export type JobCard = Pick<
 /** GET /jobs */
 export type JobList = {
   active: boolean;
-  last_run: { iniciada_em: string; novas: number; descartadas: number; falhas: number } | null;
+  last_run: { started_at: string; new_jobs: number; ruled_out: number; failed: number } | null;
   /** the first `limit` of the `total` jobs that pass the filters */
   jobs: JobCard[];
   total: number;

@@ -174,7 +174,7 @@ class FakeStore(RobotStore):
         return self.versions
 
     def jobs_to_label(self, ids: Sequence[int]) -> list[Row]:
-        return [{"id": i, "titulo": "Data Engineer", "requisitos": "Python"} for i in ids]
+        return [{"id": i, "title": "Data Engineer", "requisitos": "Python"} for i in ids]
 
     def save_job_labels(self, rows: Sequence[Row]) -> None:
         self.label_batches.append(list(rows))
@@ -205,15 +205,15 @@ class FakeStore(RobotStore):
 
 
 def request(request_id: int, profile_id: str = "p1", **values: object) -> Row:
-    """A job added by hand on the site (table pedidos)."""
+    """A job added by hand on the site (table job_requests)."""
     base = {
         "id": request_id,
-        "perfil_id": profile_id,
-        "titulo": "Engenheiro de Dados",
-        "empresa": "Acme",
+        "profile_id": profile_id,
+        "title": "Engenheiro de Dados",
+        "company": "Acme",
         "url": "",
-        "descricao": "Vaga boa",
-        "observacoes": None,
+        "description": "Vaga boa",
+        "notes": None,
     }
     return {**base, **values}
 

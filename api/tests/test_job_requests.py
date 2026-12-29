@@ -22,9 +22,9 @@ from tests.test_profiles_routes import tables
 @pytest.fixture
 def db_tables() -> dict[str, list[dict[str, Any]]]:
     return tables(
-        pedidos=[
-            {"id": 1, "titulo": "Old", "status": "Processado", "criado_em": "2026-12-20"},
-            {"id": 2, "titulo": "New", "status": "Pendente", "criado_em": "2026-12-21"},
+        job_requests=[
+            {"id": 1, "title": "Old", "status": "Processado", "created_at": "2026-12-20"},
+            {"id": 2, "title": "New", "status": "Pendente", "created_at": "2026-12-21"},
         ]
     )
 
@@ -32,7 +32,7 @@ def db_tables() -> dict[str, list[dict[str, Any]]]:
 def test_the_requests_newest_first(api: TestClient, db_tables: dict[str, Any]) -> None:
     body = api.get("/job-requests").json()
     assert body["has_profile"] is True
-    assert [r["titulo"] for r in body["requests"]] == ["New", "Old"]
+    assert [r["title"] for r in body["requests"]] == ["New", "Old"]
     db_tables["perfis"].clear()
     assert api.get("/job-requests").json()["has_profile"] is False
 
@@ -43,13 +43,13 @@ def test_a_link_is_saved_trimmed_for_the_accounts_profile(api: TestClient, db_ta
         200,
         "Vaga enviada. O robô gera o currículo e o Sobre Mim na próxima execução.",
     )
-    assert db_tables["pedidos"][-1] == {
-        "perfil_id": "p1",
+    assert db_tables["job_requests"][-1] == {
+        "profile_id": "p1",
         "url": "https://x.com/v",
-        "titulo": "Dados",
-        "empresa": "",
-        "descricao": "",
-        "observacoes": "post",
+        "title": "Dados",
+        "company": "",
+        "description": "",
+        "notes": "post",
     }
 
 
@@ -58,7 +58,7 @@ def test_a_long_description_needs_no_link(api: TestClient, db_tables: dict[str, 
     r = api.post("/job-requests", json={"description": "d" * 49 + "  "})
     assert r.status_code == 422
     assert r.json()["detail"].startswith("Cole o link da vaga ou a descrição completa")
-    assert len(db_tables["pedidos"]) == 3
+    assert len(db_tables["job_requests"]) == 3
 
 
 @pytest.mark.parametrize("url", ["javascript:alert(1)", "ftp://a.com", "nada", "http://", "http://[x"])
@@ -87,7 +87,7 @@ def test_only_a_pending_request_can_be_cancelled(
     assert api.delete("/job-requests/2").json() == {"message": "Pedido cancelado."}
     r = api.delete("/job-requests/1")
     assert (r.status_code, r.json()["detail"]) == (404, "Pedido não encontrado ou já processado.")
-    assert [r["id"] for r in db_tables["pedidos"]] == [1]
+    assert [r["id"] for r in db_tables["job_requests"]] == [1]
 
 
 # ------------------------------------------------------------------ starting the robot

@@ -17,7 +17,7 @@ async function rest(path: string, method: string, body?: object) {
 
 /** The seeded profile with nothing mapped yet: no roles, no structured base, no entries. */
 async function emptyProfile(roles = "") {
-  await rest(`entradas_perfil?perfil_id=eq.${PROFILE}`, "DELETE");
+  await rest(`profile_entries?profile_id=eq.${PROFILE}`, "DELETE");
   await rest(`perfis?id=eq.${PROFILE}`, "PATCH", { cargos: roles, perfil: "Nome | Pessoa Teste", perfil_estruturado: null, salario_minimo: 0, modalidades: ["Remoto"] });
 }
 

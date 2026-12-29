@@ -1,6 +1,6 @@
 /**
  * The shapes the API answers for Minha base and the interview (api/app/modules/profiles), and that
- * entradas_perfil.relatorio keeps. Only types: the rules that make them live in the API.
+ * profile_entries.report keeps. Only types: the rules that make them live in the API.
  */
 import type { Historia } from "./perfil";
 

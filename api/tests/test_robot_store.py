@@ -76,8 +76,8 @@ def test_more_than_a_thousand_rows_take_more_pages() -> None:
 def test_exactly_one_page_asks_for_the_next() -> None:
     db, session = stored(Answer([{"id": i} for i in range(PAGE_SIZE)]), Answer([]))
     assert len(db.pending_requests()) == PAGE_SIZE == 1000  # PostgREST's default limit
-    assert tables(session) == ["pedidos", "pedidos"]
-    assert session.calls[0]["params"] == {"status": "eq.Pendente", "select": "*", "order": "criado_em"}
+    assert tables(session) == ["job_requests", "job_requests"]
+    assert session.calls[0]["params"] == {"status": "eq.Pendente", "select": "*", "order": "created_at"}
 
 
 def test_an_http_error_is_raised() -> None:
@@ -241,11 +241,15 @@ def test_finish_a_request() -> None:
     db.finish_request(7, job_id=42)
     db.finish_request(8, error="x" * 900)
     done, failed = session.calls
-    assert done["method"] == "PATCH" and done["url"] == f"{REST}/pedidos" and done["params"] == {"id": "eq.7"}
-    assert (done["json"]["status"], done["json"]["erro"], done["json"]["vaga_id"]) == ("Processado", "", 42)
-    assert datetime.fromisoformat(done["json"]["processado_em"]).tzinfo is not None
-    assert failed["json"]["status"] == "Erro" and failed["json"]["vaga_id"] is None
-    assert len(failed["json"]["erro"]) == 500
+    assert (
+        done["method"] == "PATCH"
+        and done["url"] == f"{REST}/job_requests"
+        and done["params"] == {"id": "eq.7"}
+    )
+    assert (done["json"]["status"], done["json"]["error"], done["json"]["job_id"]) == ("Processado", "", 42)
+    assert datetime.fromisoformat(done["json"]["processed_at"]).tzinfo is not None
+    assert failed["json"]["status"] == "Erro" and failed["json"]["job_id"] is None
+    assert len(failed["json"]["error"]) == 500
 
 
 # ---------------------------------------------------------------- career sites
@@ -278,15 +282,15 @@ def test_record_run() -> None:
     db, session = stored(Answer(status_code=201))
     db.record_run("p1", "2026-12-15T10:00:00+00:00", (3, 2, 1), "## resumo")
     (c,) = session.calls
-    assert c["url"] == f"{REST}/execucoes" and c["headers"] == MINIMAL
-    assert datetime.fromisoformat(c["json"].pop("terminada_em")).tzinfo is not None
+    assert c["url"] == f"{REST}/robot_runs" and c["headers"] == MINIMAL
+    assert datetime.fromisoformat(c["json"].pop("finished_at")).tzinfo is not None
     assert c["json"] == {
-        "perfil_id": "p1",
-        "iniciada_em": "2026-12-15T10:00:00+00:00",
-        "novas": 3,
-        "descartadas": 2,
-        "falhas": 1,
-        "resumo": "## resumo",
+        "profile_id": "p1",
+        "started_at": "2026-12-15T10:00:00+00:00",
+        "new_jobs": 3,
+        "ruled_out": 2,
+        "failed": 1,
+        "summary": "## resumo",
     }
 
 

@@ -121,7 +121,7 @@ How it works (deterministic, the same principle as the match):
    lacks, from the collected jobs).
 3. **Interview chat** (Minha base): shows the question, takes the answer, sends it through the organizer, shows
    what was added; "paste anything" stays as the raw-data box; everything is added, never overwritten, and the
-   original text is kept (`entradas_perfil`).
+   original text is kept (`profile_entries`).
 4. **Job page**: "Você tem história com Kafka?" for the job's missing terms (#16), and the resume assembled from
    the stories in XYZ form with the job's words (#17).
 
@@ -139,7 +139,7 @@ How it works (deterministic, the same principle as the match):
   answer) marks the gap dismissed in the entry's report and it is not asked again
 - [x] Interview chat screen + e2e test: `components/Interview.tsx` on top of Minha base (one question, "Responder",
   "Pular", the last 3 exchanges with what each added, the map as chips); the raw-text box stays below as
-  "Colar qualquer coisa"; each answer is kept as typed in `entradas_perfil` with its question
+  "Colar qualquer coisa"; each answer is kept as typed in `profile_entries` with its question
   (`e2e/interview.spec.ts`)
 - [x] Job page questions (#16): "Você tem história com <termo>?" for each dictionary technology the job names and the
   base lacks, with the same component, server action and rules (`jobQuestions`)

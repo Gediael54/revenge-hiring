@@ -186,14 +186,14 @@ def process(
 
 
 def _requested_job(request: Mapping[str, Any]) -> JobAd:
-    notes = request["observacoes"] and f"Observações: {request['observacoes']}"
+    notes = request["notes"] and f"Observações: {request['notes']}"
     return JobAd(
         source=MANUAL_SOURCE,
         source_type=PLATFORM,
-        title=request["titulo"],
-        company=request["empresa"],
+        title=request["title"],
+        company=request["company"],
         url=request["url"] or f"manual:{request['id']}",
-        description="\n".join(x for x in (request["descricao"], notes) if x),
+        description="\n".join(x for x in (request["description"], notes) if x),
     )
 
 
@@ -201,7 +201,7 @@ def process_requests(store: RobotStore, profiles: Mapping[str, SearchProfile], p
     """The jobs added by hand on the site, each stored as Nova; returns how many."""
     done = 0
     for request in store.pending_requests():
-        profile = profiles.get(request["perfil_id"])
+        profile = profiles.get(request["profile_id"])
         if profile is None:
             store.finish_request(request["id"], error="perfil inativo ou sem Meu Perfil preenchido")
             continue

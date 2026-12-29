@@ -7,7 +7,7 @@
    map label, on/off: data, not code). ``build_questions`` fills the templates and orders them by priority.
 3. Answers: ``answer_question`` parses the answer with rules. Story and experience answers and free stories go
    through the organizer; roles, work mode, salary and city are read here. Everything is added, nothing is
-   overwritten; the caller keeps the original text in entradas_perfil.
+   overwritten; the caller keeps the original text in profile_entries.
 
 A faithful port of web/lib/interview.ts (docs/plan.md, step 8), checked against it by
 tests/fixtures/interview_parity.json. Gaps and questions are JSON objects (dicts) with the site's keys: the
@@ -78,7 +78,7 @@ class ProfileState:
 
 @dataclass
 class InterviewReport(Report):
-    """The organizer's report plus the question it answered. Stored in entradas_perfil.relatorio."""
+    """The organizer's report plus the question it answered. Stored in profile_entries.report."""
 
     question: str = ""
     key: str = ""
@@ -311,8 +311,8 @@ def profile_state(row: Mapping[str, Any]) -> ProfileState:
 
 
 def dismissed_keys(entries: Iterable[Mapping[str, Any]]) -> set[str]:
-    """Keys of the gaps answered "não tenho" before (entradas_perfil reports marked dismissed)."""
-    reports = (e.get("relatorio") for e in entries)
+    """Keys of the gaps answered "não tenho" before (profile_entries reports marked dismissed)."""
+    reports = (e.get("report") for e in entries)
     return {
         r["key"]
         for r in reports

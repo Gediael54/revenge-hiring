@@ -203,17 +203,17 @@ class RobotStore:
 
     # ---------------------------------------------------------------- jobs added by hand on the site
     def pending_requests(self) -> list[Row]:
-        return self._read("pedidos", {"status": "eq.Pendente", "select": "*", "order": "criado_em"})
+        return self._read("job_requests", {"status": "eq.Pendente", "select": "*", "order": "created_at"})
 
     def finish_request(self, request_id: int, *, job_id: int | None = None, error: str = "") -> None:
         self._patch(
-            "pedidos",
+            "job_requests",
             {"id": f"eq.{request_id}"},
             {
                 "status": "Erro" if error else "Processado",
-                "erro": error[:500],
-                "vaga_id": job_id,
-                "processado_em": datetime.now(UTC).isoformat(),
+                "error": error[:500],
+                "job_id": job_id,
+                "processed_at": datetime.now(UTC).isoformat(),
             },
         )
 
@@ -249,15 +249,15 @@ class RobotStore:
         """counts: new, ruled out and failed jobs."""
         new, ruled_out, failed = counts
         self._post(
-            "execucoes",
+            "robot_runs",
             {
-                "perfil_id": profile_id,
-                "iniciada_em": started_at,
-                "terminada_em": datetime.now(UTC).isoformat(),
-                "novas": new,
-                "descartadas": ruled_out,
-                "falhas": failed,
-                "resumo": summary,
+                "profile_id": profile_id,
+                "started_at": started_at,
+                "finished_at": datetime.now(UTC).isoformat(),
+                "new_jobs": new,
+                "ruled_out": ruled_out,
+                "failed": failed,
+                "summary": summary,
             },
         )
 

@@ -1,4 +1,4 @@
-"""What a run tells: the summary of each profile (screen, GitHub and the table execucoes), in Portuguese."""
+"""What a run tells: the summary of each profile (screen, GitHub and the table robot_runs), in Portuguese."""
 
 from __future__ import annotations
 
