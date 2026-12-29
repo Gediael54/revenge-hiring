@@ -15,7 +15,7 @@ from dataclasses import dataclass, replace
 from typing import Callable
 from urllib.parse import urlsplit
 
-from .. import llm
+from app.shared import claude
 from app.modules.rules import plain, skill_key
 from .contracts import STYLES, Problem, Term, Tip
 from .problems import NO_FOCUS, Focus
@@ -141,7 +141,7 @@ TIP_SYSTEM = (
 
 
 def propose_tip(problem: Problem, technology: str, doc_url: str, page_text: str, sources: DocSources,
-                call: Callable[..., dict] = llm.claude_json) -> Tip | None:
+                call: Callable[..., dict] = claude.claude_json) -> Tip | None:
     """A Tip written by Claude from the Problem and the text of an allowed documentation page. None when the page is
     not in the technology's allow-list (Claude is not even called), Claude fails, or the answer is not usable."""
     source = sources.get(technology)
@@ -158,8 +158,8 @@ def propose_tip(problem: Problem, technology: str, doc_url: str, page_text: str,
         page_text[:12000],
     ])
     try:
-        a = call(prompt, TIP_SCHEMA, sistema=TIP_SYSTEM)
-    except llm.ErroLLM as error:
+        a = call(prompt, TIP_SCHEMA, system=TIP_SYSTEM)
+    except claude.ClaudeError as error:
         log.warning("tips: Claude failed proposing a tip: %s", error)
         return None
     text = {k: str(a.get(k) or "").strip() for k in TIP_SCHEMA["required"] if k not in ("terms", "hashtags")}

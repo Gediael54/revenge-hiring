@@ -12,7 +12,7 @@ from app.modules.profiles import faithful, other_language, source_lines
 from app.modules.resumes import base_language
 from app.modules.rules import Catalog
 
-from .llm import claude_json
+from app.shared.claude import claude_json
 from .perfis import Perfil
 
 log = logging.getLogger(__name__)
@@ -56,7 +56,7 @@ def _ask(lines: dict[str, str], language: str) -> dict[str, str]:
     sources = list(lines)
     listed = "\n".join(json.dumps({"n": i, "field": lines[s], "text": s}, ensure_ascii=False)
                        for i, s in enumerate(sources))
-    answer = claude_json(RULES.format(language=NAMES[language], lines=listed), SCHEMA, sistema=SYSTEM)
+    answer = claude_json(RULES.format(language=NAMES[language], lines=listed), SCHEMA, system=SYSTEM)
     return {sources[x["n"]]: x["text"].strip() for x in answer["lines"] if 0 <= x["n"] < len(sources)}
 
 

@@ -8,7 +8,7 @@ import pytest
 
 from falsos import Resposta, bloquear_rede, perfil_estruturado  # noqa: F401
 from test_banco import REST, _banco
-from vagas import llm
+from app.shared import claude
 from app.modules.content import PostRule, rules
 from vagas.content import carousel, drafts, job, topics
 from vagas.content.topics import Topic, pick_topic
@@ -164,7 +164,7 @@ def test_write_draft_first_try():
 
     d = drafts.write_draft("perfil", TOPIC, RULES, 2, call)
     assert d.passed and d.attempts == 1 and d.title == "Carga de 12 h para 11 min"
-    assert calls[0][1] is drafts.SCHEMA and calls[0][2] == {"sistema": drafts.SYSTEM}
+    assert calls[0][1] is drafts.SCHEMA and calls[0][2] == {"system": drafts.SYSTEM}
 
 
 def test_write_draft_retries_with_the_broken_rules_then_gives_up():
@@ -251,7 +251,7 @@ def test_job_creates_one_draft_per_profile():
 
 def test_job_skips_profile_when_claude_fails():
     def fail(*a, **k):
-        raise llm.ErroLLM("fora do ar")
+        raise claude.ClaudeError("fora do ar")
 
     b = FakeBanco()
     assert job.run(b, date(2026, 12, 16), call=fail) == 0 and b.inserted == []

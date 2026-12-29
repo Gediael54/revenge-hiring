@@ -11,7 +11,7 @@ from app.modules.jobs import Labeler
 from falsos import bloquear_rede, label_rules, vaga  # noqa: F401
 from vagas import __main__ as m
 from vagas.enriquecer import VagaEnriquecida
-from vagas.llm import ErroLLM
+from app.shared.claude import ClaudeError
 from app.modules.collection.sources.job_ad import DIRECT, PLATFORM
 from vagas.perfis import Perfil
 
@@ -207,7 +207,7 @@ def test_processar_separa_aceitas_descartadas_e_falhas_e_mantem_a_ordem(monkeypa
             assert ultima_liberada.wait(5)
             return VagaEnriquecida(vaga, _dados())
         if vaga is v2:
-            raise ErroLLM("tempo esgotado")
+            raise ClaudeError("tempo esgotado")
         if vaga is v3:
             return VagaEnriquecida(vaga, _dados(aberta=False))
         if vaga is v5:
@@ -392,8 +392,8 @@ def fontes_falsas(monkeypatch):
         monkeypatch.setattr(m.ats, nome, fonte(nome))
     for nome in ("eightfold", "amazon", "capgemini", "ibm"):
         monkeypatch.setattr(m.companies, nome, fonte(nome))
-    monkeypatch.setattr(m.web, "paginas_carreira", fonte("carreiras"))
-    monkeypatch.setattr(m.web, "busca_aberta", fonte("web"))
+    monkeypatch.setattr(m.web_search, "career_pages", fonte("carreiras"))
+    monkeypatch.setattr(m.web_search, "open_search", fonte("web"))
     return args
 
 
@@ -445,15 +445,15 @@ def test_coletar_fonte_desconhecida_devolve_vazio(fontes_falsas):
 def test_coletar_reports_each_configured_source_and_career_page(fontes_falsas, monkeypatch):
     from app.modules.collection import daily
 
-    def pages(paginas, erros=None):
-        erros["https://sap"] = "tempo esgotado"
+    def pages(paginas, errors=None):
+        errors["https://sap"] = "tempo esgotado"
         return [_v("Eng EY", url="https://ey/1", source="Página de Carreiras - EY"),
                 _v("Eng ?", url="https://x/1", source="Página de Carreiras - Outra")]
 
     def broken(*a):
         raise ConnectionError()
 
-    monkeypatch.setattr(m.web, "paginas_carreira", pages)
+    monkeypatch.setattr(m.web_search, "career_pages", pages)
     monkeypatch.setattr(m.ats, "lever", broken)
     cfg = {"greenhouse": ["acme"], "lever": ["x"], "paginas_carreira": [{"empresa": "EY", "url": "https://ey"},
                                                                          {"empresa": "SAP", "url": "https://sap"}]}
@@ -470,10 +470,10 @@ def test_coletar_reports_each_configured_source_and_career_page(fontes_falsas, m
 
 
 def test_coletar_whole_career_page_task_crash_has_no_page_rows(fontes_falsas, monkeypatch):
-    def broken(paginas, erros=None):
+    def broken(paginas, errors=None):
         raise RuntimeError("claude não instalado")
 
-    monkeypatch.setattr(m.web, "paginas_carreira", broken)
+    monkeypatch.setattr(m.web_search, "career_pages", broken)
     report = {}
     m.coletar({"paginas_carreira": [{"empresa": "EY", "url": "https://ey"}]}, {"carreiras"}, [], report)
     assert list(report) == ["carreiras"] and report["carreiras"].error == "claude não instalado"
@@ -509,7 +509,7 @@ def ambiente(tmp_path, monkeypatch):
 
     def falso_enriquecer(vaga, texto, pref):
         if vaga.company == "Erro":
-            raise ErroLLM("caiu")
+            raise ClaudeError("caiu")
         return VagaEnriquecida(vaga, _dados(aderente=vaga.company == "Boa", titulo=f"Eng {vaga.company}",
                                             empresa=vaga.company))
 

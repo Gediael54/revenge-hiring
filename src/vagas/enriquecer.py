@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from datetime import date
 from pathlib import Path
 
-from .llm import claude_json
+from app.shared.claude import claude_json
 from app.modules.collection.sources.job_ad import JobAd
 
 RAIZ = Path(__file__).resolve().parents[2]
@@ -176,7 +176,7 @@ def enriquecer(vaga: JobAd, perfil: str, pref: dict | None = None, skip: frozens
     prompt = montar_prompt(vaga, perfil, pref or {})
     if skip:
         prompt += f"\nNesta chamada, NÃO escreva: {', '.join(sorted(skip))} (outro sistema cuida disso).\n"
-    dados = claude_json(prompt, _schema_without(skip), ferramentas=_tools(vaga), sistema=SISTEMA)
+    dados = claude_json(prompt, _schema_without(skip), tools=_tools(vaga), system=SISTEMA)
     return VagaEnriquecida(vaga, dados)
 
 
@@ -192,4 +192,4 @@ def write_parts(vaga: JobAd, perfil: str, pref: dict | None, parts: set[str], fi
         montar_prompt(vaga, perfil, pref or {})
         + f"\n# Campos já extraídos desta vaga\n{resumo}\n\nNesta chamada, escreva só: {', '.join(parts)}.\n"
     )
-    return claude_json(prompt, schema, ferramentas=_tools(vaga), sistema=SISTEMA)
+    return claude_json(prompt, schema, tools=_tools(vaga), system=SISTEMA)

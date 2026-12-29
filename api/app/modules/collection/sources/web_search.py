@@ -1,16 +1,20 @@
-"""Descoberta pelo Claude com WebSearch/WebFetch: sites sem API e páginas de carreira."""
+"""Jobs found by Claude with WebSearch and WebFetch: career pages and sites without an API."""
+
 from __future__ import annotations
 
 import logging
+from collections.abc import Iterable, Mapping, Sequence
 from datetime import date
+from typing import Any
 
 from app.modules.collection.daily import page_of
-from ..llm import ErroLLM, claude_json
-from app.modules.collection.sources.job_ad import DIRECT, JobAd, PLATFORM
+from app.shared.claude import ClaudeError, claude_json
+
+from .job_ad import DIRECT, PLATFORM, JobAd
 
 log = logging.getLogger(__name__)
 
-SCHEMA = {
+SCHEMA: dict[str, Any] = {
     "type": "object",
     "properties": {
         "vagas": {
@@ -22,8 +26,15 @@ SCHEMA = {
                     "titulo": {"type": "string"},
                     "empresa": {"type": "string"},
                     "localizacao": {"type": "string"},
-                    "origem": {"type": "string", "description": "ex.: Remotar, Nerdin, LinkedIn Publicação, Página de Carreiras - Accenture"},
-                    "portal_direto": {"type": "boolean", "description": "true se a vaga está no site/ATS da própria empresa"},
+                    "origem": {
+                        "type": "string",
+                        "description": "ex.: Remotar, Nerdin, LinkedIn Publicação, "
+                        "Página de Carreiras - Accenture",
+                    },
+                    "portal_direto": {
+                        "type": "boolean",
+                        "description": "true se a vaga está no site/ATS da própria empresa",
+                    },
                     "resumo": {"type": "string", "description": "o que se sabe da vaga, em poucas linhas"},
                 },
                 "required": ["url", "titulo", "empresa", "origem", "portal_direto"],
@@ -34,12 +45,12 @@ SCHEMA = {
 }
 
 
-def _para_vagas(itens: list[dict]) -> list[JobAd]:
-    vagas = []
-    for i in itens:
+def _job_ads(items: Iterable[Mapping[str, Any]]) -> list[JobAd]:
+    jobs = []
+    for i in items:
         if not i.get("url", "").startswith("http"):
             continue
-        vagas.append(
+        jobs.append(
             JobAd(
                 source=i.get("origem") or "Busca web",
                 source_type=DIRECT if i.get("portal_direto") else PLATFORM,
@@ -51,60 +62,63 @@ def _para_vagas(itens: list[dict]) -> list[JobAd]:
                 extra={"via_web": True},
             )
         )
-    return vagas
+    return jobs
 
 
-def _read_pages(pages: list[dict]) -> list[JobAd]:
-    lista = "\n".join(f"- {p['empresa']}: {p['url']}" for p in pages)
+def _read_pages(pages: Sequence[dict[str, Any]]) -> list[JobAd]:
+    listed = "\n".join(f"- {p['empresa']}: {p['url']}" for p in pages)
     prompt = f"""Abra cada página de carreiras abaixo com WebFetch e liste TODAS as vagas abertas que aparecem nela,
 com o link direto de cada vaga (se a vaga não tiver link próprio, use a URL da página com a âncora da vaga).
 Se a página tiver busca ou filtro, prefira as vagas no Brasil ou remotas. Não filtre por área: o filtro é
 feito depois. Origem = "Página de Carreiras - <Empresa>", portal_direto = true.
 
-{lista}
-"""
-    return _para_vagas(claude_json(prompt, SCHEMA, ferramentas=["WebFetch", "WebSearch"]).get("vagas", []))
+{listed}
+"""  # noqa: E501 - the prompt's own lines
+    return _job_ads(claude_json(prompt, SCHEMA, tools=["WebFetch", "WebSearch"]).get("vagas", []))
 
 
-def paginas_carreira(paginas: list[dict], por_chamada: int = 5, erros: dict[str, str] | None = None) -> list[JobAd]:
-    """Lê as páginas em lotes (poucas por chamada, para o Claude abrir todas com calma).
+def career_pages(
+    pages: list[dict[str, Any]], per_call: int = 5, errors: dict[str, str] | None = None
+) -> list[JobAd]:
+    """Reads the pages in batches (a few a call, for Claude to open all of them).
 
     In a batch Claude sometimes skips a page without saying so: a page that gave no job is read again, alone.
 
-    erros: when given, receives {page url: error} for the pages Claude could not read."""
-    vagas: list[JobAd] = []
+    errors: when given, receives {page url: error} for the pages Claude could not read."""
+    jobs: list[JobAd] = []
     failed: dict[str, str] = {}
 
-    def read(pages: list[dict]) -> None:
+    def read(batch: Sequence[dict[str, Any]]) -> None:
         try:
-            vagas.extend(_read_pages(pages))
-        except ErroLLM as e:
-            log.warning("páginas de carreira %s: %s", [p["empresa"] for p in pages], e)
-            failed.update({p["url"]: "o Claude não conseguiu ler a página" for p in pages})
+            jobs.extend(_read_pages(batch))
+        except ClaudeError as e:
+            log.warning("career pages %s: %s", [p["empresa"] for p in batch], e)
+            failed.update({p["url"]: "o Claude não conseguiu ler a página" for p in batch})
         else:
-            for p in pages:
+            for p in batch:
                 failed.pop(p["url"], None)
 
-    for i in range(0, len(paginas), por_chamada):
-        read(paginas[i : i + por_chamada])
-    seen = {p["url"] for v in vagas if (p := page_of(v, paginas))}
-    empty = [p for p in paginas if p["url"] not in seen]
-    before = len(vagas)
+    for i in range(0, len(pages), per_call):
+        read(pages[i : i + per_call])
+    seen = {p["url"] for v in jobs if (p := page_of(v, pages))}
+    empty = [p for p in pages if p["url"] not in seen]
+    before = len(jobs)
     for p in empty:
         read([p])
-    log.info("Páginas de carreira: %d vagas; %d páginas relidas deram %d", len(vagas), len(empty), len(vagas) - before)
-    if erros is not None:
-        erros.update(failed)
-    return vagas
+    log.info("Career pages: %d jobs; %d pages read again gave %d", len(jobs), len(empty), len(jobs) - before)
+    if errors is not None:
+        errors.update(failed)
+    return jobs
 
 
-def busca_aberta(cfg: dict, pref: dict | None = None) -> list[JobAd]:
+def open_search(cfg: Mapping[str, Any], pref: Mapping[str, Any] | None = None) -> list[JobAd]:
+    """The jobs Claude finds on the web for what the profile wants."""
     pref = pref or {}
-    modalidades = ", ".join(pref.get("modalidades") or ["remoto, híbrido ou presencial"])
+    work_modes = ", ".join(pref.get("modalidades") or ["remoto, híbrido ou presencial"])
     if not cfg.get("habilitada", True):
         return []
-    hoje = date.today().strftime("%d/%m/%Y")
-    prompt = f"""Hoje é {hoje}. Pesquise na web vagas ABERTAS para quem mora no Brasil, modalidade: {modalidades},
+    today = date.today().strftime("%d/%m/%Y")
+    prompt = f"""Hoje é {today}. Pesquise na web vagas ABERTAS para quem mora no Brasil, modalidade: {work_modes},
 publicadas nos últimos 3 dias, priorizando as das últimas 24 horas, para estes cargos: {pref.get("cargos", "")}
 Não inclua: {pref.get("nao_quero", "")}
 
@@ -118,12 +132,12 @@ Regras:
 - Só inclua vagas com link direto para a vaga (não páginas de resultado de busca).
 - Não invente vagas nem links: inclua apenas o que você encontrou e conseguiu confirmar.
 - Faça quantas buscas forem necessárias; não há limite de quantidade de vagas.
-"""
+"""  # noqa: E501 - the prompt's own lines
     try:
-        r = claude_json(prompt, SCHEMA, ferramentas=["WebSearch", "WebFetch"], tempo_max=1800)
-    except ErroLLM as e:
-        log.warning("busca web: %s", e)
+        r = claude_json(prompt, SCHEMA, tools=["WebSearch", "WebFetch"], timeout_seconds=1800)
+    except ClaudeError as e:
+        log.warning("web search: %s", e)
         return []
-    vagas = _para_vagas(r.get("vagas", []))
-    log.info("Busca web: %d vagas", len(vagas))
-    return vagas
+    jobs = _job_ads(r.get("vagas", []))
+    log.info("Web search: %d jobs", len(jobs))
+    return jobs

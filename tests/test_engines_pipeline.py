@@ -12,7 +12,7 @@ from vagas import __main__ as m
 from vagas import enriquecer as enr
 from vagas import engines
 from vagas.enriquecer import SCHEMA, VagaEnriquecida
-from vagas.llm import ErroLLM
+from app.shared.claude import ClaudeError
 from vagas.perfis import Perfil
 
 pytestmark = pytest.mark.usefixtures("bloquear_rede")
@@ -153,7 +153,7 @@ def test_engine_fields_skip_claude_for_jobs_that_do_not_match_unless_manual(clau
 
 def test_claude_failure_in_write_parts_keeps_the_engine_text(claude, monkeypatch, caplog):
     def broken(*a):
-        raise ErroLLM("fora do ar")
+        raise ClaudeError("fora do ar")
 
     monkeypatch.setattr(m, "write_parts", broken)
     e = m.enrich_job(perfil_engines(), _job(), {**ALL_AI, "enrichment": False})
@@ -307,7 +307,7 @@ def test_write_parts_asks_only_for_the_given_parts(monkeypatch):
     assert enr.write_parts(_job(text="curta"), "perfil", None, {"sobre_mim", "outra"}, fields) == {"sobre_mim": "x"}
     assert seen["schema"]["required"] == ["sobre_mim"] and list(seen["schema"]["properties"]) == ["sobre_mim"]
     assert "escreva só: sobre_mim" in seen["prompt"] and "frente: Engenharia de Dados" in seen["prompt"]
-    assert seen["kw"]["ferramentas"] == ["WebFetch"] and seen["kw"]["sistema"] is enr.SISTEMA
+    assert seen["kw"]["tools"] == ["WebFetch"] and seen["kw"]["system"] is enr.SISTEMA
 
 
 # ---------------- Perfil carries the structured profile ----------------

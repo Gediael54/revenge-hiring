@@ -8,7 +8,7 @@ from typing import Callable
 
 from app.modules.content import PostRule, RuleResult, rules as post_rules
 
-from .. import llm
+from app.shared import claude
 from . import carousel as car
 from .topics import Topic
 
@@ -98,14 +98,14 @@ def prompt(profile_text: str, topic: Topic, rules: list[PostRule], failed: list[
 
 
 def write_draft(profile_text: str, topic: Topic, rules: list[PostRule], max_attempts: int,
-                call: Callable[..., dict] = llm.claude_json,
+                call: Callable[..., dict] = claude.claude_json,
                 carousel_rules: list[car.CarouselRule] | None = None) -> Draft:
-    """Raises llm.ErroLLM when Claude fails; returns the last draft even when a rule still fails. With
+    """Raises claude.ClaudeError when Claude fails; returns the last draft even when a rule still fails. With
     carousel_rules (even an empty list) the draft is a carousel: Claude also writes the slides, checked by them."""
     failed: list[str] = []
     schema = SCHEMA if carousel_rules is None else CAROUSEL_SCHEMA
     for attempt in range(1, max_attempts + 1):
-        answer = call(prompt(profile_text, topic, rules, failed, carousel_rules), schema, sistema=SYSTEM)
+        answer = call(prompt(profile_text, topic, rules, failed, carousel_rules), schema, system=SYSTEM)
         title, body = assemble(answer)
         results = post_rules.check(body, topic.label, rules)
         script = None
