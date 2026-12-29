@@ -268,7 +268,7 @@ class Banco:
     def record_sample_checks(self, rows: list[dict]) -> None:
         self._insert("sample_checks", rows)
 
-    # ---------------------------------------------------------------- LinkedIn posts (src/vagas/content)
+    # ---------------------------------------------------------------- LinkedIn posts (app.modules.content.drafting)
     def post_settings(self) -> dict:
         return self._get_tudo("post_settings", {"select": "*"})[0]
 

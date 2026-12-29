@@ -69,7 +69,7 @@ not offered.
 
 ## Contracts (versioned; a change of shape bumps `version`)
 
-**Topic** (built): `{skill, label, total, asked, reasons[]}` from `vagas.content.topics.pick_topic`.
+**Topic** (built): `{skill, label, total, asked, reasons[]}` from `app.modules.content.drafting.topics.pick_topic`.
 
 **Problem** (new): one real pain about the topic.
 `{source: "stackoverflow"|"repo"|"job"|"profile", ref (URL or path), title, kind: "manual_work"|"repeated_code"|"misuse", score}`.
@@ -124,12 +124,12 @@ Site (vitest, 100% coverage):
 
 ## Status of the robot side (branch `feature/tip-script`, 2026-12-16)
 
-Built in `src/vagas/content/` with migration `20261216210000_tip_script.sql`; tests in `tests/test_tip_script.py`
+Built in `api/app/modules/content/drafting/` with migration `20261216210000_tip_script.sql`; tests in `api/tests/test_content_tips.py`
 (100% coverage, no network, no Claude).
 
 | Piece | Code | Data (tables) |
 |---|---|---|
-| Contracts: Problem, Tip, Script, `SCENE_IDS`, `SCRIPT_SCHEMA` | `contracts.py` | schema copy: `tests/fixtures/tip_script/script.schema.json` |
+| Contracts: Problem, Tip, Script, `SCENE_IDS`, `SCRIPT_SCHEMA` | `contracts.py` | schema copy: `api/tests/fixtures/tip_script/script.schema.json` |
 | Stack Overflow source | `problems.StackOverflow` | `doc_sources.stackoverflow_tag`, `post_settings.stackoverflow_*` |
 | Jobs and profile sources | `problems.job_problems`, `problems.profile_problems` | `problem_phrases` |
 | Repositories | `problems.RepoSource` (stub, logs only) | `post_settings.repo_problems_enabled` (off) |
@@ -160,9 +160,9 @@ template when Claude fails or still breaks a rule after `max_attempts`) -> body 
 the `post_rules` whose `applies_to` has `tip`. Status `draft` when every rule passes. A topic without a tip in the
 catalogue gets the story carousel (Claude) as before.
 
-Golden fixtures shared with the site: `tests/fixtures/tip_script/script-python-tenacity.json` and
+Golden fixtures shared with the site: `api/tests/fixtures/tip_script/script-python-tenacity.json` and
 `script-airflow-pools.json` (from `tip-*.json`), recorded Stack Overflow answers `stackoverflow-*.json`, and the seed
-rows in `tests/fixtures/tip_script/seed/` (dumped from a local Postgres after all migrations).
+rows in `api/tests/fixtures/tip_script/seed/` (dumped from a local Postgres after all migrations).
 
 ## Order of work
 

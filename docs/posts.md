@@ -19,18 +19,18 @@ python -m vagas.content                                     /publicacoes/[id] ->
 
 | Piece | Where | Code |
 |---|---|---|
-| Topic picker (no AI) | robot | `src/vagas/content/topics.py` |
+| Topic picker (no AI) | robot | `api/app/modules/content/drafting/topics.py` |
 | Post rules check (drafts and edits) | API module, used by the robot too | `api/app/modules/content/rules.py`, table `post_rules` |
-| Text (Claude) | robot | `src/vagas/content/drafts.py` |
-| Daily job and switch | robot | `src/vagas/content/job.py`, table `post_settings`, step in `.github/workflows/robo.yml` |
+| Text (Claude) | robot | `api/app/modules/content/drafting/drafts.py` |
+| Daily job and switch | robot | `api/app/modules/content/drafting/job.py`, table `post_settings`, step in `.github/workflows/robo.yml` |
 | Background: AI | site | `web/lib/posts/gateway.ts`, tables `image_settings`, `image_models` |
 | Background: code | site | `web/lib/posts/background.ts` (seeded shapes or the chart of the most asked skills) |
 | Title on the image | site | `web/lib/posts/compose.tsx` (Fraunces and Inter files in `web/lib/posts/fonts`, OFL) |
 | Make once, store, record | site draws, API keeps the rows | `web/lib/posts/image.ts`, `web/lib/posts/store.ts`, `api/app/modules/content/drawing.py` |
 | Screens | site | `web/app/publicacoes`, `web/components/Post*.tsx` |
 | List, edit, approve, measure | API and site | `api/app/modules/content/{routes,review}.py`, `web/components/Post{Text,Review,Metrics}.tsx`, tables `post_transitions`, `post_metrics` |
-| Carousel script and its checks | robot | `src/vagas/content/carousel.py`, table `carousel_rules` |
-| Tip carousel: contracts, problems, tips, script, checks | robot | `src/vagas/content/{contracts,problems,tips,script,coherence}.py`, tables `doc_sources`, `tips`, `carousel_templates`, `tip_rules`, `problem_phrases`, `content_focus` |
+| Carousel script and its checks | robot | `api/app/modules/content/drafting/carousel.py`, table `carousel_rules` |
+| Tip carousel: contracts, problems, tips, script, checks | robot | `api/app/modules/content/drafting/{contracts,problems,tips,script,coherence}.py`, tables `doc_sources`, `tips`, `carousel_templates`, `tip_rules`, `problem_phrases`, `content_focus` |
 | Carousel scenes drawn by code | site | `web/lib/posts/scenes.ts` |
 | Carousel art direction (palette) | site | `image_settings.carousel_theme`, defaults in `web/lib/posts/theme.ts` |
 | Carousel slides, PDF | site | `web/lib/posts/carousel.ts`, `composeSlide` in `compose.tsx`, `pdf-lib` |

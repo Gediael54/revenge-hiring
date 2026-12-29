@@ -1,6 +1,6 @@
 // @vitest-environment node
 // The Script contract (docs/carousel-engine.md, "Contracts") and its agreement with the robot's schema and fixtures
-// (copied from feature/tip-script: tests/fixtures/tip_script/).
+// (copied from api/tests/fixtures/tip_script/).
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
