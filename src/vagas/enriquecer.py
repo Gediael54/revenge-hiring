@@ -7,7 +7,7 @@ from datetime import date
 from pathlib import Path
 
 from .llm import claude_json
-from .modelos import Vaga
+from app.modules.collection.sources.job_ad import JobAd
 
 RAIZ = Path(__file__).resolve().parents[2]
 SKILL_CURRICULO = (RAIZ / "prompts" / "criacao-curriculo-ats.md").read_text(encoding="utf-8")
@@ -86,7 +86,7 @@ SCHEMA = {
 
 @dataclass
 class VagaEnriquecida:
-    vaga: Vaga
+    vaga: JobAd
     dados: dict
 
 
@@ -113,10 +113,10 @@ SISTEMA = f"""Você ajuda um profissional de tecnologia a se candidatar a vagas.
 """
 
 
-def montar_prompt(vaga: Vaga, perfil: str, pref: dict) -> str:
+def montar_prompt(vaga: JobAd, perfil: str, pref: dict) -> str:
     """Do que se repete para o que muda: data, perfil e preferências (iguais para todas as vagas do perfil) e,
     por último, a vaga. Assim o começo do pedido é reaproveitado do cache entre as chamadas."""
-    detalhes = vaga.descricao.strip()
+    detalhes = vaga.description.strip()
     precisa_buscar = len(detalhes) < 600
     instrucao_busca = (
         f"\nA descrição abaixo está incompleta: abra {vaga.url} com WebFetch para ler a vaga inteira. "
@@ -139,10 +139,10 @@ def montar_prompt(vaga: Vaga, perfil: str, pref: dict) -> str:
 - Benefícios desejados (não eliminatório, só registre): {pref.get("beneficios_desejados", "")}
 
 # Vaga
-Título: {vaga.titulo}
-Empresa: {vaga.empresa}
-Local: {vaga.localizacao} {vaga.modalidade}
-Fonte: {vaga.fonte}
+Título: {vaga.title}
+Empresa: {vaga.company}
+Local: {vaga.location} {vaga.work_mode}
+Fonte: {vaga.source}
 Link: {vaga.url}
 {extras}
 {instrucao_busca}
@@ -162,16 +162,16 @@ def _schema_without(skip) -> dict:
     }
 
 
-def short_description(vaga: Vaga) -> bool:
+def short_description(vaga: JobAd) -> bool:
     """The source sent too little of the job to write for it."""
-    return len(vaga.descricao.strip()) < 600
+    return len(vaga.description.strip()) < 600
 
 
-def _tools(vaga: Vaga) -> list[str] | None:
+def _tools(vaga: JobAd) -> list[str] | None:
     return ["WebFetch"] if short_description(vaga) else None
 
 
-def enriquecer(vaga: Vaga, perfil: str, pref: dict | None = None, skip: frozenset[str] | set[str] = frozenset()) -> VagaEnriquecida:
+def enriquecer(vaga: JobAd, perfil: str, pref: dict | None = None, skip: frozenset[str] | set[str] = frozenset()) -> VagaEnriquecida:
     """`skip`: SCHEMA keys (e.g. {"sobre_mim", "curriculo"}) that this call must not write; the caller fills them."""
     prompt = montar_prompt(vaga, perfil, pref or {})
     if skip:
@@ -180,7 +180,7 @@ def enriquecer(vaga: Vaga, perfil: str, pref: dict | None = None, skip: frozense
     return VagaEnriquecida(vaga, dados)
 
 
-def write_parts(vaga: Vaga, perfil: str, pref: dict | None, parts: set[str], fields: dict) -> dict:
+def write_parts(vaga: JobAd, perfil: str, pref: dict | None, parts: set[str], fields: dict) -> dict:
     """Only the given parts ("sobre_mim", "curriculo") for a job whose fields the engines already extracted.
 
     Same system prompt as enriquecer (cache-friendly); the extracted fields go along so Claude does not redo them.

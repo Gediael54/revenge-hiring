@@ -2,11 +2,11 @@ import pytest
 
 from vagas import triagem
 from vagas.llm import ErroLLM
-from vagas.modelos import PLATAFORMA, Vaga
+from app.modules.collection.sources.job_ad import JobAd, PLATFORM
 
 
 def _vagas(n):
-    return [Vaga("Gupy", PLATAFORMA, f"Vaga {i}", f"Empresa {i}", f"https://x/{i}", descricao="d " * 400) for i in range(n)]
+    return [JobAd("Gupy", PLATFORM, f"Vaga {i}", f"Empresa {i}", f"https://x/{i}", description="d " * 400) for i in range(n)]
 
 
 def test_lotes_de_15_com_haiku_e_indices_globais(monkeypatch):

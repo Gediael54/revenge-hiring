@@ -12,12 +12,12 @@ from app.modules.matching import decide as _decide
 from app.modules.profiles import ProfileView
 from app.modules.rules import Catalog, active_catalog
 
-from ..modelos import Vaga
+from app.modules.collection.sources.job_ad import JobAd
 
 
-def posting(job: Vaga) -> JobPosting:
-    return JobPosting(title=job.titulo, company=job.empresa, description=job.descricao or "",
-                      location=job.localizacao, work_mode=job.modalidade, extra=dict(job.extra))
+def posting(job: JobAd) -> JobPosting:
+    return JobPosting(title=job.title, company=job.company, description=job.description or "",
+                      location=job.location, work_mode=job.work_mode, extra=dict(job.extra))
 
 
 def profile_view(perfil) -> ProfileView:
@@ -27,15 +27,15 @@ def profile_view(perfil) -> ProfileView:
                        search_terms=tuple(getattr(perfil, "termos_busca", None) or ()))
 
 
-def extract_fields(job: Vaga, catalog: Catalog | None = None) -> ExtractedJob:
+def extract_fields(job: JobAd, catalog: Catalog | None = None) -> ExtractedJob:
     return _extract_fields(posting(job), catalog or active_catalog())
 
 
-def job_skills(job: Vaga, catalog: Catalog | None = None) -> list[str]:
+def job_skills(job: JobAd, catalog: Catalog | None = None) -> list[str]:
     return _job_skills(posting(job), catalog or active_catalog())
 
 
-def decide(job: Vaga, perfil, fields: ExtractedJob | None = None, match: MatchSettings | None = None,
+def decide(job: JobAd, perfil, fields: ExtractedJob | None = None, match: MatchSettings | None = None,
            catalog: Catalog | None = None) -> MatchDecision:
     """`match`: the threshold and the rules read from the database (tracks, eligibility); the defaults without it."""
     return _decide(posting(job), profile_view(perfil), catalog or active_catalog(), match or MatchSettings(), fields)

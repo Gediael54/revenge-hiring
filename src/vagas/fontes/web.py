@@ -6,7 +6,7 @@ from datetime import date
 
 from ..collection import page_of
 from ..llm import ErroLLM, claude_json
-from ..modelos import PLATAFORMA, PORTAL_DIRETO, Vaga
+from app.modules.collection.sources.job_ad import DIRECT, JobAd, PLATFORM
 
 log = logging.getLogger(__name__)
 
@@ -34,27 +34,27 @@ SCHEMA = {
 }
 
 
-def _para_vagas(itens: list[dict]) -> list[Vaga]:
+def _para_vagas(itens: list[dict]) -> list[JobAd]:
     vagas = []
     for i in itens:
         if not i.get("url", "").startswith("http"):
             continue
         vagas.append(
-            Vaga(
-                fonte=i.get("origem") or "Busca web",
-                tipo_fonte=PORTAL_DIRETO if i.get("portal_direto") else PLATAFORMA,
-                titulo=i.get("titulo", ""),
-                empresa=i.get("empresa", ""),
+            JobAd(
+                source=i.get("origem") or "Busca web",
+                source_type=DIRECT if i.get("portal_direto") else PLATFORM,
+                title=i.get("titulo", ""),
+                company=i.get("empresa", ""),
                 url=i["url"],
-                localizacao=i.get("localizacao", ""),
-                descricao=i.get("resumo", ""),
+                location=i.get("localizacao", ""),
+                description=i.get("resumo", ""),
                 extra={"via_web": True},
             )
         )
     return vagas
 
 
-def _read_pages(pages: list[dict]) -> list[Vaga]:
+def _read_pages(pages: list[dict]) -> list[JobAd]:
     lista = "\n".join(f"- {p['empresa']}: {p['url']}" for p in pages)
     prompt = f"""Abra cada página de carreiras abaixo com WebFetch e liste TODAS as vagas abertas que aparecem nela,
 com o link direto de cada vaga (se a vaga não tiver link próprio, use a URL da página com a âncora da vaga).
@@ -66,13 +66,13 @@ feito depois. Origem = "Página de Carreiras - <Empresa>", portal_direto = true.
     return _para_vagas(claude_json(prompt, SCHEMA, ferramentas=["WebFetch", "WebSearch"]).get("vagas", []))
 
 
-def paginas_carreira(paginas: list[dict], por_chamada: int = 5, erros: dict[str, str] | None = None) -> list[Vaga]:
+def paginas_carreira(paginas: list[dict], por_chamada: int = 5, erros: dict[str, str] | None = None) -> list[JobAd]:
     """Lê as páginas em lotes (poucas por chamada, para o Claude abrir todas com calma).
 
     In a batch Claude sometimes skips a page without saying so: a page that gave no job is read again, alone.
 
     erros: when given, receives {page url: error} for the pages Claude could not read."""
-    vagas: list[Vaga] = []
+    vagas: list[JobAd] = []
     failed: dict[str, str] = {}
 
     def read(pages: list[dict]) -> None:
@@ -98,7 +98,7 @@ def paginas_carreira(paginas: list[dict], por_chamada: int = 5, erros: dict[str,
     return vagas
 
 
-def busca_aberta(cfg: dict, pref: dict | None = None) -> list[Vaga]:
+def busca_aberta(cfg: dict, pref: dict | None = None) -> list[JobAd]:
     pref = pref or {}
     modalidades = ", ".join(pref.get("modalidades") or ["remoto, híbrido ou presencial"])
     if not cfg.get("habilitada", True):

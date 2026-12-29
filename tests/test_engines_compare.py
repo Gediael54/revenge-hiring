@@ -13,10 +13,10 @@ def _row(titulo, aderente, **kw):
 
 def test_job_from_row_reads_the_stored_fields_as_the_description():
     job = cmp.job_from_row(_row("Engenheiro de Dados", True, tipo="Híbrido", requisitos="Python", localizacao="Recife"))
-    assert job.titulo == "Engenheiro de Dados" and job.localizacao == "Recife" and job.modalidade == "Híbrido"
-    assert job.descricao.splitlines() == ["Modelo de trabalho: Híbrido", "requisitos: Python"]
+    assert job.title == "Engenheiro de Dados" and job.location == "Recife" and job.work_mode == "Híbrido"
+    assert job.description.splitlines() == ["Modelo de trabalho: Híbrido", "requisitos: Python"]
     bare = cmp.job_from_row({})
-    assert bare.titulo == "" and bare.descricao == "" and bare.fonte == ""
+    assert bare.title == "" and bare.description == "" and bare.source == ""
 
 
 def test_compare_counts_agreement_and_splits_the_disagreements():

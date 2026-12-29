@@ -24,7 +24,7 @@ ALL_AI = dict(m.AI_DEFAULTS)
 
 
 def _job(title="Engenheiro(a) de Dados Pleno", text=PT_JOB, url="https://acme.example/1", **kw):
-    return vaga(title, empresa=kw.pop("empresa", "Acme"), url=url, descricao=text, **kw)
+    return vaga(title, company=kw.pop("empresa", "Acme"), url=url, description=text, **kw)
 
 
 def _claude_data(**kw):
@@ -41,11 +41,11 @@ def claude(monkeypatch):
     calls = {"enriquecer": [], "write_parts": []}
 
     def fake_enriquecer(v, texto, pref, skip=frozenset()):
-        calls["enriquecer"].append((v.titulo, frozenset(skip)))
+        calls["enriquecer"].append((v.title, frozenset(skip)))
         return VagaEnriquecida(v, {k: x for k, x in _claude_data().items() if k not in skip})
 
     def fake_write_parts(v, texto, pref, parts, fields):
-        calls["write_parts"].append((v.titulo, frozenset(parts), fields["titulo"]))
+        calls["write_parts"].append((v.title, frozenset(parts), fields["titulo"]))
         return {k: {"nome": "IA"} if k == "curriculo" else "Sobre mim da IA" for k in parts}
 
     monkeypatch.setattr(m, "enriquecer", fake_enriquecer)
@@ -99,7 +99,7 @@ def test_repository_config_leaves_claude_only_what_the_engines_cannot_write():
 
 def test_with_decision_off_the_engine_overrides_claudes_verdict(monkeypatch):
     p = perfil_engines()
-    job = vaga("Desenvolvedor Front-end", descricao="Requisitos:\n- React")
+    job = vaga("Desenvolvedor Front-end", description="Requisitos:\n- React")
     monkeypatch.setattr(m, "enriquecer", lambda *a, **kw: VagaEnriquecida(
         job, {"aderente": True, "vaga_aberta": True, "motivo": "Claude gostou"}))
     e = m.enrich_job(p, job, {**ALL_AI, "decision": False}, engines.MatchSettings())
@@ -112,7 +112,7 @@ def test_with_decision_off_the_engine_overrides_claudes_verdict(monkeypatch):
 def test_with_decision_off_triage_uses_the_engine_even_if_triage_is_on(monkeypatch):
     p = perfil_engines()
     monkeypatch.setattr(m.triagem, "triar", lambda *a: (_ for _ in ()).throw(AssertionError("Claude called")))
-    selecao = {p.id: [vaga("Desenvolvedor Front-end", descricao="Requisitos:\n- React")]}
+    selecao = {p.id: [vaga("Desenvolvedor Front-end", description="Requisitos:\n- React")]}
     resultados = {p.id: m.Resultado(p)}
     m.triar_selecao(selecao, [p], resultados, {**ALL_AI, "decision": False}, engines.MatchSettings())
     assert selecao[p.id] == [] and resultados[p.id].descartadas[0].dados["match_rule"] == "unwanted_title"
@@ -264,7 +264,7 @@ def test_main_seco_with_json_profile_and_engines_only(tmp_path, monkeypatch):
     perfil = tmp_path / "perfil.json"
     perfil.write_text(json.dumps(perfil_estruturado(), ensure_ascii=False), encoding="utf-8")
     monkeypatch.delenv("GITHUB_STEP_SUMMARY", raising=False)
-    monkeypatch.setattr(m, "coletar", lambda *a: [_job(url="https://boa/1", localizacao="Brasil")])
+    monkeypatch.setattr(m, "coletar", lambda *a: [_job(url="https://boa/1", location="Brasil")])
     monkeypatch.setattr(m, "enriquecer", lambda *a, **k: pytest.fail("no Claude"))
     monkeypatch.setattr(m.triagem, "triar", lambda *a: pytest.fail("no Haiku"))
     import vagas.banco

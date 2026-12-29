@@ -105,7 +105,7 @@ def test_a_failure_leaves_the_jobs_to_claude_and_logs_nothing_personal(translato
 
 
 def test_a_job_in_the_other_language_is_written_without_claude(claude):  # noqa: F811
-    english = vaga("Senior AI Engineer", empresa="Acme", descricao=EN_JOB)
+    english = vaga("Senior AI Engineer", company="Acme", description=EN_JOB)
     d = m.enrich_job(_profile(ENGLISH), english, ENGINES, manual=True).dados
     assert claude == {"enriquecer": [], "write_parts": []}
     assert d["sobre_mim"].startswith("I am a data engineer, with Python and Airflow. At Acme Dados, I reduced the load")

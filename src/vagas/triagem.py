@@ -8,7 +8,7 @@ from __future__ import annotations
 import logging
 
 from .llm import MODELO_TRIAGEM, ErroLLM, claude_json
-from .modelos import Vaga
+from app.modules.collection.sources.job_ad import JobAd
 
 log = logging.getLogger(__name__)
 
@@ -42,7 +42,7 @@ SISTEMA = (
 )
 
 
-def _prompt(vagas: list[Vaga], pref: dict) -> str:
+def _prompt(vagas: list[JobAd], pref: dict) -> str:
     modalidades = ", ".join(pref.get("modalidades") or ["qualquer"])
     linhas = [
         "# O que o candidato procura",
@@ -54,12 +54,12 @@ def _prompt(vagas: list[Vaga], pref: dict) -> str:
         "# Vagas",
     ]
     for i, v in enumerate(vagas):
-        trecho = " ".join(v.descricao.split())[:TRECHO]
-        linhas.append(f"[{i}] {v.titulo} — {v.empresa} — {v.localizacao} {v.modalidade} — {trecho}")
+        trecho = " ".join(v.description.split())[:TRECHO]
+        linhas.append(f"[{i}] {v.title} — {v.company} — {v.location} {v.work_mode} — {trecho}")
     return "\n".join(linhas)
 
 
-def triar(vagas: list[Vaga], pref: dict) -> dict[int, tuple[bool, str]]:
+def triar(vagas: list[JobAd], pref: dict) -> dict[int, tuple[bool, str]]:
     """Índice da vaga na lista → (aderente, motivo). Vaga sem resposta conta como aderente."""
     resultado: dict[int, tuple[bool, str]] = {}
     for inicio in range(0, len(vagas), LOTE):

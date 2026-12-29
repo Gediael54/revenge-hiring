@@ -11,7 +11,7 @@ from pathlib import Path
 import pytest
 import requests
 
-from vagas.modelos import PORTAL_DIRETO, Vaga
+from app.modules.collection.sources.job_ad import DIRECT, JobAd
 
 
 class Resposta:
@@ -54,9 +54,9 @@ def falso_get_json(respostas: dict, chamadas: list | None = None):
     return _get_json
 
 
-def vaga(titulo="Engenheiro de Dados", empresa="X", url="https://x.example/1", fonte="Greenhouse (x)", **kw) -> Vaga:
-    kw.setdefault("localizacao", "Brazil")
-    return Vaga(fonte, kw.pop("tipo_fonte", PORTAL_DIRETO), titulo, empresa, url, **kw)
+def vaga(title="Engenheiro de Dados", company="X", url="https://x.example/1", source="Greenhouse (x)", **kw) -> JobAd:
+    kw.setdefault("location", "Brazil")
+    return JobAd(source, kw.pop("source_type", DIRECT), title, company, url, **kw)
 
 
 ESTRUTURADO = Path(__file__).parent / "fixtures" / "engines" / "perfil_estruturado.json"

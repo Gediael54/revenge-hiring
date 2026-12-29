@@ -10,7 +10,7 @@ from __future__ import annotations
 from datetime import date
 
 from ..enriquecer import VagaEnriquecida, short_description
-from ..modelos import Vaga
+from app.modules.collection.sources.job_ad import JobAd
 from app.modules import profiles as prof
 from app.modules.matching import DEFAULT_THRESHOLD, RULE_LABELS, MatchDecision, MatchSettings
 from app.modules.profiles import match_skills
@@ -38,13 +38,13 @@ class MissingBase(ValueError):
     """The profile has nothing the engines can write from (Perfil.base): use the Claude path instead."""
 
 
-def needs_claude(job: Vaga, perfil, fields: dict) -> bool:
+def needs_claude(job: JobAd, perfil, fields: dict) -> bool:
     """What the engines cannot write well: a job in a language the profile is not written in nor translated to
     (translations.refresh), or one whose source sent too little text (Claude opens the page)."""
     return perfil.base_in(fields.get("idioma")) is None or short_description(job)
 
 
-def write(job: Vaga, perfil, fields: dict, today: date | None = None, catalog: Catalog | None = None) -> dict:
+def write(job: JobAd, perfil, fields: dict, today: date | None = None, catalog: Catalog | None = None) -> dict:
     """{"curriculo", "sobre_mim"} by the engines: in the job's language when the profile is in it, by itself or
     translated; else as the person wrote it."""
     language = fields.get("idioma")
@@ -59,7 +59,7 @@ def has_structured_profile(perfil) -> bool:
     return prof.is_usable(getattr(perfil, "structured", None))
 
 
-def job_skills_for(job: Vaga, perfil, catalog: Catalog | None = None) -> list[dict]:
+def job_skills_for(job: JobAd, perfil, catalog: Catalog | None = None) -> list[dict]:
     """'competencias_vaga': [{"nome": skill in the job's wording, "tem": bool}], in the job's order. Uses the
     structured profile when there is one, else the profile's free text. No LLM involved."""
     source = perfil.structured if has_structured_profile(perfil) else (perfil.texto or "")
@@ -67,7 +67,7 @@ def job_skills_for(job: Vaga, perfil, catalog: Catalog | None = None) -> list[di
 
 
 def enrich_without_ai(
-    job: Vaga,
+    job: JobAd,
     perfil,
     *,
     match: MatchSettings | None = None,
