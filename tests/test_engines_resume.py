@@ -4,7 +4,7 @@ from datetime import date
 from pathlib import Path
 
 from falsos import perfil_estruturado, vaga
-from vagas import curriculo_pdf
+from app.modules.resumes import pdf
 from vagas.engines import extract_fields, job_skills
 from app.modules import profiles as prof
 from vagas.engines.resume import build_resume, skill_match, write_about_me
@@ -177,7 +177,7 @@ def test_at_most_five_bullets_and_sparse_profile():
 def test_empty_profile_still_renders(tmp_path):
     cv = _resume("Engenheiro de Dados", PT_JOB, {"resumo": "Sou dev."})
     assert cv["resumo"] == "Sou dev." and cv["experiencias"] == [] and cv["contatos"] == [] and cv["competencias"] == []
-    assert curriculo_pdf.gerar(_resume("Engenheiro de Dados", PT_JOB), "pt", tmp_path / "cv.pdf").stat().st_size > 1000
+    assert pdf.write_pdf(_resume("Engenheiro de Dados", PT_JOB), "pt", tmp_path / "cv.pdf").stat().st_size > 1000
 
 
 # ---------------- Sobre Mim ----------------

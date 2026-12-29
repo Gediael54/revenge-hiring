@@ -11,7 +11,7 @@ import pytest
 
 APP_DIR = Path(__file__).resolve().parent.parent / "app"
 MODULES = "app.modules"
-EXPECTED_MODULES = {"collection", "content", "jobs", "matching", "profiles", "resumes", "rules"}
+EXPECTED_MODULES = {"collection", "content", "enrichment", "jobs", "matching", "profiles", "resumes", "rules"}
 
 
 def imported_modules(source: str) -> list[str]:

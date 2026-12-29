@@ -1,6 +1,6 @@
-"""Deterministic engines: the same job enrichment as the Claude path (enriquecer.SCHEMA), without an LLM.
+"""Deterministic engines: the same job enrichment as the Claude path (enrichment.SCHEMA), without an LLM.
 
-    enrich_without_ai(job, perfil) -> VagaEnriquecida   # fields, match score, resume and "Sobre Mim"
+    enrich_without_ai(job, perfil) -> EnrichedJob   # fields, match score, resume and "Sobre Mim"
 
 Writes from Perfil.base (the structured profile, or the profile's text read by rules); without it, MissingBase is
 raised so the caller can fall back to Claude. See docs/engines.md.
@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from datetime import date
 
-from ..enriquecer import VagaEnriquecida, short_description
+from app.modules.enrichment import EnrichedJob, short_description
 from app.modules.collection.sources.job_ad import JobAd
 from app.modules import profiles as prof
 from app.modules.matching import DEFAULT_THRESHOLD, RULE_LABELS, MatchDecision, MatchSettings
@@ -73,7 +73,7 @@ def enrich_without_ai(
     match: MatchSettings | None = None,
     catalog: Catalog | None = None,
     today: date | None = None,
-) -> VagaEnriquecida:
+) -> EnrichedJob:
     if perfil.base is None:
         raise MissingBase(f"profile {perfil.label} has nothing to write from")
     catalog = catalog or active_catalog()
@@ -85,4 +85,4 @@ def enrich_without_ai(
                 match_score=decision.score)
     data.update(write(job, perfil, data, today, catalog))
     data["competencias_vaga"] = job_skills_for(job, perfil, catalog)
-    return VagaEnriquecida(job, data)
+    return EnrichedJob(job, data)
