@@ -6,7 +6,7 @@ the Claude path (`app.modules.enrichment.SCHEMA`), so `linha_banco`, `resumo_mar
 AI becomes optional per step through `config/fontes.yaml`.
 
 Since 2026-12-18 the rules and the match decision live in the backend's modules (`api/app/modules`, see
-`docs/architecture.md`); the robot (`src/vagas/engines`) reaches them through `adapters.py` and hands the writing to
+`docs/architecture.md`); the robot (`app.modules.enrichment`) reaches them through `engines.py` and hands the writing to
 `app.modules.resumes`.
 
 | Where | Entry point | What it does |
@@ -15,11 +15,11 @@ Since 2026-12-18 the rules and the match decision live in the backend's modules 
 | `api/app/modules/matching` | `decide(job, profile, catalog, settings)` | 0–100 score, eliminatory rules, the rule that decided |
 | `api/app/modules/profiles` | `normalize`, `terms`, `match_skills(job_skills, profile)` | structured profile helpers, have/missing |
 | `api/app/modules/rules` | `Catalog.from_rows`, `install`, `active_catalog`, `TrackRules`, `Doc`, `Vocabulary` | catalog and vocabulary (tables `catalog_*`, `technology_*`), tracks, accent-free term matching |
-| `src/vagas/engines/adapters.py` | `posting(vaga)`, `profile_view(perfil)`, `decide(vaga, perfil)` | the robot's Vaga/Perfil to the modules' types |
+| `api/app/modules/enrichment/engines.py` | `posting(job)`, `decide(job, profile)` | `JobAd` and `SearchProfile` to the modules' types |
 | `src/vagas/banco.py` | `Banco.catalog()` | the catalog tables, read once per run and installed (`rules.install`) |
 | `api/app/modules/resumes` | `build_resume_from_stories(...)`, `write_about_me(...)` | resume content (`enrichment` `RESUME_SCHEMA` shape); "Sobre Mim", ≤ 900 chars |
-| `src/vagas/engines/resume.py` | `build_resume(...)`, `write_about_me(...)`, `skill_match(...)` | the robot's job handed to them; have/missing |
-| `src/vagas/engines/__init__.py` | `enrich_without_ai(job, perfil)` | everything together; raises `MissingBase` |
+| `api/app/modules/enrichment/engines.py` | `build_resume(...)`, `write_about_me(...)`, `skill_match(...)` | the robot's job handed to them; have/missing |
+| `api/app/modules/enrichment/engines.py` | `enrich_without_ai(job, profile)` | everything together; raises `MissingBase` |
 
 Everything is pure and deterministic: no network, no randomness; `today` can be passed for reproducible years.
 Values shown on screen ("Remoto", "Não informado", the reason, the resume and "Sobre Mim") are in Portuguese
@@ -54,7 +54,7 @@ profile is not in. For a matching job with a description under 600 characters, o
 profile has no translation, Claude writes the resume and "Sobre Mim" (`write_parts`; it opens the page of a short one).
 How many jobs come with a short description is not stored.
 
-**Translations** (`src/vagas/translations.py`, table `profile_translations`): at the start of a run, Claude translates the
+**Translations** (`api/app/modules/enrichment/translations.py`, table `profile_translations`): at the start of a run, Claude translates the
 profile's lines that have no translation yet (Portuguese <-> English), one call per profile, not per job; a line that
 changes is translated again, the others are kept. `profiles.faithful` refuses a translation with another number or
 another technology name; a refused line is asked again once, then in the next run. `profiles.translate` gives the whole
@@ -64,7 +64,7 @@ the missing ones. The site's "Montar currículo das minhas histórias" uses the 
 2026-12-28 (production, read only): 105 lines of the 3 profiles, all accepted, about 15 s per profile; 891 of the 2,872
 matching jobs stored (31%) are in another language than the profile.
 
-If `write_parts` fails, the engines' version is kept (logged as a warning). The engines write from `Perfil.base`: the
+If `write_parts` fails, the engines' version is kept (logged as a warning). The engines write from `SearchProfile.base`: the
 structured profile, or the profile's text read by rules (`profiles.from_text`). Only a profile with neither takes the
 full Claude path. The match decision still tells the two apart: skill overlap rules a job out only with a structured
 profile. Triage with `triage: false` works for every profile.

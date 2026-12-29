@@ -74,11 +74,11 @@ def perfil_estruturado() -> dict:
 
 
 def perfil_engines(structured="padrao", texto="perfil em texto", **pref):
-    """Perfil with the structured profile and lenient filters, for the engine tests."""
+    """SearchProfile with the structured profile and lenient filters, for the engine tests."""
     from app.modules.collection.job_filter import JobFilter
-    from vagas.perfis import Perfil
+    from app.modules.enrichment import SearchProfile
 
-    return Perfil("p1", "Maria", texto, {**PREF_ENGINES, **pref},
+    return SearchProfile("p1", "Maria", texto, {**PREF_ENGINES, **pref},
                   JobFilter({"incluir": ".", "excluir": "^$", "localizacao_ok": "."}),
                   structured=perfil_estruturado() if structured == "padrao" else structured)
 
